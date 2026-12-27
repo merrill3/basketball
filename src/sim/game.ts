@@ -1,0 +1,961 @@
+import {
+  BALL,
+  BLOCK,
+  COURT,
+  CROSSOVER,
+  FINISH,
+  JUMP,
+  REBOUND,
+  RULES,
+  SHOT,
+  SIM,
+  STAMINA,
+  STEAL,
+} from '../config.ts';
+import { stepLooseBall } from './ball.ts';
+import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
+import { beginCarry, blockingHand, carryBall, dribble, exposure, layupGapOf, slamPoint } from './hands.ts';
+import {
+  coast,
+  createPlayer,
+  integrate,
+  separate,
+  speedOf,
+  spendStamina,
+  steer,
+  turnToward,
+  updateStamina,
+} from './movement.ts';
+import { Rng } from './rng.ts';
+import {
+  aimFor,
+  airTimeOf,
+  apexTimeOf,
+  contestLevel,
+  pressureOf,
+  shotVelocity,
+  timingOf,
+} from './shooting.ts';
+import type {
+  Action,
+  BallState,
+  GameEvent,
+  Phase,
+  PlayerId,
+  PlayerInput,
+  PlayerState,
+  PlayerStats,
+  ShotFlight,
+  ShotKind,
+  Surface,
+  Violation,
+} from './types.ts';
+import { emptyStats, idleInput, other } from './types.ts';
+import {
+  clamp,
+  copy,
+  distance,
+  flatDistance,
+  forwardX,
+  forwardZ,
+  rightX,
+  rightZ,
+  set,
+  vec,
+  wrapAngle,
+  yawOf,
+} from './vec.ts';
+
+/** Length of one game step in seconds. */
+export const STEP = 1 / SIM.tickRate;
+
+const IDLE = idleInput();
+
+export interface GameOptions {
+  seed: number;
+  /** Who starts with the ball. */
+  firstBall?: PlayerId;
+}
+
+/**
+ * One game of 1-on-1. It knows nothing about screens, sound or difficulty:
+ * it takes two sets of inputs per step and reports what happened as events.
+ */
+export class Game {
+  readonly rng: Rng;
+  readonly players: [PlayerState, PlayerState] = [createPlayer(0), createPlayer(1)];
+  readonly ball: BallState;
+  readonly score: [number, number] = [0, 0];
+  readonly stats: [PlayerStats, PlayerStats] = [emptyStats(), emptyStats()];
+
+  /** What happened during the last step. */
+  readonly events: GameEvent[] = [];
+
+  time = 0;
+  phase: Phase = 'check';
+  phaseTime = 0;
+  /** The side attacking the hoop. Changes when the other side gains the ball. */
+  offense: PlayerId;
+  /** The offense must take the ball past the arc before a basket counts. */
+  needsClear = false;
+  shotClock = RULES.shotClock;
+  winner: PlayerId | null = null;
+
+  private nextOffense: PlayerId;
+  private deadLength = 0;
+  private readonly hand = vec();
+  private readonly listener = {
+    onContact: (surface: Surface, speed: number) => this.onBallContact(surface, speed),
+    onThrough: () => this.onThroughRing(),
+  };
+
+  constructor(options: GameOptions) {
+    this.rng = new Rng(options.seed);
+    this.offense = options.firstBall ?? 0;
+    this.nextOffense = this.offense;
+    this.ball = {
+      pos: vec(0, 1, COURT.checkSpotZ),
+      vel: vec(),
+      spin: vec(),
+      owner: this.offense,
+      lastTouch: this.offense,
+      shot: null,
+      inNet: false,
+      freeTime: 0,
+      carryFrom: vec(),
+      carryTime: 1,
+      carryLength: 0,
+      carryArc: 0,
+    };
+    this.startCheck(this.offense);
+    for (const p of this.players) {
+      const mark = this.markFor(p.id);
+      set(p.pos, mark.x, 0, mark.z);
+      p.facing = p.id === this.offense ? 0 : Math.PI;
+    }
+    carryBall(this.ball, this.players[this.offense], STEP);
+  }
+
+  /** Advances the game by one fixed step. */
+  step(inputs: readonly [PlayerInput, PlayerInput]): void {
+    this.events.length = 0;
+    this.time += STEP;
+    this.phaseTime += STEP;
+
+    if (this.phase === 'check') {
+      this.stepCheck();
+      return;
+    }
+
+    const live = this.phase === 'live';
+    this.act(this.players[0], live ? inputs[0] : IDLE);
+    this.act(this.players[1], live ? inputs[1] : IDLE);
+    separate(this.players[0], this.players[1], this.ball.owner);
+    this.stepBall();
+
+    if (this.phase === 'live') this.applyRules();
+    else if (this.phase === 'dead' && this.phaseTime >= this.deadLength) this.afterWhistle();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Between plays                                                     */
+  /* ---------------------------------------------------------------- */
+
+  private markFor(id: PlayerId): { x: number; z: number } {
+    return {
+      x: 0,
+      z: id === this.offense ? COURT.checkSpotZ : COURT.checkSpotZ - COURT.checkGap,
+    };
+  }
+
+  private startCheck(offense: PlayerId): void {
+    this.phase = 'check';
+    this.phaseTime = 0;
+    this.offense = offense;
+    this.needsClear = false;
+    this.shotClock = RULES.shotClock;
+    const { ball } = this;
+    const p = this.players[offense];
+    ball.owner = offense;
+    ball.lastTouch = offense;
+    ball.shot = null;
+    ball.inNet = false;
+    ball.freeTime = 0;
+    set(ball.spin, 0, 0, 0);
+    const gap = distance(ball.pos, p.pos);
+    beginCarry(ball, p, clamp(gap * 0.12, 0.25, 0.7), Math.min(1.4, gap * 0.2));
+    for (const each of this.players) {
+      each.shot = null;
+      each.noGrab = 0;
+      each.jumpBuffer = 0;
+      if (!each.airborne) this.setAction(each, 'free');
+    }
+    this.events.push({ type: 'check', offense });
+  }
+
+  /** Both players jog to their marks and the ball comes back to the top. */
+  private stepCheck(): void {
+    let ready = this.phaseTime >= RULES.checkMinTime;
+    const late = this.phaseTime >= RULES.checkMaxTime;
+    for (const p of this.players) {
+      p.actionTime += STEP;
+      const mark = this.markFor(p.id);
+      const dx = mark.x - p.pos.x;
+      const dz = mark.z - p.pos.z;
+      const gap = Math.hypot(dx, dz);
+      if (!p.airborne) {
+        if (p.action !== 'free') this.setAction(p, 'free');
+        // Arrive in time from anywhere on the court, easing in at the end.
+        const left = Math.max(0.12, RULES.checkMaxTime - 0.25 - this.phaseTime);
+        const want = Math.min(gap / left, gap * 5, 8);
+        const k = gap > 1e-4 ? want / gap : 0;
+        const blend = Math.min(1, 14 * STEP);
+        p.vel.x += (dx * k - p.vel.x) * blend;
+        p.vel.z += (dz * k - p.vel.z) * blend;
+      }
+      if (integrate(p, STEP) > 0) this.setAction(p, 'free');
+      if (gap > 0.25) {
+        if (late && !p.airborne) set(p.pos, mark.x, 0, mark.z);
+        else ready = false;
+      }
+      const faceMark = gap > 1.2 && speedOf(p) > 1;
+      const foe = this.players[other(p.id)];
+      const yaw = faceMark
+        ? yawOf(p.vel.x, p.vel.z)
+        : p.id === this.offense
+          ? yawOf(-p.pos.x, -p.pos.z)
+          : yawOf(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z);
+      turnToward(p, yaw, STEP);
+      p.stamina = Math.min(STAMINA.max, p.stamina + 40 * STEP);
+      if (p.stamina >= STAMINA.sprintAgainAt) p.winded = false;
+      p.sprinting = false;
+      p.stealCooldown = 0;
+      p.crossoverCooldown = 0;
+    }
+    separate(this.players[0], this.players[1], this.offense);
+    this.carry(this.players[this.offense]);
+    if (ready) {
+      this.phase = 'live';
+      this.phaseTime = 0;
+      this.events.push({ type: 'live', offense: this.offense });
+    }
+  }
+
+  private endPlay(nextOffense: PlayerId, pause: number): void {
+    this.phase = 'dead';
+    this.phaseTime = 0;
+    this.deadLength = pause;
+    this.nextOffense = nextOffense;
+  }
+
+  private afterWhistle(): void {
+    if (this.winner !== null) {
+      this.phase = 'over';
+      this.phaseTime = 0;
+      this.events.push({ type: 'over', winner: this.winner });
+      return;
+    }
+    this.startCheck(this.nextOffense);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Players                                                           */
+  /* ---------------------------------------------------------------- */
+
+  private setAction(p: PlayerState, action: Action, length = 0): void {
+    p.action = action;
+    p.actionTime = 0;
+    p.actionLength = length;
+  }
+
+  private act(p: PlayerState, input: PlayerInput): void {
+    const hasBall = this.ball.owner === p.id;
+    const shootDown = input.shoot && !p.held.shoot;
+    const stealDown = input.steal && !p.held.steal;
+    const crossoverDown = input.crossover && !p.held.crossover;
+    p.held.shoot = input.shoot;
+    p.held.steal = input.steal;
+    p.held.crossover = input.crossover;
+
+    p.actionTime += STEP;
+    p.stealCooldown = Math.max(0, p.stealCooldown - STEP);
+    p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
+    p.noGrab = Math.max(0, p.noGrab - STEP);
+    p.jumpBuffer = shootDown ? JUMP.inputBuffer : Math.max(0, p.jumpBuffer - STEP);
+    updateStamina(p, input, STEP);
+
+    switch (p.action) {
+      case 'free':
+        steer(p, input, hasBall, STEP);
+        this.faceNaturally(p, hasBall);
+        if (hasBall) this.switchHandNaturally(p);
+        if (p.jumpBuffer > 0 && (hasBall || this.phase === 'live')) {
+          p.jumpBuffer = 0;
+          if (hasBall) this.startShot(p, input);
+          else this.startGather(p);
+        } else if (stealDown && !hasBall && p.stealCooldown <= 0) {
+          this.startSteal(p);
+        } else if (crossoverDown && hasBall && p.crossoverCooldown <= 0) {
+          this.startCrossover(p);
+        }
+        break;
+
+      case 'gather':
+        this.stepGather(p, input);
+        break;
+
+      case 'shoot':
+        this.faceHoop(p);
+        this.stepShot(p, input);
+        break;
+
+      case 'jump':
+        this.faceNaturally(p, hasBall);
+        break;
+
+      case 'land':
+        steer(p, input, hasBall, STEP);
+        this.faceNaturally(p, hasBall);
+        if (p.actionTime >= p.actionLength) this.setAction(p, 'free');
+        break;
+
+      case 'steal':
+        this.stepSteal(p);
+        break;
+
+      case 'stumble':
+        steer(p, input, hasBall, STEP);
+        if (p.actionTime >= p.actionLength) this.setAction(p, 'free');
+        break;
+
+      case 'crossover':
+        if (p.actionTime >= CROSSOVER.time || !hasBall) this.setAction(p, 'free');
+        this.faceNaturally(p, hasBall);
+        break;
+    }
+
+    const landing = integrate(p, STEP);
+    if (landing > 0) {
+      this.setAction(p, 'land', JUMP.landTime);
+      this.events.push({ type: 'land', player: p.id, speed: landing });
+    }
+  }
+
+  private faceHoop(p: PlayerState): void {
+    turnToward(p, yawOf(-p.pos.x, -p.pos.z), STEP);
+  }
+
+  private faceNaturally(p: PlayerState, hasBall: boolean): void {
+    const speed = speedOf(p);
+    if (hasBall) {
+      // Stay turned toward the hoop, opening up to the side while moving across.
+      const hoopYaw = yawOf(-p.pos.x, -p.pos.z);
+      if (speed < 0.8) {
+        turnToward(p, hoopYaw, STEP * 0.6);
+        return;
+      }
+      const turn = wrapAngle(yawOf(p.vel.x, p.vel.z) - hoopYaw);
+      const away = Math.abs(turn) > 2;
+      const limit = away ? Math.PI : 1.05;
+      turnToward(p, hoopYaw + clamp(turn, -limit, limit), STEP * 0.8);
+      return;
+    }
+    const foe = this.players[other(p.id)];
+    const watch = this.ball.owner === foe.id ? foe.pos : this.ball.pos;
+    const gap = flatDistance(p.pos, watch);
+    if (p.sprinting && gap > 2.6 && speed > 2) {
+      turnToward(p, yawOf(p.vel.x, p.vel.z), STEP);
+    } else if (gap > 0.15) {
+      turnToward(p, yawOf(watch.x - p.pos.x, watch.z - p.pos.z), STEP);
+    }
+  }
+
+  /** The direction across the court from this player, as seen facing the hoop. +1 is to the right. */
+  private acrossAxis(p: PlayerState): { x: number; z: number } {
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    const fx = -p.pos.x / d;
+    const fz = -p.pos.z / d;
+    return { x: -fz, z: fx };
+  }
+
+  /** Moving to one side for a moment puts the ball in the outside hand. */
+  private switchHandNaturally(p: PlayerState): void {
+    const axis = this.acrossAxis(p);
+    const across = p.vel.x * axis.x + p.vel.z * axis.z;
+    const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z;
+    if (Math.abs(across) > 1.6 && Math.abs(bodyRight) > 0.3) {
+      const outside = across * bodyRight > 0 ? 1 : -1;
+      if (outside !== p.ballHand) {
+        p.awayTime += STEP;
+        if (p.awayTime > 0.3 && exposure(p) < 0.25) {
+          p.ballHand = outside;
+          p.awayTime = 0;
+        }
+        return;
+      }
+    }
+    p.awayTime = 0;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Jumping and shooting                                              */
+  /* ---------------------------------------------------------------- */
+
+  private startGather(p: PlayerState): void {
+    this.setAction(p, 'gather', JUMP.gather);
+    p.shot = null;
+  }
+
+  private startShot(p: PlayerState, input: PlayerInput): void {
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    const toward = -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / d;
+    let kind: ShotKind = 'jumper';
+    if (d < 1.2 || (d < FINISH.range && toward > FINISH.minSpeed)) {
+      kind = 'layup';
+      if (
+        toward >= FINISH.dunkSpeed &&
+        d >= FINISH.dunkMinRange &&
+        d <= FINISH.dunkMaxRange &&
+        p.stamina >= FINISH.dunkStamina
+      ) {
+        kind = 'dunk';
+      }
+    }
+    const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed;
+    this.setAction(p, 'gather', JUMP.gather);
+    p.shot = {
+      kind,
+      value: 1,
+      jumpSpeed,
+      apexTime: apexTimeOf(jumpSpeed),
+      letGo: !input.shoot,
+      slam: null,
+    };
+    beginCarry(this.ball, p, JUMP.gather + 0.1);
+  }
+
+  private stepGather(p: PlayerState, input: PlayerInput): void {
+    const { shot } = p;
+    if (shot) {
+      if (!input.shoot) shot.letGo = true;
+      this.faceHoop(p);
+      if (shot.kind === 'jumper') {
+        const keep = SHOT.carrySpeed ** (STEP / JUMP.gather);
+        p.vel.x *= keep;
+        p.vel.z *= keep;
+      }
+    } else {
+      coast(p, STEP, 9);
+    }
+    if (p.actionTime < JUMP.gather) return;
+
+    p.airborne = true;
+    if (shot) {
+      p.vel.y = shot.jumpSpeed;
+      shot.value = isBeyondArc(p.pos.x, p.pos.z) ? RULES_VALUE.outside : RULES_VALUE.inside;
+      if (shot.kind !== 'jumper') this.aimBodyAtRim(p, shot.kind, shot.apexTime);
+      spendStamina(p, shot.kind === 'dunk' ? STAMINA.dunkCost : STAMINA.jumpCost);
+      this.setAction(p, 'shoot');
+    } else {
+      p.vel.y = JUMP.speed;
+      spendStamina(p, STAMINA.jumpCost);
+      this.setAction(p, 'jump');
+    }
+    this.events.push({ type: 'jump', player: p.id });
+  }
+
+  /** Steers the take-off so the body reaches the rim at the top of the jump. */
+  private aimBodyAtRim(p: PlayerState, kind: 'layup' | 'dunk', apexTime: number): void {
+    const d = Math.max(0.05, hoopDistance(p.pos));
+    const ux = -p.pos.x / d;
+    const uz = -p.pos.z / d;
+    const toward = p.vel.x * ux + p.vel.z * uz;
+    const want = (d - layupGapOf(kind)) / apexTime;
+    const speed = clamp(want, -1.4, Math.max(3, toward * 1.12));
+    p.vel.x = ux * speed;
+    p.vel.z = uz * speed;
+  }
+
+  private stepShot(p: PlayerState, input: PlayerInput): void {
+    const { shot } = p;
+    if (!shot) return;
+    if (!input.shoot) shot.letGo = true;
+    const t = p.actionTime;
+
+    if (shot.kind === 'dunk') {
+      if (shot.letGo && t < shot.apexTime * FINISH.dunkCommit) {
+        shot.kind = 'layup';
+        beginCarry(this.ball, p, 0.08);
+      } else {
+        if (!shot.slam && t >= shot.apexTime * 0.5) {
+          const foe = this.players[other(p.id)];
+          const { spread } = aimFor('dunk', 0, 0, contestLevel(p, foe));
+          shot.slam = slamPoint(this.rng.gauss() * spread, this.rng.gauss() * spread);
+        }
+        if (t >= shot.apexTime) this.release(p, 0);
+        return;
+      }
+    }
+
+    // Holding on for too long lets the ball go just before landing.
+    const last = airTimeOf(shot.jumpSpeed) - 0.05;
+    if (t >= SHOT.earliestRelease && (shot.letGo || t >= last)) {
+      this.release(p, t - shot.apexTime);
+    }
+  }
+
+  /** The ball leaves the hands. `metInHands` means a defender got to it there first. */
+  private release(p: PlayerState, timingError: number, metInHands = false): void {
+    const { shot } = p;
+    if (!shot) return;
+    const { ball } = this;
+    const foe = this.players[other(p.id)];
+    const contest = contestLevel(p, foe);
+    const d = hoopDistance(p.pos);
+    const timing = timingOf(timingError, shot.kind);
+
+    const flight: ShotFlight = {
+      shooter: p.id,
+      kind: shot.kind,
+      value: shot.value,
+      timing,
+      timingError,
+      contest,
+      pressure: pressureOf(contest),
+      distance: d,
+      legal: !this.needsClear,
+      touchedRim: false,
+      touchedBoard: false,
+      touchedFloor: false,
+      blocked: false,
+    };
+
+    if (metInHands) {
+      copy(ball.vel, p.vel);
+      set(ball.spin, 0, 0, 0);
+    } else if (shot.kind === 'dunk') {
+      set(ball.vel, 0, -FINISH.dunkThrow, 0);
+      set(ball.spin, 0, 0, 0);
+      // Hang on the ring for a moment.
+      p.vel.x *= 0.1;
+      p.vel.z *= 0.1;
+      p.vel.y = Math.min(p.vel.y, 0.4);
+    } else {
+      copy(ball.vel, shotVelocity(ball.pos, shot.kind, d, timingError, contest, this.rng));
+      const spin = BALL.backspin * Math.PI * 2 * (shot.kind === 'jumper' ? 1 : 0.4);
+      const flat = Math.max(0.05, Math.hypot(ball.pos.x, ball.pos.z));
+      set(ball.spin, (ball.pos.z / flat) * spin, 0, (-ball.pos.x / flat) * spin);
+    }
+
+    ball.owner = null;
+    ball.lastTouch = p.id;
+    ball.shot = flight;
+    ball.inNet = false;
+    ball.freeTime = 0;
+    p.shot = null;
+    p.noGrab = 0.25;
+
+    const stats = this.stats[p.id];
+    if (flight.value === 2) stats.outsideTaken++;
+    else stats.insideTaken++;
+    if (timing === 'perfect' && !metInHands) stats.perfectReleases++;
+    this.events.push({ type: 'shot', player: p.id, shot: flight });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Crossover and steal                                               */
+  /* ---------------------------------------------------------------- */
+
+  private startCrossover(p: PlayerState): void {
+    const axis = this.acrossAxis(p);
+    const across = p.vel.x * axis.x + p.vel.z * axis.z;
+    const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z >= 0 ? 1 : -1;
+    // Cut back against the current direction, or toward the free hand from a standstill.
+    const side: 1 | -1 =
+      Math.abs(across) > 1.5 ? (across > 0 ? -1 : 1) : p.ballHand * bodyRight > 0 ? -1 : 1;
+
+    const toHoop = { x: axis.z, z: -axis.x };
+    const onward = Math.max(0, p.vel.x * toHoop.x + p.vel.z * toHoop.z) * CROSSOVER.keepForward;
+    p.vel.x = axis.x * side * CROSSOVER.speed + toHoop.x * onward;
+    p.vel.z = axis.z * side * CROSSOVER.speed + toHoop.z * onward;
+    p.ballHand = side * bodyRight > 0 ? 1 : -1;
+    p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
+    spendStamina(p, STAMINA.crossoverCost);
+    this.setAction(p, 'crossover', CROSSOVER.time);
+    beginCarry(this.ball, p, 0.07);
+    this.events.push({ type: 'crossover', player: p.id, side });
+
+    const foe = this.players[other(p.id)];
+    if (foe.airborne || foe.action !== 'free') return;
+    if (flatDistance(p.pos, foe.pos) > CROSSOVER.range) return;
+    const lean = -(foe.vel.x * axis.x + foe.vel.z * axis.z) * side;
+    const length = Math.min(
+      CROSSOVER.stumbleMax,
+      (lean - CROSSOVER.leanFrom) * CROSSOVER.stumblePerLean,
+    );
+    if (length >= CROSSOVER.stumbleMin) this.stumble(foe, length, 'crossover');
+  }
+
+  private stumble(p: PlayerState, length: number, cause: 'reach' | 'crossover'): void {
+    this.setAction(p, 'stumble', length);
+    this.events.push({ type: 'stumble', player: p.id, cause, length });
+  }
+
+  private startSteal(p: PlayerState): void {
+    const { ball } = this;
+    const dx = ball.pos.x - p.pos.x;
+    const dz = ball.pos.z - p.pos.z;
+    const d = Math.max(0.01, Math.hypot(dx, dz));
+    p.dashX = dx / d;
+    p.dashZ = dz / d;
+    p.stealCooldown = STEAL.activeTo + STEAL.missStumble + STEAL.cooldown;
+    spendStamina(p, STAMINA.stealCost);
+    this.setAction(p, 'steal', STEAL.activeTo);
+    this.events.push({ type: 'reach', player: p.id });
+  }
+
+  private stepSteal(p: PlayerState): void {
+    const { ball } = this;
+    // A short lunge toward where the ball was when the key went down.
+    const pull = Math.min(1, 16 * STEP);
+    p.vel.x += (p.dashX * STEAL.lunge - p.vel.x) * pull;
+    p.vel.z += (p.dashZ * STEAL.lunge - p.vel.z) * pull;
+    turnToward(p, yawOf(p.dashX, p.dashZ), STEP);
+
+    if (p.actionTime >= STEAL.activeFrom && this.canReachBall(p)) {
+      this.winSteal(p);
+      return;
+    }
+    if (p.actionTime < STEAL.activeTo) return;
+    if (ball.owner === other(p.id)) this.stumble(p, STEAL.missStumble, 'reach');
+    else this.setAction(p, 'free');
+  }
+
+  /** Geometry only: the ball must be out of the hand, in front, in reach and not shielded. */
+  private canReachBall(p: PlayerState): boolean {
+    const { ball } = this;
+    const foe = this.players[other(p.id)];
+    if (ball.owner !== foe.id) return false;
+    if (foe.action !== 'free' && foe.action !== 'crossover') return false;
+    if (exposure(foe) < STEAL.exposedAt) return false;
+    const dx = ball.pos.x - p.pos.x;
+    const dz = ball.pos.z - p.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > STEAL.reach) return false;
+    const angle = Math.abs(wrapAngle(yawOf(dx, dz) - p.facing));
+    if (d > 0.2 && angle > (STEAL.halfAngle * Math.PI) / 180) return false;
+    // Does the dribbler's body stand between the hand and the ball?
+    const fx = foe.pos.x - p.pos.x;
+    const fz = foe.pos.z - p.pos.z;
+    const along = d > 1e-6 ? (fx * dx + fz * dz) / d : 0;
+    if (along > 0 && along < d) {
+      const off = Math.abs(fx * dz - fz * dx) / d;
+      if (off < STEAL.shield) return false;
+    }
+    return true;
+  }
+
+  private winSteal(p: PlayerState): void {
+    const { ball } = this;
+    const victim = this.players[other(p.id)];
+    victim.noGrab = REBOUND.fumbleTime;
+    this.stats[victim.id].turnovers++;
+    this.stats[p.id].steals++;
+    this.events.push({ type: 'steal', player: p.id });
+    this.setAction(p, 'free');
+    if (this.rng.chance(STEAL.cleanChance)) {
+      this.takeBall(p, true);
+      return;
+    }
+    // Knocked loose past the thief.
+    ball.owner = null;
+    ball.shot = null;
+    ball.freeTime = 0;
+    ball.lastTouch = p.id;
+    const swing = this.rng.range(-0.9, 0.9);
+    const c = Math.cos(swing);
+    const s = Math.sin(swing);
+    const speed = this.rng.range(2, 3.2);
+    set(
+      ball.vel,
+      -(p.dashX * c - p.dashZ * s) * speed,
+      this.rng.range(0.6, 1.8),
+      -(p.dashX * s + p.dashZ * c) * speed,
+    );
+    set(ball.spin, 0, 0, 0);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Ball                                                              */
+  /* ---------------------------------------------------------------- */
+
+  private carry(p: PlayerState): void {
+    const dribbling =
+      !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover');
+    const settled = this.ball.carryTime >= this.ball.carryLength || p.action === 'crossover';
+    if (dribbling && settled) {
+      if (dribble(p, STEP)) {
+        this.events.push({
+          type: 'dribble',
+          player: p.id,
+          x: this.ball.pos.x,
+          z: this.ball.pos.z,
+          low: p.action === 'crossover',
+        });
+      }
+    } else if (!dribbling) {
+      p.dribblePhase = 0;
+    }
+    carryBall(this.ball, p, STEP);
+  }
+
+  private stepBall(): void {
+    const { ball } = this;
+    if (ball.owner !== null) {
+      const p = this.players[ball.owner];
+      this.carry(p);
+      this.tryBlock();
+      return;
+    }
+    ball.freeTime += STEP;
+    stepLooseBall(ball, STEP, this.listener);
+    this.unstick();
+    if (this.phase !== 'live') return;
+    this.tryBlock();
+    this.tryGrab();
+  }
+
+  /** A ball wedged on the ring gets a small push, so play never stops there. */
+  private unstick(): void {
+    const { ball } = this;
+    if (ball.pos.y < 1 || ball.freeTime < 1) return;
+    if (Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z) > 0.25) return;
+    ball.vel.x += this.rng.range(-0.9, 0.9);
+    ball.vel.y += 1.6;
+    ball.vel.z += 1.1;
+  }
+
+  private onBallContact(surface: Surface, speed: number): void {
+    const { ball } = this;
+    const { pos, shot } = ball;
+    if (speed > 0.35) {
+      this.events.push({ type: 'bounce', surface, speed, x: pos.x, y: pos.y, z: pos.z });
+    }
+    if (shot) {
+      if (surface === 'rim') shot.touchedRim = true;
+      else if (surface === 'board') shot.touchedBoard = true;
+      else if (surface === 'floor') shot.touchedFloor = true;
+    }
+    if (
+      this.phase === 'live' &&
+      (surface === 'floor' || surface === 'fence') &&
+      !isInBounds(pos.x, pos.z)
+    ) {
+      this.violation('outOfBounds', ball.lastTouch);
+    }
+  }
+
+  private onThroughRing(): void {
+    const { ball } = this;
+    const { shot } = ball;
+    this.events.push({ type: 'net', speed: Math.abs(ball.vel.y) });
+    if (this.phase !== 'live' || !shot) return;
+    if (!shot.legal) {
+      this.violation('notCleared', shot.shooter);
+      return;
+    }
+    const { shooter, value } = shot;
+    this.score[shooter] += value;
+    const stats = this.stats[shooter];
+    stats.points += value;
+    if (value === 2) stats.outsideMade++;
+    else stats.insideMade++;
+    if (shot.kind === 'dunk') stats.dunks++;
+    this.events.push({
+      type: 'score',
+      player: shooter,
+      points: value,
+      shot,
+      clean: !shot.touchedRim && !shot.touchedBoard,
+    });
+    const mine = this.score[shooter];
+    const theirs = this.score[other(shooter)];
+    if (mine >= RULES.target && mine - theirs >= RULES.winBy) this.winner = shooter;
+    this.endPlay(other(shooter), RULES.afterScore);
+  }
+
+  /** A jumping defender's hand meets the ball, in the shooter's hands or on its way up. */
+  private tryBlock(): void {
+    if (this.phase !== 'live') return;
+    const { ball } = this;
+    let shooterId: PlayerId;
+    if (ball.owner !== null) {
+      const p = this.players[ball.owner];
+      if (p.action !== 'shoot' || !p.shot) return;
+      shooterId = p.id;
+    } else {
+      const { shot } = ball;
+      if (!shot || shot.blocked || shot.touchedRim || shot.touchedBoard || shot.touchedFloor) return;
+      // Only on the way up: no swatting a shot that is dropping toward the hoop.
+      if (ball.vel.y <= 0) return;
+      shooterId = shot.shooter;
+    }
+    const blocker = this.players[other(shooterId)];
+    if (!blocker.airborne || blocker.action !== 'jump') return;
+    const hand = blockingHand(blocker, BLOCK.handForward, this.hand);
+    const dx = ball.pos.x - hand.x;
+    const dy = ball.pos.y - hand.y;
+    const dz = ball.pos.z - hand.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d > BALL.radius + BLOCK.handRadius) return;
+
+    const shooter = this.players[shooterId];
+    // Met the ball in the shooter's hands: it still counts as a shot taken.
+    if (ball.owner !== null) this.release(shooter, 0, true);
+    const { shot } = ball;
+    if (shot) shot.blocked = true;
+    const nx = d > 1e-4 ? dx / d : 0;
+    const ny = d > 1e-4 ? dy / d : 0;
+    const nz = d > 1e-4 ? dz / d : 1;
+    const into = Math.min(
+      0,
+      (ball.vel.x - blocker.vel.x) * nx +
+        (ball.vel.y - blocker.vel.y) * ny +
+        (ball.vel.z - blocker.vel.z) * nz,
+    );
+    ball.vel.x -= 1.35 * into * nx;
+    ball.vel.y -= 1.35 * into * ny;
+    ball.vel.z -= 1.35 * into * nz;
+    const lean = this.rng.range(-0.5, 0.5);
+    ball.vel.x = ball.vel.x * 0.35 + (forwardX(blocker.facing) + rightX(blocker.facing) * lean) * BLOCK.swat;
+    ball.vel.z = ball.vel.z * 0.35 + (forwardZ(blocker.facing) + rightZ(blocker.facing) * lean) * BLOCK.swat;
+    ball.vel.y = Math.min(ball.vel.y, this.rng.range(0.3, 1.8));
+    set(ball.spin, 0, 0, 0);
+    ball.lastTouch = blocker.id;
+    ball.freeTime = 0;
+    shooter.noGrab = REBOUND.fumbleTime;
+    blocker.noGrab = 0.2;
+    this.stats[blocker.id].blocks++;
+    this.events.push({
+      type: 'block',
+      player: blocker.id,
+      x: ball.pos.x,
+      y: ball.pos.y,
+      z: ball.pos.z,
+    });
+  }
+
+  /** A shot can be caught once it has hit something, or has dropped below the ring. */
+  private canCatch(id: PlayerId): boolean {
+    const { shot } = this.ball;
+    if (!shot) return true;
+    if (shot.touchedRim || shot.touchedBoard || shot.touchedFloor || shot.blocked) return true;
+    return id !== shot.shooter && this.ball.vel.y < 0 && this.ball.pos.y < 2.7;
+  }
+
+  private tryGrab(): void {
+    const { ball } = this;
+    if (ball.inNet) return;
+    let best: PlayerState | null = null;
+    let bestGap = Infinity;
+    for (const p of this.players) {
+      if (p.noGrab > 0 || p.action === 'stumble' || p.action === 'gather') continue;
+      if (!this.canCatch(p.id)) continue;
+      const above = ball.pos.y - p.pos.y;
+      if (above > JUMP.reach || above < 0) continue;
+      const reach = p.airborne ? REBOUND.airReach : REBOUND.reach;
+      const gap = flatDistance(p.pos, ball.pos);
+      if (gap > reach) continue;
+      // Between two players in reach, the closer hands win.
+      const score = gap - (p.airborne ? 0.12 : 0);
+      if (score < bestGap) {
+        best = p;
+        bestGap = score;
+      }
+    }
+    if (best) this.takeBall(best);
+  }
+
+  private takeBall(p: PlayerState, stolen = false): void {
+    const { ball } = this;
+    const { shot } = ball;
+    const keepsBall = p.id === this.offense;
+
+    ball.owner = p.id;
+    ball.lastTouch = p.id;
+    ball.shot = null;
+    ball.inNet = false;
+    ball.freeTime = 0;
+    set(ball.spin, 0, 0, 0);
+    p.dribblePhase = 0;
+    p.awayTime = 0;
+    p.shot = null;
+    if (p.action === 'steal') this.setAction(p, 'free');
+    beginCarry(ball, p, 0.16);
+
+    if (keepsBall) {
+      if (shot?.touchedRim) this.shotClock = RULES.shotClock;
+    } else {
+      this.offense = p.id;
+      this.needsClear = true;
+      this.shotClock = RULES.shotClock;
+    }
+
+    if (stolen) return;
+    if (shot) {
+      this.stats[p.id].rebounds++;
+      this.events.push({ type: 'rebound', player: p.id, offensive: keepsBall });
+    } else {
+      this.events.push({ type: 'pickup', player: p.id });
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Rules                                                             */
+  /* ---------------------------------------------------------------- */
+
+  private violation(kind: Violation, by: PlayerId): void {
+    if (this.phase !== 'live') return;
+    this.stats[by].turnovers++;
+    this.events.push({ type: 'violation', player: by, kind });
+    this.endPlay(other(by), RULES.afterTurnover);
+  }
+
+  private applyRules(): void {
+    const { ball } = this;
+    if (ball.owner !== null) {
+      const p = this.players[ball.owner];
+      if (!p.airborne) {
+        if (!isInBounds(p.pos.x, p.pos.z)) {
+          this.violation('outOfBounds', p.id);
+          return;
+        }
+        if (this.needsClear && isBeyondArc(p.pos.x, p.pos.z)) {
+          this.needsClear = false;
+          this.events.push({ type: 'cleared', player: p.id });
+        }
+      }
+    } else if (ball.freeTime > RULES.deadBallTime) {
+      // Nobody can get to it: back to the top with the same offense.
+      this.endPlay(this.offense, 0.4);
+      return;
+    }
+
+    // The clock waits while a shot is in the air.
+    if (ball.owner === null && ball.shot) return;
+    const before = Math.ceil(this.shotClock);
+    this.shotClock -= STEP;
+    if (this.shotClock <= 0) {
+      this.shotClock = 0;
+      this.violation('shotClock', this.offense);
+      return;
+    }
+    const now = Math.ceil(this.shotClock);
+    if (now < before && now <= 4) this.events.push({ type: 'clockTick', seconds: now });
+  }
+}
+
+const RULES_VALUE = {
+  inside: RULES.insidePoints as 1 | 2,
+  outside: RULES.outsidePoints as 1 | 2,
+};

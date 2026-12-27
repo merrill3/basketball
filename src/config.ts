@@ -1,0 +1,438 @@
+/**
+ * Every tuning value in the game lives in this file.
+ *
+ * Units are metres, seconds and degrees unless a comment says otherwise.
+ * Change a number, save, and the dev server reloads the game with it.
+ * After a change to shooting, defense or the opponent, `npm run sim` prints the
+ * new shot percentages and win rates.
+ *
+ * Both players always use the same values. The opponent has no section of its
+ * own for speed, jumping or shooting accuracy: difficulty only changes how it
+ * sees, decides and times things (see OPPONENT at the bottom).
+ */
+
+/* ------------------------------------------------------------------ */
+/* Simulation                                                          */
+/* ------------------------------------------------------------------ */
+
+export const SIM = {
+  /** Game steps per second. Shot timing can never be finer than one step. */
+  tickRate: 120,
+  /** Ball physics runs this many times per step, so a fast ball cannot skip through the rim. */
+  ballSubsteps: 4,
+  /** Pull of gravity on the ball and the players. */
+  gravity: 9.81,
+};
+
+/* ------------------------------------------------------------------ */
+/* Court and hoop. The spot on the ground under the hoop is x 0, z 0.   */
+/* +z runs from the hoop toward the top of the arc, +x is to the right. */
+/* ------------------------------------------------------------------ */
+
+export const COURT = {
+  /** Distance from the middle of the court to each sideline. */
+  halfWidth: 7.5,
+  /** The baseline, behind the hoop. */
+  baselineZ: -1.575,
+  /** The far line, behind the top of the arc. */
+  topZ: 11,
+  /** Shots from outside this distance are worth 2. */
+  arcRadius: 6.75,
+  /** Near the corners the arc becomes a straight line this far from the middle. */
+  cornerX: 6.6,
+  /** Free-throw line and paint, for the painted markings. */
+  freeThrowZ: 4.225,
+  keyHalfWidth: 2.45,
+  /** Gap between the lines and the fence. */
+  fenceMargin: 1.9,
+  /** Where each possession starts: the offense here, the defender this far in front. */
+  checkSpotZ: 7.7,
+  checkGap: 1.9,
+};
+
+export const HOOP = {
+  rimHeight: 3.05,
+  /** Inner radius of the ring, and the thickness of the metal. */
+  rimRadius: 0.2286,
+  rimTube: 0.009,
+  /** Front face of the backboard, measured from the middle of the ring. */
+  boardFaceZ: -0.38,
+  boardThickness: 0.04,
+  boardHalfWidth: 0.9,
+  boardBottom: 2.9,
+  boardTop: 3.95,
+  netLength: 0.42,
+  poleZ: -2.55,
+  poleRadius: 0.11,
+};
+
+/* ------------------------------------------------------------------ */
+/* Ball                                                                */
+/* ------------------------------------------------------------------ */
+
+export const BALL = {
+  radius: 0.12,
+  /** Bounciness from 0 (dead) to 1 (keeps all its speed). */
+  floorBounce: 0.77,
+  rimBounce: 0.52,
+  boardBounce: 0.62,
+  fenceBounce: 0.3,
+  /** Grip: how strongly each surface turns spin into movement. */
+  floorGrip: 0.55,
+  rimGrip: 0.4,
+  boardGrip: 0.35,
+  /** How quickly a rolling ball slows down, in metres per second, per second. */
+  rollSlowdown: 1.3,
+  /** Backspin on a jump shot, in turns per second. Softens rim and board bounces. */
+  backspin: 2.2,
+  /** Fastest a ball falls while the net is holding it. */
+  netFallSpeed: 2.7,
+};
+
+/* ------------------------------------------------------------------ */
+/* Movement                                                            */
+/* ------------------------------------------------------------------ */
+
+export const MOVE = {
+  /** Top speeds in metres per second. */
+  runSpeed: 4.4,
+  sprintSpeed: 6.4,
+  /** The player with the ball is slightly slower, so a good defender can recover. */
+  withBallFactor: 0.94,
+  /** Getting going. High, so the first step feels instant. */
+  accel: 34,
+  /** Building from a run to a sprint. Lower, so a sprint has weight. */
+  sprintAccel: 13,
+  /** Stopping. Lower than accel, which gives a short slide. */
+  brake: 21,
+  /** Changing direction at a run and at a full sprint. */
+  turn: 25,
+  sprintTurn: 13,
+  /** How fast the body turns to face a new direction, in degrees per second. */
+  faceSpeed: 900,
+  /** Width of each player's body: they cannot stand closer than twice this. */
+  bodyRadius: 0.36,
+  /** Share of a collision a defender absorbs when standing still (0.5 = equal). */
+  setDefenderHold: 0.85,
+  /** A defender slower than this counts as standing still. */
+  setDefenderSpeed: 1.6,
+};
+
+export const STAMINA = {
+  max: 100,
+  /** Drain and recovery per second. */
+  sprintDrain: 21,
+  recovery: 15,
+  restingRecovery: 24,
+  /** One-off costs. */
+  jumpCost: 5,
+  dunkCost: 14,
+  stealCost: 9,
+  crossoverCost: 8,
+  /** After running dry you cannot sprint again until you are back to this much. */
+  sprintAgainAt: 25,
+};
+
+/* ------------------------------------------------------------------ */
+/* Jumping and shooting                                                */
+/* ------------------------------------------------------------------ */
+
+export const JUMP = {
+  /** Take-off speed. 3.8 gives a 0.74 m jump that peaks after 0.39 s. */
+  speed: 3.8,
+  /** Take-off speed for a dunk, about a 1.1 m jump. */
+  dunkSpeed: 4.65,
+  /** Knee bend before leaving the ground. */
+  gather: 0.09,
+  /** Slowed steps after landing. */
+  landTime: 0.12,
+  /** Height a player can reach with feet on the ground. */
+  reach: 2.45,
+  /** A jump pressed this early still counts, so quick presses are never lost. */
+  inputBuffer: 0.13,
+};
+
+export const SHOT = {
+  /** Release within this many seconds of the top of the jump and the timing is perfect. */
+  perfectWindow: 0.045,
+  /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
+  closeWindow: 0.1,
+  /** The ball cannot leave the hands sooner than this after take-off, even on a quick tap. */
+  earliestRelease: 0.1,
+
+  /**
+   * How far off the aim is, in metres at the rim. A clean swish needs the ball
+   * within about 0.1 m of the middle of the ring; past roughly 0.15 m it
+   * depends on the bounce.
+   */
+  /** Always there, plus a bit more for every metre of distance. */
+  baseError: 0.012,
+  errorPerMetre: 0.0094,
+  /**
+   * A perfect shot is aimed this far past the middle of the ring per metre of
+   * distance, up to the cap. Long shots get help from the back of the ring, so
+   * this is where the most shots drop.
+   */
+  aimPastPerMetre: 0.0085,
+  aimPastMax: 0.06,
+  /** Extra per metre once you are beyond this range. */
+  longRange: 7.6,
+  longRangeErrorPerMetre: 0.05,
+  /**
+   * Early shots go long and late shots fall short, by this much per second of
+   * mistiming. The second number makes big mistakes grow faster than small ones.
+   */
+  timingDrift: 2.4,
+  timingDriftGrowth: 13,
+  timingDriftMax: 1.5,
+  /** Mistiming also scatters the aim a little. */
+  timingScatter: 0.9,
+  /** Added at full contest. */
+  contestError: 0.19,
+
+  /** Peak of the ball's path above the rim: a base height plus some per metre of distance. */
+  arcBase: 0.5,
+  arcPerMetre: 0.165,
+
+  /** Height of the ball at release, above the feet. */
+  releaseHeight: 2.3,
+  /** How much running speed carries into a jump shot. */
+  carrySpeed: 0.35,
+};
+
+/** Shots near the rim on the move become a layup or a dunk. */
+export const FINISH = {
+  /** Largest distance from the hoop at which a moving shot becomes a layup. */
+  range: 3.1,
+  /** You must be moving toward the hoop at least this fast. */
+  minSpeed: 2,
+  /** Dunks need this much speed toward the hoop, this much stamina and this distance. */
+  dunkSpeed: 4.3,
+  dunkStamina: 16,
+  dunkMinRange: 0.9,
+  dunkMaxRange: 2.75,
+  /** Layups forgive more than jump shots. */
+  perfectWindow: 0.085,
+  timingDrift: 1.1,
+  baseError: 0.022,
+  contestError: 0.16,
+  /** How far from the middle of the ring the body is at the top of a layup and of a dunk. */
+  layupGap: 0.72,
+  dunkGap: 0.47,
+  /** Peak of a layup above the rim. */
+  layupArc: 0.42,
+  /** Dunks are thrown down at this speed. */
+  dunkThrow: 6.5,
+  /** Error at full contest for a dunk. Past about 0.11 m the ball catches the ring. */
+  dunkContestError: 0.085,
+  /** Let go before this share of the way up and a dunk turns into a layup. */
+  dunkCommit: 0.55,
+};
+
+/* ------------------------------------------------------------------ */
+/* Defense                                                             */
+/* ------------------------------------------------------------------ */
+
+export const CONTEST = {
+  /** Full pressure at this distance or closer, none beyond the far one. */
+  near: 0.85,
+  far: 2.5,
+  /** Share of the pressure that counts with feet on the ground and when jumping. */
+  standing: 0.62,
+  jumping: 1,
+  /** A defender behind the shooter only counts this much. */
+  behind: 0.3,
+  /** What the on-screen feedback calls "contested" and "smothered". */
+  contestedAt: 0.18,
+  smotheredAt: 0.58,
+};
+
+export const BLOCK = {
+  /** Size of the blocking hand around its centre. */
+  handRadius: 0.2,
+  /** How far in front of the body the hand is. */
+  handForward: 0.34,
+  /** Speed the hand adds to a blocked ball. */
+  swat: 3.4,
+};
+
+export const STEAL = {
+  /** When the hand is out, after pressing the key. */
+  activeFrom: 0.05,
+  activeTo: 0.17,
+  /** Distance from your body to the ball that still counts. */
+  reach: 1.12,
+  /** Half-angle in front of you that the hand covers, in degrees. */
+  halfAngle: 80,
+  /** The ball must be this far from the dribbling hand (0 = in the hand, 1 = on the floor). */
+  exposedAt: 0.38,
+  /** The ball is protected when the dribbler's body is within this distance of your reach. */
+  shield: 0.27,
+  /** Chance that a steal is clean. Otherwise the ball is knocked loose. */
+  cleanChance: 0.6,
+  /** Forward lunge speed. */
+  lunge: 2.6,
+  /** Off balance after a miss, and speed while off balance. */
+  missStumble: 0.55,
+  cooldown: 0.35,
+};
+
+export const CROSSOVER = {
+  /** Length of the move and its sideways speed. */
+  time: 0.24,
+  speed: 5.4,
+  /** Share of forward speed kept through the move. */
+  keepForward: 0.45,
+  cooldown: 0.5,
+  /** A defender this close can be beaten by the move. */
+  range: 2.3,
+  /** Sideways speed the wrong way at which a defender starts to lose balance. */
+  leanFrom: 2,
+  /** Seconds off balance per metre per second of wrong-way lean beyond that, and the cap. */
+  stumblePerLean: 0.26,
+  stumbleMax: 0.85,
+  /** Shorter stumbles than this are ignored. */
+  stumbleMin: 0.14,
+};
+
+export const STUMBLE = {
+  /** Share of normal speed while off balance. */
+  speedFactor: 0.28,
+};
+
+export const REBOUND = {
+  /** Distance at which hands can take a loose ball, on the ground and in the air. */
+  reach: 0.62,
+  airReach: 0.75,
+  /** After losing the ball you cannot grab it back for this long. */
+  fumbleTime: 0.4,
+};
+
+/* ------------------------------------------------------------------ */
+/* Rules                                                               */
+/* ------------------------------------------------------------------ */
+
+export const RULES = {
+  target: 11,
+  winBy: 2,
+  insidePoints: 1,
+  outsidePoints: 2,
+  shotClock: 14,
+  /** Pause after a basket and after a turnover, before the ball goes to the top. */
+  afterScore: 1.5,
+  afterTurnover: 1.15,
+  /** Time to jog back to the marks, and the short beat before play starts. */
+  checkMaxTime: 1.7,
+  checkMinTime: 0.75,
+  /** A ball nobody reaches for this long goes back to the offense. */
+  deadBallTime: 7,
+};
+
+/* ------------------------------------------------------------------ */
+/* Opponent                                                            */
+/* ------------------------------------------------------------------ */
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
+export interface OpponentTuning {
+  /** Seconds before it notices what you and the ball are doing. */
+  reaction: number;
+  /** How well it predicts through that delay: 0 not at all, 1 fully. */
+  anticipation: number;
+  /** Spread of its shot releases around the top of the jump, in seconds. */
+  timingSpread: number;
+  /** How often it rethinks its plan, in seconds. */
+  thinkTime: number;
+  /** Chance that it takes a worse option than the best one it sees. */
+  mistakeChance: number;
+  /** Chance that it lunges the wrong way when you change direction hard. */
+  biteChance: number;
+  /** Chance that it jumps to contest a shot it could reach. */
+  contestChance: number;
+  /** Steal attempts per second when the ball is in reach. */
+  stealRate: number;
+  /** Chance that it waits for an exposed ball instead of just reaching. */
+  stealPatience: number;
+  /** Chance that it uses a crossover when it sees you leaning. */
+  crossoverChance: number;
+  /** Extra distance it leaves you on defense. */
+  sag: number;
+  /** Chance that it reads a rebound correctly instead of standing and watching. */
+  reboundRead: number;
+}
+
+export const OPPONENT: Record<Difficulty, OpponentTuning> = {
+  easy: {
+    reaction: 0.36,
+    anticipation: 0.15,
+    timingSpread: 0.105,
+    thinkTime: 0.34,
+    mistakeChance: 0.38,
+    biteChance: 0.75,
+    contestChance: 0.4,
+    stealRate: 0.25,
+    stealPatience: 0.2,
+    crossoverChance: 0.25,
+    sag: 0.65,
+    reboundRead: 0.5,
+  },
+  medium: {
+    reaction: 0.25,
+    anticipation: 0.5,
+    timingSpread: 0.062,
+    thinkTime: 0.22,
+    mistakeChance: 0.18,
+    biteChance: 0.42,
+    contestChance: 0.72,
+    stealRate: 0.45,
+    stealPatience: 0.6,
+    crossoverChance: 0.5,
+    sag: 0.3,
+    reboundRead: 0.78,
+  },
+  hard: {
+    reaction: 0.16,
+    anticipation: 0.85,
+    timingSpread: 0.034,
+    thinkTime: 0.14,
+    mistakeChance: 0.05,
+    biteChance: 0.16,
+    contestChance: 0.94,
+    stealRate: 0.6,
+    stealPatience: 0.92,
+    crossoverChance: 0.8,
+    sag: 0.08,
+    reboundRead: 0.96,
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/* Camera                                                              */
+/* ------------------------------------------------------------------ */
+
+export const CAMERA = {
+  /** Vertical field of view in degrees, and the least side-to-side view on narrow windows. */
+  fov: 44,
+  minWideFov: 66,
+  height: 3.35,
+  /** Distance behind the player with the ball, and the closest it gets to the hoop. */
+  behind: 5.3,
+  minHoopDistance: 8.4,
+  /** How much the camera swings and slides when the ball moves to one side. */
+  followTurn: 0.8,
+  followSide: 0.3,
+  maxTurn: 0.6,
+  /** Point it looks at: share of the way from the ball to the hoop, far out and close in. */
+  lookAhead: 0.52,
+  lookAheadNear: 0.7,
+  lookHeight: 1.95,
+  /** Seconds to catch up with play. Higher is smoother and lazier. */
+  smoothTime: 0.55,
+  /** Everything important stays inside this share of the picture. */
+  safeX: 0.86,
+  safeTop: 0.86,
+  safeBottom: 0.88,
+  maxExtra: 6,
+  /** Size of the camera kick on a dunk, in metres. */
+  dunkKick: 0.16,
+};

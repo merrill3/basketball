@@ -1,0 +1,105 @@
+import type { PlayerInput } from '../sim/types.ts';
+
+interface KeyChange {
+  time: number;
+  code: string;
+  down: boolean;
+}
+
+/** Physical key positions, so the layout also works on non-QWERTY keyboards. */
+const GAME_KEYS = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ShiftLeft',
+  'ShiftRight',
+  'Space',
+  'KeyE',
+  'KeyQ',
+]);
+
+/**
+ * Turns key presses into player input. Each change keeps the time it happened,
+ * and the game applies it on the matching step. Shot timing therefore depends
+ * on when the key moved, not on the frame rate.
+ */
+export class Keyboard {
+  private readonly queue: KeyChange[] = [];
+  private readonly down = new Set<string>();
+  private readonly pressed = new Set<string>();
+  private enabled = false;
+
+  constructor(target: Window) {
+    target.addEventListener('keydown', (e) => this.onKey(e, true));
+    target.addEventListener('keyup', (e) => this.onKey(e, false));
+    target.addEventListener('blur', () => this.releaseAll());
+  }
+
+  /** Only a running game listens. Menus keep normal keyboard behaviour. */
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+    this.releaseAll();
+  }
+
+  releaseAll(): void {
+    this.queue.length = 0;
+    this.down.clear();
+    this.pressed.clear();
+  }
+
+  private onKey(e: KeyboardEvent, down: boolean): void {
+    if (!GAME_KEYS.has(e.code)) return;
+    if (!this.enabled) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (down) return;
+    } else {
+      // Space would scroll the page or press a focused button.
+      e.preventDefault();
+    }
+    if (e.repeat) return;
+    this.queue.push({ time: e.timeStamp, code: e.code, down });
+  }
+
+  /** Applies every key change up to `time` (same clock as performance.now). */
+  advanceTo(time: number): void {
+    while (this.queue.length > 0 && this.queue[0].time <= time) {
+      const change = this.queue.shift()!;
+      if (change.down) {
+        this.down.add(change.code);
+        this.pressed.add(change.code);
+      } else {
+        this.down.delete(change.code);
+      }
+    }
+  }
+
+  /**
+   * Input for one game step. `cameraYaw` turns the keys so that W is always up
+   * the screen. A press shorter than one step still counts once.
+   */
+  read(cameraYaw: number, out: PlayerInput): PlayerInput {
+    const held = (code: string): boolean => this.down.has(code) || this.pressed.has(code);
+    let right = 0;
+    let up = 0;
+    if (held('KeyD')) right += 1;
+    if (held('KeyA')) right -= 1;
+    if (held('KeyW')) up += 1;
+    if (held('KeyS')) up -= 1;
+    const length = Math.hypot(right, up);
+    if (length > 1) {
+      right /= length;
+      up /= length;
+    }
+    const c = Math.cos(cameraYaw);
+    const s = Math.sin(cameraYaw);
+    out.moveX = right * c - up * s;
+    out.moveZ = -right * s - up * c;
+    out.sprint = held('ShiftLeft') || held('ShiftRight');
+    out.shoot = held('Space');
+    out.steal = held('KeyE');
+    out.crossover = held('KeyQ');
+    this.pressed.clear();
+    return out;
+  }
+}

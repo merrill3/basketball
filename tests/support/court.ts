@@ -1,0 +1,92 @@
+import { Game, STEP } from '../../src/sim/game.ts';
+import type { GameEvent, PlayerId, PlayerInput } from '../../src/sim/types.ts';
+import { idleInput } from '../../src/sim/types.ts';
+import { set } from '../../src/sim/vec.ts';
+
+export interface Setup {
+  seed?: number;
+  /** Who has the ball. */
+  offense?: PlayerId;
+  /** Where to stand, as [x, z]. */
+  me?: [number, number];
+  foe?: [number, number];
+}
+
+/** A game that is already in play, with both players where the test needs them. */
+export function liveGame(setup: Setup = {}): Game {
+  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0 });
+  const idle = idleInput();
+  for (let i = 0; i < 600 && game.phase !== 'live'; i++) game.step([idle, idle]);
+  if (game.phase !== 'live') throw new Error('the game never went live');
+  put(game, 0, ...(setup.me ?? [0, 7.7]));
+  put(game, 1, ...(setup.foe ?? [-6, 9]));
+  return game;
+}
+
+export function put(game: Game, id: PlayerId, x: number, z: number): void {
+  const p = game.players[id];
+  set(p.pos, x, 0, z);
+  set(p.vel, 0, 0, 0);
+}
+
+/** Drops a loose ball into play. */
+export function looseBall(
+  game: Game,
+  pos: [number, number, number],
+  vel: [number, number, number] = [0, 0, 0],
+  lastTouch: PlayerId = game.offense,
+): void {
+  const { ball } = game;
+  ball.owner = null;
+  ball.shot = null;
+  ball.freeTime = 0;
+  ball.inNet = false;
+  ball.lastTouch = lastTouch;
+  set(ball.pos, ...pos);
+  set(ball.vel, ...vel);
+  set(ball.spin, 0, 0, 0);
+}
+
+export type Script = (game: Game, tick: number) => Partial<PlayerInput>;
+
+/** Plays until `until` says stop. Returns every event on the way. */
+export function play(
+  game: Game,
+  seconds: number,
+  me: Script = () => ({}),
+  foe: Script = () => ({}),
+  until: (game: Game, seen: GameEvent[]) => boolean = () => false,
+): GameEvent[] {
+  const seen: GameEvent[] = [];
+  const steps = Math.round(seconds / STEP);
+  for (let i = 0; i < steps; i++) {
+    game.step([
+      { ...idleInput(), ...me(game, i) },
+      { ...idleInput(), ...foe(game, i) },
+    ]);
+    seen.push(...game.events);
+    if (until(game, seen)) break;
+  }
+  return seen;
+}
+
+export const has = (events: GameEvent[], type: GameEvent['type']): boolean =>
+  events.some((e) => e.type === type);
+
+export function find<T extends GameEvent['type']>(
+  events: GameEvent[],
+  type: T,
+): Extract<GameEvent, { type: T }> | undefined {
+  return events.find((e) => e.type === type) as Extract<GameEvent, { type: T }> | undefined;
+}
+
+/** Holds the shoot key and lets go `offset` seconds from the top of the jump. */
+export function shootWith(id: PlayerId, offset = 0): Script {
+  return (game) => {
+    const p = game.players[id];
+    if (p.action === 'shoot' && p.shot && p.actionTime >= p.shot.apexTime + offset - STEP * 1.5) {
+      return { shoot: false };
+    }
+    return { shoot: p.shot !== null || (p.action === 'free' && game.ball.owner === id) };
+  };
+}

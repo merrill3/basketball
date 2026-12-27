@@ -1,0 +1,242 @@
+import type { Game } from '../sim/game.ts';
+import { exposure } from '../sim/hands.ts';
+import type { Action, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import { lerp, wrapAngle } from '../sim/vec.ts';
+import { JUMP, STAMINA } from '../config.ts';
+
+/**
+ * What drawing code gets to see. Everything here is read-only: the renderer,
+ * the sound and the screens can never change the game.
+ */
+export interface PlayerView {
+  id: PlayerId;
+  /** Feet. y is height above the ground. */
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** Speed along the ground. */
+  speed: number;
+  /** Facing. Matches rotation.y of a model that looks toward -z. */
+  yaw: number;
+  action: Action;
+  actionTime: number;
+  /** Length of the current action where it has a fixed one (landing, stumble, reach). */
+  actionLength: number;
+  airborne: boolean;
+  hasBall: boolean;
+  /** 1 right, -1 left. handSide moves smoothly between them during a crossover. */
+  ballHand: 1 | -1;
+  handSide: number;
+  /** 0 ball in the hand, 1 ball on the floor. */
+  ballDown: number;
+  dribblePhase: number;
+  /** Set from the start of a shot until landing. */
+  shotKind: ShotKind | null;
+  /** 0 when the shot starts, 1 at the top of the jump, above 1 on the way down. */
+  shotProgress: number;
+  /** The ball has left the hands in this jump. */
+  released: boolean;
+  /** 0..1. */
+  stamina: number;
+  winded: boolean;
+  sprinting: boolean;
+}
+
+export interface BallView {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  /** Turning speed in radians per second around each axis. */
+  spinX: number;
+  spinY: number;
+  spinZ: number;
+  owner: PlayerId | null;
+  inNet: boolean;
+  shot: ShotFlight | null;
+}
+
+export interface GameView {
+  /** Seconds of play since the game began. Stands still while paused. */
+  time: number;
+  phase: Phase;
+  phaseTime: number;
+  players: [PlayerView, PlayerView];
+  ball: BallView;
+  offense: PlayerId;
+  needsClear: boolean;
+  shotClock: number;
+  score: [number, number];
+  winner: PlayerId | null;
+}
+
+const blankPlayer = (id: PlayerId): PlayerView => ({
+  id,
+  x: 0,
+  y: 0,
+  z: 0,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  speed: 0,
+  yaw: 0,
+  action: 'free',
+  actionTime: 0,
+  actionLength: 0,
+  airborne: false,
+  hasBall: false,
+  ballHand: 1,
+  handSide: 1,
+  ballDown: 0,
+  dribblePhase: 0,
+  shotKind: null,
+  shotProgress: 0,
+  released: false,
+  stamina: 1,
+  winded: false,
+  sprinting: false,
+});
+
+const blankView = (): GameView => ({
+  time: 0,
+  phase: 'check',
+  phaseTime: 0,
+  players: [blankPlayer(0), blankPlayer(1)],
+  ball: {
+    x: 0,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    spinX: 0,
+    spinY: 0,
+    spinZ: 0,
+    owner: null,
+    inNet: false,
+    shot: null,
+  },
+  offense: 0,
+  needsClear: false,
+  shotClock: 0,
+  score: [0, 0],
+  winner: null,
+});
+
+/**
+ * Keeps the last two steps of the game and blends between them, so motion is
+ * smooth on any display while the game itself always runs at a fixed rate.
+ */
+export class ViewBuffer {
+  private from = blankView();
+  private to = blankView();
+  private readonly out = blankView();
+  private readonly lastShot: [ShotKind | null, ShotKind | null] = [null, null];
+  private readonly lastApex: [number, number] = [0.4, 0.4];
+
+  constructor(game: Game) {
+    this.capture(game);
+    this.capture(game);
+  }
+
+  /** Call once after every game step. */
+  capture(game: Game): void {
+    const v = this.from;
+    this.from = this.to;
+    this.to = v;
+    v.time = game.time;
+    v.phase = game.phase;
+    v.phaseTime = game.phaseTime;
+    v.offense = game.offense;
+    v.needsClear = game.needsClear;
+    v.shotClock = game.shotClock;
+    v.score[0] = game.score[0];
+    v.score[1] = game.score[1];
+    v.winner = game.winner;
+
+    const { ball } = game;
+    const b = v.ball;
+    b.x = ball.pos.x;
+    b.y = ball.pos.y;
+    b.z = ball.pos.z;
+    b.vx = ball.vel.x;
+    b.vy = ball.vel.y;
+    b.vz = ball.vel.z;
+    b.spinX = ball.spin.x;
+    b.spinY = ball.spin.y;
+    b.spinZ = ball.spin.z;
+    b.owner = ball.owner;
+    b.inNet = ball.inNet;
+    b.shot = ball.shot;
+
+    for (const p of game.players) {
+      const o = v.players[p.id];
+      o.x = p.pos.x;
+      o.y = p.pos.y;
+      o.z = p.pos.z;
+      o.vx = p.vel.x;
+      o.vy = p.vel.y;
+      o.vz = p.vel.z;
+      o.speed = Math.hypot(p.vel.x, p.vel.z);
+      o.yaw = p.facing;
+      o.action = p.action;
+      o.actionTime = p.actionTime;
+      o.actionLength = p.actionLength;
+      o.airborne = p.airborne;
+      o.hasBall = ball.owner === p.id;
+      o.ballHand = p.ballHand;
+      o.handSide = p.handSide;
+      o.dribblePhase = p.dribblePhase;
+      o.ballDown = exposure(p);
+      o.stamina = p.stamina / STAMINA.max;
+      o.winded = p.winded;
+      o.sprinting = p.sprinting;
+
+      if (p.shot) {
+        this.lastShot[p.id] = p.shot.kind;
+        this.lastApex[p.id] = p.shot.apexTime;
+      } else if (p.action !== 'shoot') {
+        this.lastShot[p.id] = null;
+      }
+      o.shotKind = this.lastShot[p.id];
+      o.released = o.shotKind !== null && p.shot === null;
+      const total = JUMP.gather + this.lastApex[p.id];
+      const since = p.action === 'gather' ? p.actionTime : JUMP.gather + p.actionTime;
+      o.shotProgress = o.shotKind ? since / total : 0;
+    }
+  }
+
+  /** `t` is how far the display is between the last two steps, 0..1. */
+  sample(t: number): GameView {
+    const { from: a, to: b, out } = this;
+    out.time = lerp(a.time, b.time, t);
+    out.phase = b.phase;
+    out.phaseTime = b.phaseTime;
+    out.offense = b.offense;
+    out.needsClear = b.needsClear;
+    out.shotClock = b.shotClock;
+    out.score[0] = b.score[0];
+    out.score[1] = b.score[1];
+    out.winner = b.winner;
+    Object.assign(out.ball, b.ball);
+    out.ball.x = lerp(a.ball.x, b.ball.x, t);
+    out.ball.y = lerp(a.ball.y, b.ball.y, t);
+    out.ball.z = lerp(a.ball.z, b.ball.z, t);
+    for (const id of [0, 1] as const) {
+      const pa = a.players[id];
+      const pb = b.players[id];
+      const po = out.players[id];
+      Object.assign(po, pb);
+      po.x = lerp(pa.x, pb.x, t);
+      po.y = lerp(pa.y, pb.y, t);
+      po.z = lerp(pa.z, pb.z, t);
+      po.yaw = pa.yaw + wrapAngle(pb.yaw - pa.yaw) * t;
+    }
+    return out;
+  }
+}

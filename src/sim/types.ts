@@ -1,0 +1,200 @@
+import type { Vec3 } from './vec.ts';
+
+/** 0 is the human player, 1 is the opponent. The rules treat both the same. */
+export type PlayerId = 0 | 1;
+export const other = (id: PlayerId): PlayerId => (id === 0 ? 1 : 0);
+
+/** Everything a player can ask for. People and the computer both play through this. */
+export interface PlayerInput {
+  /** Wanted direction along the ground, in court space. Length 0..1. */
+  moveX: number;
+  moveZ: number;
+  sprint: boolean;
+  /** Held: jump while down, shoot on release when holding the ball. */
+  shoot: boolean;
+  steal: boolean;
+  crossover: boolean;
+}
+
+export const idleInput = (): PlayerInput => ({
+  moveX: 0,
+  moveZ: 0,
+  sprint: false,
+  shoot: false,
+  steal: false,
+  crossover: false,
+});
+
+export type Action =
+  /** On the ground and in control: running, dribbling, guarding. */
+  | 'free'
+  /** Bending the knees before leaving the ground. */
+  | 'gather'
+  /** In the air with a shot, layup or dunk. */
+  | 'shoot'
+  /** In the air without the ball, to block or rebound. */
+  | 'jump'
+  /** Just landed. */
+  | 'land'
+  /** Reaching for the ball. */
+  | 'steal'
+  /** Off balance after a missed steal or a crossover. */
+  | 'stumble'
+  | 'crossover';
+
+export type ShotKind = 'jumper' | 'layup' | 'dunk';
+export type Timing = 'early' | 'perfect' | 'late';
+export type Pressure = 'open' | 'contested' | 'smothered';
+
+/** A shot that has started but has not left the hands. */
+export interface ShotAttempt {
+  kind: ShotKind;
+  value: 1 | 2;
+  /** Take-off speed, and seconds from take-off to the top of the jump. */
+  jumpSpeed: number;
+  apexTime: number;
+  /** The shoot key came up. The ball leaves as soon as it can. */
+  letGo: boolean;
+  /** Where the ball comes down on a dunk, aim error included. Chosen on the way up. */
+  slam: Vec3 | null;
+}
+
+export interface PlayerState {
+  id: PlayerId;
+  /** Position of the feet. y is height above the ground. */
+  pos: Vec3;
+  vel: Vec3;
+  /** Yaw in radians. 0 faces the hoop end. */
+  facing: number;
+  action: Action;
+  /** Seconds since the current action began. */
+  actionTime: number;
+  /** Length of the current action, where it has a fixed one. */
+  actionLength: number;
+  airborne: boolean;
+  stamina: number;
+  /** Ran dry: no sprinting until stamina recovers a little. */
+  winded: boolean;
+  sprinting: boolean;
+  /** Which hand dribbles: 1 right, -1 left. handSide follows it smoothly. */
+  ballHand: 1 | -1;
+  handSide: number;
+  /** 0..1 through one bounce. 0 and 1 are in the hand, 0.5 is on the floor. */
+  dribblePhase: number;
+  /** Seconds spent moving away from the dribbling hand, for the natural hand switch. */
+  awayTime: number;
+  shot: ShotAttempt | null;
+  /** Direction of the current crossover or steal lunge. */
+  dashX: number;
+  dashZ: number;
+  /** Remaining time during which an early press of the shoot key still counts. */
+  jumpBuffer: number;
+  stealCooldown: number;
+  crossoverCooldown: number;
+  /** Cannot grab the ball while this is above 0. */
+  noGrab: number;
+  held: { shoot: boolean; steal: boolean; crossover: boolean };
+}
+
+/** A shot in the air. */
+export interface ShotFlight {
+  shooter: PlayerId;
+  kind: ShotKind;
+  value: 1 | 2;
+  timing: Timing;
+  /** Seconds from the top of the jump. Negative is early. */
+  timingError: number;
+  /** 0 open .. 1 smothered. */
+  contest: number;
+  pressure: Pressure;
+  distance: number;
+  /** The shooter had taken the ball back past the arc when needed. */
+  legal: boolean;
+  touchedRim: boolean;
+  touchedBoard: boolean;
+  touchedFloor: boolean;
+  blocked: boolean;
+}
+
+export interface BallState {
+  pos: Vec3;
+  vel: Vec3;
+  /** Angular velocity in radians per second. */
+  spin: Vec3;
+  owner: PlayerId | null;
+  lastTouch: PlayerId;
+  shot: ShotFlight | null;
+  /** Dropping through the net. */
+  inNet: boolean;
+  /** Seconds since the ball was last in someone's hands. */
+  freeTime: number;
+  /**
+   * Moves the ball smoothly into a new hold: where it started, relative to the
+   * player's feet, how long the change takes, and how high it arcs on the way.
+   */
+  carryFrom: Vec3;
+  carryTime: number;
+  carryLength: number;
+  carryArc: number;
+}
+
+export type Phase =
+  /** Players return to their marks; play is about to start. */
+  | 'check'
+  | 'live'
+  /** Whistle: a basket or a turnover, before the next check. */
+  | 'dead'
+  | 'over';
+
+export type Violation = 'shotClock' | 'outOfBounds' | 'notCleared';
+export type Surface = 'floor' | 'rim' | 'board' | 'fence' | 'pole';
+
+export type GameEvent =
+  | { type: 'bounce'; surface: Surface; speed: number; x: number; y: number; z: number }
+  | { type: 'dribble'; player: PlayerId; x: number; z: number; low: boolean }
+  | { type: 'jump'; player: PlayerId }
+  | { type: 'land'; player: PlayerId; speed: number }
+  | { type: 'shot'; player: PlayerId; shot: ShotFlight }
+  | { type: 'net'; speed: number }
+  | { type: 'score'; player: PlayerId; points: number; shot: ShotFlight; clean: boolean }
+  | { type: 'block'; player: PlayerId; x: number; y: number; z: number }
+  | { type: 'reach'; player: PlayerId }
+  | { type: 'steal'; player: PlayerId }
+  | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover'; length: number }
+  | { type: 'crossover'; player: PlayerId; side: 1 | -1 }
+  | { type: 'rebound'; player: PlayerId; offensive: boolean }
+  | { type: 'pickup'; player: PlayerId }
+  | { type: 'cleared'; player: PlayerId }
+  | { type: 'violation'; player: PlayerId; kind: Violation }
+  | { type: 'check'; offense: PlayerId }
+  | { type: 'live'; offense: PlayerId }
+  | { type: 'clockTick'; seconds: number }
+  | { type: 'over'; winner: PlayerId };
+
+export interface PlayerStats {
+  points: number;
+  insideMade: number;
+  insideTaken: number;
+  outsideMade: number;
+  outsideTaken: number;
+  dunks: number;
+  blocks: number;
+  steals: number;
+  rebounds: number;
+  turnovers: number;
+  perfectReleases: number;
+}
+
+export const emptyStats = (): PlayerStats => ({
+  points: 0,
+  insideMade: 0,
+  insideTaken: 0,
+  outsideMade: 0,
+  outsideTaken: 0,
+  dunks: 0,
+  blocks: 0,
+  steals: 0,
+  rebounds: 0,
+  turnovers: 0,
+  perfectReleases: 0,
+});
