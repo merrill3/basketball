@@ -1,40 +1,53 @@
-import { Group, Mesh } from 'three';
-import type { Difficulty } from '../../config.ts';
+import { DetachedBindMode, Group, Matrix4, SkinnedMesh, Sphere, Vector3 } from 'three';
+import type { BufferGeometry, Material, Skeleton } from 'three';
 import type { GameEvent } from '../../sim/types.ts';
-import { box, lump, merge, solid } from '../lowpoly.ts';
-import { PALETTE } from '../palette.ts';
 import type { GameView, PlayerView } from '../view.ts';
+import { Rig } from './bones.ts';
+import { Mover } from './motion/mover.ts';
+import { DRAW_ORDER, bodyMaterial, outlineMaterial } from './see-through.ts';
+import { bodyOf } from './shape/body.ts';
+import { hairJoints } from './shape/hair.ts';
+import { OUTFITS } from './shape/outfits.ts';
+import type { Look } from './shape/outfits.ts';
 
-/** You, or the neighbor of that difficulty. */
-export type Look = 'you' | Difficulty;
+export type { Look } from './shape/outfits.ts';
 
 /** One player's body: how it looks and how it moves. */
 export class Character {
   readonly group = new Group();
+  private readonly mover: Mover;
 
   constructor(look: Look) {
-    const kit = look === 'you' ? PALETTE.you : PALETTE.foe;
-    const skin = 0xb9805a;
-    const mesh = new Mesh(
-      merge([
-        box(0.17, 0.86, 0.2, skin, { x: -0.13, y: 0.45 }),
-        box(0.17, 0.86, 0.2, skin, { x: 0.13, y: 0.45 }),
-        box(0.42, 0.3, 0.26, PALETTE.youDark, { y: 0.92 }),
-        box(0.46, 0.56, 0.26, kit, { y: 1.32 }),
-        box(0.1, 0.6, 0.12, skin, { x: -0.3, y: 1.25, z: -0.06, rx: 0.3 }),
-        box(0.1, 0.6, 0.12, skin, { x: 0.3, y: 1.25, z: -0.06, rx: 0.3 }),
-        lump(0.145, 1, skin, { y: 1.78 }),
-      ]),
-      solid,
-    );
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
+    const outfit = OUTFITS[look];
+    const team = look === 'you' ? 'you' : 'foe';
+    const hair = hairJoints(outfit);
+    const rig = new Rig(hair);
+    this.mover = new Mover(rig, hair);
+
+    const body = skinned(bodyOf(outfit), bodyMaterial(team), rig.skeleton);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    body.renderOrder = DRAW_ORDER.body;
+    const outline = skinned(bodyOf(outfit, true), outlineMaterial(team), rig.skeleton);
+    outline.renderOrder = DRAW_ORDER.outline;
+    this.group.add(body, outline);
   }
 
   /** `dt` is game time: 0 while paused, slower in slow motion. */
-  update(me: PlayerView, _foe: PlayerView, _view: GameView, _events: readonly GameEvent[], _dt: number): void {
-    this.group.position.set(me.x, me.y, me.z);
-    this.group.rotation.set(me.action === 'stumble' ? 0.4 : 0, me.yaw, 0, 'YXZ');
+  update(me: PlayerView, foe: PlayerView, view: GameView, events: readonly GameEvent[], dt: number): void {
+    this.mover.update(me, foe, view, events, dt);
+    this.group.position.set(me.x, me.y + this.mover.mood.hop, me.z);
+    this.group.rotation.set(0, this.mover.moment.yaw, 0);
   }
+}
+
+/** Everything a pose can reach, so the outline of the resting shape is never used to hide it. */
+const REACH = new Sphere(new Vector3(0, 1, 0), 2);
+
+function skinned(shape: BufferGeometry, material: Material, skeleton: Skeleton): SkinnedMesh {
+  const mesh = new SkinnedMesh(shape, material);
+  mesh.bindMode = DetachedBindMode;
+  mesh.bind(skeleton, new Matrix4());
+  mesh.boundingSphere = REACH;
+  return mesh;
 }

@@ -1,0 +1,366 @@
+import { Vector3 } from 'three';
+import { BALL, BLOCK, HOOP, JUMP, MOVE } from '../../../config.ts';
+import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
+import type { Side } from '../bones.ts';
+import { LENGTH, SIDES, signOf } from '../bones.ts';
+import type { Body } from './body.ts';
+import type { Grip } from './grips.ts';
+import { GRIPS, Hold, square } from './grips.ts';
+import type { Moment } from './moment.ts';
+import type { Pose } from './pose.ts';
+import { A, P, armAt } from './pose.ts';
+import { Spring } from './spring.ts';
+import type { Stride } from './stride.ts';
+
+/** What a hand is busy with. */
+type Job = 'free' | 'ball' | 'ready' | 'ring' | 'swat' | 'poke' | 'knee' | 'floor';
+
+/** The hand rides down on a dribble this far, then stops following and waits this far below its top. */
+const DRIBBLE_PUSH = 0.1;
+const DRIBBLE_WAIT = 0.2;
+/** A ball farther than this from the shoulder is still on its way to the hands. */
+const IN_REACH = 0.98;
+/** Both hands stay on the ball this long after a catch. */
+const TWO_HANDS = 0.2;
+/** Seconds that a dunker may hang on to the ring. */
+const LONGEST_HANG = 0.42;
+/** Distance from the palm to the ring in a hooked hand. */
+const HOOK = 0.05;
+/** How fast hands change jobs, in 1/seconds. Quicker to a ball that is already theirs. */
+const REACT = 24;
+const GRAB = 42;
+/** On its way to a new job a hand passes the shoulder at this distance, in front of the body. */
+const PASS = 0.36;
+/** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
+const SWING = { jog: [0.17, 0.09], sprint: [0.29, 0.15] };
+
+const shoulder = new Vector3();
+const free = new Vector3();
+const goal = new Vector3();
+const palm = new Vector3();
+const fingers = new Vector3();
+const elbow = new Vector3();
+const toBall = new Vector3();
+const turned = new Vector3();
+const wanted = new Hold();
+
+class Hand {
+  job: Job = 'free';
+  /** Where palm, fingers and elbow of the current job point. */
+  readonly hold = new Hold();
+  /** 0 the arm follows the pose, 1 it follows the job. */
+  readonly busy = new Spring();
+  /** Distance to a new goal when the job changes. It closes quickly, so the hand never jumps. */
+  readonly gap = new Vector3();
+  readonly gapSpeed = new Vector3();
+  readonly last = new Vector3();
+  readonly speed = new Vector3();
+  readonly curl = new Spring(0.4);
+}
+
+/** Moves both hands: with the pose when they are free, to the ball when they have it. */
+export class Hands {
+  private readonly hands: readonly [Hand, Hand] = [new Hand(), new Hand()];
+  /** Height of the ball at the top of the current dribble. */
+  private top = 0.95;
+  private sinceCatch = 1;
+  private sinceDunk = 0;
+  private started = false;
+
+  reset(): void {
+    this.started = false;
+    for (const h of this.hands) {
+      h.job = 'free';
+      h.busy.reset();
+      h.gap.set(0, 0, 0);
+      h.gapSpeed.set(0, 0, 0);
+    }
+  }
+
+  update(body: Body, m: Moment, pose: Pose, stride: Stride): void {
+    const { me, dt } = m;
+    this.sinceCatch = me.hasBall ? this.sinceCatch + dt : 0;
+    this.sinceDunk = me.shotKind === 'dunk' && me.released ? this.sinceDunk + dt : 0;
+    if (me.hasBall && me.ballDown < 0.5) {
+      this.top = BALL.radius + (m.ball.y - BALL.radius) / (1 - me.ballDown * me.ballDown);
+    }
+    for (const side of SIDES) this.move(side, body, m, pose, stride);
+    this.started = true;
+  }
+
+  private move(side: Side, body: Body, m: Moment, pose: Pose, stride: Stride): void {
+    const { dt } = m;
+    const h = this.hands[side];
+    const s = signOf(side);
+    const at = armAt(side);
+    body.shoulderRest(side, shoulder);
+    this.freeGoal(side, body, pose, stride);
+
+    const job = this.jobOf(side, m);
+    const changed = job !== h.job;
+    h.job = job;
+    goal.copy(free);
+    if (job !== 'free') {
+      this.jobGoal(side, job, body, m, wanted);
+      h.hold.follow(wanted, h.busy.value < 0.05 ? 1 : 1 - Math.exp(-dt * 30));
+      if (job === 'ball') {
+        goal.copy(m.ball).addScaledVector(h.hold.from, BALL.radius);
+        if (this.dribbling(m)) goal.y += this.above(m);
+      }
+      // From the middle of the palm back to the wrist.
+      goal.addScaledVector(h.hold.fingers, -LENGTH.palm).addScaledVector(h.hold.from, LENGTH.palmDepth);
+    }
+
+    if (this.started && dt > 0) {
+      // A new job, or a ball that was moved by more than a hand could: start from here and catch up.
+      const jump = palm.copy(h.last).sub(h.gap).distanceTo(goal);
+      if (changed || jump > Math.max(0.07, 10 * dt)) {
+        h.gap.copy(h.last).sub(goal);
+        h.gapSpeed.copy(h.speed).clampLength(0, 3);
+      }
+      closeGap(h.gap, h.gapSpeed, job === 'ball' ? GRAB : REACT, dt);
+      const near = Math.min(PASS, goal.distanceTo(shoulder));
+      goal.add(h.gap);
+      this.passShoulder(body, near);
+      h.speed.copy(goal).sub(h.last).divideScalar(dt);
+    } else if (dt <= 0) {
+      goal.add(h.gap);
+    }
+    h.last.copy(goal);
+
+    const busy = this.started ? h.busy.update(job === 'free' ? 0 : 1, REACT, dt) : 0;
+    body.chest.along(s * pose[at + A.elbowOut], pose[at + A.elbowUp], -pose[at + A.elbowForward], elbow);
+    elbow.normalize().lerp(turned.copy(h.hold.elbow).normalize(), busy);
+    body.setArm(side, goal, elbow, pose[P.shrug]);
+
+    // The free hand continues the forearm, turned and bent by the pose.
+    const limb = body.arms[side];
+    fingers.copy(limb.lower).negate();
+    palm.copy(limb.hinge).multiplyScalar(-s);
+    rotate(palm, fingers, -s * pose[at + A.twist]);
+    const bend = pose[at + A.bend];
+    turned.copy(fingers).multiplyScalar(Math.cos(bend)).addScaledVector(palm, Math.sin(bend));
+    palm.multiplyScalar(Math.cos(bend)).addScaledVector(fingers, -Math.sin(bend));
+    fingers.copy(turned);
+    if (busy > 0.001) {
+      palm.lerp(turned.copy(h.hold.from).negate(), busy).normalize();
+      fingers.lerp(h.hold.fingers, busy);
+      square(palm, fingers);
+    }
+    const curl = h.curl.update(lerp(pose[at + A.curl], h.hold.curl, busy), REACT, dt);
+    body.setHand(side, fingers, palm, curl);
+  }
+
+  /** Moves a goal that is too close to the shoulder out to `near`, and the closer it is the more to the front. */
+  private passShoulder(body: Body, near: number): void {
+    elbow.copy(goal).sub(shoulder);
+    const far = elbow.length();
+    if (far >= near) return;
+    elbow.addScaledVector(body.chest.z, -1.6 * (near - far)).setLength(near);
+    goal.copy(shoulder).add(elbow);
+  }
+
+  /** Where the pose and the arm swing put the wrist. */
+  private freeGoal(side: Side, body: Body, pose: Pose, stride: Stride): void {
+    const s = signOf(side);
+    const at = armAt(side);
+    const run = clamp01((stride.pace - 0.6) / MOVE.runSpeed);
+    const rush = clamp01((stride.pace - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
+    // Opposite arm and leg go together: the right hand is in front when the left foot lands.
+    const beat = Math.cos(stride.cycle * Math.PI * 2) * s * clamp(stride.along, -0.5, 1);
+    const swing = beat * run * pose[at + A.curl];
+    let out = pose[at + A.out];
+    let up = pose[at + A.up] + swing * lerp(SWING.jog[1], SWING.sprint[1], rush);
+    let forward = pose[at + A.forward] + swing * lerp(SWING.jog[0], SWING.sprint[0], rush);
+    // A pose that is changing can lead through the shoulder: go around it in front.
+    const far = Math.hypot(out, up, forward);
+    const missing = Math.max(0, 0.33 - far);
+    out += missing * 0.6;
+    forward += missing * 1.1;
+    free.copy(shoulder).add(body.chest.along(s * out, up, -forward, elbow));
+  }
+
+  private jobOf(side: Side, m: Moment): Job {
+    const { me, view, foe } = m;
+    const s = signOf(side);
+    const main = me.ballHand === s;
+    const far = toBall.copy(m.ball).sub(shoulder).length();
+
+    if (me.hasBall) {
+      if (far > IN_REACH) return far < 3.2 ? 'ready' : 'free';
+      const held = me.airborne || me.action === 'gather' || me.action === 'land' || me.action === 'stumble';
+      if (!me.shotKind) {
+        if (held || this.sinceCatch < TWO_HANDS) return 'ball';
+        return me.handSide * s > 0.25 ? 'ball' : 'free';
+      }
+      if (main) return 'ball';
+      // The other hand lets go early in a layup and in a dunk.
+      const letGo = me.shotKind === 'jumper' ? 9 : me.shotKind === 'layup' ? 0.62 : 0.4;
+      return me.shotProgress < letGo ? 'ball' : 'free';
+    }
+    if (main && this.sinceDunk > 0 && this.sinceDunk < LONGEST_HANG && me.airborne) {
+      this.hookPoint(m, turned);
+      if (turned.distanceTo(shoulder) < 0.74) return 'ring';
+    }
+    if (me.action === 'steal') return s * m.ball.x > 0 ? 'poke' : 'free';
+    if (me.action === 'stumble') {
+      const side01 = s * m.velocity.x > 0.15 * Math.abs(m.velocity.z);
+      return me.actionLength > 0.42 && side01 && me.actionLength - me.actionTime > 0.24 && me.actionTime > 0.05 ? 'floor' : 'free';
+    }
+    if (me.action === 'jump') {
+      const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
+      if (contest) return s * m.ball.x > 0 && m.inAir > 0.02 && m.toLanding > 0.2 ? 'swat' : 'free';
+      return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
+    }
+    if (view.phase === 'live' && view.ball.owner === null && !me.airborne) {
+      return far < 1.35 && m.ball.y < 2.5 && !(view.ball.shot?.shooter === me.id && view.ball.vy > 0) ? 'ready' : 'free';
+    }
+    if (me.winded && stillStanding(m) && !guarding(m)) return 'knee';
+    return 'free';
+  }
+
+  /** Puts the palm of a busy hand into `goal`, and how it is turned into `hold`. The ball is up to the caller. */
+  private jobGoal(side: Side, job: Job, body: Body, m: Moment, hold: Hold): void {
+    const s = signOf(side);
+    switch (job) {
+      case 'ball':
+        this.gripOf(side, m, hold);
+        break;
+
+      case 'ready': {
+        // Palms open toward a ball that is coming, one on each side of it.
+        toBall.copy(m.ball).sub(shoulder);
+        const far = toBall.length();
+        toBall.divideScalar(far);
+        const near = clamp01((1.3 - far) / 0.6);
+        goal.copy(shoulder).addScaledVector(toBall, Math.min(far - BALL.radius, lerp(0.42, 0.6, near)));
+        goal.x += s * 0.06;
+        hold.from.copy(toBall).multiplyScalar(-1);
+        hold.from.x += s * 0.7;
+        hold.from.normalize();
+        hold.fingers.set(s * 0.3, toBall.y > -0.35 ? 1 : -1, -0.35);
+        hold.elbow.set(s, -0.6, 0.4);
+        hold.curl = 0.12;
+        square(hold.from, hold.fingers);
+        break;
+      }
+
+      case 'ring': {
+        this.hookPoint(m, goal);
+        const x = m.ring.x - goal.x;
+        const z = m.ring.z - goal.z;
+        const d = Math.hypot(x, z) || 1;
+        hold.from.set(-x / d, 0, -z / d);
+        hold.fingers.set(0, 1, 0);
+        hold.elbow.set(s * 0.8, -0.1, 0.4);
+        hold.curl = 0.95;
+        break;
+      }
+
+      case 'swat':
+        goal.set(clamp(m.ball.x, -0.1, 0.1), JUMP.reach - 0.06, -BLOCK.handForward);
+        hold.from.set(0, 0.25, 0.97);
+        hold.fingers.set(0, 0.97, -0.25);
+        hold.elbow.set(s * 0.5, -0.2, -1);
+        hold.curl = 0.05;
+        break;
+
+      case 'poke': {
+        toBall.copy(m.ball).sub(shoulder);
+        const far = toBall.length();
+        toBall.divideScalar(far);
+        goal.copy(shoulder).addScaledVector(toBall, Math.min(far - BALL.radius * 0.8, 0.72));
+        hold.fingers.copy(toBall);
+        hold.from.set(s * 0.5, 0.85, 0.2).normalize();
+        hold.elbow.set(s * 0.9, 0.1, 0.5);
+        hold.curl = 0.06;
+        square(hold.from, hold.fingers);
+        break;
+      }
+
+      case 'knee': {
+        const { middle, upper } = body.legs[side];
+        goal.copy(middle).addScaledVector(upper, 0.05);
+        goal.y += 0.035;
+        goal.z -= 0.055;
+        hold.from.set(s * 0.1, 0.55, -0.83).normalize();
+        hold.fingers.set(-s * 0.35, -0.7, -0.5);
+        hold.elbow.set(s, 0.1, 0.35);
+        hold.curl = 0.3;
+        square(hold.from, hold.fingers);
+        break;
+      }
+
+      case 'floor':
+        goal.set(s * 0.52, 0.02 - m.me.y, 0.02);
+        hold.from.set(0, 1, 0);
+        hold.fingers.set(s * 0.75, 0, -0.65);
+        hold.elbow.set(s * 0.3, 0.3, 1);
+        hold.curl = 0.08;
+        break;
+
+      case 'free':
+        break;
+    }
+  }
+
+  private dribbling(m: Moment): boolean {
+    const { me } = m;
+    return !me.shotKind && !me.airborne && (me.action === 'free' || me.action === 'crossover');
+  }
+
+  /** Gap between the ball and the hand that waits for it above. 0 while they touch. */
+  private above(m: Moment): number {
+    const drop = this.top - m.ball.y;
+    if (drop <= DRIBBLE_PUSH) return 0;
+    const low = clamp01((0.8 - this.top) / 0.15);
+    const wait = lerp(DRIBBLE_WAIT, DRIBBLE_PUSH + 0.02, low);
+    const extra = wait - DRIBBLE_PUSH;
+    return drop - DRIBBLE_PUSH - extra * (1 - Math.exp(-(drop - DRIBBLE_PUSH) / extra));
+  }
+
+  private gripOf(side: Side, m: Moment, hold: Hold): void {
+    const { me } = m;
+    const s = signOf(side);
+    const main = me.ballHand === s;
+    const t = me.shotProgress;
+    const mix = (a: Grip, b: Grip, share: number): void => hold.mix(a, b, share, s);
+    if (me.shotKind && !main) mix(GRIPS.hold, GRIPS.guide, smooth(t / 0.4));
+    else if (me.shotKind === 'jumper') mix(GRIPS.shotLow, GRIPS.shotHigh, smooth((t - 0.1) / 0.4));
+    else if (me.shotKind === 'layup') mix(GRIPS.shotLow, GRIPS.layup, smooth((t - 0.1) / 0.45));
+    else if (me.shotKind === 'dunk') {
+      if (t < 0.55) mix(GRIPS.shotLow, GRIPS.dunkUnder, smooth((t - 0.1) / 0.35));
+      else mix(GRIPS.dunkUnder, GRIPS.dunkOver, smooth((t - 0.6) / 0.35));
+    } else if (!this.dribbling(m)) mix(GRIPS.hold, GRIPS.hold, 0);
+    else if (this.sinceCatch < TWO_HANDS) mix(GRIPS.hold, GRIPS.dribble, main ? smooth(this.sinceCatch / TWO_HANDS) : 0);
+    else mix(GRIPS.dribble, GRIPS.cross, me.action === 'crossover' ? 1 : 0);
+  }
+
+  /** The point of the ring closest to the player, a little below the metal where the palm goes. */
+  private hookPoint(m: Moment, out: Vector3): Vector3 {
+    const d = Math.hypot(m.ring.x, m.ring.z) || 1;
+    out.copy(m.ring);
+    out.x -= (m.ring.x / d) * HOOP.rimRadius;
+    out.z -= (m.ring.z / d) * HOOP.rimRadius;
+    out.y -= HOOK;
+    return out;
+  }
+}
+
+const stillStanding = (m: Moment): boolean => Math.hypot(m.velocity.x, m.velocity.z) < 0.5;
+const guarding = (m: Moment): boolean => m.view.phase === 'live' && m.view.ball.owner === m.foe.id && Math.hypot(m.foeAt.x, m.foeAt.z) < 3;
+
+function closeGap(gap: Vector3, speed: Vector3, rate: number, dt: number): void {
+  const fade = Math.exp(-rate * dt);
+  for (const k of ['x', 'y', 'z'] as const) {
+    const push = speed[k] + rate * gap[k];
+    gap[k] = (gap[k] + push * dt) * fade;
+    speed[k] = (speed[k] - rate * push * dt) * fade;
+  }
+}
+
+/** Turns `v` around a direction that is at a right angle to it. */
+function rotate(v: Vector3, axis: Vector3, angle: number): void {
+  turned.crossVectors(axis, v);
+  v.multiplyScalar(Math.cos(angle)).addScaledVector(turned, Math.sin(angle));
+}
