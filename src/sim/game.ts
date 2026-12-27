@@ -105,6 +105,7 @@ export class Game {
   winner: PlayerId | null = null;
 
   private waiting: boolean;
+  private readonly walk = idleInput();
   private nextOffense: PlayerId;
   private deadLength = 0;
   private readonly hand = vec();
@@ -159,9 +160,10 @@ export class Game {
       return;
     }
 
-    const live = this.phase === 'live';
-    this.act(this.players[0], live ? inputs[0] : IDLE);
-    this.act(this.players[1], live ? inputs[1] : IDLE);
+    for (const p of this.players) {
+      if (this.phase === 'live') this.act(p, inputs[p.id]);
+      else this.act(p, this.phase === 'over' ? this.leaveCourt(p) : IDLE);
+    }
     this.collide();
     this.stepBall();
 
@@ -206,6 +208,19 @@ export class Game {
   }
 
   /** Both players jog to their marks and the ball comes back to the top. */
+  /** After the game the winner walks to the middle, where the hoop does not hide their block. */
+  private leaveCourt(p: PlayerState): PlayerInput {
+    const won = p.id === this.winner;
+    const spots = won ? [0, 1.7] : [-5.2, 5.2];
+    const dx = spots[p.id] - p.pos.x;
+    const dz = (won ? 4.6 : 2.2) - p.pos.z;
+    const gap = Math.hypot(dx, dz);
+    const pace = gap < 0.2 ? 0 : Math.min(0.45, gap) / gap;
+    this.walk.moveX = dx * pace;
+    this.walk.moveZ = dz * pace;
+    return this.walk;
+  }
+
   private stepCheck(): void {
     let ready = !this.waiting && this.phaseTime >= RULES.checkMinTime;
     const late = this.phaseTime >= RULES.checkMaxTime;

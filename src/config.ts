@@ -450,9 +450,13 @@ export const CAMERA = {
   dunkKick: 0.16,
   /** Seconds to glide from the title to the game and from the game to the results. */
   glideTime: 1.3,
-  /** Fixed framing of the title and the results: where the camera stands and looks. */
+  /** Fixed framing of the title: where the camera stands and looks, its lens, and a slow drift. */
   title: { from: [1.5, 0.9, 7], at: [6, 26.7, -132], fov: 22, sideFov: 36, drift: 0.12 },
-  results: { from: [-5.6, 1.6, 10.8], at: [-1.5, 3.6, -6], fov: 38, sideFov: 60, drift: 0.4 },
+  /**
+   * The results: close to the winner, with their lit block next to them. Both
+   * sit on the right, this many degrees from the middle, so the table fits on the left.
+   */
+  results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: 14, blockSide: 4, fov: 34, sideFov: 56, drift: 0.05 },
 };
 
 /* ------------------------------------------------------------------ */

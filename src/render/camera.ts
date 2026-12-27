@@ -4,7 +4,9 @@ import type { GameEvent } from '../sim/types.ts';
 import { clamp, clamp01, lerp, smooth } from '../sim/vec.ts';
 import type { Shot } from './stage.ts';
 import type { GameView } from './view.ts';
+import { TOWER } from './world/world.ts';
 
+const DEG = Math.PI / 180;
 const point = new Vector3();
 const look = new Vector3();
 
@@ -81,7 +83,8 @@ export class CameraRig {
   update(view: GameView, dt: number): void {
     this.clock += dt;
     this.follow(view, dt);
-    if (this.shot !== 'play') this.frame(this.shot);
+    if (this.shot === 'title') this.title();
+    else if (this.shot === 'results') this.results(view);
     if (this.blend < 1) {
       this.blend = Math.min(1, this.blend + dt / CAMERA.glideTime);
       const k = smooth(this.blend);
@@ -99,14 +102,42 @@ export class CameraRig {
     return clamp(Math.max(fov, (wide * 180) / Math.PI), fov, 84);
   }
 
-  private frame(shot: 'title' | 'results'): void {
-    const s = CAMERA[shot];
-    // A slow drift, like someone holding the camera.
-    const sway = Math.sin(this.clock * 0.23) * s.drift;
-    this.camera.position.set(s.from[0] + sway, s.from[1] + Math.sin(this.clock * 0.31) * s.drift * 0.3, s.from[2]);
+  private title(): void {
+    const s = CAMERA.title;
+    this.stand(s.from[0], s.from[1], s.from[2], s.drift);
     look.set(s.at[0], s.at[1], s.at[2]);
     this.camera.lookAt(look);
     this.camera.fov = this.lens(s.fov, s.sideFov);
+  }
+
+  private results(view: GameView): void {
+    const s = CAMERA.results;
+    const winner = view.players[view.winner ?? 0];
+    // Angles along the ground: 0 looks toward the hoop, positive turns right.
+    const block = Math.atan2(winner.id === 0 ? -TOWER.x : TOWER.x, winner.z - TOWER.z);
+    const ahead = block - s.blockSide * DEG;
+    const toWinner = ahead + s.winnerSide * DEG;
+    this.stand(
+      winner.x - Math.sin(toWinner) * s.distance,
+      s.height,
+      winner.z + Math.cos(toWinner) * s.distance,
+      s.drift,
+    );
+    look.copy(this.camera.position);
+    look.x += Math.sin(ahead);
+    look.y += Math.tan(s.tilt * DEG);
+    look.z -= Math.cos(ahead);
+    this.camera.lookAt(look);
+    this.camera.fov = this.lens(s.fov, s.sideFov);
+  }
+
+  /** Puts the camera somewhere, with the slow drift of someone holding it. */
+  private stand(x: number, y: number, z: number, drift: number): void {
+    this.camera.position.set(
+      x + Math.sin(this.clock * 0.23) * drift,
+      y + Math.sin(this.clock * 0.31) * drift * 0.3,
+      z,
+    );
   }
 
   private follow(view: GameView, dt: number): void {

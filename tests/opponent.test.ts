@@ -21,6 +21,13 @@ describe('the opponent plays fair', () => {
     }
   });
 
+  it('gets no help from the rules, which do not know the difficulty', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['game', 'movement', 'shooting', 'ball', 'hands', 'court']) {
+      expect(readFileSync(`src/sim/${file}.ts`, 'utf8'), file).not.toMatch(/OPPONENT|Difficulty/);
+    }
+  });
+
   it('is held to the same top speed and jump as the player on every difficulty', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) {
       let fastest = 0;
