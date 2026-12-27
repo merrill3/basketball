@@ -1,57 +1,92 @@
 import type { Vector3 } from 'three';
 import { Group, Mesh } from 'three';
 import type { Difficulty } from '../../config.ts';
+import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
-import { OPPONENTS } from '../../ui/opponents.ts';
-import { box, merge, solid } from '../lowpoly.ts';
+import { solid } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
 import type { Shot } from '../stage.ts';
 import type { GameView } from '../view.ts';
+import { Breeze } from './breeze.ts';
+import { Cat } from './cat.ts';
+import { Faces } from './faces.ts';
+import { buildGround } from './ground.ts';
+import { HomeLights } from './homes.ts';
+import { Lamps } from './lamps.ts';
+import { LOOKOUTS } from './lookouts.ts';
+import { Neighbors } from './neighbors.ts';
+import { Scoreboard } from './scoreboard.ts';
+import { Sky } from './sky.ts';
+import { Swifts } from './swifts.ts';
+import { buildTower, TOWER, windowSpot } from './tower.ts';
+import { buildYard } from './yard.ts';
 
-/** The two eleven-floor blocks: yours on the left (-x), the neighbor's on the right (+x). */
-export const TOWER = {
-  x: 37,
-  z: -132,
-  width: 17,
-  depth: 12,
-  floorHeight: 2.8,
-  floors: 11,
-  /** Height of the ground floor entrance level below floor 1. */
-  base: 1.6,
-};
+export { TOWER };
 
 /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
 export class World {
   readonly group = new Group();
+  private readonly lamps = new Lamps();
+  private readonly breeze = new Breeze();
+  private readonly sky = new Sky();
+  private readonly swifts = new Swifts();
+  private readonly neighbors = new Neighbors();
+  private readonly scoreboard: Scoreboard;
+  private readonly homes: HomeLights;
+  private readonly cat: Cat;
+  private level: Difficulty = 'medium';
+  private shot: Shot = 'play';
 
   constructor() {
-    const parts = [box(160, 0.1, 170, PALETTE.apron, { y: -0.06, z: -65 })];
-    for (const side of [-1, 1]) {
-      const h = TOWER.base + TOWER.floors * TOWER.floorHeight;
-      parts.push(
-        box(TOWER.width, h, TOWER.depth, PALETTE.concrete, { x: side * TOWER.x, y: h / 2, z: TOWER.z }),
-      );
-    }
-    const mesh = new Mesh(merge(parts), solid);
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
+    const { lamps } = this;
+    const walls = new Faces();
+    this.scoreboard = new Scoreboard(
+      lamps,
+      buildTower(walls, lamps, new Rng(21), -1, { light: PALETTE.youLight, paint: PALETTE.you, numeral: 0x3a2a1e }),
+      buildTower(walls, lamps, new Rng(34), 1, { light: PALETTE.foeLight, paint: 0xb4462c, numeral: PALETTE.lines }, Object.values(LOOKOUTS)),
+    );
+    const yard = buildYard(walls, lamps);
+    this.homes = new HomeLights(lamps, yard.homes, new Rng(55));
+    this.cat = new Cat(yard.garages);
+    const ground = new Mesh(buildGround(), solid);
+    ground.receiveShadow = true;
+    this.group.add(
+      new Mesh(walls.build(), lamps.material),
+      new Mesh(yard.props, solid),
+      new Mesh(yard.loose, this.breeze.material),
+      ground,
+      this.cat.group,
+      this.neighbors.group,
+      this.swifts.mesh,
+      this.sky.backdrop,
+      this.sky.clouds,
+    );
   }
 
   /** The middle of that neighbor's window, which the title screen labels. */
   windowOf(level: Difficulty, out: Vector3): Vector3 {
-    const { floor } = OPPONENTS[level];
-    return out.set(
-      TOWER.x,
-      TOWER.base + (floor - 0.5) * TOWER.floorHeight,
-      TOWER.z + TOWER.depth / 2,
-    );
+    return windowSpot(LOOKOUTS[level], out);
   }
 
   /** Lights that neighbor's window on the title screen. */
-  setOpponent(_level: Difficulty): void {}
+  setOpponent(level: Difficulty): void {
+    this.level = level;
+    this.scoreboard.setOpponent(level);
+  }
 
-  setShot(_shot: Shot): void {}
+  setShot(shot: Shot): void {
+    this.shot = shot;
+    this.scoreboard.setShot(shot);
+  }
 
   /** `dt` is real time, so the yard stays alive while the game is paused. */
-  update(_view: GameView, _events: readonly GameEvent[], _dt: number): void {}
+  update(view: GameView, _events: readonly GameEvent[], dt: number): void {
+    this.breeze.update(dt);
+    this.sky.update(dt);
+    this.swifts.update(dt);
+    this.homes.update(dt);
+    this.cat.update(dt);
+    this.scoreboard.update(view, dt);
+    this.neighbors.update(this.shot === 'title' ? this.level : null, dt);
+  }
 }

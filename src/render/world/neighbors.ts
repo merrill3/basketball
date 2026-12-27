@@ -1,0 +1,120 @@
+import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
+import type { Difficulty } from '../../config.ts';
+import { smooth } from '../../sim/vec.ts';
+import { LEVELS } from '../../ui/opponents.ts';
+import { LAYER } from './facade.ts';
+import { LOOKOUTS } from './lookouts.ts';
+import { windowSpot } from './tower.ts';
+
+/** They are drawn a little larger than life, or nobody would recognize them from the court. */
+const SIZE = 1.28;
+/** Seconds to step up to the window, and to step away. */
+const ARRIVE = 0.5;
+const LEAVE = 0.22;
+
+type Outline = readonly (readonly [number, number])[];
+
+interface Figure {
+  /** Outlines of everything that keeps still, in meters from the middle of the sill. */
+  body: readonly Outline[];
+  /** The greeting arm, measured from its shoulder. */
+  arm: { shoulder: [number, number]; outline: Outline; swing: number; speed: number; rest: number };
+  /** How far they rock from foot to foot. */
+  rock: number;
+}
+
+const FIGURES: Record<Difficulty, Figure> = {
+  // Tymko: thin neck, a mop of hair, and he waves with the whole arm.
+  easy: {
+    body: [
+      [[-0.15, -0.1], [0.14, -0.1], [0.17, 0.5], [0.06, 0.6], [0.045, 0.72], [-0.045, 0.72], [-0.06, 0.6], [-0.17, 0.5]],
+      [[-0.17, 0.5], [-0.31, 0.12], [-0.24, 0.03], [-0.08, 0.42]],
+      [[-0.09, 0.69], [0.08, 0.68], [0.15, 0.78], [0.2, 0.84], [0.14, 0.89], [0.17, 0.98], [0.06, 0.97], [0, 1.04], [-0.06, 0.97], [-0.16, 0.99], [-0.14, 0.89], [-0.2, 0.83], [-0.14, 0.77]],
+    ],
+    arm: { shoulder: [0.13, 0.5], outline: [[-0.04, -0.05], [0.06, -0.05], [0.2, 0.2], [0.17, 0.5], [0.21, 0.58], [0.14, 0.66], [0.07, 0.58], [0.1, 0.5], [0.09, 0.22]], swing: 0.3, speed: 9, rest: -0.12 },
+    rock: 0.03,
+  },
+  // Lesia: hand on the hip, the braid over her shoulder.
+  medium: {
+    body: [
+      [[-0.14, -0.1], [0.15, -0.1], [0.13, 0.2], [0.18, 0.5], [0.06, 0.6], [0.05, 0.7], [-0.05, 0.7], [-0.06, 0.6], [-0.18, 0.5], [-0.12, 0.2]],
+      [[0.17, 0.52], [0.37, 0.24], [0.33, 0.17], [0.13, 0.04], [0.12, 0.12], [0.26, 0.24], [0.1, 0.46]],
+      [[-0.05, 0.67], [0.05, 0.67], [0.12, 0.76], [0.13, 0.87], [0.07, 0.96], [-0.06, 0.96], [-0.14, 0.88], [-0.13, 0.76]],
+      [[-0.1, 0.92], [-0.19, 0.8], [-0.23, 0.58], [-0.2, 0.36], [-0.16, 0.28], [-0.12, 0.36], [-0.11, 0.6], [-0.07, 0.8]],
+    ],
+    arm: { shoulder: [-0.14, 0.46], outline: [[0.05, -0.04], [-0.05, -0.05], [-0.2, 0.1], [-0.24, 0.36], [-0.28, 0.45], [-0.22, 0.52], [-0.15, 0.45], [-0.15, 0.34], [-0.11, 0.14]], swing: 0.16, speed: 7, rest: 0.05 },
+    rock: 0.02,
+  },
+  // Ostap: a wall with a beard. He lifts his mug, and that is the whole greeting.
+  hard: {
+    body: [
+      [[-0.27, -0.1], [0.27, -0.1], [0.29, 0.2], [0.31, 0.48], [0.14, 0.61], [0.1, 0.7], [-0.1, 0.7], [-0.14, 0.61], [-0.31, 0.48], [-0.29, 0.2]],
+      [[-0.31, 0.49], [-0.45, 0.22], [-0.38, 0.06], [-0.26, -0.02], [-0.2, 0.1], [-0.27, 0.2], [-0.2, 0.42]],
+      [[-0.05, 0.52], [0.05, 0.52], [0.13, 0.62], [0.155, 0.76], [0.13, 0.9], [0.06, 0.97], [-0.06, 0.97], [-0.13, 0.9], [-0.155, 0.76], [-0.13, 0.62]],
+    ],
+    arm: { shoulder: [0.25, 0.44], outline: [[-0.04, 0.06], [-0.05, -0.08], [0.1, -0.3], [0.22, -0.27], [0.2, 0.02], [0.27, 0.02], [0.27, 0.06], [0.33, 0.07], [0.35, 0.17], [0.27, 0.19], [0.27, 0.24], [0.09, 0.24], [0.09, 0.0], [0.11, -0.14]], swing: 0.13, speed: 2.4, rest: 0.02 },
+    rock: 0.012,
+  },
+};
+
+const ink = new MeshBasicMaterial({ color: 0x1d1512 });
+
+const cut = (outlines: readonly Outline[]): Mesh =>
+  new Mesh(new ShapeGeometry(outlines.map((points) => new Shape(points.map(([x, y]) => new Vector2(x, y))))), ink);
+
+class Neighbor {
+  readonly group = new Group();
+  private readonly figure: Figure;
+  private readonly arm: Mesh;
+  private readonly x: number;
+  private readonly y: number;
+  private near = 0;
+  private time = 0;
+
+  constructor(level: Difficulty) {
+    this.figure = FIGURES[level];
+    const at = windowSpot(LOOKOUTS[level], new Vector3());
+    this.x = at.x + LOOKOUTS[level].stand;
+    this.y = at.y - 0.72;
+    // Between the glass and the frame.
+    this.group.position.set(at.x, this.y, at.z + LAYER * 1.9);
+    this.group.scale.setScalar(SIZE);
+    this.arm = cut([this.figure.arm.outline]);
+    this.arm.position.set(...this.figure.arm.shoulder, 0);
+    this.group.add(cut(this.figure.body), this.arm);
+    this.group.visible = false;
+  }
+
+  update(here: boolean, dt: number): void {
+    this.near = Math.min(1, Math.max(0, this.near + dt / (here ? ARRIVE : -LEAVE)));
+    this.group.visible = this.near > 0;
+    if (!this.group.visible) {
+      this.time = 0;
+      return;
+    }
+    this.time += dt;
+    const { rock, arm } = this.figure;
+    // Two steps up to the sill from behind the wall, then a slow shift of weight.
+    const away = 1 - smooth(this.near);
+    this.group.position.x = this.x + away * 1.7 + Math.sin(this.time * 0.9) * rock;
+    this.group.position.y = this.y + Math.abs(Math.sin(away * Math.PI * 2)) * 0.05;
+    // A greeting on arrival, and another one now and then.
+    const greet = Math.max(0, Math.sin(this.time * 0.75 + 0.35)) ** 3;
+    this.arm.rotation.z = arm.rest + Math.sin(this.time * arm.speed) * arm.swing * greet;
+  }
+}
+
+/** The people you can call down, seen against the light of their own windows on the title screen. */
+export class Neighbors {
+  readonly group = new Group();
+  private readonly all = LEVELS.map((level) => ({ level, figure: new Neighbor(level) }));
+
+  constructor() {
+    for (const { figure } of this.all) this.group.add(figure.group);
+  }
+
+  /** `at` is who stands at the window, or null while a game runs. */
+  update(at: Difficulty | null, dt: number): void {
+    for (const { level, figure } of this.all) figure.update(level === at, dt);
+  }
+}
