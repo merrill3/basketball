@@ -3,6 +3,7 @@ import { COURT, RULES } from '../src/config.ts';
 import { isBeyondArc } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
+import { exposure } from '../src/sim/hands.ts';
 import type { GameEvent, PlayerId, ShotFlight } from '../src/sim/types.ts';
 import { set } from '../src/sim/vec.ts';
 import { find, has, liveGame, looseBall, play, put, shootWith } from './support/court.ts';
@@ -123,18 +124,32 @@ describe('taking the ball back', () => {
     throw new Error('the shot never went in');
   });
 
-  it('is needed after a steal', () => {
-    const game = liveGame({ offense: 1, me: [0.3, 6], foe: [0, 6.9] });
-    let tries = 0;
-    let seen: GameEvent[] = [];
-    while (!has(seen, 'steal') && tries++ < 40) {
-      put(game, 0, 0.35, 6);
-      put(game, 1, 0, 6.9);
-      seen = play(game, 1.4, (_, i) => ({ steal: i > tries && i < tries + 5 }), undefined, (_, s) => has(s, 'steal'));
-      if (game.phase !== 'live') return;
+  it('is needed after a steal, but not when the dribbler gets a poked ball back', () => {
+    const outcomes = new Set<string>();
+    for (let seed = 1; seed < 60 && outcomes.size < 3; seed++) {
+      const game = liveGame({ seed, offense: 1, me: [0.35, 6], foe: [0, 6.9] });
+      const reach = play(
+        game,
+        1,
+        (g) => ({ steal: exposure(g.players[1]) > 0.5 }),
+        undefined,
+        (_, s) => has(s, 'steal'),
+      );
+      expect(has(reach, 'steal')).toBe(true);
+      const clean = game.ball.owner === 0;
+      const chaser = (seed % 2) as PlayerId;
+      for (let i = 0; i < 240 && game.ball.owner === null; i++) {
+        put(game, chaser, game.ball.pos.x, game.ball.pos.z);
+        play(game, STEP);
+      }
+      const kept = game.ball.owner === 1;
+      expect(game.offense).toBe(kept ? 1 : 0);
+      expect(game.needsClear).toBe(!kept);
+      expect(game.stats[0].steals).toBe(kept ? 0 : 1);
+      expect(game.stats[1].turnovers).toBe(kept ? 0 : 1);
+      outcomes.add(clean ? 'clean' : kept ? 'got it back' : 'poked away');
     }
-    expect(has(seen, 'steal')).toBe(true);
-    if (game.ball.owner === 0) expect(game.needsClear).toBe(true);
+    expect([...outcomes].sort()).toEqual(['clean', 'got it back', 'poked away']);
   });
 
   it('is not needed after an offensive rebound', () => {
@@ -162,6 +177,17 @@ describe('shot clock', () => {
     const next = play(game, 5, undefined, undefined, (_, s) => has(s, 'live'));
     expect(find(next, 'live')!.offense).toBe(1);
     expect(game.score).toEqual([0, 0]);
+  });
+
+  it('does not count a shot let go after the whistle', () => {
+    const game = liveGame({ me: [0, 5] });
+    game.shotClock = 0.3;
+    const seen = play(game, 1.1, () => ({ shoot: true }));
+    expect(find(seen, 'violation')).toMatchObject({ player: 0, kind: 'shotClock' });
+    expect(has(seen, 'jump')).toBe(true);
+    expect(game.ball.owner).toBe(null);
+    expect(has(seen, 'shot')).toBe(false);
+    expect(game.stats[0].insideTaken).toBe(0);
   });
 
   it('lets a shot that is already in the air count', () => {
@@ -225,6 +251,20 @@ describe('out of bounds', () => {
       const next = play(game, 5, undefined, undefined, (_, s) => has(s, 'live'));
       expect(find(next, 'live')!.offense).toBe(last === 0 ? 1 : 0);
     }
+  });
+
+  it('is a turnover for a lost dribble, but not for a shot that bounces out', () => {
+    const lost = liveGame({ me: [0, 7.7] });
+    looseBall(lost, [COURT.halfWidth + 0.5, 0.4, 5], [2, 0, 0], 0);
+    expect(find(play(lost, 1), 'violation')).toMatchObject({ player: 0, kind: 'outOfBounds' });
+    expect(lost.stats[0].turnovers).toBe(1);
+
+    const missed = liveGame({ me: [0, 7.7] });
+    dropIn(missed, 0, 1);
+    set(missed.ball.pos, COURT.halfWidth + 0.5, 0.4, 5);
+    set(missed.ball.vel, 2, 0, 0);
+    expect(find(play(missed, 1), 'violation')).toMatchObject({ player: 0, kind: 'outOfBounds' });
+    expect(missed.stats[0].turnovers).toBe(0);
   });
 
   it('only counts once the ball lands, not while it is over the line', () => {

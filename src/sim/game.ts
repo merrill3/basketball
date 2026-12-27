@@ -207,7 +207,6 @@ export class Game {
     this.events.push({ type: 'check', offense });
   }
 
-  /** Both players jog to their marks and the ball comes back to the top. */
   /** After the game the winner walks to the middle, where the hoop does not hide their block. */
   private leaveCourt(p: PlayerState): PlayerInput {
     const won = p.id === this.winner;
@@ -221,6 +220,7 @@ export class Game {
     return this.walk;
   }
 
+  /** Both players jog to their marks and the ball comes back to the top. */
   private stepCheck(): void {
     let ready = !this.waiting && this.phaseTime >= RULES.checkMinTime;
     const late = this.phaseTime >= RULES.checkMaxTime;
@@ -593,6 +593,8 @@ export class Game {
     ball.freeTime = 0;
     p.shot = null;
     p.noGrab = 0.25;
+    // Letting go after the whistle is not a shot.
+    if (this.phase !== 'live') return;
 
     const stats = this.stats[p.id];
     if (flight.value === 2) stats.outsideTaken++;
@@ -698,8 +700,6 @@ export class Game {
     const { ball } = this;
     const victim = this.players[other(p.id)];
     victim.noGrab = REBOUND.fumbleTime;
-    this.stats[victim.id].turnovers++;
-    this.stats[p.id].steals++;
     this.events.push({ type: 'steal', player: p.id });
     this.setAction(p, 'free');
     if (this.rng.chance(STEAL.cleanChance)) {
@@ -707,6 +707,7 @@ export class Game {
       return;
     }
     // Knocked loose past the thief.
+    p.noGrab = STEAL.pokeTime;
     ball.owner = null;
     ball.shot = null;
     ball.freeTime = 0;
@@ -938,6 +939,11 @@ export class Game {
     if (keepsBall) {
       if (shot?.touchedRim) this.shotClock = RULES.shotClock;
     } else {
+      if (!shot) {
+        // The only way to lose the ball without a shot is to have it taken.
+        this.stats[p.id].steals++;
+        this.stats[other(p.id)].turnovers++;
+      }
       this.offense = p.id;
       this.needsClear = true;
       this.shotClock = RULES.shotClock;
@@ -958,7 +964,9 @@ export class Game {
 
   private violation(kind: Violation, by: PlayerId): void {
     if (this.phase !== 'live') return;
-    this.stats[by].turnovers++;
+    // A miss that bounces out, or a ball the defender knocks out, is no turnover.
+    const missed = kind === 'outOfBounds' && this.ball.shot !== null;
+    if (by === this.offense && !missed) this.stats[by].turnovers++;
     this.events.push({ type: 'violation', player: by, kind });
     this.endPlay(other(by), RULES.afterTurnover);
   }

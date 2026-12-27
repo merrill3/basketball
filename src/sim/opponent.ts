@@ -105,12 +105,13 @@ export class Opponent {
     }
 
     const me = game.players[this.id];
-    if (game.ball.owner === this.id) this.attack(game, me, seen);
-    else {
-      this.shotOffset = null;
-      if (seen.hasBall) this.guard(game, me, seen);
-      else this.chase(me, seen);
-    }
+    const mine = game.ball.owner === this.id;
+    // Every new loose ball has to be read again.
+    if (mine || seen.hasBall) this.readShot = false;
+    if (!mine) this.shotOffset = null;
+    if (mine) this.attack(game, me, seen);
+    else if (seen.hasBall) this.guard(game, me, seen);
+    else this.chase(me, seen);
 
     if (this.jumpSteps > 0) {
       this.jumpSteps--;

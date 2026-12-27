@@ -275,8 +275,10 @@ export const STEAL = {
   exposedAt: 0.38,
   /** The ball is protected when the dribbler's body is within this distance of your reach. */
   shield: 0.27,
-  /** Chance that a steal is clean. Otherwise the ball is knocked loose. */
+  /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
   cleanChance: 0.6,
+  /** After knocking it loose, the thief needs this long before they can pick it up. */
+  pokeTime: 0.28,
   /** Forward lunge speed. */
   lunge: 2.6,
   /** Off balance after a miss, and speed while off balance. */
