@@ -55,7 +55,7 @@ function substep(ball: BallState, h: number, listener: BallListener): void {
   }
 }
 
-/** The net slows the ball, centres it, and lets it drop. */
+/** The net slows the ball, centers it, and lets it drop. */
 function holdInNet(ball: BallState, h: number): void {
   const { pos, vel } = ball;
   if (pos.y < RIM_CENTER.y - HOOP.netLength || pos.y > RIM_CENTER.y + R) {
@@ -212,7 +212,7 @@ function hitBox(
   const d = Math.hypot(dx, dy, dz);
   if (d >= R) return 0;
   if (d < 1e-6) {
-    // The centre is inside the box: leave through the nearest z face.
+    // The center is inside the box: leave through the nearest z face.
     const toFront = z1 - pos.z;
     const toBack = pos.z - z0;
     const front = toFront <= toBack;
@@ -275,7 +275,7 @@ function hitFloor(ball: BallState, h: number, listener: BallListener): void {
 
 /**
  * Launch velocity that carries a ball from `from` to `to`, peaking
- * `apexAbove` metres higher than the higher of the two points.
+ * `apexAbove` meters higher than the higher of the two points.
  */
 export function solveArc(from: Vec3, to: Vec3, apexAbove: number): Vec3 {
   const g = SIM.gravity;

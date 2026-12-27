@@ -1,7 +1,7 @@
 /**
  * Every tuning value in the game lives in this file.
  *
- * Units are metres, seconds and degrees unless a comment says otherwise.
+ * Units are meters, seconds and degrees unless a comment says otherwise.
  * Change a number, save, and the dev server reloads the game with it.
  * After a change to shooting, defense or the opponent, `npm run sim` prints the
  * new shot percentages and win rates.
@@ -81,7 +81,7 @@ export const BALL = {
   floorGrip: 0.55,
   rimGrip: 0.4,
   boardGrip: 0.35,
-  /** How quickly a rolling ball slows down, in metres per second, per second. */
+  /** How quickly a rolling ball slows down, in meters per second, per second. */
   rollSlowdown: 1.3,
   /** Backspin on a jump shot, in turns per second. Softens rim and board bounces. */
   backspin: 2.2,
@@ -94,7 +94,7 @@ export const BALL = {
 /* ------------------------------------------------------------------ */
 
 export const MOVE = {
-  /** Top speeds in metres per second. */
+  /** Top speeds in meters per second. */
   runSpeed: 4.4,
   sprintSpeed: 6.4,
   /** The player with the ball is slightly slower, so a good defender can recover. */
@@ -168,23 +168,23 @@ export const SHOT = {
   earliestRelease: 0.1,
 
   /**
-   * How far off the aim is, in metres at the rim. A clean swish needs the ball
+   * How far off the aim is, in meters at the rim. A clean swish needs the ball
    * within about 0.1 m of the middle of the ring; past roughly 0.15 m it
    * depends on the bounce.
    */
-  /** Always there, plus a bit more for every metre of distance. */
+  /** Always there, plus a bit more for every meter of distance. */
   baseError: 0.012,
-  errorPerMetre: 0.0094,
+  errorPerMeter: 0.0094,
   /**
-   * A perfect shot is aimed this far past the middle of the ring per metre of
+   * A perfect shot is aimed this far past the middle of the ring per meter of
    * distance, up to the cap. Long shots get help from the back of the ring, so
    * this is where the most shots drop.
    */
-  aimPastPerMetre: 0.0085,
+  aimPastPerMeter: 0.0085,
   aimPastMax: 0.06,
-  /** Extra per metre once you are beyond this range. */
+  /** Extra per meter once you are beyond this range. */
   longRange: 7.6,
-  longRangeErrorPerMetre: 0.05,
+  longRangeErrorPerMeter: 0.05,
   /**
    * Early shots go long and late shots fall short, by this much per second of
    * mistiming. The second number makes big mistakes grow faster than small ones.
@@ -197,9 +197,9 @@ export const SHOT = {
   /** Added at full contest. */
   contestError: 0.19,
 
-  /** Peak of the ball's path above the rim: a base height plus some per metre of distance. */
+  /** Peak of the ball's path above the rim: a base height plus some per meter of distance. */
   arcBase: 0.5,
-  arcPerMetre: 0.165,
+  arcPerMeter: 0.165,
 
   /** Height of the ball at release, above the feet. */
   releaseHeight: 2.3,
@@ -255,7 +255,7 @@ export const CONTEST = {
 };
 
 export const BLOCK = {
-  /** Size of the blocking hand around its centre. */
+  /** Size of the blocking hand around its center. */
   handRadius: 0.17,
   /** How far in front of the body the hand reaches. */
   handForward: 0.4,
@@ -295,7 +295,7 @@ export const CROSSOVER = {
   range: 2.3,
   /** Sideways speed the wrong way at which a defender starts to lose balance. */
   leanFrom: 2.4,
-  /** Seconds off balance per metre per second of wrong-way lean beyond that, and the cap. */
+  /** Seconds off balance per meter per second of wrong-way lean beyond that, and the cap. */
   stumblePerLean: 0.24,
   stumbleMax: 0.8,
   /** Shorter stumbles than this are ignored. */
@@ -424,12 +424,13 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
 
 export const CAMERA = {
   /** Vertical field of view in degrees, and the least side-to-side view on narrow windows. */
-  fov: 44,
-  minWideFov: 66,
-  height: 3.35,
+  fov: 39,
+  sideFov: 63,
+  /** High enough to see the defender over the shoulder of the player with the ball. */
+  height: 4.15,
   /** Distance behind the player with the ball, and the closest it gets to the hoop. */
-  behind: 5.3,
-  minHoopDistance: 8.4,
+  behind: 8.5,
+  minHoopDistance: 11,
   /** How much the camera swings and slides when the ball moves to one side. */
   followTurn: 0.8,
   followSide: 0.3,
@@ -437,16 +438,21 @@ export const CAMERA = {
   /** Point it looks at: share of the way from the ball to the hoop, far out and close in. */
   lookAhead: 0.52,
   lookAheadNear: 0.7,
-  lookHeight: 1.95,
+  lookHeight: 2.6,
   /** Seconds to catch up with play. Higher is smoother and lazier. */
   smoothTime: 0.55,
   /** Everything important stays inside this share of the picture. */
   safeX: 0.86,
   safeTop: 0.86,
-  safeBottom: 0.88,
+  safeBottom: 0.93,
   maxExtra: 6,
-  /** Size of the camera kick on a dunk, in metres. */
+  /** Size of the camera kick on a dunk, in meters. */
   dunkKick: 0.16,
+  /** Seconds to glide from the title to the game and from the game to the results. */
+  glideTime: 1.3,
+  /** Fixed framing of the title and the results: where the camera stands and looks. */
+  title: { from: [1.5, 0.9, 7], at: [6, 26.7, -132], fov: 22, sideFov: 36, drift: 0.12 },
+  results: { from: [-5.6, 1.6, 10.8], at: [-1.5, 3.6, -6], fov: 38, sideFov: 60, drift: 0.4 },
 };
 
 /* ------------------------------------------------------------------ */

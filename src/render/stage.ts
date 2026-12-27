@@ -16,6 +16,8 @@ export interface Stage {
   /** Dresses the opponent for a difficulty. */
   setOpponent(level: Difficulty): void;
   setShot(shot: Shot): void;
+  /** Where that neighbor's window is on screen, in CSS pixels. */
+  windowOnScreen(level: Difficulty): { x: number; y: number };
   /**
    * Draws one frame. `events` are the game events since the last frame. `dt` is
    * real time, `gameDt` is game time and is 0 while paused.

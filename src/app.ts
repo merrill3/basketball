@@ -224,6 +224,7 @@ export class App {
     this.ui.update(view, this.events, speed > 0 ? dt : 0);
     this.sound.update(view, this.events, dt, this.screen);
     this.stage.render(view, this.events, dt, dt * speed);
+    if (this.screen === 'title') this.ui.pinLabels((level) => this.stage.windowOnScreen(level));
     this.events.length = 0;
 
     if (this.screen === 'playing' && this.game.phase === 'over') {

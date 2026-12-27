@@ -45,7 +45,7 @@ const share = (made: number, taken: number): string =>
 function describe(level: Difficulty): HTMLElement {
   const card = OPPONENTS[level];
   const box = document.createElement('span');
-  box.className = 'neighbour';
+  box.className = 'neighbor';
   const parts: [string, string][] = [
     ['floor', String(card.floor)],
     ['name', card.name],
@@ -82,6 +82,9 @@ export class Ui {
   private readonly feedbackZone = byId('feedback-zone');
   private readonly call = byId('call');
   private readonly takeBack = byId('take-back');
+  private readonly labels = Object.fromEntries(
+    LEVELS.map((level) => [level, document.querySelector<HTMLElement>(`label[data-level=${level}]`)!]),
+  ) as Record<Difficulty, HTMLElement>;
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
   private feedbackLeft = 0;
@@ -117,6 +120,16 @@ export class Ui {
     this.level = level;
     setText(byId('start'), `Play ${OPPONENTS[level].name}`);
     this.actions.chooseLevel(level);
+  }
+
+  /** Keeps each neighbor's label next to their window in the block. */
+  pinLabels(windowOf: (level: Difficulty) => { x: number; y: number }): void {
+    for (const each of LEVELS) {
+      const { x, y } = windowOf(each);
+      const label = this.labels[each];
+      label.style.setProperty('--x', `${x.toFixed(1)}px`);
+      label.style.setProperty('--y', `${y.toFixed(1)}px`);
+    }
   }
 
   showSound(on: boolean): void {

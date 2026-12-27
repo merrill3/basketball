@@ -11,7 +11,7 @@ export interface OpponentCard {
 
 export const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
 
-/** Neighbours from the block across the yard. */
+/** Neighbors from the block across the yard. */
 export const OPPONENTS: Record<Difficulty, OpponentCard> = {
   easy: {
     name: 'Tymko',

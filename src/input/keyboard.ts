@@ -36,7 +36,7 @@ export class Keyboard {
     target.addEventListener('blur', () => this.releaseAll());
   }
 
-  /** Only a running game listens. Menus keep normal keyboard behaviour. */
+  /** Only a running game listens. Menus keep normal keyboard behavior. */
   setEnabled(on: boolean): void {
     this.enabled = on;
     this.releaseAll();

@@ -77,8 +77,8 @@ export function aimFor(
   const reach = clamp(distance / 6.75, 0.25, 1.4);
   const base =
     SHOT.baseError +
-    SHOT.errorPerMetre * distance +
-    SHOT.longRangeErrorPerMetre * Math.max(0, distance - SHOT.longRange);
+    SHOT.errorPerMeter * distance +
+    SHOT.longRangeErrorPerMeter * Math.max(0, distance - SHOT.longRange);
   const guarded = SHOT.contestError * contest * (0.65 + 0.35 * reach);
   const mistimed = beyond * SHOT.timingScatter * (0.6 + 0.4 * reach);
   const drift = beyond * SHOT.timingDrift + beyond * beyond * SHOT.timingDriftGrowth;
@@ -98,7 +98,7 @@ export function shotVelocity(
   rng: Rng,
 ): Vec3 {
   const aim = aimFor(kind, distance, timingError, contest);
-  const past = kind === 'jumper' ? Math.min(SHOT.aimPastMax, SHOT.aimPastPerMetre * distance) : 0;
+  const past = kind === 'jumper' ? Math.min(SHOT.aimPastMax, SHOT.aimPastPerMeter * distance) : 0;
   const along = past + aim.drift + aim.spread * rng.gauss();
   const across = aim.spread * rng.gauss();
 
@@ -111,7 +111,7 @@ export function shotVelocity(
     z: RIM_CENTER.z + dz * along + dx * across,
   };
   const rise =
-    kind === 'layup' ? FINISH.layupArc : SHOT.arcBase + SHOT.arcPerMetre * Math.min(9, distance);
+    kind === 'layup' ? FINISH.layupArc : SHOT.arcBase + SHOT.arcPerMeter * Math.min(9, distance);
   return solveArc(from, target, rise);
 }
 

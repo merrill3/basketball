@@ -1,52 +1,115 @@
-import { PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { CAMERA } from '../config.ts';
-import { clamp, lerp } from '../sim/vec.ts';
+import type { GameEvent } from '../sim/types.ts';
+import { clamp, clamp01, lerp, smooth } from '../sim/vec.ts';
+import type { Shot } from './stage.ts';
 import type { GameView } from './view.ts';
 
 const point = new Vector3();
+const look = new Vector3();
 
 /** Moves `from` toward `to`, covering most of the way in `time` seconds at any frame rate. */
 export const ease = (from: number, to: number, time: number, dt: number): number =>
   to + (from - to) * Math.exp((-3 * dt) / Math.max(0.001, time));
 
+interface Pose {
+  position: Vector3;
+  turn: Quaternion;
+  fov: number;
+}
+
+const pose = (): Pose => ({ position: new Vector3(), turn: new Quaternion(), fov: CAMERA.fov });
+
 /**
  * Sits behind the player with the ball, looking at the hoop. It backs up when
- * needed so the ball, both players and the hoop stay in the picture.
+ * needed so the ball, both players and the hoop stay in the picture. The title
+ * and results screens have their own framing, and it glides between them.
  */
 export class CameraRig {
   readonly camera: PerspectiveCamera;
   /** Direction the camera looks along the ground. Turns the movement keys. */
   yaw = 0;
 
+  private aspect = 16 / 9;
   private angle = 0;
   private back = CAMERA.minHoopDistance;
   private sideways = 0;
   private extra = 0;
   private lookX = 0;
-  private lookY = 2;
   private lookZ = 3;
   private kick = 0;
   private started = false;
 
+  private shot: Shot = 'play';
+  private blend = 1;
+  private clock = 0;
+  private readonly from = pose();
+
   constructor() {
-    this.camera = new PerspectiveCamera(CAMERA.fov, 16 / 9, 0.1, 400);
+    this.camera = new PerspectiveCamera(CAMERA.fov, this.aspect, 0.1, 600);
   }
 
   resize(width: number, height: number): void {
-    const aspect = width / Math.max(1, height);
-    this.camera.aspect = aspect;
-    // Narrow windows get a wider lens, so the court still fits side to side.
-    const wide = 2 * Math.atan(Math.tan((CAMERA.minWideFov * Math.PI) / 360) / aspect);
-    this.camera.fov = clamp(Math.max(CAMERA.fov, (wide * 180) / Math.PI), CAMERA.fov, 80);
+    this.aspect = width / Math.max(1, height);
+    this.camera.aspect = this.aspect;
     this.camera.updateProjectionMatrix();
   }
 
-  /** A small push on dunks and blocks. */
+  /** Changes the framing. The first one is a cut, later ones glide. */
+  setShot(shot: Shot): void {
+    if (shot === this.shot) return;
+    this.shot = shot;
+    this.clock = 0;
+    this.blend = this.started ? 0 : 1;
+    this.from.position.copy(this.camera.position);
+    this.from.turn.copy(this.camera.quaternion);
+    this.from.fov = this.camera.fov;
+  }
+
+  /** Small pushes that sell a dunk or a block. */
+  react(events: readonly GameEvent[]): void {
+    for (const e of events) {
+      if (e.type === 'shot' && e.shot.kind === 'dunk' && !e.shot.blocked) this.bump(1);
+      if (e.type === 'block') this.bump(0.45);
+    }
+  }
+
   bump(strength: number): void {
     this.kick = Math.min(1.5, this.kick + strength);
   }
 
   update(view: GameView, dt: number): void {
+    this.clock += dt;
+    this.follow(view, dt);
+    if (this.shot !== 'play') this.frame(this.shot);
+    if (this.blend < 1) {
+      this.blend = Math.min(1, this.blend + dt / CAMERA.glideTime);
+      const k = smooth(this.blend);
+      this.camera.position.lerpVectors(this.from.position, this.camera.position, k);
+      this.camera.quaternion.slerpQuaternions(this.from.turn, this.camera.quaternion, k);
+      this.camera.fov = lerp(this.from.fov, this.camera.fov, k);
+    }
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+  }
+
+  /** Narrow windows get a wider lens, so the court still fits side to side. */
+  private lens(fov: number, sideFov: number): number {
+    const wide = 2 * Math.atan(Math.tan((sideFov * Math.PI) / 360) / this.aspect);
+    return clamp(Math.max(fov, (wide * 180) / Math.PI), fov, 84);
+  }
+
+  private frame(shot: 'title' | 'results'): void {
+    const s = CAMERA[shot];
+    // A slow drift, like someone holding the camera.
+    const sway = Math.sin(this.clock * 0.23) * s.drift;
+    this.camera.position.set(s.from[0] + sway, s.from[1] + Math.sin(this.clock * 0.31) * s.drift * 0.3, s.from[2]);
+    look.set(s.at[0], s.at[1], s.at[2]);
+    this.camera.lookAt(look);
+    this.camera.fov = this.lens(s.fov, s.sideFov);
+  }
+
+  private follow(view: GameView, dt: number): void {
     const lead = view.players[view.offense];
     const reach = Math.hypot(lead.x, lead.z);
     const wantAngle = clamp(
@@ -60,20 +123,23 @@ export class CameraRig {
     this.back = ease(this.back, wantBack, time * 1.2, dt);
     this.sideways = ease(this.sideways, lead.x * CAMERA.followSide, time, dt);
 
-    const nearHoop = clamp(1 - reach / 7, 0, 1);
-    const lookShare = lerp(CAMERA.lookAhead, CAMERA.lookAheadNear, nearHoop);
-    this.lookX = ease(this.lookX, lead.x * (1 - lookShare), time, dt);
-    this.lookZ = ease(this.lookZ, lead.z * (1 - lookShare), time, dt);
-    this.lookY = ease(this.lookY, CAMERA.lookHeight, time, dt);
+    const nearHoop = clamp01(1 - reach / 7);
+    const share = lerp(CAMERA.lookAhead, CAMERA.lookAheadNear, nearHoop);
+    this.lookX = ease(this.lookX, lead.x * (1 - share), time, dt);
+    this.lookZ = ease(this.lookZ, lead.z * (1 - share), time, dt);
     this.started = true;
 
+    this.camera.fov = this.lens(CAMERA.fov, CAMERA.sideFov);
+    this.camera.updateProjectionMatrix();
     this.place();
     // Back up while anything that matters is outside the safe part of the picture.
     const need = this.overflow(view);
-    const target = clamp(this.extra + need * 7, 0, CAMERA.maxExtra);
-    this.extra = ease(this.extra, need > 0 ? target : this.extra - 0.6 * dt, need > 0 ? 0.35 : 0.01, dt);
-    this.extra = clamp(this.extra, 0, CAMERA.maxExtra);
-    this.kick = Math.max(0, this.kick - this.kick * 9 * dt - 0.02 * dt);
+    if (need > 0) {
+      this.extra = ease(this.extra, Math.min(CAMERA.maxExtra, this.extra + need * 7), 0.35, dt);
+    } else {
+      this.extra = Math.max(0, this.extra - 0.6 * dt);
+    }
+    this.kick *= Math.exp(-9 * dt);
     this.place();
   }
 
@@ -82,8 +148,8 @@ export class CameraRig {
     const d = this.back + this.extra;
     const x = Math.sin(this.angle) * d + this.sideways;
     const z = Math.cos(this.angle) * d;
-    camera.position.set(x, CAMERA.height + this.extra * 0.22 - this.kick * CAMERA.dunkKick, z);
-    camera.lookAt(this.lookX, this.lookY - this.kick * CAMERA.dunkKick * 0.6, this.lookZ);
+    camera.position.set(x, CAMERA.height + this.extra * 0.3 - this.kick * CAMERA.dunkKick, z);
+    camera.lookAt(this.lookX, CAMERA.lookHeight - this.kick * CAMERA.dunkKick * 0.6, this.lookZ);
     camera.updateMatrixWorld();
     this.yaw = Math.atan2(x - this.lookX, z - this.lookZ);
   }

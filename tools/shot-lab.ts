@@ -12,7 +12,7 @@ import { set, vec } from '../src/sim/vec.ts';
 
 export interface LabShot {
   kind?: ShotKind;
-  /** Distance from the hoop in metres. */
+  /** Distance from the hoop in meters. */
   distance: number;
   /** Degrees around the hoop: 0 is straight on, 90 is along the baseline. */
   angle?: number;
