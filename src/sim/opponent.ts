@@ -1,0 +1,605 @@
+import {
+  CONTEST,
+  COURT,
+  CROSSOVER,
+  FINISH,
+  JUMP,
+  MOVE,
+  OPPONENT,
+  SIM,
+  STEAL,
+} from '../config.ts';
+import type { Difficulty, OpponentTuning } from '../config.ts';
+import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
+import type { Game } from './game.ts';
+import { STEP } from './game.ts';
+import { dribblePeriod, exposure } from './hands.ts';
+import { speedOf } from './movement.ts';
+import { Rng } from './rng.ts';
+import type { Action, PlayerId, PlayerInput, PlayerState, ShotKind } from './types.ts';
+import { idleInput, other } from './types.ts';
+import { clamp, clamp01, lerp } from './vec.ts';
+
+/** What the opponent saw at one moment. */
+interface Sight {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  action: Action;
+  shotKind: ShotKind | null;
+  hasBall: boolean;
+  ballDown: number;
+  period: number;
+  dribblePhase: number;
+  ballX: number;
+  ballY: number;
+  ballZ: number;
+  ballVx: number;
+  ballVy: number;
+  ballVz: number;
+  /** The ball has hit the ring, the board or the floor since it was shot. */
+  ballSettled: boolean;
+}
+
+type Plan = 'sizeUp' | 'drive' | 'shoot';
+
+/**
+ * Plays one side of the game. It works through the same inputs as a person,
+ * and it sees the other player and the ball only after its reaction time.
+ * Difficulty changes what it notices and how well it decides and times things.
+ * It has no other advantage.
+ */
+export class Opponent {
+  readonly id: PlayerId;
+  readonly tuning: OpponentTuning;
+  private readonly rng: Rng;
+  private readonly out = idleInput();
+  private readonly memory: Sight[] = [];
+  private readonly delay: number;
+
+  private clock = 0;
+  private nextThought = 0;
+  private plan: Plan = 'sizeUp';
+  private side: 1 | -1 = 1;
+  private legEnds = 0;
+  private triedCrossover = false;
+  private slowTime = 0;
+
+  private shotOffset: number | null = null;
+  private jumpSteps = 0;
+
+  private answeredShot = false;
+  private biteUntil = 0;
+  private biteX = 0;
+  private biteZ = 0;
+  private lastSlide = 0;
+  private overplay = 0;
+
+  private watchUntil = 0;
+  private readShot = false;
+
+  constructor(id: PlayerId, level: Difficulty | OpponentTuning, seed: number) {
+    this.id = id;
+    this.tuning = typeof level === 'string' ? OPPONENT[level] : level;
+    this.rng = new Rng(seed ^ 0x51ed270b);
+    this.delay = Math.max(1, Math.round(this.tuning.reaction / STEP));
+  }
+
+  /** Called once per game step. Returns what this player presses. */
+  update(game: Game): PlayerInput {
+    const { out } = this;
+    out.moveX = 0;
+    out.moveZ = 0;
+    out.sprint = false;
+    out.shoot = false;
+    out.steal = false;
+    out.crossover = false;
+    this.clock += STEP;
+
+    const seen = this.look(game);
+    if (game.phase !== 'live') {
+      this.rest(game);
+      return out;
+    }
+
+    const me = game.players[this.id];
+    if (game.ball.owner === this.id) this.attack(game, me, seen);
+    else {
+      this.shotOffset = null;
+      if (seen.hasBall) this.guard(game, me, seen);
+      else this.chase(me, seen);
+    }
+
+    if (this.jumpSteps > 0) {
+      this.jumpSteps--;
+      out.shoot = true;
+    }
+    return out;
+  }
+
+  private rest(game: Game): void {
+    this.plan = 'sizeUp';
+    this.legEnds = 0;
+    this.nextThought = this.clock + this.rng.range(...this.tuning.patience);
+    this.triedCrossover = false;
+    this.answeredShot = false;
+    this.jumpSteps = 0;
+    this.shotOffset = null;
+    this.biteUntil = 0;
+    this.overplay = 0;
+    this.readShot = false;
+    this.watchUntil = 0;
+    if (game.phase === 'check') this.side = this.rng.chance(0.5) ? 1 : -1;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Seeing                                                            */
+  /* ---------------------------------------------------------------- */
+
+  /** Remembers this moment and returns the one from a reaction time ago. */
+  private look(game: Game): Sight {
+    const foe = game.players[other(this.id)];
+    const { ball } = game;
+    const { shot } = ball;
+    const now = this.memory.length > this.delay ? this.memory.shift()! : ({} as Sight);
+    now.x = foe.pos.x;
+    now.y = foe.pos.y;
+    now.z = foe.pos.z;
+    now.vx = foe.vel.x;
+    now.vz = foe.vel.z;
+    now.action = foe.action;
+    now.shotKind = foe.shot?.kind ?? null;
+    now.hasBall = ball.owner === foe.id;
+    now.ballDown = exposure(foe);
+    now.period = dribblePeriod(foe);
+    now.dribblePhase = foe.dribblePhase;
+    now.ballX = ball.pos.x;
+    now.ballY = ball.pos.y;
+    now.ballZ = ball.pos.z;
+    now.ballVx = ball.vel.x;
+    now.ballVy = ball.vel.y;
+    now.ballVz = ball.vel.z;
+    now.ballSettled =
+      ball.owner === null &&
+      (!shot || shot.touchedRim || shot.touchedBoard || shot.touchedFloor || shot.blocked);
+    this.memory.push(now);
+    return this.memory[0];
+  }
+
+  /** Where the other player probably is by now. */
+  private guess(seen: Sight): { x: number; z: number } {
+    const ahead = this.tuning.reaction * this.tuning.anticipation;
+    return { x: seen.x + seen.vx * ahead, z: seen.z + seen.vz * ahead };
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* With the ball                                                     */
+  /* ---------------------------------------------------------------- */
+
+  private attack(game: Game, me: PlayerState, seen: Sight): void {
+    if (me.shot) {
+      this.holdShot(me);
+      return;
+    }
+    if (me.action !== 'free' && me.action !== 'land') return;
+
+    const foe = this.guess(seen);
+    if (game.needsClear) {
+      this.takeBack(me, foe);
+      return;
+    }
+
+    const d = hoopDistance(me.pos);
+    const speed = speedOf(me);
+    this.slowTime = this.plan === 'drive' && speed < 1.7 ? this.slowTime + STEP : 0;
+
+    if (this.clock >= this.nextThought || this.slowTime > 0.3) {
+      this.nextThought =
+        this.clock + this.tuning.thinkTime * this.rng.range(0.7, 1.4);
+      this.think(game, me, foe, seen);
+      this.slowTime = 0;
+    }
+
+    if (this.plan === 'shoot') this.press();
+    else if (this.plan === 'drive') this.driveIn(me, foe, d);
+    else this.sizeUp(me, foe, seen, d);
+    if (!this.out.shoot) this.stayInBounds(me);
+  }
+
+  /** Points this shot is worth on average, as the opponent judges it. */
+  private shotWorth(x: number, z: number, contest: number): number {
+    const d = Math.hypot(x, z);
+    const points = isBeyondArc(x, z) ? 2 : 1;
+    if (d < FINISH.range * 0.8) return 0.97 * (1 - 0.55 * contest);
+    const range = d < 4.5 ? 0.97 : d < 7 ? lerp(0.97, 0.74, (d - 4.5) / 2.5) : lerp(0.74, 0.3, (d - 7) / 1.5);
+    const hands = 1 - clamp(this.tuning.timingSpread * 4.2, 0, 0.5);
+    return points * Math.max(0.02, range) * hands * (1 - 0.8 * contest);
+  }
+
+  /** Pressure to expect if the shot goes up now, with the defender closing in. */
+  private expectedContest(me: PlayerState, foe: { x: number; z: number }): number {
+    const dx = foe.x - me.pos.x;
+    const dz = foe.z - me.pos.z;
+    const gap = Math.max(0, Math.hypot(dx, dz) - 0.45);
+    const near = 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near));
+    const d = Math.max(0.1, hoopDistance(me.pos));
+    const front = gap < 0.05 ? 1 : -(dx * me.pos.x + dz * me.pos.z) / (Math.hypot(dx, dz) * d);
+    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * 0.85;
+  }
+
+  /** The defender's place relative to the straight line to the hoop. */
+  private lane(me: PlayerState, foe: { x: number; z: number }) {
+    const d = Math.max(0.1, hoopDistance(me.pos));
+    const ux = -me.pos.x / d;
+    const uz = -me.pos.z / d;
+    const dx = foe.x - me.pos.x;
+    const dz = foe.z - me.pos.z;
+    return {
+      ux,
+      uz,
+      /** Distance toward the hoop. Negative means already beaten. */
+      ahead: dx * ux + dz * uz,
+      /** Distance off the line. Positive is to the right as I face the hoop. */
+      off: dx * -uz + dz * ux,
+    };
+  }
+
+  private think(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight): void {
+    const { rng, tuning } = this;
+    const d = hoopDistance(me.pos);
+    const left = game.shotClock;
+    const lane = this.lane(me, foe);
+    const gap = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
+
+    const shoot = this.shotWorth(me.pos.x, me.pos.z, this.expectedContest(me, foe));
+
+    // A drive is worth more against someone too close, leaning away, or beaten.
+    const side = this.driveSide(lane.off, seen, me);
+    const slide = -(seen.vx * lane.uz) + seen.vz * lane.ux;
+    let drive = 0.6;
+    if (lane.ahead < 0.35 || Math.abs(lane.off) > 1.15) drive = 0.9;
+    else {
+      drive += clamp((1.5 - gap) * 0.25, -0.2, 0.2);
+      drive += clamp(-slide * side * 0.09, -0.12, 0.25);
+    }
+    drive -= Math.max(0, d - 6) * 0.03;
+    if (me.stamina < 20) drive -= 0.12;
+
+    // Holding on is worth less as the clock runs down.
+    const wait = left > 8 ? 0.8 : left > 3 ? lerp(0.42, 0.8, (left - 3) / 5) : lerp(0, 0.42, left / 3);
+
+    if (rng.chance(tuning.mistakeChance)) {
+      const roll = rng.next();
+      this.plan = roll < 0.4 && d < 7.8 ? 'shoot' : roll < 0.75 ? 'drive' : 'sizeUp';
+      if (this.plan === 'drive') this.side = rng.chance(0.5) ? 1 : -1;
+      return;
+    }
+    const noise = (): number => rng.gauss() * 0.05;
+    const s = shoot + noise();
+    const v = drive + noise();
+    const w = wait + noise();
+    if (s >= v && s >= w) this.plan = 'shoot';
+    else if (v >= w || this.plan === 'drive') {
+      if (this.plan !== 'drive' || this.slowTime > 0) this.side = side;
+      this.plan = 'drive';
+    } else {
+      this.plan = 'sizeUp';
+    }
+    if (this.slowTime > 0.3 && this.plan === 'drive') {
+      // Walled off: switch sides, or step back out and start again.
+      if (me.crossoverCooldown <= 0 && rng.chance(tuning.crossoverChance)) {
+        this.out.crossover = true;
+        this.side = side;
+      } else if (left > 5) {
+        this.plan = 'sizeUp';
+        this.legEnds = 0;
+      }
+    }
+  }
+
+  /** The side of the defender with more room, or the one they are moving away from. */
+  private driveSide(off: number, seen: Sight, me: PlayerState): 1 | -1 {
+    const d = Math.max(0.1, hoopDistance(me.pos));
+    const slide = (seen.vx * me.pos.z - seen.vz * me.pos.x) / d;
+    const room = -off - slide * 0.35 - (me.pos.x / COURT.halfWidth) * 0.5;
+    if (Math.abs(room) < 0.12) return this.side;
+    return room > 0 ? 1 : -1;
+  }
+
+  private sizeUp(me: PlayerState, foe: { x: number; z: number }, seen: Sight, d: number): void {
+    const { rng, tuning, out } = this;
+    if (this.clock >= this.legEnds) {
+      this.legEnds = this.clock + rng.range(0.45, 1);
+      this.side = me.pos.x > 3.6 ? -1 : me.pos.x < -3.6 ? 1 : rng.chance(0.6) ? (-this.side as 1 | -1) : this.side;
+      this.triedCrossover = false;
+    }
+    const lane = this.lane(me, foe);
+    // Slide around the arc, holding a distance from which a shot is a threat.
+    const rightX = -lane.uz;
+    const rightZ = lane.ux;
+    const hold = clamp((d - 7.15) * 0.9, -1, 1);
+    out.moveX = rightX * this.side * 0.72 + lane.ux * hold;
+    out.moveZ = rightZ * this.side * 0.72 + lane.uz * hold;
+
+    // The defender slides along at speed: cut back the other way.
+    const slide = (seen.vx * rightX + seen.vz * rightZ) * this.side;
+    const gap = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
+    if (
+      !this.triedCrossover &&
+      gap < CROSSOVER.range - 0.1 &&
+      slide > CROSSOVER.leanFrom + 0.4 &&
+      me.crossoverCooldown <= 0
+    ) {
+      this.triedCrossover = true;
+      if (rng.chance(tuning.crossoverChance)) {
+        out.crossover = true;
+        this.side = -this.side as 1 | -1;
+        this.plan = 'drive';
+        this.nextThought = this.clock + 0.35;
+      }
+    }
+  }
+
+  private driveIn(me: PlayerState, foe: { x: number; z: number }, d: number): void {
+    const { out } = this;
+    const lane = this.lane(me, foe);
+    const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
+    if (d < 2.55 && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
+      this.press();
+      return;
+    }
+    let tx = 0;
+    let tz = 0;
+    if (lane.ahead > 0.1 && lane.ahead < d - 0.4 && Math.abs(lane.off) < 1) {
+      // Go around: aim past the defender's shoulder.
+      const wide = 1.05;
+      tx = foe.x + -lane.uz * this.side * wide;
+      tz = foe.z + lane.ux * this.side * wide;
+    }
+    // From behind the backboard, step out to the side first.
+    if (me.pos.z < -0.1 && Math.abs(me.pos.x) < 1.6) {
+      tx = Math.sign(me.pos.x || 1) * 2.4;
+      tz = 1.4;
+    }
+    const dx = tx - me.pos.x;
+    const dz = tz - me.pos.z;
+    const length = Math.max(0.01, Math.hypot(dx, dz));
+    out.moveX = dx / length;
+    out.moveZ = dz / length;
+    out.sprint = me.stamina > 8;
+  }
+
+  /** Goes up for a shot and picks when to let go. */
+  private press(): void {
+    this.out.shoot = true;
+    if (this.shotOffset === null) {
+      this.shotOffset = clamp(this.rng.gauss() * this.tuning.timingSpread, -0.28, 0.3);
+    }
+    this.plan = 'sizeUp';
+    this.legEnds = 0;
+  }
+
+  private holdShot(me: PlayerState): void {
+    const { shot } = me;
+    if (!shot) return;
+    if (this.shotOffset === null) this.shotOffset = this.rng.gauss() * this.tuning.timingSpread;
+    const up = me.action === 'shoot' ? me.actionTime : -1;
+    this.out.shoot = shot.kind === 'dunk' || up < shot.apexTime + this.shotOffset - STEP;
+  }
+
+  /** After a rebound or steal: back past the arc by the most open way. */
+  private takeBack(me: PlayerState, foe: { x: number; z: number }): void {
+    const { out } = this;
+    let bestX = 0;
+    let bestZ = COURT.arcRadius + 0.6;
+    let bestCost = Infinity;
+    for (let i = -4; i <= 4; i++) {
+      const a = (i / 4) * 1.35;
+      const r = COURT.arcRadius + 0.55;
+      const x = clamp(Math.sin(a) * r, -COURT.cornerX - 0.45, COURT.cornerX + 0.45);
+      const z = Math.cos(a) * r;
+      const far = Math.hypot(x - me.pos.x, z - me.pos.z);
+      // Closest point of the path to the defender.
+      const t = clamp01(
+        ((foe.x - me.pos.x) * (x - me.pos.x) + (foe.z - me.pos.z) * (z - me.pos.z)) / (far * far + 0.01),
+      );
+      const near = Math.hypot(me.pos.x + (x - me.pos.x) * t - foe.x, me.pos.z + (z - me.pos.z) * t - foe.z);
+      const cost = far + Math.max(0, 1.7 - near) * 3 + Math.abs(i) * 0.12;
+      if (cost < bestCost) {
+        bestCost = cost;
+        bestX = x;
+        bestZ = z;
+      }
+    }
+    const dx = bestX - me.pos.x;
+    const dz = bestZ - me.pos.z;
+    const length = Math.max(0.01, Math.hypot(dx, dz));
+    out.moveX = dx / length;
+    out.moveZ = dz / length;
+    out.sprint = me.stamina > 45;
+    this.plan = 'sizeUp';
+    this.stayInBounds(me);
+  }
+
+  /** Turns away from a line it is about to cross. */
+  private stayInBounds(me: PlayerState): void {
+    const { out } = this;
+    const look = 0.32;
+    const x = me.pos.x + me.vel.x * look;
+    const z = me.pos.z + me.vel.z * look;
+    if (isInBounds(x * 1.03, z)) return;
+    if (Math.abs(x * 1.03) > COURT.halfWidth && Math.sign(out.moveX) === Math.sign(x)) out.moveX = -Math.sign(x) * 0.6;
+    if (z < COURT.baselineZ) out.moveZ = Math.max(0.7, out.moveZ);
+    if (z > COURT.topZ) out.moveZ = Math.min(-0.7, out.moveZ);
+    out.sprint = false;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Without the ball                                                  */
+  /* ---------------------------------------------------------------- */
+
+  /** Moves toward a point, slowing down in time to stop on it. */
+  private goTo(me: PlayerState, x: number, z: number, leadX = 0, leadZ = 0, hurry = false): void {
+    const { out } = this;
+    const top = hurry ? MOVE.sprintSpeed : MOVE.runSpeed;
+    let wx = (x - me.pos.x) * 5.5 + leadX;
+    let wz = (z - me.pos.z) * 5.5 + leadZ;
+    const want = Math.hypot(wx, wz);
+    if (want > top) {
+      wx *= top / want;
+      wz *= top / want;
+    }
+    out.moveX = wx / top;
+    out.moveZ = wz / top;
+    out.sprint = hurry && want > MOVE.runSpeed * 0.95;
+  }
+
+  private guard(game: Game, me: PlayerState, seen: Sight): void {
+    const { rng, tuning, out } = this;
+    if (me.action !== 'free' && me.action !== 'land') return;
+
+    const shooting = seen.shotKind !== null;
+    if (!shooting) this.answeredShot = false;
+
+    const foe = this.guess(seen);
+    const d = Math.max(0.2, Math.hypot(foe.x, foe.z));
+    const ux = -foe.x / d;
+    const uz = -foe.z / d;
+    const gap = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
+    const myD = hoopDistance(me.pos);
+
+    if (shooting) {
+      if (!this.answeredShot) {
+        this.answeredShot = true;
+        const reach = seen.shotKind === 'jumper' ? 1.75 : 1.9;
+        if (gap < reach && rng.chance(tuning.contestChance)) {
+          this.jumpSteps = 2;
+          // Jump at the shooter, not just straight up.
+          this.goTo(me, foe.x + ux * 0.55, foe.z + uz * 0.55, seen.vx, seen.vz);
+          return;
+        }
+      }
+      this.goTo(me, foe.x + ux * 0.8, foe.z + uz * 0.8, seen.vx * 0.5, seen.vz * 0.5, gap > 1.6);
+      return;
+    }
+
+    // Sideways movement of the dribbler, seen facing the hoop.
+    const across = seen.vx * -uz + seen.vz * ux;
+    const slide = Math.abs(across) > 2.4 ? Math.sign(across) : 0;
+    if (slide !== this.lastSlide) {
+      if (slide !== 0 && gap < 3) {
+        if (this.lastSlide === -slide || seen.action === 'crossover') {
+          // Changed direction hard. Biting means still going the old way.
+          if (rng.chance(tuning.biteChance)) {
+            this.biteUntil = this.clock + rng.range(0.18, 0.34);
+            this.biteX = -uz * -slide;
+            this.biteZ = ux * -slide;
+          }
+        }
+        this.overplay = rng.chance(tuning.biteChance) ? 0.75 : 0;
+      }
+      this.lastSlide = slide;
+    }
+    if (this.clock < this.biteUntil) {
+      out.moveX = this.biteX;
+      out.moveZ = this.biteZ;
+      return;
+    }
+
+    // How much room to give: close on a shooter, loose far out.
+    let room: number;
+    if (game.needsClear && !isBeyondArc(foe.x, foe.z)) room = 1.5;
+    else if (d > 8.3) room = 1.9;
+    else if (d > 5.4) room = 1.18;
+    else room = 0.92;
+    room += tuning.sag;
+    const mark = Math.min(room, d - 0.3);
+
+    const beaten = myD > d - 0.25 && gap > 0.5;
+    if (beaten) {
+      // Run back to a spot between the dribbler and the hoop.
+      const toward = seen.vx * ux + seen.vz * uz;
+      const lead = clamp(0.7 + toward * 0.22, 0.6, 2);
+      this.goTo(me, foe.x + ux * lead, foe.z + uz * lead, seen.vx * 0.6, seen.vz * 0.6, me.stamina > 4);
+    } else {
+      const extra = this.overplay * Math.sign(across);
+      this.goTo(
+        me,
+        foe.x + ux * mark + -uz * extra,
+        foe.z + uz * mark + ux * extra,
+        seen.vx * (0.5 + 0.45 * tuning.anticipation),
+        seen.vz * (0.5 + 0.45 * tuning.anticipation),
+        // Sprint to stay in front of a drive, or to close out on open space.
+        (Math.hypot(seen.vx, seen.vz) > MOVE.runSpeed * 0.95 || gap > room + 0.8) && me.stamina > 12,
+      );
+    }
+
+    this.maybeSteal(me, seen, gap);
+  }
+
+  private maybeSteal(me: PlayerState, seen: Sight, gap: number): void {
+    const { rng, tuning, out } = this;
+    if (gap > STEAL.reach + 0.45 || me.stealCooldown > 0 || me.stamina < 18) return;
+    if (!rng.chance(tuning.stealRate * STEP * 2)) return;
+    if (rng.chance(tuning.stealPatience)) {
+      // Wait for the ball to be on its way down by the time the hand arrives.
+      const phase = (seen.dribblePhase + (tuning.reaction + 0.09) / seen.period) % 1;
+      const down = 1 - Math.abs(2 * phase - 1);
+      const ballX = seen.ballX + seen.vx * tuning.reaction;
+      const ballZ = seen.ballZ + seen.vz * tuning.reaction;
+      if (down < 0.55 || Math.hypot(ballX - me.pos.x, ballZ - me.pos.z) > STEAL.reach - 0.05) return;
+    }
+    out.steal = true;
+  }
+
+  /** The ball is loose or in the air: read it and go get it. */
+  private chase(me: PlayerState, seen: Sight): void {
+    const { rng, tuning } = this;
+    if (!this.readShot) {
+      this.readShot = true;
+      if (!rng.chance(tuning.reboundRead)) this.watchUntil = this.clock + rng.range(0.35, 0.8);
+    }
+    if (me.action !== 'free' && me.action !== 'land') return;
+
+    const settled = seen.ballSettled;
+    if (!settled) {
+      // A shot on its way: take a spot in front of the hoop, on the far side.
+      const flat = Math.max(0.5, Math.hypot(seen.ballVx, seen.ballVz));
+      const x = clamp((seen.ballVx / flat) * 0.9, -1.3, 1.3);
+      this.goTo(me, x, 1.5, 0, 0, hoopDistance(me.pos) > 3.2 && me.stamina > 20);
+      return;
+    }
+    if (this.clock < this.watchUntil) return;
+
+    // Follow the ball's path to where hands can reach it.
+    const ahead = tuning.reaction * Math.max(0.4, tuning.anticipation);
+    let bx = seen.ballX + seen.ballVx * ahead;
+    let bz = seen.ballZ + seen.ballVz * ahead;
+    const by = seen.ballY + seen.ballVy * ahead - 0.5 * SIM.gravity * ahead * ahead;
+    const vy = seen.ballVy - SIM.gravity * ahead;
+    const reachable = 2.2;
+    let wait = 0;
+    if (by > reachable) {
+      wait = (vy + Math.sqrt(Math.max(0, vy * vy + 2 * SIM.gravity * (by - reachable)))) / SIM.gravity;
+      bx += seen.ballVx * wait;
+      bz += seen.ballVz * wait;
+    } else {
+      const run = Math.hypot(bx - me.pos.x, bz - me.pos.z) / MOVE.sprintSpeed;
+      bx += seen.ballVx * Math.min(0.5, run) * 0.8;
+      bz += seen.ballVz * Math.min(0.5, run) * 0.8;
+    }
+    const limit = COURT.halfWidth + 0.6;
+    bx = clamp(bx, -limit, limit);
+    bz = clamp(bz, COURT.baselineZ - 0.6, COURT.topZ + 0.6);
+    this.goTo(me, bx, bz, 0, 0, true);
+
+    // Go up for a ball that is coming down within reach of a jump.
+    const gap = Math.hypot(bx - me.pos.x, bz - me.pos.z);
+    const highest = JUMP.reach + 0.6;
+    if (by > reachable + 0.1 && by < highest + 0.5 && vy < 0.5 && gap < 0.7 && wait < 0.42 && me.stamina > 8) {
+      if (rng.chance(tuning.reboundRead * STEP * 25)) this.jumpSteps = 2;
+    }
+  }
+}

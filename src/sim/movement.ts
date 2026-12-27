@@ -27,6 +27,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     stealCooldown: 0,
     crossoverCooldown: 0,
     noGrab: 0,
+    bumped: 0,
     held: { shoot: false, steal: false, crossover: false },
   };
 }
@@ -56,6 +57,7 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     wz /= length;
   }
   const top = topSpeed(p, hasBall);
+  const legs = p.bumped > 0 ? MOVE.bumpAccel : 1;
   const dx = wx * top - p.vel.x;
   const dz = wz * top - p.vel.z;
   const speed = speedOf(p);
@@ -63,7 +65,7 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
   if (speed < 0.05) {
     const want = Math.hypot(dx, dz);
     if (want < 1e-6) return;
-    const step = Math.min(want, MOVE.accel * dt) / want;
+    const step = Math.min(want, MOVE.accel * legs * dt) / want;
     p.vel.x += dx * step;
     p.vel.z += dz * step;
     return;
@@ -77,7 +79,7 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
   const side = Math.hypot(sx, sz);
 
   const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
-  const push = speed >= running - 0.05 ? MOVE.sprintAccel : MOVE.accel;
+  const push = (speed >= running - 0.05 ? MOVE.sprintAccel : MOVE.accel) * legs;
   const alongStep = clamp(along, -MOVE.brake * dt, push * dt);
   const sprintShare = clamp01((speed - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
   const sideStep = Math.min(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * dt);
@@ -103,7 +105,8 @@ export function turnToward(p: PlayerState, yaw: number, dt: number): void {
 export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): void {
   const moving = Math.hypot(input.moveX, input.moveZ) > 0.2;
   const grounded = p.action === 'free' || p.action === 'crossover';
-  p.sprinting = input.sprint && moving && grounded && !p.winded && p.stamina > 0;
+  p.sprinting =
+    input.sprint && moving && grounded && !p.winded && p.stamina > 0 && p.bumped <= 0;
   if (p.sprinting) {
     p.stamina -= STAMINA.sprintDrain * dt;
     if (p.stamina <= 0) {
@@ -161,15 +164,16 @@ export function integrate(p: PlayerState, dt: number): number {
 
 /**
  * Keeps two bodies apart. A defender who got to the spot first and stands
- * still holds their ground; otherwise both give way equally.
+ * still holds their ground; otherwise both give way equally. Returns how hard
+ * the ball handler ran into a defender who was in the way, or 0.
  */
-export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null): void {
-  if (Math.abs(a.pos.y - b.pos.y) > 1.3) return;
+export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null): number {
+  if (Math.abs(a.pos.y - b.pos.y) > 1.3) return 0;
   const dx = b.pos.x - a.pos.x;
   const dz = b.pos.z - a.pos.z;
   const d = Math.hypot(dx, dz);
   const reach = MOVE.bodyRadius * 2;
-  if (d >= reach) return;
+  if (d >= reach) return 0;
   const nx = d > 1e-6 ? dx / d : 0;
   const nz = d > 1e-6 ? dz / d : 1;
   const overlap = reach - d;
@@ -192,10 +196,15 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null)
   b.pos.z += nz * overlap * giveB;
 
   const closing = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
+  let hit = 0;
   if (closing > 0) {
+    // The handler's own speed into the contact, not the defender's.
+    if (owner === a.id) hit = a.vel.x * nx + a.vel.z * nz;
+    else if (owner === b.id) hit = -(b.vel.x * nx + b.vel.z * nz);
     a.vel.x -= nx * closing * giveA;
     a.vel.z -= nz * closing * giveA;
     b.vel.x += nx * closing * giveB;
     b.vel.z += nz * closing * giveB;
   }
+  return Math.max(0, hit);
 }

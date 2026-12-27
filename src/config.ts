@@ -116,6 +116,13 @@ export const MOVE = {
   setDefenderHold: 0.85,
   /** A defender slower than this counts as standing still. */
   setDefenderSpeed: 1.6,
+  /**
+   * Driving into a defender who is in the way knocks you off your stride: no
+   * sprint and slow acceleration for this long, if you hit them at least this fast.
+   */
+  bumpTime: 0.34,
+  bumpSpeed: 1.8,
+  bumpAccel: 0.35,
 };
 
 export const STAMINA = {
@@ -207,10 +214,10 @@ export const FINISH = {
   /** You must be moving toward the hoop at least this fast. */
   minSpeed: 2,
   /** Dunks need this much speed toward the hoop, this much stamina and this distance. */
-  dunkSpeed: 4.3,
+  dunkSpeed: 4.7,
   dunkStamina: 16,
   dunkMinRange: 0.9,
-  dunkMaxRange: 2.75,
+  dunkMaxRange: 2.6,
   /** Layups forgive more than jump shots. */
   perfectWindow: 0.085,
   timingDrift: 1.1,
@@ -249,9 +256,9 @@ export const CONTEST = {
 
 export const BLOCK = {
   /** Size of the blocking hand around its centre. */
-  handRadius: 0.2,
-  /** How far in front of the body the hand is. */
-  handForward: 0.34,
+  handRadius: 0.17,
+  /** How far in front of the body the hand reaches. */
+  handForward: 0.4,
   /** Speed the hand adds to a blocked ball. */
   swat: 3.4,
 };
@@ -287,12 +294,12 @@ export const CROSSOVER = {
   /** A defender this close can be beaten by the move. */
   range: 2.3,
   /** Sideways speed the wrong way at which a defender starts to lose balance. */
-  leanFrom: 2,
+  leanFrom: 2.4,
   /** Seconds off balance per metre per second of wrong-way lean beyond that, and the cap. */
-  stumblePerLean: 0.26,
-  stumbleMax: 0.85,
+  stumblePerLean: 0.24,
+  stumbleMax: 0.8,
   /** Shorter stumbles than this are ignored. */
-  stumbleMin: 0.14,
+  stumbleMin: 0.16,
 };
 
 export const STUMBLE = {
@@ -343,6 +350,8 @@ export interface OpponentTuning {
   timingSpread: number;
   /** How often it rethinks its plan, in seconds. */
   thinkTime: number;
+  /** Shortest and longest time it sizes you up before its first move. */
+  patience: [number, number];
   /** Chance that it takes a worse option than the best one it sees. */
   mistakeChance: number;
   /** Chance that it lunges the wrong way when you change direction hard. */
@@ -365,42 +374,45 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
   easy: {
     reaction: 0.36,
     anticipation: 0.15,
-    timingSpread: 0.105,
+    timingSpread: 0.095,
     thinkTime: 0.34,
-    mistakeChance: 0.38,
+    patience: [0.9, 2.2],
+    mistakeChance: 0.36,
     biteChance: 0.75,
     contestChance: 0.4,
-    stealRate: 0.25,
+    stealRate: 0.08,
     stealPatience: 0.2,
     crossoverChance: 0.25,
     sag: 0.65,
     reboundRead: 0.5,
   },
   medium: {
-    reaction: 0.25,
-    anticipation: 0.5,
-    timingSpread: 0.062,
-    thinkTime: 0.22,
-    mistakeChance: 0.18,
+    reaction: 0.22,
+    anticipation: 0.55,
+    timingSpread: 0.046,
+    thinkTime: 0.2,
+    patience: [0.6, 1.7],
+    mistakeChance: 0.09,
     biteChance: 0.42,
-    contestChance: 0.72,
-    stealRate: 0.45,
+    contestChance: 0.78,
+    stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
-    sag: 0.3,
-    reboundRead: 0.78,
+    sag: 0.2,
+    reboundRead: 0.86,
   },
   hard: {
-    reaction: 0.16,
+    reaction: 0.18,
     anticipation: 0.85,
     timingSpread: 0.034,
     thinkTime: 0.14,
+    patience: [0.4, 1.3],
     mistakeChance: 0.05,
     biteChance: 0.16,
-    contestChance: 0.94,
-    stealRate: 0.6,
+    contestChance: 0.86,
+    stealRate: 0.18,
     stealPatience: 0.92,
-    crossoverChance: 0.8,
+    crossoverChance: 0.65,
     sag: 0.08,
     reboundRead: 0.96,
   },

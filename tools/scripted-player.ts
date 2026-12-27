@@ -1,0 +1,217 @@
+/**
+ * A stand-in for a decent human player whose skill never changes. It runs a
+ * small playbook and shares no code with the computer opponent, so its win
+ * rate measures difficulty.
+ */
+import { CONTEST, COURT, STEAL } from '../src/config.ts';
+import { hoopDistance, isBeyondArc } from '../src/sim/court.ts';
+import type { Game } from '../src/sim/game.ts';
+import { STEP } from '../src/sim/game.ts';
+import { Rng } from '../src/sim/rng.ts';
+import type { PlayerId, PlayerInput, PlayerState } from '../src/sim/types.ts';
+import { idleInput, other } from '../src/sim/types.ts';
+import { clamp } from '../src/sim/vec.ts';
+
+export const SCRIPTED_SKILL = {
+  /** Seconds before it reacts to what the other player does. */
+  reaction: 0.23,
+  /** Spread of its releases around the top of the jump. */
+  timingSpread: 0.055,
+  /** Chance to jump at a shot it could reach. */
+  contest: 0.7,
+  /** Reaches for the ball this often per second when close. */
+  steal: 0.35,
+};
+
+type Play = 'drive' | 'pullUp' | 'outside' | 'crossover';
+
+export class ScriptedPlayer {
+  private readonly rng: Rng;
+  private readonly out = idleInput();
+  private readonly past: { x: number; z: number; vx: number; vz: number; shooting: boolean }[] = [];
+  private play: Play = 'drive';
+  private side: 1 | -1 = 1;
+  private clock = 0;
+  private playStart = 0;
+  private offset = 0;
+  private answered = false;
+  private jump = 0;
+  private shuffle = 0;
+  readonly id: PlayerId;
+
+  constructor(id: PlayerId, seed: number) {
+    this.id = id;
+    this.rng = new Rng(seed ^ 0x2545f491);
+  }
+
+  update(game: Game): PlayerInput {
+    const { out } = this;
+    Object.assign(out, idleInput());
+    this.clock += STEP;
+    const foe = game.players[other(this.id)];
+    this.past.push({
+      x: foe.pos.x,
+      z: foe.pos.z,
+      vx: foe.vel.x,
+      vz: foe.vel.z,
+      shooting: foe.shot !== null,
+    });
+    if (this.past.length > Math.round(SCRIPTED_SKILL.reaction / STEP)) this.past.shift();
+    const seen = this.past[0];
+
+    if (game.phase !== 'live') {
+      this.pickPlay();
+      return out;
+    }
+    const me = game.players[this.id];
+    if (game.ball.owner === this.id) this.attack(game, me, seen);
+    else {
+      if (game.ball.owner === null) this.chase(game, me);
+      else this.defend(game, me, seen);
+    }
+    if (this.jump > 0) {
+      this.jump--;
+      out.shoot = true;
+    }
+    return out;
+  }
+
+  private pickPlay(): void {
+    const roll = this.rng.next();
+    this.play = roll < 0.34 ? 'drive' : roll < 0.54 ? 'pullUp' : roll < 0.76 ? 'outside' : 'crossover';
+    this.side = this.rng.chance(0.5) ? 1 : -1;
+    this.playStart = this.clock;
+    this.offset = this.rng.gauss() * SCRIPTED_SKILL.timingSpread;
+    this.shuffle = 0;
+  }
+
+  private walk(me: PlayerState, x: number, z: number, sprint = false): void {
+    const dx = x - me.pos.x;
+    const dz = z - me.pos.z;
+    const d = Math.hypot(dx, dz);
+    const k = Math.min(1, d * 2.5) / Math.max(0.01, d);
+    this.out.moveX = dx * k;
+    this.out.moveZ = dz * k;
+    this.out.sprint = sprint && d > 0.6;
+  }
+
+  private attack(game: Game, me: PlayerState, seen: { x: number; z: number }): void {
+    const { out } = this;
+    if (me.shot) {
+      const t = me.action === 'shoot' ? me.actionTime : -1;
+      out.shoot = me.shot.kind === 'dunk' || t < me.shot.apexTime + this.offset - STEP;
+      return;
+    }
+    const d = hoopDistance(me.pos);
+    const t = this.clock - this.playStart;
+    if (game.needsClear) {
+      const a = Math.atan2(me.pos.x, Math.max(0.5, me.pos.z));
+      const r = COURT.arcRadius + 0.6;
+      this.walk(me, clamp(Math.sin(a) * r, -6.9, 6.9), Math.cos(a) * r, me.stamina > 40);
+      this.pickPlay();
+      return;
+    }
+    const gap = Math.hypot(seen.x - me.pos.x, seen.z - me.pos.z);
+    const hurry = game.shotClock < 3;
+    const infront =
+      gap < 2 && -((seen.x - me.pos.x) * me.pos.x + (seen.z - me.pos.z) * me.pos.z) > 0.25 * gap * d;
+
+    if (hurry && d < 7.6) {
+      out.shoot = true;
+      return;
+    }
+    if (this.play === 'outside') {
+      if (gap > CONTEST.far * 0.68 && isBeyondArc(me.pos.x, me.pos.z) && d < 7.7 && t > 0.3) {
+        out.shoot = true;
+        return;
+      }
+      if (t > 4) this.play = 'drive';
+      this.shuffle += STEP;
+      const swing = Math.sin(this.shuffle * 2.4) * 2.6 * this.side;
+      this.walk(me, swing, Math.sqrt(Math.max(4, 7.1 ** 2 - swing ** 2)));
+      return;
+    }
+    if (this.play === 'crossover' && t < 1.3) {
+      const across = this.side * 4;
+      this.walk(me, across, 6.6);
+      if (t > 0.55 && gap < 2.2 && me.crossoverCooldown <= 0) {
+        out.crossover = true;
+        this.side = -this.side as 1 | -1;
+        this.play = 'drive';
+      }
+      return;
+    }
+    if (this.play === 'pullUp' && d < 5.2) {
+      if (gap > 1.15 || t > 3.5 || !infront) {
+        out.shoot = true;
+        return;
+      }
+    }
+    if (d < 2.45 && !(infront && gap < 0.8 && game.shotClock > 6 && t < 5)) {
+      out.shoot = true;
+      return;
+    }
+    // Around the defender's shoulder, then at the hoop.
+    let x = 0;
+    let z = 0;
+    if (infront && d > 2) {
+      const ux = -me.pos.x / d;
+      const uz = -me.pos.z / d;
+      x = seen.x - uz * this.side * 1.1;
+      z = seen.z + ux * this.side * 1.1;
+      if (Math.abs(x) > 6.4) this.side = -this.side as 1 | -1;
+    }
+    this.walk(me, x, z, true);
+    out.sprint = me.stamina > 6;
+    if (t > 5.5) {
+      this.pickPlay();
+    }
+  }
+
+  private defend(
+    game: Game,
+    me: PlayerState,
+    seen: { x: number; z: number; vx: number; vz: number; shooting: boolean },
+  ): void {
+    if (me.action !== 'free') return;
+    const x = seen.x + seen.vx * SCRIPTED_SKILL.reaction * 0.6;
+    const z = seen.z + seen.vz * SCRIPTED_SKILL.reaction * 0.6;
+    const d = Math.max(0.3, Math.hypot(x, z));
+    const gap = Math.hypot(x - me.pos.x, z - me.pos.z);
+    if (seen.shooting) {
+      if (!this.answered) {
+        this.answered = true;
+        if (gap < 1.7 && this.rng.chance(SCRIPTED_SKILL.contest)) this.jump = 2;
+      }
+      this.walk(me, x * (1 - 0.7 / d), z * (1 - 0.7 / d), gap > 1.5);
+      return;
+    }
+    this.answered = false;
+    const room = d > 8.2 ? 1.9 : d > 5 ? 1.35 : 1;
+    const share = Math.max(0, 1 - room / d);
+    const beaten = hoopDistance(me.pos) > d - 0.2;
+    this.walk(me, x * share, z * share, beaten || gap > 2.4);
+    if (gap < STEAL.reach && me.stealCooldown <= 0 && this.rng.chance(SCRIPTED_SKILL.steal * STEP)) {
+      this.out.steal = true;
+    }
+    void game;
+  }
+
+  private chase(game: Game, me: PlayerState): void {
+    if (me.action !== 'free') return;
+    const { ball } = game;
+    const { shot } = ball;
+    const loose = !shot || shot.touchedRim || shot.touchedBoard || shot.touchedFloor || shot.blocked;
+    if (!loose) {
+      this.walk(me, 0, 1.6, hoopDistance(me.pos) > 3.5);
+      return;
+    }
+    const fall = ball.pos.y > 2 ? (ball.vel.y + Math.sqrt(Math.max(0, ball.vel.y ** 2 + 19.6 * (ball.pos.y - 2)))) / 9.81 : 0.15;
+    const x = ball.pos.x + ball.vel.x * fall;
+    const z = ball.pos.z + ball.vel.z * fall;
+    this.walk(me, x, z, true);
+    if (Math.hypot(x - me.pos.x, z - me.pos.z) < 0.6 && ball.pos.y > 2.6 && ball.pos.y < 3.3 && ball.vel.y < 0) {
+      if (this.rng.chance(0.12)) this.jump = 2;
+    }
+  }
+}

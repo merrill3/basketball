@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { JUMP, MOVE, OPPONENT } from '../src/config.ts';
+import { Game, STEP } from '../src/sim/game.ts';
+import { Opponent } from '../src/sim/opponent.ts';
+import { idleInput } from '../src/sim/types.ts';
+import { ScriptedPlayer } from '../tools/scripted-player.ts';
+import { find, has, liveGame, play, put } from './support/court.ts';
+
+describe('the opponent plays fair', () => {
+  it('only presses keys: it never changes the game itself', () => {
+    const game = new Game({ seed: 5 });
+    const me = new ScriptedPlayer(0, 1);
+    const foe = new Opponent(1, 'hard', 2);
+    for (let i = 0; i < 120 * 40; i++) {
+      const before = JSON.stringify([game.players, game.ball, game.score, game.shotClock, game.rng]);
+      const input = foe.update(game);
+      const after = JSON.stringify([game.players, game.ball, game.score, game.shotClock, game.rng]);
+      expect(after === before).toBe(true);
+      expect(Math.hypot(input.moveX, input.moveZ)).toBeLessThan(1.5);
+      game.step([me.update(game), input]);
+    }
+  });
+
+  it('is held to the same top speed and jump as the player on every difficulty', () => {
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      let fastest = 0;
+      let highest = 0;
+      const game = new Game({ seed: 9, firstBall: 1 });
+      const me = new ScriptedPlayer(0, 3);
+      const foe = new Opponent(1, level, 4);
+      while (game.phase !== 'over' && game.time < 200) {
+        game.step([me.update(game), foe.update(game)]);
+        const p = game.players[1];
+        if (game.phase === 'live' && !p.airborne) {
+          fastest = Math.max(fastest, Math.hypot(p.vel.x, p.vel.z));
+        }
+        highest = Math.max(highest, p.pos.y);
+      }
+      expect(fastest).toBeLessThanOrEqual(MOVE.sprintSpeed + 0.05);
+      expect(highest).toBeLessThanOrEqual(JUMP.dunkSpeed ** 2 / (2 * 9.81) + 0.02);
+    }
+  });
+
+  it('cannot react before its reaction time', () => {
+    for (const level of ['easy', 'hard'] as const) {
+      const game = liveGame({ me: [0, 7.2], foe: [0, 5.9] });
+      const foe = new Opponent(1, level, 11);
+      // Let it settle in front of a standing dribbler, then run to one side.
+      for (let i = 0; i < 120; i++) game.step([idleInput(), foe.update(game)]);
+      const startX = game.players[1].pos.x;
+      let reactedAt = Infinity;
+      for (let i = 0; i < 120 && reactedAt === Infinity; i++) {
+        const input = foe.update(game);
+        game.step([{ ...idleInput(), moveX: 1 }, input]);
+        if (game.players[1].pos.x - startX > 0.02) reactedAt = i * STEP;
+      }
+      expect(reactedAt).toBeGreaterThanOrEqual(OPPONENT[level].reaction);
+      expect(reactedAt).toBeLessThan(OPPONENT[level].reaction + 0.35);
+    }
+  });
+});
+
+describe('the opponent plays basketball', () => {
+  it('stays between the ball and the hoop', () => {
+    const game = liveGame({ me: [0, 7.4], foe: [2, 7] });
+    const foe = new Opponent(1, 'medium', 3);
+    let inFront = 0;
+    let total = 0;
+    play(
+      game,
+      5,
+      (g, i) => {
+        const x = g.players[0].pos.x;
+        return { moveX: Math.sin(i / 70) * 0.8, moveZ: x > 4 ? -0.1 : 0 };
+      },
+      (g, i) => {
+        const [me, def] = g.players;
+        if (i > 120) {
+          total++;
+          const d = Math.hypot(me.pos.x, me.pos.z);
+          const along = -((def.pos.x - me.pos.x) * me.pos.x + (def.pos.z - me.pos.z) * me.pos.z) / d;
+          if (along > 0.3 && along < d) inFront++;
+        }
+        return { ...foe.update(g) };
+      },
+    );
+    expect(inFront / total).toBeGreaterThan(0.85);
+  });
+
+  it('shoots when left alone and drives when crowded', () => {
+    const kinds = (gap: number): Record<string, number> => {
+      const count: Record<string, number> = { jumper: 0, layup: 0, dunk: 0 };
+      for (let seed = 0; seed < 40; seed++) {
+        const game = liveGame({ seed, offense: 1, me: [0, 7.7 - gap], foe: [0, 7.7] });
+        const foe = new Opponent(1, 'hard', seed);
+        const seen = play(
+          game,
+          13,
+          (g) => {
+            // A body that mirrors the ball at a fixed distance and never jumps.
+            const b = g.players[1].pos;
+            const d = Math.max(0.5, Math.hypot(b.x, b.z));
+            const x = b.x * (1 - gap / d);
+            const z = b.z * (1 - gap / d);
+            const p = g.players[0].pos;
+            return { moveX: (x - p.x) * 3, moveZ: (z - p.z) * 3 };
+          },
+          (g) => ({ ...foe.update(g) }),
+          (_, s) => has(s, 'shot') || has(s, 'violation'),
+        );
+        const shot = find(seen, 'shot');
+        if (shot) count[shot.shot.kind]++;
+      }
+      return count;
+    };
+    const open = kinds(3.2);
+    const crowded = kinds(0.85);
+    expect(open.jumper).toBeGreaterThan(crowded.jumper);
+    expect(crowded.layup + crowded.dunk).toBeGreaterThan(open.layup + open.dunk);
+  });
+
+  it('takes the ball back past the arc after winning it', () => {
+    const game = liveGame({ offense: 0, me: [6, 9], foe: [0.5, 2] });
+    const foe = new Opponent(1, 'medium', 8);
+    game.ball.owner = null;
+    game.ball.lastTouch = 0;
+    Object.assign(game.ball.pos, { x: 0.5, y: 1, z: 2 });
+    Object.assign(game.ball.vel, { x: 0, y: 0, z: 0 });
+    put(game, 0, 6, 9);
+    const seen = play(game, 6, undefined, (g) => ({ ...foe.update(g) }), (_, s) => has(s, 'cleared') || has(s, 'shot'));
+    expect(has(seen, 'cleared')).toBe(true);
+    expect(has(seen, 'shot')).toBe(false);
+  });
+});

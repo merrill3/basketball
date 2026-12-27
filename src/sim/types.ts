@@ -93,6 +93,8 @@ export interface PlayerState {
   crossoverCooldown: number;
   /** Cannot grab the ball while this is above 0. */
   noGrab: number;
+  /** Knocked off stride by a defender's body while this is above 0. */
+  bumped: number;
   held: { shoot: boolean; steal: boolean; crossover: boolean };
 }
 
@@ -154,6 +156,7 @@ export type GameEvent =
   | { type: 'dribble'; player: PlayerId; x: number; z: number; low: boolean }
   | { type: 'jump'; player: PlayerId }
   | { type: 'land'; player: PlayerId; speed: number }
+  | { type: 'bump'; player: PlayerId; speed: number }
   | { type: 'shot'; player: PlayerId; shot: ShotFlight }
   | { type: 'net'; speed: number }
   | { type: 'score'; player: PlayerId; points: number; shot: ShotFlight; clean: boolean }

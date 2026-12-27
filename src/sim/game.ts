@@ -5,6 +5,7 @@ import {
   CROSSOVER,
   FINISH,
   JUMP,
+  MOVE,
   REBOUND,
   RULES,
   SHOT,
@@ -150,7 +151,7 @@ export class Game {
     const live = this.phase === 'live';
     this.act(this.players[0], live ? inputs[0] : IDLE);
     this.act(this.players[1], live ? inputs[1] : IDLE);
-    separate(this.players[0], this.players[1], this.ball.owner);
+    this.collide();
     this.stepBall();
 
     if (this.phase === 'live') this.applyRules();
@@ -281,6 +282,7 @@ export class Game {
     p.stealCooldown = Math.max(0, p.stealCooldown - STEP);
     p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
+    p.bumped = Math.max(0, p.bumped - STEP);
     p.jumpBuffer = shootDown ? JUMP.inputBuffer : Math.max(0, p.jumpBuffer - STEP);
     updateStamina(p, input, STEP);
 
@@ -339,6 +341,17 @@ export class Game {
       this.setAction(p, 'land', JUMP.landTime);
       this.events.push({ type: 'land', player: p.id, speed: landing });
     }
+  }
+
+  /** Bodies push apart, and running into a defender costs the ball handler their stride. */
+  private collide(): void {
+    const { owner } = this.ball;
+    const hit = separate(this.players[0], this.players[1], owner);
+    if (owner === null || hit < MOVE.bumpSpeed) return;
+    const p = this.players[owner];
+    if (p.airborne || p.bumped > 0) return;
+    p.bumped = MOVE.bumpTime;
+    this.events.push({ type: 'bump', player: owner, speed: hit });
   }
 
   private faceHoop(p: PlayerState): void {
@@ -810,6 +823,9 @@ export class Game {
     if (d > BALL.radius + BLOCK.handRadius) return;
 
     const shooter = this.players[shooterId];
+    // From behind, the shooter's own body keeps the ball away from the hand.
+    const shielded = flatDistance(blocker.pos, ball.pos) > flatDistance(blocker.pos, shooter.pos);
+    if (ball.owner !== null && shielded) return;
     // Met the ball in the shooter's hands: it still counts as a shot taken.
     if (ball.owner !== null) this.release(shooter, 0, true);
     const { shot } = ball;
