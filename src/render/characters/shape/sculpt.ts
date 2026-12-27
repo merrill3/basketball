@@ -10,6 +10,8 @@ export interface Corner {
   y: number;
   z: number;
   skin: Skin;
+  /** Loose cloth is drawn this far in front, in meters, so what it covers cannot poke through. */
+  over?: number;
 }
 
 /** A cross-section, as points around its middle: x to the right, z to the back, sizes around 1. */
@@ -24,6 +26,7 @@ export interface Ring {
   front: number;
   back?: number;
   skin: Skin | ((column: number) => Skin);
+  over?: number;
   /** Color of the band from this ring to the next one. */
   paint: Paint;
   /** Moves single points up or down, for collars and hairlines. */
@@ -53,6 +56,7 @@ export class Sculpt {
   private readonly colors: number[] = [];
   private readonly bones: number[] = [];
   private readonly shares: number[] = [];
+  private readonly overs: number[] = [];
 
   constructor(rough = false) {
     this.rough = rough;
@@ -80,6 +84,7 @@ export class Sculpt {
       this.positions.push(p.x, p.y, p.z);
       this.normals.push(nx / size, ny / size, nz / size);
       this.colors.push(color.r, color.g, color.b);
+      this.overs.push(p.over ?? 0);
       for (let i = 0; i < 4; i++) {
         this.bones.push(p.skin[i]?.[0] ?? 0);
         this.shares.push(p.skin[i]?.[1] ?? 0);
@@ -94,6 +99,7 @@ export class Sculpt {
       y: r.y + (r.lift?.(i) ?? 0),
       z: (r.z ?? 0) + z * (z < 0 ? r.front : (r.back ?? r.front)),
       skin: typeof r.skin === 'function' ? r.skin(i) : r.skin,
+      over: r.over,
     }));
   }
 
@@ -179,6 +185,7 @@ export class Sculpt {
     g.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
     g.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3));
     g.setAttribute('color', new BufferAttribute(new Float32Array(this.colors), 3));
+    g.setAttribute('over', new BufferAttribute(new Float32Array(this.overs), 1));
     g.setAttribute('skinIndex', new BufferAttribute(new Uint8Array(this.bones), 4));
     g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(this.shares), 4));
     return g;

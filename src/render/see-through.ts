@@ -7,6 +7,7 @@ import {
   ReplaceStencilOp,
   ZeroStencilOp,
 } from 'three';
+import type { Material } from 'three';
 import { PALETTE } from './palette.ts';
 
 /**
@@ -30,14 +31,36 @@ const BALL_CLEARANCE = 0.26;
 /** Bodies come after everything else that is solid, so a ball in front of them wins. The ball shows over the hidden player. */
 export const DRAW_ORDER = { body: 10, ballOutline: -11, outline: -10 };
 
-export const bodyMaterial = (team: Team): MeshLambertMaterial =>
-  new MeshLambertMaterial({
+/** Leaves everything where it is on screen, but counts it as closer to the camera by `meters`, a GLSL expression. */
+function countAsCloser(material: Material, meters: string, inputs = ''): void {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      inputs +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        /* glsl */ `
+        #include <project_vertex>
+        vec3 closer = mvPosition.xyz * (1.0 - ${meters} / length(mvPosition.xyz));
+        vec4 shifted = projectionMatrix * vec4(closer, 1.0);
+        gl_Position.z = shifted.z / shifted.w * gl_Position.w;
+        `,
+      );
+  };
+  material.customProgramCacheKey = () => meters;
+}
+
+export function bodyMaterial(team: Team): MeshLambertMaterial {
+  const material = new MeshLambertMaterial({
     vertexColors: true,
     flatShading: true,
     stencilWrite: true,
     stencilRef: MARK[team],
     stencilZPass: ReplaceStencilOp,
   });
+  // The cloth says how far, see `over` in characters/shape/sculpt.ts.
+  countAsCloser(material, 'over', 'attribute float over;\n');
+  return material;
+}
 
 export const outlineMaterial = (team: Team): MeshBasicMaterial =>
   new MeshBasicMaterial({
@@ -64,17 +87,6 @@ export function ballOutlineMaterial(): MeshBasicMaterial {
     stencilFunc: NotEqualStencilFunc,
     stencilZPass: ZeroStencilOp,
   });
-  // Same place on screen, but counted as this much closer to the camera.
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <project_vertex>',
-      /* glsl */ `
-      #include <project_vertex>
-      vec3 closer = mvPosition.xyz * (1.0 - ${BALL_CLEARANCE.toFixed(3)} / length(mvPosition.xyz));
-      vec4 shifted = projectionMatrix * vec4(closer, 1.0);
-      gl_Position.z = shifted.z / shifted.w * gl_Position.w;
-      `,
-    );
-  };
+  countAsCloser(material, BALL_CLEARANCE.toFixed(3));
   return material;
 }

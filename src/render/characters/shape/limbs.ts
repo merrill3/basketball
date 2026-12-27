@@ -34,9 +34,10 @@ const ARM: readonly Slice[] = [
 ];
 
 const LEG: readonly Slice[] = [
-  // The shorts hide everything above.
-  { down: 0.2, size: [0.074, 0.086, 0.076, 0.004, 0], bones: { thigh: 1 } },
-  { down: 0.28, size: [0.067, 0.08, 0.068, 0.002, -0.002], bones: { thigh: 1 } },
+  // Slim under the shorts, which trail behind the leg and would let it poke through.
+  { down: 0.2, size: [0.044, 0.05, 0.046, 0.004, 0], bones: { thigh: 1 } },
+  { down: 0.28, size: [0.054, 0.062, 0.056, 0.002, -0.002], bones: { thigh: 1 } },
+  { down: 0.33, size: [0.06, 0.069, 0.061, 0.001, -0.001], bones: { thigh: 1 } },
   { down: 0.375, size: [0.055, 0.06, 0.054, 0, 0], bones: { thigh: 1 } },
   { down: 0.44, size: [0.052, 0.062, 0.046, 0, 0], bones: { knee: 1 } },
   { down: 0.49, size: [0.049, 0.053, 0.05, 0, 0], bones: { shin: 1 } },

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { clamp01 } from '../../../sim/vec.ts';
 import { BONE, JOINT, SIDES, limbBone, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
 import { skinOf } from './limbs.ts';
@@ -57,6 +58,10 @@ const scoop =
     return step === 0 ? -depth : step === 1 ? -depth * 0.45 : 0;
   };
 
+/** How far the shirt is drawn in front of the shorts, and the shorts in front of the legs, in meters. */
+const OVER_SHORTS = 0.06;
+const OVER_LEGS = 0.035;
+
 /** The shirt, from the hem up to the collar. */
 export function shirt(sculpt: Sculpt, outfit: Outfit): void {
   const { trunk: k, shirt: cloth, shirtDark: dark, trim, cut } = outfit;
@@ -66,7 +71,9 @@ export function shirt(sculpt: Sculpt, outfit: Outfit): void {
   const body = tee ? cloth : panel;
   const ring = (y: number, width: number, front: number, back: number, skin: Ring['skin'], paint: Ring['paint'], lift?: Ring['lift']): Ring => {
     const belly = 1 + (outfit.belly - 1) * Math.max(0, 1 - Math.abs(y - 1.08) / 0.3);
-    return { y, z: 0.004, width: width * k * (1 + (belly - 1) * 0.6), front: front * k * belly, back: back * k, skin, paint, lift };
+    // The lower part hangs loose over the shorts.
+    const over = OVER_SHORTS * clamp01((1.2 - y) / 0.2);
+    return { y, z: 0.004, width: width * k * (1 + (belly - 1) * 0.6), front: front * k * belly, back: back * k, skin, paint, lift, over };
   };
   const low = tee ? 0.83 : 0.905;
   const loose = tee ? 0.024 : 0;
@@ -200,26 +207,26 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
     // Point 2 of 8 is the outside of the leg on the right, point 6 on the left.
     const outer = side === 1 ? 2 : 6;
     const lined = (column: number): number => (column === outer || column === outer - 1 ? stripe : cloth);
-    const at = (y: number, x: number, size: number, skin: Skin, paint: Ring['paint'], z = 0): Ring => ({
+    const at = (y: number, x: number, size: number, skin: Skin, paint: Ring['paint'], over = 0): Ring => ({
       x: s * x,
       y,
-      z,
       width: size * wide,
       front: size * wide * 1.06,
       back: size * wide * 1.08,
       skin,
       paint,
+      over,
     });
     const own = skinOf(side, { shorts: 1 });
     sculpt.loft(round(8), [
-      at(0.97, 0.08, 0.07, [[BONE.hips, 0.8], ...skinOf(side, { thigh: 0.2 })], cloth),
+      at(0.97, 0.08, 0.058, [[BONE.hips, 0.8], ...skinOf(side, { thigh: 0.2 })], cloth),
       at(0.9, 0.09, 0.087, [[BONE.hips, 0.4], ...skinOf(side, { thigh: 0.6 })], lined),
-      at(0.8, 0.1, 0.1, skinOf(side, { thigh: 0.6, shorts: 0.4 }), lined),
-      at(0.7, 0.106, 0.106, own, lined),
-      at(0.63, 0.11, 0.112, own, stripe === cloth ? cloth : lined),
-      at(0.606, 0.111, 0.114, own, outfit.shorts),
+      at(0.8, 0.1, 0.1, skinOf(side, { thigh: 0.6, shorts: 0.4 }), lined, OVER_LEGS / 2),
+      at(0.7, 0.106, 0.106, own, lined, OVER_LEGS),
+      at(0.63, 0.11, 0.112, own, stripe === cloth ? cloth : lined, OVER_LEGS),
+      at(0.606, 0.111, 0.114, own, outfit.shorts, OVER_LEGS),
       at(0.608, 0.109, 0.101, own, 0x241d1a),
-      at(0.72, 0.1, 0.085, skinOf(side, { thigh: 1 }), 0x241d1a),
+      at(0.72, 0.1, 0.07, skinOf(side, { thigh: 1 }), 0x241d1a),
     ]);
   }
 }

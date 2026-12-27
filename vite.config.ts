@@ -5,7 +5,8 @@ export default defineConfig({
   base: './',
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 900,
+    // The title already shows the whole court, so nothing in it could load later.
+    chunkSizeWarningLimit: 1000,
   },
   test: {
     include: ['tests/**/*.test.ts'],
