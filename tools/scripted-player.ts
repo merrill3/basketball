@@ -20,16 +20,27 @@ export const SCRIPTED_SKILL = {
   timingSpread: 0.055,
   /** Chance to jump at a shot it could reach. */
   contest: 0.7,
-  /** Reaches for the ball this often per second when close. */
-  steal: 0.35,
+  /** Chance to go for the next bounce when the ball is on the open side. */
+  steal: 0.3,
 };
 
 type Play = 'drive' | 'pullUp' | 'outside' | 'crossover';
 
+interface Seen {
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
+  shooting: boolean;
+  ballX: number;
+  ballY: number;
+  ballZ: number;
+}
+
 export class ScriptedPlayer {
   private readonly rng: Rng;
   private readonly out = idleInput();
-  private readonly past: { x: number; z: number; vx: number; vz: number; shooting: boolean }[] = [];
+  private readonly past: Seen[] = [];
   private play: Play = 'drive';
   private side: 1 | -1 = 1;
   private clock = 0;
@@ -39,6 +50,7 @@ export class ScriptedPlayer {
   private jump = 0;
   private shuffle = 0;
   private still = 0;
+  private ballWasHigh = false;
   readonly id: PlayerId;
 
   constructor(id: PlayerId, seed: number) {
@@ -57,6 +69,9 @@ export class ScriptedPlayer {
       vx: foe.vel.x,
       vz: foe.vel.z,
       shooting: foe.shot !== null,
+      ballX: game.ball.pos.x,
+      ballY: game.ball.pos.y,
+      ballZ: game.ball.pos.z,
     });
     if (this.past.length > Math.round(SCRIPTED_SKILL.reaction / STEP)) this.past.shift();
     const seen = this.past[0];
@@ -67,10 +82,8 @@ export class ScriptedPlayer {
     }
     const me = game.players[this.id];
     if (game.ball.owner === this.id) this.attack(game, me, seen);
-    else {
-      if (game.ball.owner === null) this.chase(game, me);
-      else this.defend(game, me, seen);
-    }
+    else if (game.ball.owner === null) this.chase(game, me);
+    else this.defend(me, seen);
     if (this.jump > 0) {
       this.jump--;
       out.shoot = true;
@@ -173,11 +186,7 @@ export class ScriptedPlayer {
     }
   }
 
-  private defend(
-    game: Game,
-    me: PlayerState,
-    seen: { x: number; z: number; vx: number; vz: number; shooting: boolean },
-  ): void {
+  private defend(me: PlayerState, seen: Seen): void {
     if (me.action !== 'free') return;
     const x = seen.x + seen.vx * SCRIPTED_SKILL.reaction * 0.6;
     const z = seen.z + seen.vz * SCRIPTED_SKILL.reaction * 0.6;
@@ -196,10 +205,19 @@ export class ScriptedPlayer {
     const share = Math.max(0, 1 - room / d);
     const beaten = hoopDistance(me.pos) > d - 0.2;
     this.walk(me, x * share, z * share, beaten || gap > 2.4);
-    if (gap < STEAL.reach && me.stealCooldown <= 0 && this.rng.chance(SCRIPTED_SKILL.steal * STEP)) {
-      this.out.steal = true;
-    }
-    void game;
+    this.reachForBall(me, seen);
+  }
+
+  /** Seen coming back up to the hand, the ball is down again by the time a reach gets there. */
+  private reachForBall(me: PlayerState, seen: Seen): void {
+    const high = seen.ballY > 0.8;
+    const rising = high && !this.ballWasHigh;
+    this.ballWasHigh = high;
+    if (!rising || me.stealCooldown > 0) return;
+    const x = seen.ballX + seen.vx * SCRIPTED_SKILL.reaction;
+    const z = seen.ballZ + seen.vz * SCRIPTED_SKILL.reaction;
+    if (Math.hypot(x - me.pos.x, z - me.pos.z) > STEAL.reach - 0.2) return;
+    if (this.rng.chance(SCRIPTED_SKILL.steal)) this.out.steal = true;
   }
 
   private chase(game: Game, me: PlayerState): void {

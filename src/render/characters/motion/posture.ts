@@ -140,8 +140,7 @@ export class Posture {
     const rush = clamp01((stride.pace - MOVE.runSpeed * 0.98) / (MOVE.sprintSpeed * 0.92 - MOVE.runSpeed));
 
     if (me.hasBall) {
-      if (me.action === 'land') aim.set(STANCES.secure[hand]);
-      else aim.set(STANCES.dribble[hand]);
+      aim.set((me.dribbling ? STANCES.dribble : STANCES.secure)[hand]);
       blend(aim, STANCES.drive[hand], pace);
       if (me.action === 'crossover') blend(aim, STANCES.cross[hand], 0.9);
     } else {

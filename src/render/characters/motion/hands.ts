@@ -105,7 +105,7 @@ export class Hands {
       h.hold.follow(wanted, h.busy.value < 0.05 ? 1 : 1 - Math.exp(-dt * 30));
       if (job === 'ball') {
         goal.copy(m.ball).addScaledVector(h.hold.from, BALL.radius);
-        if (this.dribbling(m)) goal.y += this.above(m);
+        if (m.me.dribbling) goal.y += this.above(m);
       }
       // From the middle of the palm back to the wrist.
       goal.addScaledVector(h.hold.fingers, -LENGTH.palm).addScaledVector(h.hold.from, LENGTH.palmDepth);
@@ -188,9 +188,8 @@ export class Hands {
 
     if (me.hasBall) {
       if (far > IN_REACH) return far < 3.2 ? 'ready' : 'free';
-      const held = me.airborne || me.action === 'gather' || me.action === 'land' || me.action === 'stumble';
       if (!me.shotKind) {
-        if (held || this.sinceCatch < TWO_HANDS) return 'ball';
+        if (!me.dribbling || this.sinceCatch < TWO_HANDS) return 'ball';
         return me.handSide * s > 0.25 ? 'ball' : 'free';
       }
       if (main) return 'ball';
@@ -304,11 +303,6 @@ export class Hands {
     }
   }
 
-  private dribbling(m: Moment): boolean {
-    const { me } = m;
-    return !me.shotKind && !me.airborne && (me.action === 'free' || me.action === 'crossover');
-  }
-
   /** Gap between the ball and the hand that waits for it above. 0 while they touch. */
   private above(m: Moment): number {
     const drop = this.top - m.ball.y;
@@ -331,7 +325,7 @@ export class Hands {
     else if (me.shotKind === 'dunk') {
       if (t < 0.55) mix(GRIPS.shotLow, GRIPS.dunkUnder, smooth((t - 0.1) / 0.35));
       else mix(GRIPS.dunkUnder, GRIPS.dunkOver, smooth((t - 0.6) / 0.35));
-    } else if (!this.dribbling(m)) mix(GRIPS.hold, GRIPS.hold, 0);
+    } else if (!me.dribbling) mix(GRIPS.hold, GRIPS.hold, 0);
     else if (this.sinceCatch < TWO_HANDS) mix(GRIPS.hold, GRIPS.dribble, main ? smooth(this.sinceCatch / TWO_HANDS) : 0);
     else mix(GRIPS.dribble, GRIPS.cross, me.action === 'crossover' ? 1 : 0);
   }

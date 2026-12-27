@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BALL, HOOP, SIM } from '../src/config.ts';
-import { solveArc, stepLooseBall } from '../src/sim/ball.ts';
+import { createBall, solveArc, stepLooseBall } from '../src/sim/ball.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Rng } from '../src/sim/rng.ts';
 import type { BallState } from '../src/sim/types.ts';
 import { set } from '../src/sim/vec.ts';
-import { follow, makeLabBall } from '../tools/shot-lab.ts';
+import { follow } from '../tools/shot-lab.ts';
 
 const quiet = { onContact: () => {}, onThrough: () => {} };
 
@@ -29,7 +29,7 @@ describe('ball physics', () => {
   });
 
   it('bounces lower each time and comes to rest on the floor', () => {
-    const ball = makeLabBall();
+    const ball = createBall();
     set(ball.pos, 3, 2, 5);
     let highest = 2;
     let peak = 0;
@@ -53,7 +53,7 @@ describe('ball physics', () => {
   it('never gains energy, whatever it hits', () => {
     const rng = new Rng(42);
     for (let shot = 0; shot < 150; shot++) {
-      const ball = makeLabBall();
+      const ball = createBall();
       set(ball.pos, rng.range(-1.2, 1.2), rng.range(2.4, 4.4), rng.range(0.4, 1.6));
       set(ball.vel, rng.range(-5, 5), rng.range(-6, 3), rng.range(-9, 0));
       set(ball.spin, rng.range(-20, 20), rng.range(-20, 20), rng.range(-20, 20));
@@ -72,7 +72,7 @@ describe('ball physics', () => {
     const rng = new Rng(7);
     const ringCircle = HOOP.rimRadius + HOOP.rimTube;
     for (let shot = 0; shot < 200; shot++) {
-      const ball = makeLabBall();
+      const ball = createBall();
       const x = rng.range(-0.7, 0.7);
       set(ball.pos, x, rng.range(3, 3.8), 2.5);
       set(ball.vel, 0, rng.range(-1, 2), -rng.range(6, 14));
@@ -93,11 +93,11 @@ describe('ball physics', () => {
   });
 
   it('counts only a ball that drops through from above', () => {
-    const down = makeLabBall();
+    const down = createBall();
     set(down.pos, 0, 3.8, 0);
     expect(follow(down).made).toBe(true);
 
-    const up = makeLabBall();
+    const up = createBall();
     set(up.pos, 0, 2.2, 0);
     set(up.vel, 0.9, 7, 0);
     let through = 0;
@@ -106,7 +106,7 @@ describe('ball physics', () => {
     }
     expect(through).toBe(0);
 
-    const beside = makeLabBall();
+    const beside = createBall();
     set(beside.pos, 0.6, 3.8, 0);
     expect(follow(beside).made).toBe(false);
   });

@@ -4,6 +4,7 @@ import {
   CONTROLS,
   COURT,
   CROSSOVER,
+  DRIBBLE,
   FINISH,
   JUMP,
   MOVE,
@@ -14,9 +15,22 @@ import {
   STAMINA,
   STEAL,
 } from '../config.ts';
-import { stepLooseBall } from './ball.ts';
+import { createBall, stepLooseBall } from './ball.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
-import { beginCarry, blockingHand, carryBall, dribble, exposure, layupGapOf, slamPoint } from './hands.ts';
+import {
+  beginCarry,
+  blockingHand,
+  boardBetween,
+  carryBall,
+  dribble,
+  exposure,
+  finishSpot,
+  hasWayToRim,
+  isBehindBoard,
+  isDribbling,
+  isShielded,
+  slamPoint,
+} from './hands.ts';
 import {
   coast,
   createPlayer,
@@ -24,9 +38,11 @@ import {
   separate,
   speedOf,
   spendStamina,
+  stayInYard,
   steer,
   turnToward,
   updateStamina,
+  walkTo,
 } from './movement.ts';
 import { Rng } from './rng.ts';
 import {
@@ -55,6 +71,7 @@ import type {
 import { emptyStats, idleInput, other } from './types.ts';
 import {
   clamp,
+  clamp01,
   copy,
   distance,
   flatDistance,
@@ -63,6 +80,7 @@ import {
   rightX,
   rightZ,
   set,
+  smooth,
   vec,
   wrapAngle,
   yawOf,
@@ -72,6 +90,15 @@ import {
 export const STEP = 1 / SIM.tickRate;
 
 const IDLE = idleInput();
+
+const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+/** The dribble at the hip is this far around from the front of the body. */
+const HIP_ANGLE = radians(98);
+
+/** Play starts anyway if a player still has not reached their mark after this long. */
+const LONGEST_WALK = 6;
+/** A ball that has hardly moved for this long is stuck, not at the top of a bounce. */
+const STUCK_TIME = 0.2;
 
 export interface GameOptions {
   seed: number;
@@ -110,6 +137,7 @@ export class Game {
   private nextOffense: PlayerId;
   private deadLength = 0;
   private readonly hand = vec();
+  private readonly spot = vec();
   private readonly listener = {
     onContact: (surface: Surface, speed: number) => this.onBallContact(surface, speed),
     onThrough: () => this.onThroughRing(),
@@ -120,20 +148,8 @@ export class Game {
     this.waiting = options.waitForStart ?? false;
     this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
-    this.ball = {
-      pos: vec(0, 1, COURT.checkSpotZ),
-      vel: vec(),
-      spin: vec(),
-      owner: this.offense,
-      lastTouch: this.offense,
-      shot: null,
-      inNet: false,
-      freeTime: 0,
-      carryFrom: vec(),
-      carryTime: 1,
-      carryLength: 0,
-      carryArc: 0,
-    };
+    this.ball = createBall(this.offense);
+    set(this.ball.pos, 0, 1, COURT.checkSpotZ);
     this.startCheck(this.offense);
     for (const p of this.players) {
       const mark = this.markFor(p.id);
@@ -165,11 +181,13 @@ export class Game {
       if (this.phase === 'live') this.act(p, inputs[p.id]);
       else this.act(p, this.phase === 'over' ? this.leaveCourt(p) : IDLE);
     }
-    this.collide();
+    this.collide(inputs);
     this.stepBall();
 
     if (this.phase === 'live') this.applyRules();
-    else if (this.phase === 'dead' && this.phaseTime >= this.deadLength) this.afterWhistle();
+    else if (this.phase === 'dead' && this.phaseTime >= this.deadLength && this.ballIsDown()) {
+      this.afterWhistle();
+    }
   }
 
   /* ---------------------------------------------------------------- */
@@ -198,9 +216,12 @@ export class Game {
     ball.freeTime = 0;
     set(ball.spin, 0, 0, 0);
     const gap = distance(ball.pos, p.pos);
-    beginCarry(ball, p, clamp(gap * 0.12, 0.25, 0.7), Math.min(1.4, gap * 0.2));
+    beginCarry(ball, p, clamp(gap * 0.13, 0.25, 1), Math.min(1.4, gap * 0.2));
     for (const each of this.players) {
       each.shot = null;
+      each.holding = each === p;
+      each.guarded = 0;
+      each.backTurned = false;
       each.noGrab = 0;
       each.jumpBuffer = 0;
       each.stealBuffer = 0;
@@ -226,30 +247,20 @@ export class Game {
   /** Both players jog to their marks and the ball comes back to the top. */
   private stepCheck(): void {
     let ready = !this.waiting && this.phaseTime >= RULES.checkMinTime;
-    const late = this.phaseTime >= RULES.checkMaxTime;
     for (const p of this.players) {
       p.actionTime += STEP;
       const mark = this.markFor(p.id);
-      const dx = mark.x - p.pos.x;
-      const dz = mark.z - p.pos.z;
-      const gap = Math.hypot(dx, dz);
+      const foe = this.players[other(p.id)];
+      let gap = Math.hypot(mark.x - p.pos.x, mark.z - p.pos.z);
       if (!p.airborne) {
         if (p.action !== 'free') this.setAction(p, 'free');
-        // Arrive in time from anywhere on the court, easing in at the end.
-        const left = Math.max(0.12, RULES.checkMaxTime - 0.25 - this.phaseTime);
-        const want = Math.min(gap / left, gap * 5, 8);
-        const k = gap > 1e-4 ? want / gap : 0;
-        const blend = Math.min(1, 14 * STEP);
-        p.vel.x += (dx * k - p.vel.x) * blend;
-        p.vel.z += (dz * k - p.vel.z) * blend;
+        // Fast enough to be back in time, but nobody walks faster than a sprint.
+        const left = Math.max(0.3, RULES.checkTime - 0.35 - this.phaseTime);
+        gap = walkTo(p, mark.x, mark.z, clamp(gap / left, 2.4, MOVE.sprintSpeed), foe, STEP);
       }
       if (integrate(p, STEP) > 0) this.setAction(p, 'free');
-      if (gap > 0.25) {
-        if (late && !p.airborne) set(p.pos, mark.x, 0, mark.z);
-        else ready = false;
-      }
+      if (gap > 0.25 && this.phaseTime < LONGEST_WALK) ready = false;
       const faceMark = gap > 1.2 && speedOf(p) > 1;
-      const foe = this.players[other(p.id)];
       const yaw = faceMark
         ? yawOf(p.vel.x, p.vel.z)
         : p.id === this.offense
@@ -276,6 +287,11 @@ export class Game {
     this.phaseTime = 0;
     this.deadLength = pause;
     this.nextOffense = nextOffense;
+  }
+
+  /** The next play waits for a ball that is still up at the hoop. */
+  private ballIsDown(): boolean {
+    return this.ball.pos.y < 2.4 || this.phaseTime > this.deadLength + 2;
   }
 
   private afterWhistle(): void {
@@ -312,6 +328,12 @@ export class Game {
     p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
     p.bumped = Math.max(0, p.bumped - STEP);
+    p.touched = Math.max(0, p.touched - STEP);
+    if (p.holding) {
+      const steps = Math.hypot(input.moveX, input.moveZ) > 0.2;
+      p.holding = this.phase === 'live' && !steps && this.phaseTime < RULES.checkHold;
+    }
+    p.guarded += ((hasBall ? this.threatTo(p) : 0) - p.guarded) * Math.min(1, STEP / 0.1);
     p.stealBuffer = stealDown ? CONTROLS.inputBuffer : Math.max(0, p.stealBuffer - STEP);
     p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
     // Holding the key keeps the jump waiting until the body is ready for it.
@@ -380,36 +402,87 @@ export class Game {
   }
 
   /** Bodies push apart, and running into a defender costs the ball handler their stride. */
-  private collide(): void {
+  private collide(inputs: readonly [PlayerInput, PlayerInput]): void {
     const { owner } = this.ball;
     const hit = separate(this.players[0], this.players[1], owner);
-    if (owner === null || hit < MOVE.bumpSpeed) return;
+    for (const p of this.players) if (p.touched > 0) stayInYard(p);
+    if (owner === null) return;
     const p = this.players[owner];
-    if (p.airborne || p.bumped > 0) return;
+    if (p.airborne) return;
+    if (p.touched > 0) this.holdLine(p, inputs[owner]);
+    if (hit < MOVE.bumpSpeed || p.bumped > 0) return;
     p.bumped = MOVE.bumpTime;
     this.events.push({ type: 'bump', player: owner, speed: hit });
+  }
+
+  /** A shove over the line is not the ball handler's mistake: the line stops them, unless they were going there. */
+  private holdLine(p: PlayerState, input: PlayerInput): void {
+    const x = clamp(p.pos.x, -COURT.halfWidth, COURT.halfWidth);
+    const z = clamp(p.pos.z, COURT.baselineZ, COURT.topZ);
+    const outX = p.pos.x - x;
+    const outZ = p.pos.z - z;
+    const out = Math.hypot(outX, outZ);
+    // Farther out than one step can carry them, they were outside before the contact.
+    if (out === 0 || out > 0.1) return;
+    if (input.moveX * outX + input.moveZ * outZ > 0) return;
+    p.pos.x = x;
+    p.pos.z = z;
+    if (outX !== 0) p.vel.x = 0;
+    if (outZ !== 0) p.vel.z = 0;
+  }
+
+  /** How much a dribbler has to protect the ball: a defender close by, and not beaten yet. */
+  private threatTo(p: PlayerState): number {
+    if (p.action !== 'free' || p.holding) return 0;
+    const foe = this.players[other(p.id)];
+    const gap = flatDistance(p.pos, foe.pos);
+    const near = 1 - clamp01((gap - DRIBBLE.guardNear) / (DRIBBLE.guardFar - DRIBBLE.guardNear));
+    if (near === 0) return 0;
+    const toward =
+      ((foe.pos.x - p.pos.x) * -p.pos.x + (foe.pos.z - p.pos.z) * -p.pos.z) /
+      Math.max(0.01, gap * hoopDistance(p.pos));
+    return near * clamp01(1 + 2 * toward);
   }
 
   private faceHoop(p: PlayerState): void {
     turnToward(p, yawOf(-p.pos.x, -p.pos.z), STEP);
   }
 
-  private faceNaturally(p: PlayerState, hasBall: boolean): void {
+  /** Where the ball handler looks: at the hoop, opening up to the side while moving across. */
+  private lookOf(p: PlayerState): number {
     const speed = speedOf(p);
+    const hoopYaw = yawOf(-p.pos.x, -p.pos.z);
+    const turn = speed > 0.3 ? wrapAngle(yawOf(p.vel.x, p.vel.z) - hoopYaw) : 0;
+    const wide = Math.abs(turn);
+    // A run away from the hoop turns the back to it. A step back does not.
+    if (wide > 2.5 && speed > 2.8) p.backTurned = true;
+    else if (wide < 1.9 || speed < 1.4) p.backTurned = false;
+    if (p.backTurned) return hoopYaw + turn;
+    const most = Math.min(1.05, wide, (Math.PI - wide) * 0.8);
+    return hoopYaw + Math.sign(turn) * most * smooth((speed - 0.4) / 1.6);
+  }
+
+  private faceNaturally(p: PlayerState, hasBall: boolean): void {
+    const foe = this.players[other(p.id)];
     if (hasBall) {
-      // Stay turned toward the hoop, opening up to the side while moving across.
-      const hoopYaw = yawOf(-p.pos.x, -p.pos.z);
-      if (speed < 0.8) {
-        turnToward(p, hoopYaw, STEP * 0.6);
-        return;
+      const look = this.lookOf(p);
+      let tuck = 0;
+      if (p.guarded > 0) {
+        // Turn the body between the ball and a close defender.
+        const foeYaw = yawOf(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z);
+        const ballAt = wrapAngle(look - p.ballHand * HIP_ANGLE - foeYaw);
+        // Nobody sprints sideways: the faster, the less the body can turn away.
+        const free = 1 - 0.8 * clamp01((speedOf(p) - 2.5) / 2);
+        const most = radians(DRIBBLE.guardMaxTurn) * free;
+        const missing = clamp(radians(DRIBBLE.guardAngle) - Math.abs(ballAt), 0, most);
+        tuck = (ballAt < 0 ? -missing : missing) * p.guarded;
       }
-      const turn = wrapAngle(yawOf(p.vel.x, p.vel.z) - hoopYaw);
-      const away = Math.abs(turn) > 2;
-      const limit = away ? Math.PI : 1.05;
-      turnToward(p, hoopYaw + clamp(turn, -limit, limit), STEP * 0.8);
+      // Eased, so quick changes of mind do not make the body twitch.
+      const left = wrapAngle(look + tuck - p.facing);
+      turnToward(p, p.facing + left * Math.min(1, STEP / DRIBBLE.turnTime), STEP);
       return;
     }
-    const foe = this.players[other(p.id)];
+    const speed = speedOf(p);
     const watch = this.ball.owner === foe.id ? foe.pos : this.ball.pos;
     const gap = flatDistance(p.pos, watch);
     if (p.sprinting && gap > 2.6 && speed > 2) {
@@ -428,23 +501,32 @@ export class Game {
   }
 
   /**
-   * Picks the dribbling hand: the outside hand while moving across, otherwise
-   * the hand away from the baseline.
+   * Picks the dribbling hand: the one farther from a close defender, then the
+   * outside hand while moving across, otherwise the hand away from the baseline.
    */
   private switchHandNaturally(p: PlayerState): void {
     const axis = this.acrossAxis(p);
     const across = p.vel.x * axis.x + p.vel.z * axis.z;
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z;
+    const threatened = p.guarded > 0.4;
     let side = 0;
-    if (Math.abs(across) > 1.6) side = Math.abs(bodyRight) > 0.3 ? across * bodyRight : 0;
-    else if (Math.abs(rightZ(p.facing)) > 0.35) side = rightZ(p.facing);
+    if (threatened) {
+      const foe = this.players[other(p.id)];
+      const foeAt = wrapAngle(yawOf(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z) - this.lookOf(p));
+      // Straight ahead or right behind, both hands are the same.
+      if (Math.abs(Math.sin(foeAt)) > 0.3) side = foeAt;
+    } else if (Math.abs(across) > 1.6) {
+      side = Math.abs(bodyRight) > 0.3 ? across * bodyRight : 0;
+    } else if (Math.abs(rightZ(p.facing)) > 0.35) {
+      side = rightZ(p.facing);
+    }
 
     if (side * p.ballHand >= 0) {
       p.awayTime = 0;
       return;
     }
     p.awayTime += STEP;
-    if (p.awayTime > 0.3 && exposure(p) < 0.25) {
+    if (p.awayTime > (threatened ? 0.06 : 0.3) && exposure(p) < 0.25) {
       p.ballHand = side > 0 ? 1 : -1;
       p.awayTime = 0;
     }
@@ -462,19 +544,27 @@ export class Game {
   private startShot(p: PlayerState, input: PlayerInput): void {
     const d = Math.max(0.01, hoopDistance(p.pos));
     const toward = -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / d;
+    // The feet leave the ground a moment later, a bit farther on.
+    const from = set(this.spot, p.pos.x + p.vel.x * JUMP.gather, 0, p.pos.z + p.vel.z * JUMP.gather);
     let kind: ShotKind = 'jumper';
-    if (d < 1.2 || (d < FINISH.range && toward > FINISH.minSpeed)) {
+    if (
+      toward >= FINISH.dunkSpeed &&
+      d >= FINISH.dunkMinRange &&
+      d <= FINISH.dunkMaxRange &&
+      p.stamina >= FINISH.dunkStamina &&
+      hasWayToRim(from, 'dunk')
+    ) {
+      kind = 'dunk';
+    } else if (
+      (d < 1.2 || (d < FINISH.range && toward > FINISH.minSpeed)) &&
+      hasWayToRim(from, 'layup')
+    ) {
       kind = 'layup';
-      if (
-        toward >= FINISH.dunkSpeed &&
-        d >= FINISH.dunkMinRange &&
-        d <= FINISH.dunkMaxRange &&
-        p.stamina >= FINISH.dunkStamina
-      ) {
-        kind = 'dunk';
-      }
     }
     const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed;
+    // From the side, finish with the hand away from the baseline: the other one would hit the glass.
+    if (kind !== 'jumper' && p.pos.z < 1.5) p.ballHand = p.pos.x < 0 ? 1 : -1;
+    p.holding = false;
     this.setAction(p, 'gather', JUMP.gather);
     p.shot = {
       kind,
@@ -507,6 +597,7 @@ export class Game {
       p.vel.y = shot.jumpSpeed;
       shot.value = isBeyondArc(p.pos.x, p.pos.z) ? RULES_VALUE.outside : RULES_VALUE.inside;
       if (shot.kind !== 'jumper') this.aimBodyAtRim(p, shot.kind, shot.apexTime);
+      else if (isBehindBoard(p.pos)) p.vel.z = Math.min(0, p.vel.z);
       spendStamina(p, shot.kind === 'dunk' ? STAMINA.dunkCost : STAMINA.jumpCost);
       this.setAction(p, 'shoot');
     } else {
@@ -519,14 +610,16 @@ export class Game {
 
   /** Steers the take-off so the body reaches the rim at the top of the jump. */
   private aimBodyAtRim(p: PlayerState, kind: 'layup' | 'dunk', apexTime: number): void {
-    const d = Math.max(0.05, hoopDistance(p.pos));
-    const ux = -p.pos.x / d;
-    const uz = -p.pos.z / d;
-    const toward = p.vel.x * ux + p.vel.z * uz;
-    const want = (d - layupGapOf(kind)) / apexTime;
-    const speed = clamp(want, -1.4, Math.max(3, toward * 1.12));
-    p.vel.x = ux * speed;
-    p.vel.z = uz * speed;
+    const to = finishSpot(p.pos, kind, this.spot);
+    const dx = to.x - p.pos.x;
+    const dz = to.z - p.pos.z;
+    const way = Math.max(0.01, Math.hypot(dx, dz));
+    const along = (p.vel.x * dx + p.vel.z * dz) / way;
+    // Already too close: only a small hop back.
+    const most = hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : Math.max(3, along * 1.12);
+    const speed = Math.min(way / apexTime, most);
+    p.vel.x = (dx / way) * speed;
+    p.vel.z = (dz / way) * speed;
   }
 
   private stepShot(p: PlayerState, input: PlayerInput): void {
@@ -634,6 +727,7 @@ export class Game {
     p.vel.x = axis.x * side * CROSSOVER.speed + toHoop.x * onward;
     p.vel.z = axis.z * side * CROSSOVER.speed + toHoop.z * onward;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
+    p.holding = false;
     p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
     spendStamina(p, STAMINA.crossoverCost);
     this.setAction(p, 'crossover', CROSSOVER.time);
@@ -686,7 +780,7 @@ export class Game {
     else this.setAction(p, 'free');
   }
 
-  /** Geometry only: the ball must be out of the hand, in front, in reach and not shielded. */
+  /** Geometry only: the ball must be out of the hand, in front, in reach and not behind the dribbler. */
   private canReachBall(p: PlayerState): boolean {
     const { ball } = this;
     const foe = this.players[other(p.id)];
@@ -698,16 +792,8 @@ export class Game {
     const d = Math.hypot(dx, dz);
     if (d > STEAL.reach) return false;
     const angle = Math.abs(wrapAngle(yawOf(dx, dz) - p.facing));
-    if (d > 0.2 && angle > (STEAL.halfAngle * Math.PI) / 180) return false;
-    // Does the dribbler's body stand between the hand and the ball?
-    const fx = foe.pos.x - p.pos.x;
-    const fz = foe.pos.z - p.pos.z;
-    const along = d > 1e-6 ? (fx * dx + fz * dz) / d : 0;
-    if (along > 0 && along < d) {
-      const off = Math.abs(fx * dz - fz * dx) / d;
-      if (off < STEAL.shield) return false;
-    }
-    return true;
+    if (d > 0.2 && angle > radians(STEAL.halfAngle)) return false;
+    return !isShielded(p.pos, ball.pos, foe.pos);
   }
 
   private winSteal(p: PlayerState): void {
@@ -744,23 +830,15 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   private carry(p: PlayerState): void {
-    const dribbling =
-      !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover');
-    const settled = this.ball.carryTime >= this.ball.carryLength || p.action === 'crossover';
-    if (dribbling && settled) {
-      if (dribble(p, STEP)) {
-        this.events.push({
-          type: 'dribble',
-          player: p.id,
-          x: this.ball.pos.x,
-          z: this.ball.pos.z,
-          low: p.action === 'crossover',
-        });
-      }
-    } else if (!dribbling) {
+    const { ball } = this;
+    const low = p.action === 'crossover';
+    const settled = ball.carryTime >= ball.carryLength || low;
+    if (!isDribbling(p)) {
       p.dribblePhase = 0;
+    } else if (settled && dribble(p, STEP)) {
+      this.events.push({ type: 'dribble', player: p.id, x: ball.pos.x, z: ball.pos.z, low });
     }
-    carryBall(this.ball, p, STEP);
+    carryBall(ball, p, STEP);
   }
 
   private stepBall(): void {
@@ -782,8 +860,10 @@ export class Game {
   /** A ball wedged on the ring gets a small push, so play never stops there. */
   private unstick(): void {
     const { ball } = this;
-    if (ball.pos.y < 1 || ball.freeTime < 1) return;
-    if (Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z) > 0.25) return;
+    const still = ball.pos.y > 1 && Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z) < 0.25;
+    ball.stillTime = still ? ball.stillTime + STEP : 0;
+    if (ball.stillTime < STUCK_TIME) return;
+    ball.stillTime = 0;
     ball.vel.x += this.rng.range(-0.9, 0.9);
     ball.vel.y += 1.6;
     ball.vel.z += 1.1;
@@ -922,7 +1002,7 @@ export class Game {
       if (above > JUMP.reach || above < 0) continue;
       const reach = p.airborne ? REBOUND.airReach : REBOUND.reach;
       const gap = flatDistance(p.pos, ball.pos);
-      if (gap > reach) continue;
+      if (gap > reach || boardBetween(p.pos, ball.pos)) continue;
       // Between two players in reach, the closer hands win.
       const score = gap - (p.airborne ? 0.12 : 0);
       if (score < bestGap) {
@@ -950,7 +1030,14 @@ export class Game {
     // A jump pressed before the catch was meant for the rebound.
     p.jumpBuffer = 0;
     p.catchPause = CONTROLS.catchPause;
+    p.holding = false;
     if (p.action === 'steal') this.setAction(p, 'free');
+    // A shooter who catches their own miss in the air comes down with it.
+    else if (p.action === 'shoot') p.action = 'jump';
+    if (p.airborne) {
+      p.vel.x *= REBOUND.airCatchKeep;
+      p.vel.z *= REBOUND.airCatchKeep;
+    }
     beginCarry(ball, p, 0.16);
 
     if (keepsBall) {
@@ -1002,6 +1089,10 @@ export class Game {
           this.events.push({ type: 'cleared', player: p.id });
         }
       }
+    } else if (ball.pos.y < BALL.radius + 0.01 && !isInBounds(ball.pos.x, ball.pos.z)) {
+      // Rolling over a line counts like bouncing outside it.
+      this.violation('outOfBounds', ball.lastTouch);
+      return;
     } else if (ball.freeTime > RULES.deadBallTime) {
       // Nobody can get to it: back to the top with the same offense.
       this.endPlay(this.offense, 0.4);

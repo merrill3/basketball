@@ -3,10 +3,18 @@ import { COURT, RULES } from '../src/config.ts';
 import { isBeyondArc } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
-import { exposure } from '../src/sim/hands.ts';
 import type { GameEvent, PlayerId, ShotFlight } from '../src/sim/types.ts';
 import { set } from '../src/sim/vec.ts';
-import { find, has, liveGame, looseBall, play, put, shootWith } from './support/court.ts';
+import {
+  find,
+  has,
+  liveGame,
+  looseBall,
+  play,
+  put,
+  reachFromBallSide,
+  shootWith,
+} from './support/court.ts';
 
 /** Puts a shot by `shooter` in the air, straight above the ring. */
 function dropIn(game: Game, shooter: PlayerId, value: 1 | 2, legal = true): void {
@@ -127,15 +135,8 @@ describe('taking the ball back', () => {
   it('is needed after a steal, but not when the dribbler gets a poked ball back', () => {
     const outcomes = new Set<string>();
     for (let seed = 1; seed < 60 && outcomes.size < 3; seed++) {
-      const game = liveGame({ seed, offense: 1, me: [0.35, 6], foe: [0, 6.9] });
-      const reach = play(
-        game,
-        1,
-        (g) => ({ steal: exposure(g.players[1]) > 0.5 }),
-        undefined,
-        (_, s) => has(s, 'steal'),
-      );
-      expect(has(reach, 'steal')).toBe(true);
+      const { game, seen } = reachFromBallSide(seed);
+      if (!has(seen, 'steal')) continue;
       const clean = game.ball.owner === 0;
       const chaser = (seed % 2) as PlayerId;
       for (let i = 0; i < 240 && game.ball.owner === null; i++) {

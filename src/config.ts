@@ -64,6 +64,9 @@ export const HOOP = {
   netLength: 0.42,
   poleZ: -2.55,
   poleRadius: 0.11,
+  /** The arm between the pole and the board. */
+  armHeight: 3.15,
+  armRadius: 0.1,
 };
 
 /* ------------------------------------------------------------------ */
@@ -122,10 +125,10 @@ export const MOVE = {
   faceSpeed: 900,
   /** Width of each player's body: they cannot stand closer than twice this. */
   bodyRadius: 0.36,
-  /** Share of a collision a defender absorbs when standing still (0.5 = equal). */
-  setDefenderHold: 0.85,
-  /** A defender slower than this counts as standing still. */
-  setDefenderSpeed: 1.6,
+  /** Share of a collision that the other body absorbs when a player stands still (0.5 = equal). */
+  standingHold: 0.85,
+  /** A player slower than this counts as standing still. */
+  standingSpeed: 1.6,
   /**
    * Driving into a defender who is in the way knocks you off your stride: no
    * sprint and slow acceleration for this long, if you hit them at least this fast.
@@ -140,6 +143,19 @@ export const DRIBBLE = {
   side: 0.36,
   forwardStanding: 0.3,
   forwardSprinting: 0.55,
+  /**
+   * With a defender closer than guardNear, the dribbler bounces the ball beside the hip and turns
+   * until it is this many degrees around the body from the defender (180 = right behind the body),
+   * but never more than guardMaxTurn away from where they would look. The effect ends at guardFar.
+   */
+  guardNear: 1.15,
+  guardFar: 1.8,
+  guardAngle: 125,
+  guardMaxTurn: 75,
+  sideGuarded: 0.42,
+  forwardGuarded: -0.06,
+  /** Seconds the dribbler's body takes to follow a change of direction. */
+  turnTime: 0.07,
   /** Height of the hand in a crossover. The normal dribble reaches the hip. */
   lowHeight: 0.62,
   /** Seconds per bounce, standing and at full sprint. */
@@ -292,7 +308,7 @@ export const STEAL = {
   /** Half-angle in front of you that the hand covers, in degrees. */
   halfAngle: 80,
   /** The ball must be this far from the dribbling hand (0 = in the hand, 1 = on the floor). */
-  exposedAt: 0.38,
+  exposedAt: 0.45,
   /** The ball is protected when the dribbler's body is within this distance of your reach. */
   shield: 0.27,
   /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
@@ -302,7 +318,7 @@ export const STEAL = {
   /** Forward lunge speed. */
   lunge: 2.6,
   /** Off balance after a miss, and speed while off balance. */
-  missStumble: 0.55,
+  missStumble: 0.7,
   cooldown: 0.35,
 };
 
@@ -333,6 +349,8 @@ export const REBOUND = {
   /** Distance at which hands can take a loose ball, on the ground and in the air. */
   reach: 0.62,
   airReach: 0.75,
+  /** Pulling the ball down in the air keeps this share of your speed, so you land near the catch. */
+  airCatchKeep: 0.4,
   /** After losing the ball you cannot grab it back for this long. */
   fumbleTime: 0.4,
 };
@@ -350,9 +368,14 @@ export const RULES = {
   /** Pause after a basket and after a turnover, before the ball goes to the top. */
   afterScore: 1.5,
   afterTurnover: 1.15,
-  /** Time to jog back to the marks, and the short beat before play starts. */
-  checkMaxTime: 1.7,
+  /** Seconds in which players try to be back on their marks, and the shortest wait before play starts. */
+  checkTime: 1.6,
   checkMinTime: 0.75,
+  /**
+   * When play starts the ball is safe in both hands. The dribble begins with the first step, or
+   * after this long without one.
+   */
+  checkHold: 1.2,
   /** A ball nobody reaches for this long goes back to the offense. */
   deadBallTime: 7,
 };
@@ -386,10 +409,14 @@ export interface OpponentTuning {
   stealPatience: number;
   /** Chance that it uses a crossover when it sees you leaning. */
   crossoverChance: number;
+  /** Chance that it goes at once when it sees you miss a steal or lose your balance. */
+  openingRead: number;
   /** Chance that it notices you waiting at the rim and lays the ball up early instead of dunking into you. */
   finishRead: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
+  /** How much it learns from what you keep doing: closer to shooters, looser on drivers. 0 to 1. */
+  learning: number;
   /** Chance that it reads a rebound correctly instead of standing and watching. */
   reboundRead: number;
 }
@@ -407,8 +434,10 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.08,
     stealPatience: 0.2,
     crossoverChance: 0.25,
+    openingRead: 0.35,
     finishRead: 0.15,
     sag: 0.65,
+    learning: 0.15,
     reboundRead: 0.5,
   },
   medium: {
@@ -423,8 +452,10 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
+    openingRead: 0.7,
     finishRead: 0.5,
     sag: 0.35,
+    learning: 0.6,
     reboundRead: 0.86,
   },
   hard: {
@@ -439,8 +470,10 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.18,
     stealPatience: 0.92,
     crossoverChance: 0.65,
+    openingRead: 0.95,
     finishRead: 0.9,
     sag: 0.08,
+    learning: 0.6,
     reboundRead: 0.96,
   },
 };

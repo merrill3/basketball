@@ -51,8 +51,7 @@ export class Ball {
   }
 
   private handle(p: PlayerView, dt: number): void {
-    const dribbling = p.shotKind === null && !p.airborne && (p.action === 'free' || p.action === 'crossover');
-    if (dribbling) {
+    if (p.dribbling) {
       // It rolls forward, away from the hand and along with the run.
       const roll = DRIBBLE_ROLL[0] + (DRIBBLE_ROLL[1] - DRIBBLE_ROLL[0]) * p.ballDown;
       const run = RUN_ROLL / BALL.radius;

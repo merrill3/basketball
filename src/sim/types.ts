@@ -83,6 +83,12 @@ export interface PlayerState {
   dribblePhase: number;
   /** Seconds spent moving away from the dribbling hand, for the natural hand switch. */
   awayTime: number;
+  /** Has the ball in both hands and has not started to dribble. Nobody can reach it. */
+  holding: boolean;
+  /** 0..1: turned sideways, with the ball tucked away from a close defender. */
+  guarded: number;
+  /** Running away from the hoop with the ball, back turned to it. */
+  backTurned: boolean;
   shot: ShotAttempt | null;
   /** Direction of the current crossover or steal lunge. */
   dashX: number;
@@ -99,6 +105,8 @@ export interface PlayerState {
   noGrab: number;
   /** Knocked off stride by a defender's body while this is above 0. */
   bumped: number;
+  /** The other player's body was touching this one less than this long ago, while above 0. */
+  touched: number;
   held: { shoot: boolean; steal: boolean; crossover: boolean };
 }
 
@@ -134,6 +142,10 @@ export interface BallState {
   inNet: boolean;
   /** Seconds since the ball was last in someone's hands. */
   freeTime: number;
+  /** Seconds a free ball has hardly moved. */
+  stillTime: number;
+  /** Where the hands want the ball, relative to the player's feet. */
+  hold: Vec3;
   /**
    * Moves the ball smoothly into a new hold: where it started, relative to the
    * player's feet, how long the change takes, and how high it arcs on the way.

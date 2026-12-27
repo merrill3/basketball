@@ -3,6 +3,9 @@ import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, vec, wrapAngle } from './vec.ts';
 
+/** Seconds after a contact in which a body still counts as touched. */
+const CONTACT_TIME = 0.15;
+
 export function createPlayer(id: PlayerId): PlayerState {
   return {
     id,
@@ -20,6 +23,9 @@ export function createPlayer(id: PlayerId): PlayerState {
     handSide: 1,
     dribblePhase: 0,
     awayTime: 0,
+    holding: false,
+    guarded: 0,
+    backTurned: false,
     shot: null,
     dashX: 0,
     dashZ: 0,
@@ -31,6 +37,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     crossoverCooldown: 0,
     noGrab: 0,
     bumped: 0,
+    touched: 0,
     held: { shoot: false, steal: false, crossover: false },
   };
 }
@@ -145,6 +152,12 @@ export function integrate(p: PlayerState, dt: number): number {
     }
   }
 
+  stayInYard(p);
+  return landed;
+}
+
+/** Bodies stop at the fence and at the pole. */
+export function stayInYard(p: PlayerState): void {
   const r = MOVE.bodyRadius;
   if (Math.abs(p.pos.x) > FENCE.x - r) {
     p.pos.x = Math.sign(p.pos.x) * (FENCE.x - r);
@@ -162,13 +175,50 @@ export function integrate(p: PlayerState, dt: number): number {
     p.pos.x = (px / d) * reach;
     p.pos.z = HOOP.poleZ + (pz / d) * reach;
   }
-  return landed;
 }
 
 /**
- * Keeps two bodies apart. A defender who got to the spot first and stands
- * still holds their ground; otherwise both give way equally. Returns how hard
- * the ball handler ran into a defender who was in the way, or 0.
+ * Walks toward a point, around the other player and the pole. Everyone passes
+ * on the right unless the left is clearly shorter, so two people coming at each
+ * other never block each other. Returns the distance that is left.
+ */
+export function walkTo(p: PlayerState, x: number, z: number, pace: number, foe: PlayerState, dt: number): number {
+  const gap = Math.hypot(x - p.pos.x, z - p.pos.z);
+  let wx = 0;
+  let wz = 0;
+  if (gap > 1e-3) {
+    wx = (x - p.pos.x) / gap;
+    wz = (z - p.pos.z) / gap;
+    const around = (ox: number, oz: number, room: number): boolean => {
+      const ax = ox - p.pos.x;
+      const az = oz - p.pos.z;
+      const ahead = ax * wx + az * wz;
+      const off = -ax * wz + az * wx;
+      if (ahead <= 0 || ahead > Math.min(4, gap) || Math.abs(off) >= room) return false;
+      const side = off > 0.2 ? -room : room;
+      const tx = ax - wz * side;
+      const tz = az + wx * side;
+      const length = Math.max(1e-3, Math.hypot(tx, tz));
+      wx = tx / length;
+      wz = tz / length;
+      return true;
+    };
+    if (!around(foe.pos.x, foe.pos.z, MOVE.bodyRadius * 2 + 0.25)) {
+      around(0, HOOP.poleZ, MOVE.bodyRadius + HOOP.poleRadius + 0.2);
+    }
+  }
+  const speed = Math.min(pace, gap * 4.5);
+  const blend = Math.min(1, 14 * dt);
+  p.vel.x += (wx * speed - p.vel.x) * blend;
+  p.vel.z += (wz * speed - p.vel.z) * blend;
+  return gap;
+}
+
+/**
+ * Keeps two bodies apart. Whoever stands still holds their ground, the defender
+ * before the ball handler, and someone chasing from behind cannot push a shooter
+ * out of their flight. Otherwise both give way equally. Returns how hard the
+ * ball handler ran into a defender who was in the way, or 0.
  */
 export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null): number {
   if (Math.abs(a.pos.y - b.pos.y) > 1.3) return 0;
@@ -177,20 +227,26 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null)
   const d = Math.hypot(dx, dz);
   const reach = MOVE.bodyRadius * 2;
   if (d >= reach) return 0;
+  a.touched = CONTACT_TIME;
+  b.touched = CONTACT_TIME;
   const nx = d > 1e-6 ? dx / d : 0;
   const nz = d > 1e-6 ? dz / d : 1;
   const overlap = reach - d;
 
-  const holds = (p: PlayerState): boolean =>
-    owner !== null &&
-    owner !== p.id &&
-    !p.airborne &&
-    p.action !== 'stumble' &&
-    speedOf(p) < MOVE.setDefenderSpeed;
+  const stands = (p: PlayerState): boolean =>
+    !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed;
   // Share of the collision each one absorbs by moving.
   let giveA = 0.5;
-  if (holds(a)) giveA = 1 - MOVE.setDefenderHold;
-  else if (holds(b)) giveA = MOVE.setDefenderHold;
+  if (owner !== null) {
+    const [defender, handler] = owner === a.id ? [b, a] : [a, b];
+    const intoDefender = (handler.vel.x * nx + handler.vel.z * nz) * (handler === a ? 1 : -1);
+    if (handler.airborne && intoDefender <= 0) {
+      giveA = handler === a ? 0 : 1;
+    } else {
+      const holder = stands(defender) ? defender : stands(handler) ? handler : null;
+      if (holder) giveA = holder === a ? 1 - MOVE.standingHold : MOVE.standingHold;
+    }
+  }
   const giveB = 1 - giveA;
 
   a.pos.x -= nx * overlap * giveA;

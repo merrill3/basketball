@@ -1,5 +1,5 @@
 import type { Game } from '../sim/game.ts';
-import { exposure } from '../sim/hands.ts';
+import { exposure, isDribbling } from '../sim/hands.ts';
 import type { Action, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { JUMP, STAMINA } from '../config.ts';
@@ -27,6 +27,10 @@ export interface PlayerView {
   actionLength: number;
   airborne: boolean;
   hasBall: boolean;
+  /** The ball is on the bounce. With the ball but not dribbling, it is in the hands. */
+  dribbling: boolean;
+  /** 0..1: turned sideways to keep the ball away from a close defender. */
+  guarded: number;
   /** 1 right, -1 left. handSide moves smoothly between them during a crossover. */
   ballHand: 1 | -1;
   handSide: number;
@@ -90,6 +94,8 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   actionLength: 0,
   airborne: false,
   hasBall: false,
+  dribbling: false,
+  guarded: 0,
   ballHand: 1,
   handSide: 1,
   ballDown: 0,
@@ -189,6 +195,8 @@ export class ViewBuffer {
       o.actionLength = p.actionLength;
       o.airborne = p.airborne;
       o.hasBall = ball.owner === p.id;
+      o.dribbling = o.hasBall && isDribbling(p);
+      o.guarded = p.guarded;
       o.ballHand = p.ballHand;
       o.handSide = p.handSide;
       o.dribblePhase = p.dribblePhase;

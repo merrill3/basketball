@@ -3,12 +3,12 @@
  * Used by the balance report and by the tests.
  */
 import { JUMP, SHOT } from '../src/config.ts';
-import { stepLooseBall } from '../src/sim/ball.ts';
+import { createBall, stepLooseBall } from '../src/sim/ball.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { apexTimeOf, shotVelocity } from '../src/sim/shooting.ts';
 import type { BallState, ShotKind } from '../src/sim/types.ts';
-import { set, vec } from '../src/sim/vec.ts';
+import { set } from '../src/sim/vec.ts';
 
 export interface LabShot {
   kind?: ShotKind;
@@ -20,23 +20,6 @@ export interface LabShot {
   timingError?: number;
   /** 0 open .. 1 smothered. */
   contest?: number;
-}
-
-export function makeLabBall(): BallState {
-  return {
-    pos: vec(),
-    vel: vec(),
-    spin: vec(),
-    owner: null,
-    lastTouch: 0,
-    shot: null,
-    inNet: false,
-    freeTime: 0,
-    carryFrom: vec(),
-    carryTime: 0,
-    carryLength: 0,
-    carryArc: 0,
-  };
 }
 
 export interface FlightResult {
@@ -69,7 +52,7 @@ export function follow(ball: BallState): FlightResult {
 export function fire(shot: LabShot, rng: Rng): FlightResult {
   const { kind = 'jumper', distance, angle = 0, timingError = 0, contest = 0 } = shot;
   const a = (angle * Math.PI) / 180;
-  const ball = makeLabBall();
+  const ball = createBall();
   // Height of the feet at the moment of release.
   const t = Math.max(0, apexTimeOf(JUMP.speed) + timingError);
   const feet = Math.max(0, JUMP.speed * t - 0.5 * 9.81 * t * t);

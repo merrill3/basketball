@@ -1,12 +1,31 @@
 import { BALL, HOOP, SIM } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
-import type { BallState, Surface } from './types.ts';
+import type { BallState, PlayerId, Surface } from './types.ts';
 import type { Vec3 } from './vec.ts';
-import { clamp } from './vec.ts';
+import { clamp, vec } from './vec.ts';
 
 /** Radius of the circle through the middle of the ring's metal. */
 const RING = HOOP.rimRadius + HOOP.rimTube;
 const R = BALL.radius;
+/** A ball that comes up through the net gets no higher than this: its top at the ring. */
+const NET_STOPS = RIM_CENTER.y - R;
+
+export const createBall = (owner: PlayerId | null = null): BallState => ({
+  pos: vec(),
+  vel: vec(),
+  spin: vec(),
+  owner,
+  lastTouch: owner ?? 0,
+  shot: null,
+  inNet: false,
+  freeTime: 0,
+  stillTime: 0,
+  hold: vec(),
+  carryFrom: vec(),
+  carryTime: 1,
+  carryLength: 0,
+  carryArc: 0,
+});
 
 export interface BallListener {
   onContact(surface: Surface, speed: number): void;
@@ -43,15 +62,14 @@ function substep(ball: BallState, h: number, listener: BallListener): void {
   hitFence(ball, listener);
   hitFloor(ball, h, listener);
 
-  if (
-    !ball.inNet &&
-    vel.y < 0 &&
-    beforeY >= RIM_CENTER.y &&
-    pos.y < RIM_CENTER.y &&
-    Math.hypot(pos.x, pos.z) < HOOP.rimRadius
-  ) {
+  if (ball.inNet || Math.hypot(pos.x, pos.z) >= HOOP.rimRadius) return;
+  if (vel.y < 0 && beforeY >= RIM_CENTER.y && pos.y < RIM_CENTER.y) {
     ball.inNet = true;
     listener.onThrough();
+  } else if (vel.y > 0 && beforeY < NET_STOPS && pos.y >= NET_STOPS) {
+    // From below, the net catches the ball and drops it again.
+    pos.y = NET_STOPS;
+    vel.y *= -0.25;
   }
 }
 
@@ -176,19 +194,21 @@ function hitBoard(ball: BallState, listener: BallListener): void {
   );
   if (speed > 0) listener.onContact('rim', speed);
 
-  // The arm that holds the board out from the pole.
-  speed = hitBox(
-    ball,
-    -0.09,
-    0.09,
-    3.05,
-    3.25,
-    HOOP.poleZ,
-    HOOP.boardFaceZ - HOOP.boardThickness,
-    BALL.rimBounce,
-    BALL.rimGrip,
-  );
+  speed = hitArm(ball);
   if (speed > 0) listener.onContact('pole', speed);
+}
+
+/** The arm that holds the board out from the pole. It is round, so no ball stays on it. */
+function hitArm(ball: BallState): number {
+  const { pos } = ball;
+  if (pos.z < HOOP.poleZ || pos.z > HOOP.boardFaceZ - HOOP.boardThickness) return 0;
+  const dy = pos.y - HOOP.armHeight;
+  const d = Math.hypot(pos.x, dy);
+  const reach = R + HOOP.armRadius;
+  if (d >= reach) return 0;
+  const nx = d < 0.01 ? 1 : pos.x / d;
+  const ny = d < 0.01 ? 0 : dy / d;
+  return bounce(ball, nx, ny, 0, reach - d, BALL.rimBounce, BALL.rimGrip);
 }
 
 function hitBox(
