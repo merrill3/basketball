@@ -1,0 +1,135 @@
+/* The title in smaller and taller windows. It follows the shape of the window, not the device. */
+
+/*
+ * Tall windows: the name goes to the top of the sky and the menu to the ground,
+ * so the hoop and the block stay in sight between them.
+ */
+@media (max-aspect-ratio: 5/6), (max-width: 639px) {
+  #title {
+    /* Nothing stands beside the labels here, so they can grow. */
+    --l: max(0.85px, 1.45 * var(--p));
+  }
+
+  #title .house {
+    --u: max(1px, 100cqw / 820);
+    --width: 100cqw;
+    --edge: max(18px, 100cqw * 26 / 820);
+    display: flex;
+    flex-direction: column;
+    min-height: 100cqh;
+    font-size: calc(16 * var(--u));
+  }
+
+  #name {
+    font-size: calc((100cqw - 2 * var(--edge)) / 6.05);
+  }
+
+  /* The rest goes to the ground, but never closer than this: the picture needs some room. */
+  .rules {
+    margin-bottom: auto;
+  }
+
+  #title .go {
+    margin-top: 18cqh;
+  }
+}
+
+/* Too narrow for both halves of the controls: the shot in one row, the other keys below. */
+@media (max-width: 999px) and (min-aspect-ratio: 5/6), (max-width: 699px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shoot {
+    --bar: 8px;
+    display: grid;
+    grid-template: auto auto / 1fr auto;
+    align-items: center;
+    column-gap: 14px;
+    padding: 8px 16px 8px var(--edge);
+  }
+
+  .shoot p {
+    align-self: end;
+  }
+
+  .shoot p + p {
+    align-self: start;
+  }
+
+  .jump {
+    grid-area: 1 / 2 / 3 / 3;
+    grid-template-rows: 28px 20px;
+    gap: 2px;
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .other-keys {
+    padding: 11px 0 11px var(--edge);
+    font-size: 14px;
+  }
+
+  .other-keys p {
+    display: none;
+  }
+}
+
+/* No room beside the block: the labels leave it and become a plain list. */
+@media (max-width: 699px) and (max-aspect-ratio: 5/6), (max-width: 639px) {
+  #title {
+    --l: 1px;
+  }
+
+  #title .go {
+    margin-top: 0;
+  }
+
+  .shoot p {
+    font-size: 14px;
+  }
+
+  #levels {
+    --row: 44px;
+    position: static;
+    display: flex;
+    /* The highest floor on top, like the building. */
+    flex-direction: column-reverse;
+    gap: var(--gap);
+    margin-top: 18cqh;
+  }
+
+  #levels legend,
+  #levels label {
+    position: relative;
+    left: 0;
+    width: 100%;
+    transform: none;
+  }
+
+  #levels legend {
+    margin-bottom: var(--gap);
+    padding: 5px var(--edge);
+  }
+
+  #levels label::after {
+    display: none;
+  }
+
+  .neighbor {
+    grid-template: var(--row) auto / 54px auto 1fr;
+    padding: 0 var(--edge);
+  }
+
+  .neighbor .floor {
+    grid-row: 1;
+  }
+
+  .neighbor :is(.name, .level) {
+    align-self: center;
+  }
+
+  .neighbor .note {
+    margin-top: -4px;
+  }
+}

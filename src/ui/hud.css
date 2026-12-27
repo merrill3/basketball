@@ -1,0 +1,271 @@
+/*
+ * In-game display: flat slabs on the edges of the picture. The ground tells
+ * whose business it is: ochre is yours, brick is the neighbor's, umber is
+ * neutral, and chalk means act now.
+ */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Scores */
+.plate {
+  position: absolute;
+  top: 0;
+  min-width: calc(200 * var(--u));
+  padding: calc(17 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u));
+  overflow: hidden;
+}
+
+.plate.mine {
+  left: 0;
+  background: var(--you);
+  color: var(--umber);
+}
+
+.plate.theirs {
+  right: 0;
+  background: var(--foe);
+  text-align: right;
+}
+
+.plate output {
+  position: relative;
+  display: block;
+  font-size: calc(86 * var(--u));
+}
+
+/* Boxes, so that they can move: see the counters in hud.ts. */
+:is(.plate output, #clock) span {
+  display: block;
+}
+
+:is(.plate output, #clock) .old {
+  display: none;
+}
+
+.plate .who {
+  display: block;
+  margin-top: calc(9 * var(--u));
+  font-weight: 600;
+}
+
+/* The shot clock hangs from the top edge, and everything there is to say hangs from the clock. */
+.sky {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--gap);
+  width: max-content;
+  max-width: 100%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.shot-clock {
+  min-width: calc(132 * var(--u));
+  padding: calc(15 * var(--u)) calc(16 * var(--u));
+  background: var(--umber);
+}
+
+#clock {
+  display: block;
+  font-size: calc(54 * var(--u));
+}
+
+.shot-clock:has(.low) {
+  background: var(--chalk);
+  color: var(--umber);
+}
+
+#clock.low {
+  font-size: calc(72 * var(--u));
+}
+
+#take-back {
+  padding: calc(5 * var(--u)) calc(14 * var(--u));
+  background: var(--chalk);
+  color: var(--umber);
+  font-size: max(14px, calc(17 * var(--u)));
+  font-weight: 600;
+}
+
+/* Short messages */
+#call {
+  display: grid;
+  gap: var(--gap);
+  justify-items: center;
+}
+
+#call strong {
+  padding: calc(13 * var(--u)) calc(18 * var(--u)) calc(13 * var(--u) - 0.135em);
+  margin: 0;
+  font-size: calc(28 * var(--u));
+}
+
+#call[data-tone='good'] strong {
+  background: var(--you);
+  color: var(--umber);
+}
+
+#call[data-tone='bad'] strong {
+  background: var(--foe);
+}
+
+#call span {
+  padding: calc(4 * var(--u)) calc(14 * var(--u));
+  background: var(--umber);
+}
+
+:is(#call-then, #feedback-slight):empty {
+  display: none;
+}
+
+/* Shot feedback */
+#feedback {
+  display: grid;
+  gap: var(--gap);
+  width: calc(320 * var(--u));
+}
+
+.timing {
+  padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(9 * var(--u));
+  background: var(--umber);
+}
+
+#feedback-timing {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.6em;
+  font-weight: 600;
+  line-height: 1;
+}
+
+#feedback-word {
+  font-size: calc(34 * var(--u));
+}
+
+[data-timing='perfect'] .timing,
+[data-timing='dunk'] .timing {
+  background: var(--you-light);
+  color: var(--umber);
+}
+
+[data-timing='blocked'] .timing {
+  background: var(--foe);
+}
+
+:is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+  font-size: calc(40 * var(--u));
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  margin-top: calc(13 * var(--u));
+  font-size: max(13px, calc(14 * var(--u)));
+  line-height: 1;
+}
+
+.track {
+  position: relative;
+  height: calc(10 * var(--u));
+  background: var(--seam);
+}
+
+.scale i {
+  position: absolute;
+}
+
+#feedback-zone {
+  inset: 0;
+  margin: 0 calc((1 - var(--zone)) * 50%);
+  background: var(--you-light);
+}
+
+#feedback-mark {
+  inset: calc(-5 * var(--u)) auto calc(-5 * var(--u)) calc((1 + var(--at)) * 50%);
+  width: calc(5 * var(--u));
+  margin-left: calc(-2.5 * var(--u));
+  background: var(--chalk);
+}
+
+[data-timing='perfect'] .track {
+  background: var(--you);
+}
+
+[data-timing='perfect'] #feedback-zone {
+  background: var(--umber);
+}
+
+:is([data-timing='dunk'], [data-timing='blocked']) .scale {
+  display: none;
+}
+
+#feedback-pressure {
+  padding: calc(4 * var(--u)) 0;
+  background: var(--umber);
+  font-size: max(14px, calc(17 * var(--u)));
+  font-weight: 600;
+}
+
+[data-pressure='contested'] #feedback-pressure {
+  background: var(--foe-dark);
+}
+
+[data-pressure='smothered'] #feedback-pressure {
+  background: var(--foe);
+}
+
+/* Stamina */
+#stamina {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(8 * var(--u)) calc(20 * var(--u));
+  background: var(--umber);
+  font-size: max(14px, calc(15 * var(--u)));
+  font-weight: 600;
+}
+
+#stamina .track {
+  width: calc(136 * var(--u));
+}
+
+/* While winded: sprinting starts again when the bar has grown past this notch. */
+#stamina.winded .track::after {
+  content: '';
+  position: absolute;
+  inset: calc(-3 * var(--u)) auto calc(-3 * var(--u)) var(--again);
+  width: calc(3 * var(--u));
+  background: var(--umber);
+}
+
+#stamina-fill {
+  display: block;
+  height: 100%;
+  background: var(--you);
+  transform-origin: left;
+}
+
+#stamina.winded {
+  background: var(--chalk);
+  color: var(--umber);
+}
+
+/* Narrow windows: messages start below the scores, not between them. */
+@media (max-width: 699px) {
+  .shot-clock {
+    margin-bottom: calc(56 * var(--u));
+  }
+}

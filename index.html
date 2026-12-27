@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Eleven Floors</title>
+    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins, by two. You play with the keyboard: move with W A S D, sprint with Shift, cross over with Q, steal with E, and shoot by holding Space and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard." />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
   </head>
   <body data-screen="title">
@@ -11,105 +12,144 @@
     <!-- In-game display -->
     <div id="hud" hidden>
       <div class="plate mine">
+        <output id="my-score" class="big">0</output>
         <span class="who">You</span>
-        <output id="my-score">0</output>
       </div>
-      <div class="shot-clock"><output id="clock" aria-label="Shot clock">14</output></div>
       <div class="plate theirs">
-        <output id="foe-score">0</output>
+        <output id="foe-score" class="big">0</output>
         <span class="who" id="foe-name">Lesia</span>
       </div>
 
-      <div id="call" role="status" hidden></div>
-      <div id="take-back" hidden>Take it back past the arc</div>
+      <!-- In the sky above the hoop, from the top down -->
+      <div class="sky">
+        <div class="shot-clock">
+          <output id="clock" class="big" aria-label="Shot clock" aria-live="off">14</output>
+        </div>
+        <div id="take-back" hidden>Take it back past the arc</div>
 
-      <div id="feedback" hidden>
-        <div class="lines">
-          <span id="feedback-timing"></span>
+        <!-- One message at a time: a short call, or how your shot went -->
+        <div id="call" role="status" hidden>
+          <strong id="call-what" class="big"></strong>
+          <span id="call-then"></span>
+        </div>
+        <div id="feedback" hidden>
+          <div class="timing">
+            <!-- "A touch" is small, so the word that matters is read first -->
+            <strong id="feedback-timing">
+              <span id="feedback-slight"></span>
+              <span id="feedback-word" class="big"></span>
+            </strong>
+            <div class="scale" aria-hidden="true">
+              <span>early</span>
+              <div class="track">
+                <i id="feedback-zone"></i>
+                <i id="feedback-mark"></i>
+              </div>
+              <span>late</span>
+            </div>
+          </div>
           <span id="feedback-pressure"></span>
         </div>
-        <div class="scale" aria-hidden="true">
-          <i id="feedback-zone"></i>
-          <i id="feedback-mark"></i>
-        </div>
-        <div class="ends" aria-hidden="true"><span>early</span><span>late</span></div>
       </div>
 
       <div id="stamina">
-        <span>Stamina</span>
+        <span id="stamina-name">Stamina</span>
         <div class="track"><i id="stamina-fill"></i></div>
       </div>
     </div>
 
     <!-- Title -->
     <section id="title" class="screen" aria-labelledby="name">
-      <header>
-        <h1 id="name"><span>Eleven</span> <span>Floors</span></h1>
-        <p>
-          One-on-one in the yard. Every point lights another floor of your block.
-          First to eleven, win by two.
+      <div class="house">
+        <h1 id="name" class="big"><span>Eleven</span> <span>Floors</span></h1>
+        <p class="rules">
+          Every point lights another floor of your block. First to eleven, win by two.
         </p>
-      </header>
 
-      <fieldset id="levels">
-        <legend>Who do you call down?</legend>
-        <!-- Names and floors come from src/ui/opponents.ts -->
-        <label data-level="easy"><input type="radio" name="level" id="level-easy" /></label>
-        <label data-level="medium"><input type="radio" name="level" id="level-medium" /></label>
-        <label data-level="hard"><input type="radio" name="level" id="level-hard" /></label>
-      </fieldset>
+        <fieldset id="levels">
+          <legend>Who do you call down?</legend>
+          <!-- Names and floors come from src/ui/opponents.ts -->
+          <label data-level="easy"><input type="radio" name="level" id="level-easy" /></label>
+          <label data-level="medium"><input type="radio" name="level" id="level-medium" /></label>
+          <label data-level="hard"><input type="radio" name="level" id="level-hard" /></label>
+        </fieldset>
 
-      <div class="go">
-        <button id="start" class="main" data-focus>Play</button>
-        <button class="quiet" data-sound>Sound on</button>
+        <div class="go">
+          <button id="start" class="main big" data-focus>Play</button>
+          <button data-sound>Sound on</button>
+        </div>
+        <p class="needs-keyboard">You need a keyboard to play this game.</p>
+
+        <div class="controls">
+          <div class="shoot">
+            <p class="big">Hold Space,</p>
+            <p class="big">let go at the top</p>
+            <!-- Your height through one jump, with the moment to let go lit up -->
+            <div class="jump" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <kbd>Space</kbd>
+            </div>
+          </div>
+          <div class="other-keys">
+            <dl class="keys" aria-label="Controls">
+              <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+              <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>Block, rebound</dd></div>
+              <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
+              <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
+              <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
+            </dl>
+            <p>Sprinting costs stamina. A missed steal leaves you off balance.</p>
+          </div>
+        </div>
       </div>
-      <p class="needs-keyboard">This game needs a keyboard.</p>
-
-      <dl class="keys" aria-label="Controls">
-        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
-        <div><dt><kbd>Shift</kbd></dt><dd>Sprint, costs stamina</dd></div>
-        <div><dt><kbd>Space</kbd></dt><dd>With the ball: hold to jump, let go at the top to shoot</dd></div>
-        <div><dt><kbd>Space</kbd></dt><dd>Without it: jump to block or rebound</dd></div>
-        <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
-        <div><dt><kbd>E</kbd></dt><dd>Steal, a miss leaves you off balance</dd></div>
-        <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
-      </dl>
     </section>
 
     <!-- Pause -->
     <section id="paused" class="screen" aria-labelledby="paused-name" hidden>
-      <h2 id="paused-name">Paused</h2>
-      <div class="go">
-        <button id="resume" class="main" data-focus>Resume</button>
+      <div class="house">
+        <h2 id="paused-name" class="big">Paused</h2>
+        <button id="resume" class="main big" data-focus>Resume</button>
         <button id="restart">Restart</button>
         <button id="quit">Quit to title</button>
-        <button class="quiet" data-sound>Sound on</button>
+        <button data-sound>Sound on</button>
+        <dl class="keys" aria-label="Controls">
+          <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top to shoot</dd></div>
+          <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+          <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
+          <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
+          <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
+        </dl>
       </div>
-      <dl class="keys" aria-label="Controls">
-        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
-        <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
-        <div><dt><kbd>Space</kbd></dt><dd>Shoot, or jump on defense</dd></div>
-        <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
-        <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
-      </dl>
     </section>
 
     <!-- Results -->
     <section id="results" class="screen" aria-labelledby="result-line" hidden>
-      <h2 id="result-line">You win</h2>
-      <p class="final">
-        <span class="mine"><b id="result-me">0</b> You</span>
-        <span class="theirs"><b id="result-foe">0</b> <span id="result-foe-name">Lesia</span></span>
-      </p>
-      <table>
-        <thead>
-          <tr><th scope="col">Shooting and more</th><th scope="col">You</th><th scope="col" id="stat-foe-name">Lesia</th></tr>
-        </thead>
-        <tbody id="stat-rows"></tbody>
-      </table>
-      <div class="go">
-        <button id="rematch" class="main" data-focus>Rematch</button>
-        <button id="change">Pick someone else</button>
+      <div class="house">
+        <h2 id="result-line" class="big">You win</h2>
+        <!-- Two blocks, one floor for every point, with the score on the roof -->
+        <p class="final">
+          <span class="mine">
+            <b id="result-me" class="big">0</b>
+            <span id="floors-me" class="floors" aria-hidden="true"></span>
+            <span class="who">You</span>
+          </span>
+          <span class="theirs">
+            <b id="result-foe" class="big">0</b>
+            <span id="floors-foe" class="floors" aria-hidden="true"></span>
+            <span class="who" id="result-foe-name">Lesia</span>
+          </span>
+        </p>
+        <table>
+          <thead>
+            <tr><th scope="col">You</th><td></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
+          </thead>
+          <tbody id="stat-rows"></tbody>
+        </table>
+        <div class="go">
+          <button id="rematch" class="main big" data-focus>Rematch</button>
+          <button id="change">Pick someone else</button>
+        </div>
       </div>
     </section>
 

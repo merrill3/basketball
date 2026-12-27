@@ -1,10 +1,11 @@
 import type { Difficulty } from '../config.ts';
-import { FEEL, SHOT } from '../config.ts';
-import { perfectWindowOf } from '../sim/shooting.ts';
-import type { GameEvent, PlayerStats, ShotFlight } from '../sim/types.ts';
-import { clamp } from '../sim/vec.ts';
 import type { GameView } from '../render/view.ts';
+import type { GameEvent } from '../sim/types.ts';
+import { byId, make, setText } from './dom.ts';
+import { Hud } from './hud.ts';
 import { LEVELS, OPPONENTS } from './opponents.ts';
+import type { Results } from './results.ts';
+import { fillResults } from './results.ts';
 
 export type Screen = 'title' | 'playing' | 'paused' | 'results';
 
@@ -18,47 +19,34 @@ export interface UiActions {
   toggleSound(): boolean;
 }
 
-export interface Results {
-  won: boolean;
-  score: [number, number];
-  stats: [PlayerStats, PlayerStats];
-  opponent: string;
-  level: string;
-  minutes: number;
-}
+/**
+ * Milliseconds before the results listen to the keyboard. Space is also the
+ * jump key, so a late press after the last basket must not start a rematch.
+ */
+const RESULTS_FOCUS_DELAY = 900;
 
-const byId = <T extends HTMLElement>(id: string): T => {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`missing element #${id}`);
-  return el as T;
-};
-
-/** Writes text only when it changes, so the browser has nothing to redo. */
-function setText(el: HTMLElement, text: string): void {
-  if (el.textContent !== text) el.textContent = text;
-}
-
-const share = (made: number, taken: number): string =>
-  taken === 0 ? '–' : `${Math.round((100 * made) / taken)}%`;
+/** On the title the arrow keys climb the building: up and right for a higher floor. */
+const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
 
 /** The label of one opponent on the title screen. */
 function describe(level: Difficulty): HTMLElement {
   const card = OPPONENTS[level];
-  const box = document.createElement('span');
-  box.className = 'neighbor';
-  const parts: [string, string][] = [
-    ['floor', String(card.floor)],
-    ['name', card.name],
-    ['level', card.level],
-    ['note', card.note],
-  ];
-  for (const [name, text] of parts) {
-    const part = document.createElement('span');
-    part.className = name;
-    part.textContent = text;
-    box.append(part);
-  }
+  const box = make('span', 'neighbor');
+  box.append(
+    make('span', 'floor big', String(card.floor)),
+    ' ',
+    make('span', 'name', card.name),
+    ' ',
+    make('span', 'level', card.level),
+    ' ',
+    make('span', 'note', card.note),
+  );
   return box;
+}
+
+/** Whole pixels, so the text stays sharp while the camera drifts. */
+function pin(el: HTMLElement, name: string, at: number): void {
+  el.style.setProperty(name, `${Math.round(at)}px`);
 }
 
 /** Menus and the in-game display. All fixed text lives in index.html. */
@@ -68,27 +56,14 @@ export class Ui {
     paused: byId('paused'),
     results: byId('results'),
   };
-  private readonly hud = byId('hud');
-  private readonly myScore = byId('my-score');
-  private readonly foeScore = byId('foe-score');
-  private readonly foeName = byId('foe-name');
-  private readonly clock = byId('clock');
-  private readonly stamina = byId('stamina');
-  private readonly staminaFill = byId('stamina-fill');
-  private readonly feedback = byId('feedback');
-  private readonly feedbackTiming = byId('feedback-timing');
-  private readonly feedbackPressure = byId('feedback-pressure');
-  private readonly feedbackMark = byId('feedback-mark');
-  private readonly feedbackZone = byId('feedback-zone');
-  private readonly call = byId('call');
-  private readonly takeBack = byId('take-back');
+  private readonly hud = new Hud();
   private readonly labels = Object.fromEntries(
     LEVELS.map((level) => [level, document.querySelector<HTMLElement>(`label[data-level=${level}]`)!]),
   ) as Record<Difficulty, HTMLElement>;
+  private readonly levels = byId('levels');
+  private readonly question = this.levels.querySelector('legend')!;
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
-  private feedbackLeft = 0;
-  private callLeft = 0;
   private focusTimer = 0;
   private level: Difficulty = 'medium';
   private readonly actions: UiActions;
@@ -103,17 +78,31 @@ export class Ui {
     byId('change').addEventListener('click', () => actions.quit());
 
     for (const each of LEVELS) {
-      const input = byId<HTMLInputElement>(`level-${each}`);
+      const input = this.input(each);
       input.insertAdjacentElement('afterend', describe(each));
       input.addEventListener('change', () => {
         if (input.checked) this.pick(each);
       });
     }
+    this.levels.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') return actions.start(this.level);
+      const step = CLIMB[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      const next = LEVELS[LEVELS.indexOf(this.level) + step];
+      if (!next) return;
+      this.input(next).focus();
+      this.input(next).click();
+    });
     for (const button of this.soundButtons) {
       button.addEventListener('click', () => this.showSound(actions.toggleSound()));
     }
-    byId<HTMLInputElement>(`level-${level}`).checked = true;
+    this.input(level).checked = true;
     this.pick(level);
+  }
+
+  private input(level: Difficulty): HTMLInputElement {
+    return byId<HTMLInputElement>(`level-${level}`);
   }
 
   private pick(level: Difficulty): void {
@@ -122,13 +111,14 @@ export class Ui {
     this.actions.chooseLevel(level);
   }
 
-  /** Keeps each neighbor's label next to their window in the block. */
+  /** Ties each neighbor's label to their window in the block. */
   pinLabels(windowOf: (level: Difficulty) => { x: number; y: number }): void {
     for (const each of LEVELS) {
       const { x, y } = windowOf(each);
-      const label = this.labels[each];
-      label.style.setProperty('--x', `${x.toFixed(1)}px`);
-      label.style.setProperty('--y', `${y.toFixed(1)}px`);
+      pin(this.labels[each], '--x', x);
+      pin(this.labels[each], '--y', y);
+      // The question stands on top of the highest label.
+      if (each === 'hard') pin(this.question, '--y', y);
     }
   }
 
@@ -147,12 +137,10 @@ export class Ui {
       el.hidden = !active;
       if (!active) continue;
       const button = el.querySelector<HTMLElement>('[data-focus]');
-      // Space is also the jump key. Wait a moment after the last basket, so a
-      // late press does not start a rematch.
-      const wait = screen === 'results' ? 900 : 0;
+      const wait = screen === 'results' ? RESULTS_FOCUS_DELAY : 0;
       this.focusTimer = window.setTimeout(() => button?.focus({ preventScroll: true }), wait);
     }
-    this.hud.hidden = screen === 'title' || screen === 'results';
+    this.hud.setVisible(screen === 'playing' || screen === 'paused');
     if (screen === 'playing' && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
@@ -160,150 +148,14 @@ export class Ui {
 
   /** Clears everything a finished game left on the display. */
   newGame(level: Difficulty): void {
-    setText(this.foeName, OPPONENTS[level].name);
-    this.feedbackLeft = 0;
-    this.callLeft = 0;
-    this.feedback.hidden = true;
-    this.call.hidden = true;
-    this.takeBack.hidden = true;
+    this.hud.newGame(OPPONENTS[level].name);
   }
 
   update(view: GameView, events: readonly GameEvent[], dt: number): void {
-    setText(this.myScore, String(view.score[0]));
-    setText(this.foeScore, String(view.score[1]));
-    const seconds = Math.ceil(view.shotClock - 0.001);
-    setText(this.clock, String(Math.max(0, seconds)));
-    this.clock.classList.toggle('low', view.phase === 'live' && seconds <= 4);
-
-    const me = view.players[0];
-    this.staminaFill.style.transform = `scaleX(${me.stamina.toFixed(3)})`;
-    this.stamina.classList.toggle('winded', me.winded);
-
-    for (const e of events) this.react(e);
-
-    const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
-    if (this.takeBack.hidden === mustClear) this.takeBack.hidden = !mustClear;
-
-    if (this.feedbackLeft > 0) {
-      this.feedbackLeft -= dt;
-      if (this.feedbackLeft <= 0) this.feedback.hidden = true;
-    }
-    if (this.callLeft > 0) {
-      this.callLeft -= dt;
-      if (this.callLeft <= 0) this.call.hidden = true;
-    }
-  }
-
-  private react(e: GameEvent): void {
-    switch (e.type) {
-      case 'shot':
-        if (e.player === 0) this.showShot(e.shot);
-        break;
-      case 'block':
-        if (e.player === 1) this.showBlocked();
-        else this.announce('Blocked it', 'good');
-        break;
-      case 'steal':
-        this.announce(e.player === 0 ? 'Steal' : 'Stolen', e.player === 0 ? 'good' : 'bad');
-        break;
-      case 'violation': {
-        const mine = e.player === 0;
-        const who = mine ? 'Their ball' : 'Your ball';
-        const what = {
-          outOfBounds: 'Out of bounds',
-          shotClock: 'Shot clock',
-          notCleared: mine ? 'No basket. Take it past the arc first' : 'No basket. Not taken back',
-        }[e.kind];
-        this.announce(`${what}. ${who}`, mine ? 'bad' : 'good');
-        break;
-      }
-      case 'score':
-        if (e.points === 2) this.announce('Two', e.player === 0 ? 'good' : 'bad');
-        break;
-      default:
-        break;
-    }
-  }
-
-  private announce(text: string, tone: 'good' | 'bad'): void {
-    setText(this.call, text);
-    this.call.dataset.tone = tone;
-    this.call.hidden = false;
-    this.callLeft = 1.5;
-  }
-
-  /** Why the shot did what it did: timing, pressure, and range when it was too far. */
-  private showShot(shot: ShotFlight): void {
-    const scale = 0.25;
-    const at = clamp(shot.timingError / scale, -1, 1);
-    const zone = perfectWindowOf(shot.kind) / scale;
-    this.feedbackMark.style.left = `${50 + at * 50}%`;
-    this.feedbackZone.style.left = `${50 - zone * 50}%`;
-    this.feedbackZone.style.width = `${zone * 100}%`;
-
-    let timing = 'Perfect';
-    if (shot.kind === 'dunk') timing = 'Dunk';
-    else if (shot.timing !== 'perfect') {
-      const slight = Math.abs(shot.timingError) < perfectWindowOf(shot.kind) + (SHOT.closeWindow - SHOT.perfectWindow);
-      const word = shot.timing === 'early' ? 'early' : 'late';
-      timing = slight ? `A touch ${word}` : shot.timing === 'early' ? 'Early' : 'Late';
-    }
-    const pressure = { open: 'Open', contested: 'Contested', smothered: 'Smothered' }[shot.pressure];
-    const far = shot.kind === 'jumper' && shot.distance > SHOT.longRange;
-    setText(this.feedbackTiming, timing);
-    setText(this.feedbackPressure, far ? `${pressure}, long range` : pressure);
-    this.feedback.dataset.timing = shot.kind === 'dunk' ? 'perfect' : shot.timing;
-    this.feedback.dataset.pressure = shot.pressure;
-    this.feedback.classList.toggle('no-scale', shot.kind === 'dunk');
-    this.feedback.hidden = false;
-    this.feedbackLeft = FEEL.feedbackTime;
-  }
-
-  private showBlocked(): void {
-    setText(this.feedbackTiming, 'Blocked');
-    setText(this.feedbackPressure, 'Smothered');
-    this.feedback.dataset.timing = 'late';
-    this.feedback.dataset.pressure = 'smothered';
-    this.feedback.classList.add('no-scale');
-    this.feedback.hidden = false;
-    this.feedbackLeft = FEEL.feedbackTime;
+    this.hud.update(view, events, dt);
   }
 
   showResults(r: Results): void {
-    const [me, foe] = r.stats;
-    setText(byId('result-line'), r.won ? 'You win' : `${r.opponent} wins`);
-    setText(byId('result-me'), String(r.score[0]));
-    setText(byId('result-foe'), String(r.score[1]));
-    setText(byId('result-foe-name'), r.opponent);
-    setText(byId('stat-foe-name'), r.opponent);
-    const rows: [string, string, string][] = [
-      [
-        'Field goals',
-        share(me.insideMade + me.outsideMade, me.insideTaken + me.outsideTaken),
-        share(foe.insideMade + foe.outsideMade, foe.insideTaken + foe.outsideTaken),
-      ],
-      ['Inside the arc', share(me.insideMade, me.insideTaken), share(foe.insideMade, foe.insideTaken)],
-      ['Outside the arc', share(me.outsideMade, me.outsideTaken), share(foe.outsideMade, foe.outsideTaken)],
-      ['Dunks', String(me.dunks), String(foe.dunks)],
-      ['Rebounds', String(me.rebounds), String(foe.rebounds)],
-      ['Steals', String(me.steals), String(foe.steals)],
-      ['Blocks', String(me.blocks), String(foe.blocks)],
-      ['Turnovers', String(me.turnovers), String(foe.turnovers)],
-    ];
-    const body = byId('stat-rows');
-    body.replaceChildren(
-      ...rows.map(([label, mine, theirs]) => {
-        const row = document.createElement('tr');
-        const head = document.createElement('th');
-        head.scope = 'row';
-        head.textContent = label;
-        const a = document.createElement('td');
-        a.textContent = mine;
-        const b = document.createElement('td');
-        b.textContent = theirs;
-        row.append(head, a, b);
-        return row;
-      }),
-    );
+    fillResults(r);
   }
 }

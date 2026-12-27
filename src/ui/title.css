@@ -1,0 +1,256 @@
+/*
+ * Title. The name and the menu are floors stacked at the lower left. The
+ * neighbors hang on their windows. Smaller and taller windows: title-small.css.
+ */
+
+#title {
+  /* The unit of the labels: like --u, but their text must stay readable in small windows. */
+  --l: max(0.85px, var(--u));
+  /* Where the labels end: at the near edge of the block. */
+  --block: calc(50cqw + 285 * var(--p));
+}
+
+/* As wide as the labels in the picture allow. */
+#title .house {
+  --width: min(706 * var(--u), var(--block) - 33 * var(--u) - 186 * var(--l));
+  width: var(--width);
+}
+
+#name span,
+.rules,
+.controls > * {
+  background: var(--umber);
+}
+
+#name {
+  display: grid;
+  gap: var(--gap);
+  margin: 0;
+  /* Both words are 6.05 em wide, and fill the floor from edge to edge. */
+  font-size: calc((var(--width) - var(--edge) - 22 * var(--u)) / 6.05);
+}
+
+#name span {
+  height: 0.89em;
+  padding: 0.1em 0 0 calc(var(--edge) - 0.047em);
+}
+
+#name span:first-child {
+  letter-spacing: 0.0135em;
+}
+
+.rules {
+  padding: calc(8 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u)) var(--edge);
+}
+
+/* "Play Tymko" is 10.2 em wide, and shares the row with the sound button. */
+#start {
+  padding-right: 0;
+  font-size: min(max(20px, 27 * var(--u)), (var(--width) - var(--edge) - 130px) / 10.2);
+}
+
+.needs-keyboard {
+  display: none;
+  padding: calc(9 * var(--u)) var(--edge);
+  background: var(--chalk);
+  color: var(--umber);
+  font-weight: 600;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .needs-keyboard {
+    display: block;
+  }
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--gap);
+}
+
+/* The one rule that matters most: hold, and let go at the top of the jump. */
+.shoot {
+  --bar: calc(18.6 * var(--u));
+  padding: calc(15 * var(--u)) calc(22 * var(--u)) calc(14 * var(--u)) var(--edge);
+}
+
+.shoot p {
+  font-size: max(13px, calc(16 * var(--u)));
+}
+
+.shoot p + p {
+  margin-top: calc(6 * var(--u));
+}
+
+.jump {
+  display: grid;
+  grid-template: calc(46 * var(--u)) auto / repeat(11, var(--bar));
+  gap: calc(4 * var(--u));
+  align-items: end;
+  margin-top: calc(14 * var(--u));
+}
+
+.jump i {
+  height: calc(100% * var(--h));
+  background: var(--seam);
+}
+
+.jump i:nth-child(1),
+.jump i:nth-child(11) {
+  --h: 0.2;
+}
+
+.jump i:nth-child(2),
+.jump i:nth-child(10) {
+  --h: 0.47;
+}
+
+.jump i:nth-child(3),
+.jump i:nth-child(9) {
+  --h: 0.7;
+}
+
+.jump i:nth-child(4),
+.jump i:nth-child(8) {
+  --h: 0.87;
+}
+
+.jump i:nth-child(5),
+.jump i:nth-child(7) {
+  --h: 0.97;
+}
+
+.jump i:nth-child(6) {
+  --h: 1;
+  background: var(--you-light);
+}
+
+/* The key is drawn as long as you hold it: from the start of the jump to the top. */
+.jump kbd {
+  grid-column: 1 / 7;
+}
+
+.other-keys {
+  display: grid;
+  align-content: space-between;
+  gap: calc(4 * var(--u));
+  padding: calc(15 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u));
+  font-size: max(14px, calc(15 * var(--u)));
+}
+
+.other-keys p {
+  font-size: max(13px, calc(14 * var(--u)));
+}
+
+#title .keys {
+  grid-template: repeat(3, auto) / auto auto;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 0.5em 1.4em;
+}
+
+#title .keys div {
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 0.55em;
+  white-space: nowrap;
+}
+
+/* The neighbors: each label hangs on a line from their window. */
+#levels {
+  --row: calc(48 * var(--l));
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  pointer-events: none;
+}
+
+#levels legend,
+#levels label {
+  position: absolute;
+  top: 0;
+  left: calc(var(--block) - 186 * var(--l));
+  width: calc(186 * var(--l));
+  background: var(--umber);
+  /* Level with the window, but never below the ground. */
+  transform: translateY(min(var(--y) - var(--row) / 2, 100cqh - 100%));
+}
+
+#levels legend {
+  padding: calc(6 * var(--l)) calc(10 * var(--l));
+  font-size: max(13px, calc(14.4 * var(--l)));
+  font-stretch: 94%;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateY(calc(var(--y) - var(--row) / 2 - var(--gap) - 100%));
+}
+
+#levels label {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The line, from the label to the edge of the window. */
+#levels label::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--row) / 2 - 1px);
+  left: 100%;
+  width: calc(var(--x) - var(--block) - 12 * var(--p));
+  height: 2px;
+  background: var(--chalk);
+}
+
+#levels input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.neighbor {
+  display: grid;
+  grid-template: repeat(2, calc(var(--row) / 2)) auto / calc(54 * var(--l)) 1fr;
+  column-gap: calc(12 * var(--l));
+  padding: 0 calc(10 * var(--l));
+  font-size: calc(16 * var(--l));
+  line-height: 1.2;
+}
+
+.neighbor .floor {
+  grid-row: 1 / 3;
+  align-self: center;
+  font-size: calc(29 * var(--l));
+}
+
+.neighbor .name {
+  align-self: end;
+  font-weight: 600;
+}
+
+.neighbor .note {
+  display: none;
+  grid-column: 1 / -1;
+  padding: calc(3 * var(--l)) 0 calc(9 * var(--l));
+  font-size: max(13px, calc(14 * var(--l)));
+  line-height: 1.3;
+}
+
+#levels label:hover {
+  background: var(--umber-raised);
+}
+
+#levels label:has(:checked) {
+  background: var(--foe);
+}
+
+#levels label:has(:checked) .note {
+  display: block;
+}
+
+/* On the very edge of the slab: these are small, and the text needs the room. */
+#levels label:has(:focus-visible) {
+  outline: 3px solid var(--chalk);
+  outline-offset: -3px;
+}

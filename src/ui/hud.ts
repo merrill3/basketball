@@ -1,0 +1,184 @@
+import { FEEL, SHOT, STAMINA } from '../config.ts';
+import { perfectWindowOf } from '../sim/shooting.ts';
+import type { GameEvent, ShotFlight } from '../sim/types.ts';
+import { clamp } from '../sim/vec.ts';
+import type { GameView } from '../render/view.ts';
+import { byId, make, setText } from './dom.ts';
+
+/** The shot clock turns urgent with this many seconds left. */
+const LOW_CLOCK = 4;
+/** Seconds a short message like "Steal" stays up. */
+const CALL_TIME = 1.5;
+/** Seconds from the middle of the timing scale to either end. */
+const SCALE_REACH = 0.25;
+
+/** Who a message is good news for. */
+type Tone = 'good' | 'bad';
+
+/** A number like the floor counter in an elevator: when it changes, the new one pushes the old one out. */
+class Counter {
+  private readonly el: HTMLElement;
+  private shown = NaN;
+  private digits: HTMLElement | null = null;
+
+  constructor(id: string) {
+    this.el = byId(id);
+  }
+
+  set(value: number): void {
+    if (value === this.shown) return;
+    this.shown = value;
+    const old = this.digits;
+    this.digits = make('span', '', String(value));
+    this.el.replaceChildren(this.digits);
+    if (!old) return;
+    old.className = 'old';
+    old.ariaHidden = 'true';
+    this.el.append(old);
+  }
+}
+
+/** The in-game display: score, shot clock, stamina, short messages and shot feedback. */
+export class Hud {
+  private readonly el = byId('hud');
+  private readonly myScore = new Counter('my-score');
+  private readonly foeScore = new Counter('foe-score');
+  private readonly foeName = byId('foe-name');
+  private readonly clock = new Counter('clock');
+  private readonly clockBox = byId('clock');
+  private readonly takeBack = byId('take-back');
+  private readonly stamina = byId('stamina');
+  private readonly staminaName = byId('stamina-name');
+  private readonly staminaFill = byId('stamina-fill');
+  private readonly call = byId('call');
+  private readonly callWhat = byId('call-what');
+  private readonly callThen = byId('call-then');
+  private readonly feedback = byId('feedback');
+  private readonly feedbackSlight = byId('feedback-slight');
+  private readonly feedbackWord = byId('feedback-word');
+  private readonly feedbackPressure = byId('feedback-pressure');
+  private messageLeft = 0;
+
+  constructor() {
+    this.stamina.style.setProperty('--again', `${(100 * STAMINA.sprintAgainAt) / STAMINA.max}%`);
+  }
+
+  setVisible(on: boolean): void {
+    this.el.hidden = !on;
+  }
+
+  /** Clears everything a finished game left behind. */
+  newGame(opponent: string): void {
+    setText(this.foeName, opponent);
+    this.clearMessage();
+    this.takeBack.hidden = true;
+  }
+
+  update(view: GameView, events: readonly GameEvent[], dt: number): void {
+    this.myScore.set(view.score[0]);
+    this.foeScore.set(view.score[1]);
+    const seconds = Math.max(0, Math.ceil(view.shotClock - 0.001));
+    this.clock.set(seconds);
+    this.clockBox.classList.toggle('low', view.phase === 'live' && seconds <= LOW_CLOCK);
+
+    const me = view.players[0];
+    this.staminaFill.style.transform = `scaleX(${me.stamina.toFixed(3)})`;
+    this.stamina.classList.toggle('winded', me.winded);
+    setText(this.staminaName, me.winded ? 'Winded' : 'Stamina');
+
+    const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
+    if (this.takeBack.hidden === mustClear) this.takeBack.hidden = !mustClear;
+
+    for (const e of events) this.react(e);
+    if (this.messageLeft > 0) {
+      this.messageLeft -= dt;
+      if (this.messageLeft <= 0) this.clearMessage();
+    }
+  }
+
+  private react(e: GameEvent): void {
+    switch (e.type) {
+      case 'shot':
+        if (e.player === 0) this.showShot(e.shot);
+        break;
+      case 'block':
+        if (e.player === 1) this.showFeedback('Blocked', 'Smothered', 'blocked');
+        else this.announce('Blocked it', '', 'good');
+        break;
+      case 'steal':
+        if (e.player === 0) this.announce('Steal', '', 'good');
+        else this.announce('Stolen', '', 'bad');
+        break;
+      case 'violation': {
+        const mine = e.player === 0;
+        const ball = mine ? 'Their ball' : 'Your ball';
+        const why = mine ? 'Take it past the arc first' : 'Not taken back';
+        const tone = mine ? 'bad' : 'good';
+        if (e.kind === 'outOfBounds') this.announce('Out of bounds', ball, tone);
+        else if (e.kind === 'shotClock') this.announce('Shot clock', ball, tone);
+        else this.announce('No basket', `${why}. ${ball}`, tone);
+        break;
+      }
+      case 'score':
+        if (e.points === 2) this.announce('Two', 'From outside the arc', e.player === 0 ? 'good' : 'bad');
+        break;
+      default:
+        break;
+    }
+  }
+
+  private announce(what: string, then: string, tone: Tone): void {
+    setText(this.callWhat, what);
+    setText(this.callThen, then);
+    this.call.dataset.tone = tone;
+    this.showMessage(this.call, CALL_TIME);
+  }
+
+  /** Why the shot did what it did: timing, pressure, and range when it was too far. */
+  private showShot(shot: ShotFlight): void {
+    const window = perfectWindowOf(shot.kind);
+    this.feedback.style.setProperty('--at', String(clamp(shot.timingError / SCALE_REACH, -1, 1)));
+    this.feedback.style.setProperty('--zone', String(window / SCALE_REACH));
+
+    const pressure = { open: 'Open', contested: 'Contested', smothered: 'Smothered' }[shot.pressure];
+    const far = shot.kind === 'jumper' && shot.distance > SHOT.longRange;
+    const against = far ? `${pressure}, long range` : pressure;
+    this.feedback.dataset.pressure = shot.pressure;
+
+    if (shot.kind === 'dunk') this.showFeedback('Dunk', against, 'dunk');
+    else if (shot.timing === 'perfect') this.showFeedback('Perfect', against, 'perfect');
+    else {
+      const slight = Math.abs(shot.timingError) < window + (SHOT.closeWindow - SHOT.perfectWindow);
+      this.showFeedback(shot.timing, against, shot.timing, slight);
+    }
+  }
+
+  private showFeedback(
+    word: string,
+    pressure: string,
+    kind: ShotFlight['timing'] | 'dunk' | 'blocked',
+    slight = false,
+  ): void {
+    setText(this.feedbackWord, word);
+    setText(this.feedbackSlight, slight ? 'A touch' : '');
+    setText(this.feedbackPressure, pressure);
+    if (kind === 'blocked') this.feedback.dataset.pressure = 'smothered';
+    this.feedback.dataset.timing = kind;
+    this.showMessage(this.feedback, FEEL.feedbackTime);
+  }
+
+  /** There is room for one message above the hoop, so a new one takes the place of the last. */
+  private showMessage(el: HTMLElement, seconds: number): void {
+    this.clearMessage();
+    // Reading the size here makes the browser start the entrance again when the same box comes back.
+    void el.offsetWidth;
+    el.hidden = false;
+    this.messageLeft = seconds;
+  }
+
+  private clearMessage(): void {
+    this.messageLeft = 0;
+    this.call.hidden = true;
+    this.feedback.hidden = true;
+  }
+}
