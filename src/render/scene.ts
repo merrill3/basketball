@@ -1,4 +1,4 @@
-import type { Camera } from 'three';
+import type { Camera, Object3D } from 'three';
 import { Color, Fog, PCFShadowMap, Scene as ThreeScene, Vector3, WebGLRenderer } from 'three';
 import type { Difficulty } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
@@ -56,6 +56,21 @@ export class Scene implements Stage {
       this.you.group,
       this.foe.group,
     );
+    this.warmUp();
+  }
+
+  /** Draws everything once, also what is still hidden, so the first dust or dunk does not stop the game to prepare it. */
+  private warmUp(): void {
+    // Handing over all shaders at once lets the graphics card work on them side by side.
+    this.renderer.compile(this.three, this.rig.camera);
+    const before: [Object3D, boolean, boolean][] = [];
+    this.three.traverse((o) => {
+      before.push([o, o.visible, o.frustumCulled]);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    this.draw();
+    for (const [o, visible, frustumCulled] of before) Object.assign(o, { visible, frustumCulled });
   }
 
   private neighbor(level: Difficulty): Character {

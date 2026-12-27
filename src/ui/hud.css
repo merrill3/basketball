@@ -37,12 +37,12 @@
   font-size: calc(86 * var(--u));
 }
 
-/* Boxes, so that they can move: see the counters in hud.ts. */
-:is(.plate output, #clock) span {
+/* Boxes, so that they can move: see the counters in hud.ts. The motion in base.css brings the old number back. */
+:where(.plate output, #clock) span {
   display: block;
 }
 
-:is(.plate output, #clock) .old {
+:where(.plate output, #clock) .old {
   display: none;
 }
 

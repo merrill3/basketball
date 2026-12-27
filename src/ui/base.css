@@ -179,7 +179,7 @@ kbd {
     animation: rise 170ms ease-out;
   }
 
-  .plate output .old {
+  .plate output span.old {
     position: absolute;
     inset: 0;
     display: block;
