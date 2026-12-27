@@ -1,0 +1,80 @@
+import {
+  EqualStencilFunc,
+  GreaterDepth,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  NotEqualStencilFunc,
+  ReplaceStencilOp,
+  ZeroStencilOp,
+} from 'three';
+import { PALETTE } from './palette.ts';
+
+/**
+ * The camera is behind the ball, so one player often covers the other, and the
+ * dribbler covers the ball. The covered part shows through as a flat shape in
+ * its own color.
+ *
+ * Each body leaves its own mark in the stencil buffer. A flat shape is then
+ * drawn only where a mark is on top and only behind it, and it wipes the mark
+ * as it goes, so crossing arms and legs do not add up.
+ */
+type Team = 'you' | 'foe';
+const MARK: Record<Team, number> = { you: 1, foe: 2 };
+
+/** Strength of the flat shapes: 0 invisible, 1 solid. */
+const BODY_OPACITY = 0.44;
+const BALL_OPACITY = 0.8;
+/** The ball shows only through what is this far in front of it, so the hands that hold it stay solid. In meters. */
+const BALL_CLEARANCE = 0.26;
+
+/** Bodies come after everything else that is solid, so a ball in front of them wins. The ball shows over the hidden player. */
+export const DRAW_ORDER = { body: 10, ballOutline: -11, outline: -10 };
+
+export const bodyMaterial = (team: Team): MeshLambertMaterial =>
+  new MeshLambertMaterial({
+    vertexColors: true,
+    flatShading: true,
+    stencilWrite: true,
+    stencilRef: MARK[team],
+    stencilZPass: ReplaceStencilOp,
+  });
+
+export const outlineMaterial = (team: Team): MeshBasicMaterial =>
+  new MeshBasicMaterial({
+    color: PALETTE[team],
+    transparent: true,
+    opacity: BODY_OPACITY,
+    depthWrite: false,
+    depthFunc: GreaterDepth,
+    stencilWrite: true,
+    stencilRef: MARK[team === 'you' ? 'foe' : 'you'],
+    stencilFunc: EqualStencilFunc,
+    stencilZPass: ZeroStencilOp,
+  });
+
+export function ballOutlineMaterial(): MeshBasicMaterial {
+  const material = new MeshBasicMaterial({
+    color: PALETTE.ball,
+    transparent: true,
+    opacity: BALL_OPACITY,
+    depthWrite: false,
+    depthFunc: GreaterDepth,
+    stencilWrite: true,
+    stencilRef: 0,
+    stencilFunc: NotEqualStencilFunc,
+    stencilZPass: ZeroStencilOp,
+  });
+  // Same place on screen, but counted as this much closer to the camera.
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      /* glsl */ `
+      #include <project_vertex>
+      vec3 closer = mvPosition.xyz * (1.0 - ${BALL_CLEARANCE.toFixed(3)} / length(mvPosition.xyz));
+      vec4 shifted = projectionMatrix * vec4(closer, 1.0);
+      gl_Position.z = shifted.z / shifted.w * gl_Position.w;
+      `,
+    );
+  };
+  return material;
+}

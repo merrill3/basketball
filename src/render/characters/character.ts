@@ -4,7 +4,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import type { GameView, PlayerView } from '../view.ts';
 import { Rig } from './bones.ts';
 import { Mover } from './motion/mover.ts';
-import { DRAW_ORDER, bodyMaterial, outlineMaterial } from './see-through.ts';
+import { DRAW_ORDER, bodyMaterial, outlineMaterial } from '../see-through.ts';
 import { bodyOf } from './shape/body.ts';
 import { hairJoints } from './shape/hair.ts';
 import { OUTFITS } from './shape/outfits.ts';
@@ -16,6 +16,7 @@ export type { Look } from './shape/outfits.ts';
 export class Character {
   readonly group = new Group();
   private readonly mover: Mover;
+  private readonly outline: SkinnedMesh;
 
   constructor(look: Look) {
     const outfit = OUTFITS[look];
@@ -28,9 +29,9 @@ export class Character {
     body.castShadow = true;
     body.receiveShadow = true;
     body.renderOrder = DRAW_ORDER.body;
-    const outline = skinned(bodyOf(outfit, true), outlineMaterial(team), rig.skeleton);
-    outline.renderOrder = DRAW_ORDER.outline;
-    this.group.add(body, outline);
+    this.outline = skinned(bodyOf(outfit, true), outlineMaterial(team), rig.skeleton);
+    this.outline.renderOrder = DRAW_ORDER.outline;
+    this.group.add(body, this.outline);
   }
 
   /** `dt` is game time: 0 while paused, slower in slow motion. */
@@ -38,6 +39,8 @@ export class Character {
     this.mover.update(me, foe, view, events, dt);
     this.group.position.set(me.x, me.y + this.mover.mood.hop, me.z);
     this.group.rotation.set(0, this.mover.moment.yaw, 0);
+    // Only help during play: the picture of the winner stays clean.
+    this.outline.visible = view.phase !== 'over';
   }
 }
 

@@ -2,6 +2,7 @@ import { Color, IcosahedronGeometry, Mesh, MeshLambertMaterial, Quaternion, Vect
 import { BALL } from '../../config.ts';
 import { rightX, rightZ } from '../../sim/vec.ts';
 import { PALETTE } from '../palette.ts';
+import { DRAW_ORDER, ballOutlineMaterial } from '../see-through.ts';
 import type { GameView, PlayerView } from '../view.ts';
 import { PAINT_TOOLS } from './paint-shader.ts';
 
@@ -26,6 +27,7 @@ const UP = new Vector3(0, 1, 0);
 /** The ball and how it turns: by its own spin while it is free, by the hands while someone has it. */
 export class Ball {
   readonly mesh = new Mesh(new IcosahedronGeometry(BALL.radius, 3), ballMaterial());
+  private readonly outline = new Mesh(this.mesh.geometry, ballOutlineMaterial());
   private readonly spin = new Vector3();
   private readonly wanted = new Vector3();
   private readonly axis = new Vector3();
@@ -35,12 +37,15 @@ export class Ball {
   constructor() {
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
+    this.outline.renderOrder = DRAW_ORDER.ballOutline;
+    this.mesh.add(this.outline);
   }
 
   /** `dt` is game time. */
   update(view: GameView, dt: number): void {
     const { ball } = view;
     this.mesh.position.set(ball.x, ball.y, ball.z);
+    this.outline.visible = view.phase !== 'over';
     if (ball.owner === null) this.spin.set(ball.spinX, ball.spinY, ball.spinZ);
     else this.handle(view.players[ball.owner], dt);
 

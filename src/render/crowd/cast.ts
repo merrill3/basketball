@@ -125,12 +125,13 @@ const THEIRS: readonly Person[] = [
     wear: wear('sweater', C.sage, 'trousers', C.ink, C.linen), holds: ['phone', C.soot],
     stance: 'filming', busy: 'both', hop: 0.07,
   },
+  // Far enough right that the title still shows the window on floor 2.
   {
-    x: 5.2, z: -5.1, build: 'broadMan', skin: SKIN.tan, hair: ['crop', HAIR.dark], beard: true,
+    x: 5.45, z: -5.1, build: 'broadMan', skin: SKIN.tan, hair: ['crop', HAIR.dark], beard: true,
     wear: wear('sweater', C.rust, 'trousers', C.ink, C.bark), stance: 'crossedWide',
   },
   {
-    x: 5.92, z: -5.2, build: 'man', skin: SKIN.fair, hair: ['side', HAIR.gray],
+    x: 6.12, z: -5.25, build: 'man', skin: SKIN.fair, hair: ['side', HAIR.gray],
     wear: wear('shirt', C.steel, 'trousers', C.umber, C.soot), stance: 'pockets', slump: 'openPalms',
   },
   {

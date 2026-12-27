@@ -41,6 +41,10 @@ export class Scene implements Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
 
+    const lessMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.rig.calm = lessMotion.matches;
+    lessMotion.addEventListener('change', () => (this.rig.calm = lessMotion.matches));
+
     this.three.background = new Color(PALETTE.skyLow);
     this.three.fog = new Fog(PALETTE.haze, 45, 330);
     addLights(this.three);

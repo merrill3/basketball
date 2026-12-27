@@ -31,6 +31,8 @@ export class CameraRig {
   readonly camera: PerspectiveCamera;
   /** Direction the camera looks along the ground. Turns the movement keys. */
   yaw = 0;
+  /** For people who asked their system for less motion: no kicks, no drift, and cuts instead of glides. */
+  calm = false;
 
   private aspect = 16 / 9;
   private angle = 0;
@@ -57,12 +59,12 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Changes the framing. The first one is a cut, later ones glide. */
+  /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm. */
   setShot(shot: Shot): void {
     if (shot === this.shot) return;
     this.shot = shot;
     this.clock = 0;
-    this.blend = this.started ? 0 : 1;
+    this.blend = this.started && !this.calm ? 0 : 1;
     this.from.position.copy(this.camera.position);
     this.from.turn.copy(this.camera.quaternion);
     this.from.fov = this.camera.fov;
@@ -77,6 +79,7 @@ export class CameraRig {
   }
 
   bump(strength: number): void {
+    if (this.calm) return;
     this.kick = Math.min(1.5, this.kick + strength);
   }
 
@@ -133,9 +136,10 @@ export class CameraRig {
 
   /** Puts the camera somewhere, with the slow drift of someone holding it. */
   private stand(x: number, y: number, z: number, drift: number): void {
+    const sway = this.calm ? 0 : drift;
     this.camera.position.set(
-      x + Math.sin(this.clock * 0.23) * drift,
-      y + Math.sin(this.clock * 0.31) * drift * 0.3,
+      x + Math.sin(this.clock * 0.23) * sway,
+      y + Math.sin(this.clock * 0.31) * sway * 0.3,
       z,
     );
   }
