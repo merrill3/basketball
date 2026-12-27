@@ -1,60 +1,63 @@
-import { BufferGeometry, Group, Line, LineBasicMaterial, Mesh, TorusGeometry, Vector3 } from 'three';
-import { BALL, COURT, HOOP } from '../../config.ts';
+import { Group, Mesh, MeshLambertMaterial } from 'three';
 import type { GameEvent } from '../../sim/types.ts';
-import { box, lump, merge, paint, solid } from '../lowpoly.ts';
-import { PALETTE } from '../palette.ts';
+import { merge, solid } from '../lowpoly.ts';
 import type { GameView } from '../view.ts';
+import { Ball } from './ball.ts';
+import { ChainLink } from './chain-link.ts';
+import { Dust } from './dust.ts';
+import { curb, manhole, weeds } from './edge.ts';
+import { fenceMetal } from './fence.ts';
+import { groundMarks } from './ground-marks.ts';
+import { Ground } from './ground.ts';
+import { Hoop, pole } from './hoop.ts';
+import { LampLight, lampPost } from './lamp.ts';
+import { Net } from './net.ts';
+import { Trail } from './trail.ts';
+
+/**
+ * Pole and posts. Pipes have long faces that the camera often sees edge-on, and
+ * such a sliver can show through the board in front of it. Steep faces are
+ * therefore drawn a little farther away than they are.
+ */
+const steel = new MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1 });
 
 /** The court inside the fence: ground, lines, hoop, net, ball, lamp pole, dust and marks. */
 export class Court {
   readonly group = new Group();
-  private readonly ball = new Mesh(lump(BALL.radius, 3, PALETTE.ball), solid);
+  private readonly ground = new Ground();
+  private readonly marks = groundMarks();
+  private readonly chainLink = new ChainLink();
+  private readonly hoop = new Hoop();
+  private readonly net = new Net(this.hoop.ring.matrixWorld);
+  private readonly ball = new Ball();
+  private readonly trail = new Trail();
+  private readonly dust = new Dust();
+  private readonly lamp = new LampLight();
 
   constructor() {
-    const ground = new Mesh(
-      merge([
-        box(COURT.halfWidth * 2, 0.1, COURT.topZ - COURT.baselineZ, PALETTE.court, {
-          y: -0.05,
-          z: (COURT.topZ + COURT.baselineZ) / 2,
-        }),
-        box(HOOP.boardHalfWidth * 2, HOOP.boardTop - HOOP.boardBottom, HOOP.boardThickness, PALETTE.board, {
-          y: (HOOP.boardTop + HOOP.boardBottom) / 2,
-          z: HOOP.boardFaceZ - HOOP.boardThickness / 2,
-        }),
-        box(0.2, 3.4, 0.2, PALETTE.metal, { y: 1.7, z: HOOP.poleZ }),
-      ]),
-      solid,
-    );
-    ground.receiveShadow = true;
-    ground.castShadow = true;
-    const ring = new Mesh(
-      paint(new TorusGeometry(HOOP.rimRadius + HOOP.rimTube, 0.014, 6, 28), PALETTE.rim),
-      solid,
-    );
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = HOOP.rimHeight;
-    this.ball.castShadow = true;
-    this.group.add(ground, ring, this.ball);
-
-    const line = (pts: [number, number][]): void => {
-      const g = new BufferGeometry().setFromPoints(pts.map(([x, z]) => new Vector3(x, 0.012, z)));
-      this.group.add(new Line(g, new LineBasicMaterial({ color: PALETTE.lines })));
-    };
-    const { halfWidth: w, baselineZ: b, topZ: t, cornerX: c, arcRadius: r, keyHalfWidth: k, freeThrowZ: f } = COURT;
-    line([[-w, b], [w, b], [w, t], [-w, t], [-w, b]]);
-    line([[-k, b], [-k, f], [k, f], [k, b]]);
-    const from = Math.acos(c / r);
-    const arc: [number, number][] = [[c, b]];
-    for (let i = 0; i <= 40; i++) {
-      const a = from + ((Math.PI - 2 * from) * i) / 40;
-      arc.push([Math.cos(a) * r, Math.sin(a) * r]);
-    }
-    arc.push([-c, b]);
-    line(arc);
+    const metal = new Mesh(merge([pole(), ...fenceMetal()]), steel);
+    metal.castShadow = true;
+    metal.receiveShadow = true;
+    // Low things and the lamp's own pole throw no shadow anyone would miss.
+    const low = new Mesh(merge([...curb(), ...weeds(), ...manhole(), ...lampPost()]), solid);
+    low.receiveShadow = true;
+    this.group.add(this.ground.mesh, metal, low, this.hoop.group, this.net.mesh, this.ball.mesh, this.lamp.group);
+    // Half see-through things are drawn after everything else in the yard, the farther ones first.
+    [this.marks, this.chainLink.mesh, this.trail.mesh, this.dust.mesh].forEach((mesh, i) => {
+      mesh.renderOrder = i + 1;
+      this.group.add(mesh);
+    });
   }
 
   /** `dt` is real time. `gameDt` is game time: 0 while paused, slower in slow motion. */
-  update(view: GameView, _events: readonly GameEvent[], _dt: number, _gameDt: number): void {
-    this.ball.position.set(view.ball.x, view.ball.y, view.ball.z);
+  update(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
+    this.ground.update(view, events, gameDt);
+    this.hoop.update(events, gameDt);
+    this.net.update(view.ball, events, this.hoop.ring.matrixWorld, this.hoop.moving, gameDt);
+    this.ball.update(view, gameDt);
+    this.trail.update(view, gameDt);
+    this.dust.update(view, events, gameDt);
+    this.chainLink.update(events, gameDt);
+    this.lamp.update(dt);
   }
 }
