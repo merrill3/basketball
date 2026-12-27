@@ -1,5 +1,6 @@
 import { Color } from 'three';
 import type { Rng } from '../../sim/rng.ts';
+import type { ExtraSpot } from '../crowd/extras.ts';
 import { PALETTE } from '../palette.ts';
 import type { Faces, Shine } from './faces.ts';
 import { shade, shine } from './faces.ts';
@@ -140,13 +141,19 @@ function roof(f: Faces, rng: Rng, length: number, kind: OldBlock['roof'], trim: 
   }
 }
 
-/**
- * A long five-floor block at the side of the yard, older and lower than the two
- * that keep score. `lines` are the ends of the washing lines on its balconies.
- */
-export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): { homes: Homes; lines: [Point, Point][] } {
+interface BuiltBlock {
+  homes: Homes;
+  /** Both ends of every washing line on the balconies. */
+  lines: [Point, Point][];
+  /** Open balconies without washing, where somebody can lean on the rail and watch. */
+  viewpoints: ExtraSpot[];
+}
+
+/** A long five-floor block at the side of the yard, older and lower than the two that keep score. */
+export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): BuiltBlock {
   const homes: Homes = { lamps: [], bright: [] };
-  const lines: [Point, Point][] = [];
+  const lines: BuiltBlock['lines'] = [];
+  const viewpoints: ExtraSpot[] = [];
   const length = b.bays * BAY;
   const left = b.x < 0;
   // Bay 0 is always the one nearest to the camera, on both sides of the yard.
@@ -169,9 +176,11 @@ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): { 
       f.rect(r, floor, r + BAY, floor + FLOOR, 0, wall, shine(lamp, 0.08));
       const wide = b.balconies.includes(i);
       oldWindow(f, rng, m, floor + (wide ? 0.3 : 0.9), wide ? 1.9 : 1.5, wide ? 2.1 : 1.55, wall, b.trim, lamp);
-      if (wide && k > 0 && balcony(f, rng, m, floor, lamp) && rng.chance(0.6)) {
-        const x = b.x + (left ? 1 : -1) * 1.12;
-        lines.push([[x, floor + 2.3, b.near - m - 1.35], [x, floor + 2.3, b.near - m + 1.35]]);
+      if (wide && k > 0 && balcony(f, rng, m, floor, lamp)) {
+        const out = (meters: number): number => b.x + (left ? meters : -meters);
+        if (rng.chance(0.6)) lines.push([[out(1.12), floor + 2.3, b.near - m - 1.35], [out(1.12), floor + 2.3, b.near - m + 1.35]]);
+        // A little off the middle, between the box on the rail and the cupboard that some balconies have.
+        else viewpoints.push({ x: out(0.65), y: floor, z: b.near - m - 0.3, facing: left ? -Math.PI / 2 : Math.PI / 2, pose: 'leaning' });
       }
     }
     f.rect(r, 0, r + BAY, BASE, 0.06, shade(PALETTE.concreteDark, rng.range(0.74, 0.86)));
@@ -188,5 +197,5 @@ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): { 
   f.rect(-DEPTH / 2, 0, DEPTH / 2, TOP, 0, shade(b.wall, 0.95));
   if (b.painted) mural(f, b.wall, DEPTH / 2, TOP);
   else for (let k = 0; k < FLOORS; k++) oldWindow(f, rng, 0, BASE + k * FLOOR + 0.9, 1.5, 1.55, new Color(b.wall), b.trim, NO_LAMP);
-  return { homes, lines };
+  return { homes, lines, viewpoints };
 }

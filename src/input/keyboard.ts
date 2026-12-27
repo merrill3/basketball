@@ -19,8 +19,8 @@ const GAME_KEYS = new Set([
   'KeyQ',
 ]);
 
-/** Keys that carry on when play resumes while they are still held. */
-const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'];
+/** Keys that count even if they were pressed before the game started to listen. */
+const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight']);
 
 /**
  * Turns key presses into player input. Each change keeps the time it happened,
@@ -31,43 +31,46 @@ export class Keyboard {
   private readonly queue: KeyChange[] = [];
   private readonly down = new Set<string>();
   private readonly pressed = new Set<string>();
-  /** What the fingers are really holding, also while the game does not listen. */
+  /** What the fingers are holding for the game, also while it does not listen. */
   private readonly fingers = new Set<string>();
   private enabled = false;
 
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => this.onKey(e, true));
     target.addEventListener('keyup', (e) => this.onKey(e, false));
-    target.addEventListener('blur', () => {
-      this.fingers.clear();
-      this.releaseAll();
-    });
+    target.addEventListener('blur', () => this.letGo());
   }
 
-  /** Only a running game listens. Menus keep normal keyboard behavior. */
+  /** Only a running game listens. Menus keep normal keyboard behavior. Whatever is still held after a pause carries on. */
   setEnabled(on: boolean): void {
     this.enabled = on;
     this.releaseAll();
-    if (on) for (const code of MOVE_KEYS) if (this.fingers.has(code)) this.down.add(code);
+    if (on) for (const code of this.fingers) this.down.add(code);
   }
 
-  releaseAll(): void {
+  private letGo(): void {
+    this.fingers.clear();
+    this.releaseAll();
+  }
+
+  private releaseAll(): void {
     this.queue.length = 0;
     this.down.clear();
     this.pressed.clear();
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
+    // While Command is down, a Mac does not say when another key is let go.
+    if (e.code === 'MetaLeft' || e.code === 'MetaRight') this.letGo();
     if (!GAME_KEYS.has(e.code)) return;
-    if (down) this.fingers.add(e.code);
-    else this.fingers.delete(e.code);
+    const shortcut = e.ctrlKey || e.metaKey || e.altKey;
+    if (down && shortcut) return;
+    if (!down) this.fingers.delete(e.code);
+    // Space in a menu presses a button, which is no reason to jump.
+    else if (MOVE_KEYS.has(e.code) || (this.enabled && !e.repeat)) this.fingers.add(e.code);
     if (!this.enabled) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) {
-      if (down) return;
-    } else {
-      // Space would scroll the page or press a focused button.
-      e.preventDefault();
-    }
+    // Space would scroll the page or press a focused button.
+    if (!shortcut) e.preventDefault();
     if (e.repeat) return;
     this.queue.push({ time: e.timeStamp, code: e.code, down });
   }

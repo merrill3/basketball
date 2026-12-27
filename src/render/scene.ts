@@ -21,7 +21,7 @@ export class Scene implements Stage {
 
   private readonly world = new World();
   private readonly court = new Court();
-  private readonly crowd = new Crowd();
+  private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Difficulty, Character>();
   private foe: Character;

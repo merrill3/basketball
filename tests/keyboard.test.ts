@@ -25,6 +25,9 @@ function setup() {
   return { keyboard, send, read, prevented: () => prevented, blur: () => listeners.blur.forEach((f) => f({})) };
 }
 
+/** Whether the player does anything at all. */
+const anything = (input: PlayerInput): boolean => Object.values(input).some(Boolean);
+
 describe('keyboard', () => {
   it('moves up the screen on W, whichever way the camera looks', () => {
     for (const yaw of [0, 0.5, -0.6]) {
@@ -76,19 +79,44 @@ describe('keyboard', () => {
     expect(read(5).shoot).toBe(false);
   });
 
-  it('carries on moving after a pause while the key is still held, but does not shoot', () => {
+  it('carries on after a pause with whatever is still held', () => {
     const { keyboard, send, read } = setup();
     send('keydown', 'KeyD', 1);
     send('keydown', 'Space', 2);
     keyboard.setEnabled(false);
-    expect(read(3).moveX).toBe(0);
+    expect(anything(read(3))).toBe(false);
     keyboard.setEnabled(true);
     expect(read(4).moveX).toBe(1);
-    expect(read(4).shoot).toBe(false);
+    expect(read(4).shoot).toBe(true);
     keyboard.setEnabled(false);
     send('keyup', 'KeyD', 5);
+    send('keyup', 'Space', 5);
     keyboard.setEnabled(true);
-    expect(read(6).moveX).toBe(0);
+    expect(anything(read(6))).toBe(false);
+  });
+
+  it('starts to move at once with a key pressed in a menu, but does not jump with it', () => {
+    const { keyboard, send, read } = setup();
+    keyboard.setEnabled(false);
+    send('keydown', 'KeyD', 1);
+    send('keydown', 'Space', 2);
+    keyboard.setEnabled(true);
+    send('keydown', 'Space', 3, { repeat: true });
+    expect(read(4).moveX).toBe(1);
+    expect(read(4).shoot).toBe(false);
+  });
+
+  it('does not keep running after a shortcut with the Command key', () => {
+    const { keyboard, send, read } = setup();
+    // A Mac sends no keyup for a key that is let go while Command is held.
+    send('keydown', 'KeyD', 1);
+    send('keydown', 'MetaLeft', 2, { metaKey: true });
+    send('keydown', 'KeyS', 3, { metaKey: true });
+    send('keyup', 'MetaLeft', 4);
+    expect(anything(read(5))).toBe(false);
+    keyboard.setEnabled(false);
+    keyboard.setEnabled(true);
+    expect(anything(read(6))).toBe(false);
   });
 
   it('keeps the page still while playing but leaves browser shortcuts alone', () => {

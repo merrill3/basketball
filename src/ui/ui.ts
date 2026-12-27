@@ -84,8 +84,12 @@ export class Ui {
         if (input.checked) this.pick(each);
       });
     }
+    window.addEventListener('keydown', (e) => {
+      // Enter held a little too long must not press a button of the next screen as well.
+      if (e.key === 'Enter' && e.repeat) e.preventDefault();
+    });
     this.levels.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') return actions.start(this.level);
+      if (e.key === 'Enter' && !e.repeat) return actions.start(this.level);
       const step = CLIMB[e.key];
       if (step === undefined) return;
       e.preventDefault();
@@ -138,7 +142,10 @@ export class Ui {
       if (!active) continue;
       const button = el.querySelector<HTMLElement>('[data-focus]');
       const wait = screen === 'results' ? RESULTS_FOCUS_DELAY : 0;
-      this.focusTimer = window.setTimeout(() => button?.focus({ preventScroll: true }), wait);
+      this.focusTimer = window.setTimeout(() => {
+        // Unless they already picked a button with the Tab key.
+        if (!el.contains(document.activeElement)) button?.focus({ preventScroll: true });
+      }, wait);
     }
     this.hud.setVisible(screen === 'playing' || screen === 'paused');
     if (screen === 'playing' && document.activeElement instanceof HTMLElement) {

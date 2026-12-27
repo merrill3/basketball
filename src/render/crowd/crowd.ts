@@ -43,8 +43,8 @@ export class Crowd {
   private readonly reactions: Reactions;
   private readonly dog: Dog;
 
-  /** `extras` are places for more people, for example on balconies. */
-  constructor(extras: readonly ExtraSpot[] = []) {
+  /** `extras` are places for more people, on the balconies around. */
+  constructor(extras: readonly ExtraSpot[]) {
     const rng = new Rng(41);
     const everyone = [...CAST, ...extras.map((spot) => stranger(spot, rng))];
     const skeleton = new CrowdSkeleton(everyone.length * BONES_PER_PERSON + DOG_BONES);

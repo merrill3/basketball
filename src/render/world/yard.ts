@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { Rng } from '../../sim/rng.ts';
 import { merge } from '../lowpoly.ts';
+import type { ExtraSpot } from '../crowd/extras.ts';
 import { PALETTE } from '../palette.ts';
 import { hatchback } from './car.ts';
 import type { Faces } from './faces.ts';
@@ -52,6 +53,8 @@ export interface Yard {
   /** Things the wind moves. */
   loose: BufferGeometry;
   homes: Homes[];
+  /** Places on the balconies for people who watch from home. */
+  viewpoints: ExtraSpot[];
   garages: GarageRow;
 }
 
@@ -89,5 +92,5 @@ export function buildYard(f: Faces, lamps: Lamps): Yard {
     carpet.carpet,
     swing.seats,
   ];
-  return { props: merge(props), loose: merge(loose), homes: blocks.map((block) => block.homes), garages: garages.row };
+  return { props: merge(props), loose: merge(loose), homes: blocks.map((block) => block.homes), viewpoints: blocks.flatMap((block) => block.viewpoints), garages: garages.row };
 }

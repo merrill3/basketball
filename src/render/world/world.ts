@@ -3,6 +3,7 @@ import { Group, Mesh } from 'three';
 import type { Difficulty } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
+import type { ExtraSpot } from '../crowd/extras.ts';
 import { solid } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
 import type { Shot } from '../stage.ts';
@@ -26,6 +27,8 @@ export { TOWER };
 /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
 export class World {
   readonly group = new Group();
+  /** Places on the balconies for people who watch from home. */
+  readonly viewpoints: readonly ExtraSpot[];
   private readonly lamps = new Lamps();
   private readonly breeze = new Breeze();
   private readonly sky = new Sky();
@@ -46,6 +49,7 @@ export class World {
       buildTower(walls, lamps, new Rng(34), 1, { light: PALETTE.foeLight, paint: 0xb4462c, numeral: PALETTE.lines }, Object.values(LOOKOUTS)),
     );
     const yard = buildYard(walls, lamps);
+    this.viewpoints = yard.viewpoints;
     this.homes = new HomeLights(lamps, yard.homes, new Rng(55));
     this.cat = new Cat(yard.garages);
     const ground = new Mesh(buildGround(), solid);

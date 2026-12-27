@@ -102,9 +102,18 @@ export class App {
 
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (e) => {
-      if (e.code !== 'Escape' || e.repeat) return;
+      // These sit next to the game keys and would move the keyboard from the page to the browser.
+      if (this.screen === 'playing' && (e.code === 'Tab' || e.code === 'AltLeft')) e.preventDefault();
+      if (e.code !== 'Escape' || (this.screen !== 'playing' && this.screen !== 'paused')) return;
+      // Together with Shift, the sprint key, it would open Chrome's task manager.
+      e.preventDefault();
+      if (e.repeat) return;
       if (this.screen === 'playing') this.pause();
-      else if (this.screen === 'paused') this.resume();
+      else this.resume();
+    });
+    window.addEventListener('contextmenu', (e) => {
+      // While that menu is open, the page does not hear when a key is let go.
+      if (this.screen === 'playing') e.preventDefault();
     });
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => {
@@ -189,6 +198,7 @@ export class App {
     this.views = new ViewBuffer(this.game);
     this.opponent = this.newOpponent();
     this.events.length = 0;
+    this.slowLeft = 0;
     this.owed = 0;
     this.stage.setOpponent(this.level);
     this.setScreen('title');
@@ -214,7 +224,7 @@ export class App {
     this.last = now;
 
     let speed = this.screen === 'paused' ? 0 : 1;
-    if (this.slowLeft > 0) {
+    if (speed > 0 && this.slowLeft > 0) {
       this.slowLeft -= dt;
       speed *= FEEL.winSlowMotion;
     }
