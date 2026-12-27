@@ -93,6 +93,16 @@ export const BALL = {
 /* Movement                                                            */
 /* ------------------------------------------------------------------ */
 
+export const CONTROLS = {
+  /** A key tapped this long before the move is possible still counts. A held Space waits longer. */
+  inputBuffer: 0.13,
+  /**
+   * For this long after catching the ball, a tap of Space does nothing, so a jump meant for
+   * the rebound never turns into a shot. A held Space goes up once the time is over.
+   */
+  catchPause: 0.18,
+};
+
 export const MOVE = {
   /** Top speeds in meters per second. */
   runSpeed: 4.4,
@@ -125,6 +135,18 @@ export const MOVE = {
   bumpAccel: 0.35,
 };
 
+export const DRIBBLE = {
+  /** Where the ball bounces: this far to the side of the body, and this far in front. */
+  side: 0.36,
+  forwardStanding: 0.3,
+  forwardSprinting: 0.55,
+  /** Height of the hand in a crossover. The normal dribble reaches the hip. */
+  lowHeight: 0.62,
+  /** Seconds per bounce, standing and at full sprint. */
+  periodStanding: 0.52,
+  periodSprinting: 0.38,
+};
+
 export const STAMINA = {
   max: 100,
   /** Drain and recovery per second. */
@@ -155,8 +177,6 @@ export const JUMP = {
   landTime: 0.12,
   /** Height a player can reach with feet on the ground. */
   reach: 2.45,
-  /** A jump pressed this early still counts, so quick presses are never lost. */
-  inputBuffer: 0.13,
 };
 
 export const SHOT = {
@@ -298,8 +318,8 @@ export const CROSSOVER = {
   /** Sideways speed the wrong way at which a defender starts to lose balance. */
   leanFrom: 2.4,
   /** Seconds off balance per meter per second of wrong-way lean beyond that, and the cap. */
-  stumblePerLean: 0.24,
-  stumbleMax: 0.8,
+  stumblePerLean: 0.14,
+  stumbleMax: 0.5,
   /** Shorter stumbles than this are ignored. */
   stumbleMin: 0.16,
 };
@@ -366,6 +386,8 @@ export interface OpponentTuning {
   stealPatience: number;
   /** Chance that it uses a crossover when it sees you leaning. */
   crossoverChance: number;
+  /** Chance that it notices you waiting at the rim and lays the ball up early instead of dunking into you. */
+  finishRead: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
   /** Chance that it reads a rebound correctly instead of standing and watching. */
@@ -385,13 +407,14 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.08,
     stealPatience: 0.2,
     crossoverChance: 0.25,
+    finishRead: 0.15,
     sag: 0.65,
     reboundRead: 0.5,
   },
   medium: {
-    reaction: 0.22,
+    reaction: 0.24,
     anticipation: 0.55,
-    timingSpread: 0.046,
+    timingSpread: 0.054,
     thinkTime: 0.2,
     patience: [0.6, 1.7],
     mistakeChance: 0.09,
@@ -400,7 +423,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
-    sag: 0.2,
+    finishRead: 0.5,
+    sag: 0.28,
     reboundRead: 0.86,
   },
   hard: {
@@ -415,6 +439,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.18,
     stealPatience: 0.92,
     crossoverChance: 0.65,
+    finishRead: 0.9,
     sag: 0.08,
     reboundRead: 0.96,
   },

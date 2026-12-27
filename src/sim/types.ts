@@ -87,8 +87,12 @@ export interface PlayerState {
   /** Direction of the current crossover or steal lunge. */
   dashX: number;
   dashZ: number;
-  /** Remaining time during which an early press of the shoot key still counts. */
+  /** Remaining time during which an early press of each action key still counts. */
   jumpBuffer: number;
+  stealBuffer: number;
+  crossoverBuffer: number;
+  /** Time left after a catch in which a tap of the shoot key is ignored. */
+  catchPause: number;
   stealCooldown: number;
   crossoverCooldown: number;
   /** Cannot grab the ball while this is above 0. */

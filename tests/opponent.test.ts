@@ -30,20 +30,28 @@ describe('the opponent plays fair', () => {
 
   it('is held to the same top speed and jump as the player on every difficulty', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) {
-      let fastest = 0;
+      const fastest = [0, 0];
       let highest = 0;
+      let sinceContact = 0;
       const game = new Game({ seed: 9, firstBall: 1 });
       const me = new ScriptedPlayer(0, 3);
       const foe = new Opponent(1, level, 4);
       while (game.phase !== 'over' && game.time < 200) {
         game.step([me.update(game), foe.update(game)]);
-        const p = game.players[1];
-        if (game.phase === 'live' && !p.airborne) {
-          fastest = Math.max(fastest, Math.hypot(p.vel.x, p.vel.z));
+        const [a, b] = game.players;
+        // A push from the other body can add speed for a moment, to either player.
+        const touching = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < MOVE.bodyRadius * 2 + 0.02;
+        sinceContact = touching ? 0 : sinceContact + STEP;
+        if (game.phase === 'live' && sinceContact > 0.25) {
+          for (const p of game.players) {
+            fastest[p.id] = Math.max(fastest[p.id], Math.hypot(p.vel.x, p.vel.z));
+          }
         }
-        highest = Math.max(highest, p.pos.y);
+        highest = Math.max(highest, b.pos.y);
       }
-      expect(fastest).toBeLessThanOrEqual(MOVE.sprintSpeed + 0.05);
+      expect(fastest[1]).toBeGreaterThan(MOVE.runSpeed);
+      expect(fastest[1]).toBeLessThanOrEqual(MOVE.sprintSpeed + 0.01);
+      expect(fastest[0]).toBeLessThanOrEqual(MOVE.sprintSpeed + 0.01);
       expect(highest).toBeLessThanOrEqual(JUMP.dunkSpeed ** 2 / (2 * 9.81) + 0.02);
     }
   });

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP, MOVE, STAMINA } from '../src/config.ts';
+import { CONTROLS, CROSSOVER, JUMP, MOVE, STAMINA } from '../src/config.ts';
 import { STEP } from '../src/sim/game.ts';
+import type { Game } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
-import { liveGame, play } from './support/court.ts';
+import { has, liveGame, looseBall, play } from './support/court.ts';
 
 describe('movement', () => {
   it('starts at once and takes longer to stop than to start', () => {
@@ -66,5 +67,70 @@ describe('movement', () => {
     });
     expect(top).toBeCloseTo(JUMP.speed ** 2 / (2 * 9.81), 1);
     expect(game.players[0].pos.y).toBe(0);
+  });
+});
+
+describe('controls', () => {
+  it('goes up out of a crossover when Space is held during it, once per press', () => {
+    const game = liveGame({ me: [0, 5] });
+    const seen = play(game, 2.5, (_, i) => ({ crossover: i === 0, shoot: i > 3 }));
+    expect(seen.filter((e) => e.type === 'jump')).toHaveLength(1);
+  });
+
+  it('goes straight back up when Space is held while landing with a rebound', () => {
+    const game = liveGame({ me: [0, 3] });
+    const me = game.players[0];
+    me.airborne = true;
+    me.action = 'jump';
+    me.pos.y = 0.3;
+    expect(has(play(game, 0.6, () => ({ shoot: true })), 'jump')).toBe(true);
+  });
+
+  it('does not turn a jump meant for the rebound into a shot', () => {
+    for (const early of [0.2, 0.1, 0.05, 0, -0.03, -0.06, -0.1]) {
+      const game = liveGame({ offense: 1, me: [0, 3], foe: [-6, 9] });
+      // The ball drops into reach a moment from now.
+      looseBall(game, [0.3, 3, 3], [0, 0, 0], 1);
+      const caught = (g: Game): boolean => g.ball.owner === 0;
+      const waiting = liveGame({ offense: 1, me: [0, 3], foe: [-6, 9] });
+      looseBall(waiting, [0.3, 3, 3], [0, 0, 0], 1);
+      const start = waiting.time;
+      play(waiting, 2, undefined, undefined, caught);
+      const press = waiting.time - start - early;
+      const seen = play(game, 1.6, (_, i) => ({ shoot: i * STEP >= press && i * STEP < press + 0.06 }));
+      expect(game.ball.owner, `pressed ${early} s before the catch`).toBe(0);
+      expect(has(seen, 'shot')).toBe(false);
+    }
+  });
+
+  it('shoots after a catch when Space stays held', () => {
+    const game = liveGame({ offense: 1, me: [0, 3], foe: [-6, 9] });
+    looseBall(game, [0.3, 2, 3], [0, 0, 0], 1);
+    play(game, 1, undefined, undefined, (g) => g.ball.owner === 0);
+    expect(has(play(game, 0.5, () => ({ shoot: true })), 'jump')).toBe(true);
+  });
+
+  it('remembers a quick tap for a moment, and no longer', () => {
+    const tap = (before: number): boolean => {
+      const game = liveGame({ me: [0, 5] });
+      const at = CROSSOVER.time - before;
+      const seen = play(game, 1.5, (_, i) => ({
+        crossover: i === 0,
+        shoot: i * STEP >= at && i * STEP < at + 0.02,
+      }));
+      return has(seen, 'jump');
+    };
+    expect(tap(CONTROLS.inputBuffer - 0.03)).toBe(true);
+    expect(tap(CONTROLS.inputBuffer + 0.05)).toBe(false);
+  });
+
+  it('does the same for a steal and a crossover pressed a little too early', () => {
+    const early = CONTROLS.inputBuffer - 0.03;
+    const thief = liveGame({ offense: 1, me: [3, 4], foe: [-4, 8] });
+    thief.players[0].stealCooldown = early;
+    expect(has(play(thief, 0.4, (_, i) => ({ steal: i === 0 })), 'reach')).toBe(true);
+    const handler = liveGame({ me: [0, 7] });
+    handler.players[0].crossoverCooldown = early;
+    expect(has(play(handler, 0.4, (_, i) => ({ crossover: i === 0 })), 'crossover')).toBe(true);
   });
 });

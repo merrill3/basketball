@@ -66,8 +66,10 @@ export class Opponent {
   private legEnds = 0;
   private triedCrossover = false;
   private slowTime = 0;
+  private seesBlocker = false;
 
   private shotOffset: number | null = null;
+  private pressUntil = 0;
   private jumpSteps = 0;
 
   private answeredShot = false;
@@ -108,7 +110,10 @@ export class Opponent {
     const mine = game.ball.owner === this.id;
     // Every new loose ball has to be read again.
     if (mine || seen.hasBall) this.readShot = false;
-    if (!mine) this.shotOffset = null;
+    if (!mine) {
+      this.shotOffset = null;
+      this.pressUntil = 0;
+    }
     if (mine) this.attack(game, me, seen);
     else if (seen.hasBall) this.guard(game, me, seen);
     else this.chase(me, seen);
@@ -128,11 +133,15 @@ export class Opponent {
     this.answeredShot = false;
     this.jumpSteps = 0;
     this.shotOffset = null;
+    this.pressUntil = 0;
     this.biteUntil = 0;
     this.overplay = 0;
     this.readShot = false;
     this.watchUntil = 0;
-    if (game.phase === 'check') this.side = this.rng.chance(0.5) ? 1 : -1;
+    if (game.phase === 'check') {
+      this.side = this.rng.chance(0.5) ? 1 : -1;
+      this.seesBlocker = this.rng.chance(this.tuning.finishRead);
+    }
   }
 
   /* ---------------------------------------------------------------- */
@@ -181,7 +190,13 @@ export class Opponent {
 
   private attack(game: Game, me: PlayerState, seen: Sight): void {
     if (me.shot) {
+      this.pressUntil = 0;
       this.holdShot(me);
+      return;
+    }
+    if (this.clock < this.pressUntil) {
+      // Decided to go up: keep the key down until the jump begins.
+      this.out.shoot = true;
       return;
     }
     if (me.action !== 'free' && me.action !== 'land') return;
@@ -219,15 +234,17 @@ export class Opponent {
     return points * Math.max(0.02, range) * hands * (1 - 0.8 * contest);
   }
 
-  /** Pressure to expect if the shot goes up now, with the defender closing in. */
+  /** Pressure to expect at the release if it goes up now, with the defender closing in. */
   private expectedContest(me: PlayerState, foe: { x: number; z: number }): number {
     const dx = foe.x - me.pos.x;
     const dz = foe.z - me.pos.z;
-    const gap = Math.max(0, Math.hypot(dx, dz) - 0.45);
+    const closing = 0.2 + 0.55 * this.tuning.anticipation;
+    const gap = Math.max(0, Math.hypot(dx, dz) - closing);
     const near = 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near));
     const d = Math.max(0.1, hoopDistance(me.pos));
     const front = gap < 0.05 ? 1 : -(dx * me.pos.x + dz * me.pos.z) / (Math.hypot(dx, dz) * d);
-    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * 0.85;
+    // Defenders do not always get a hand up in time.
+    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * 0.5;
   }
 
   /** The defender's place relative to the straight line to the hoop. */
@@ -347,7 +364,10 @@ export class Opponent {
     const { out } = this;
     const lane = this.lane(me, foe);
     const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
-    if (d < 2.55 && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
+    // Someone close enough to meet a dunk at the rim: lay it up early instead.
+    const guarded = lane.ahead > -0.9 && lane.ahead < d + 0.3 && Math.abs(lane.off) < 0.9;
+    const from = guarded && this.seesBlocker ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
+    if (d < from && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
       this.press();
       return;
     }
@@ -375,6 +395,8 @@ export class Opponent {
   /** Goes up for a shot and picks when to let go. */
   private press(): void {
     this.out.shoot = true;
+    this.pressUntil = this.clock + 0.3;
+    this.seesBlocker = this.rng.chance(this.tuning.finishRead);
     if (this.shotOffset === null) {
       this.shotOffset = clamp(this.rng.gauss() * this.tuning.timingSpread, -0.28, 0.3);
     }

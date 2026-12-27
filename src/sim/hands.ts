@@ -1,4 +1,4 @@
-import { BALL, CROSSOVER, FINISH, JUMP, MOVE, SHOT } from '../config.ts';
+import { BALL, CROSSOVER, DRIBBLE, FINISH, JUMP, MOVE, SHOT } from '../config.ts';
 import { RIM_CENTER } from './court.ts';
 import { speedOf } from './movement.ts';
 import type { BallState, PlayerState } from './types.ts';
@@ -20,7 +20,7 @@ export const exposure = (p: PlayerState): number => 1 - Math.abs(2 * p.dribblePh
 
 /** Seconds for one bounce of the dribble. Faster feet, faster dribble. */
 export const dribblePeriod = (p: PlayerState): number =>
-  lerp(0.52, 0.38, clamp01(speedOf(p) / MOVE.sprintSpeed));
+  lerp(DRIBBLE.periodStanding, DRIBBLE.periodSprinting, clamp01(speedOf(p) / MOVE.sprintSpeed));
 
 const target = vec();
 
@@ -92,9 +92,9 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
   } else {
     const s = exposure(p);
     const speed = clamp01(speedOf(p) / MOVE.sprintSpeed);
-    const top = p.action === 'crossover' ? 0.62 : lerp(0.98, 0.9, speed);
-    forward = lerp(0.3, 0.55, speed);
-    side = 0.36 * p.handSide;
+    const top = p.action === 'crossover' ? DRIBBLE.lowHeight : lerp(0.98, 0.9, speed);
+    forward = lerp(DRIBBLE.forwardStanding, DRIBBLE.forwardSprinting, speed);
+    side = DRIBBLE.side * p.handSide;
     up = BALL.radius + (top - BALL.radius) * (1 - s * s);
   }
 

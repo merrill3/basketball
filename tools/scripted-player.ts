@@ -7,6 +7,7 @@ import { CONTEST, COURT, STEAL } from '../src/config.ts';
 import { hoopDistance, isBeyondArc } from '../src/sim/court.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
+import { speedOf } from '../src/sim/movement.ts';
 import { Rng } from '../src/sim/rng.ts';
 import type { PlayerId, PlayerInput, PlayerState } from '../src/sim/types.ts';
 import { idleInput, other } from '../src/sim/types.ts';
@@ -37,6 +38,7 @@ export class ScriptedPlayer {
   private answered = false;
   private jump = 0;
   private shuffle = 0;
+  private still = 0;
   readonly id: PlayerId;
 
   constructor(id: PlayerId, seed: number) {
@@ -104,6 +106,7 @@ export class ScriptedPlayer {
     }
     const d = hoopDistance(me.pos);
     const t = this.clock - this.playStart;
+    this.still = speedOf(me) < 0.6 ? this.still + STEP : 0;
     if (game.needsClear) {
       const a = Math.atan2(me.pos.x, Math.max(0.5, me.pos.z));
       const r = COURT.arcRadius + 0.6;
@@ -116,7 +119,9 @@ export class ScriptedPlayer {
     const infront =
       gap < 2 && -((seen.x - me.pos.x) * me.pos.x + (seen.z - me.pos.z) * me.pos.z) > 0.25 * gap * d;
 
-    if (hurry && d < 7.6) {
+    // Walled off close to the hoop: go up anyway instead of standing there.
+    const walledOff = d < 4 && this.still > 0.6;
+    if ((hurry || walledOff) && d < 7.6) {
       out.shoot = true;
       return;
     }

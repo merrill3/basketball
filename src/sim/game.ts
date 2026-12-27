@@ -1,6 +1,7 @@
 import {
   BALL,
   BLOCK,
+  CONTROLS,
   COURT,
   CROSSOVER,
   FINISH,
@@ -202,6 +203,8 @@ export class Game {
       each.shot = null;
       each.noGrab = 0;
       each.jumpBuffer = 0;
+      each.stealBuffer = 0;
+      each.crossoverBuffer = 0;
       if (!each.airborne) this.setAction(each, 'free');
     }
     this.events.push({ type: 'check', offense });
@@ -309,7 +312,12 @@ export class Game {
     p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
     p.bumped = Math.max(0, p.bumped - STEP);
-    p.jumpBuffer = shootDown ? JUMP.inputBuffer : Math.max(0, p.jumpBuffer - STEP);
+    p.stealBuffer = stealDown ? CONTROLS.inputBuffer : Math.max(0, p.stealBuffer - STEP);
+    p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
+    // Holding the key keeps the jump waiting until the body is ready for it.
+    if (shootDown) p.jumpBuffer = CONTROLS.inputBuffer;
+    else if (!input.shoot) p.jumpBuffer = p.catchPause > 0 ? 0 : Math.max(0, p.jumpBuffer - STEP);
+    p.catchPause = Math.max(0, p.catchPause - STEP);
     updateStamina(p, input, STEP);
 
     switch (p.action) {
@@ -317,13 +325,15 @@ export class Game {
         steer(p, input, hasBall, STEP);
         this.faceNaturally(p, hasBall);
         if (hasBall) this.switchHandNaturally(p);
-        if (p.jumpBuffer > 0 && (hasBall || this.phase === 'live')) {
+        if (p.jumpBuffer > 0 && (hasBall ? p.catchPause <= 0 : this.phase === 'live')) {
           p.jumpBuffer = 0;
           if (hasBall) this.startShot(p, input);
           else this.startGather(p);
-        } else if (stealDown && !hasBall && p.stealCooldown <= 0) {
+        } else if (p.stealBuffer > 0 && !hasBall && p.stealCooldown <= 0) {
+          p.stealBuffer = 0;
           this.startSteal(p);
-        } else if (crossoverDown && hasBall && p.crossoverCooldown <= 0) {
+        } else if (p.crossoverBuffer > 0 && hasBall && p.crossoverCooldown <= 0) {
+          p.crossoverBuffer = 0;
           this.startCrossover(p);
         }
         break;
@@ -417,23 +427,27 @@ export class Game {
     return { x: -fz, z: fx };
   }
 
-  /** Moving to one side for a moment puts the ball in the outside hand. */
+  /**
+   * Picks the dribbling hand: the outside hand while moving across, otherwise
+   * the hand away from the baseline.
+   */
   private switchHandNaturally(p: PlayerState): void {
     const axis = this.acrossAxis(p);
     const across = p.vel.x * axis.x + p.vel.z * axis.z;
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z;
-    if (Math.abs(across) > 1.6 && Math.abs(bodyRight) > 0.3) {
-      const outside = across * bodyRight > 0 ? 1 : -1;
-      if (outside !== p.ballHand) {
-        p.awayTime += STEP;
-        if (p.awayTime > 0.3 && exposure(p) < 0.25) {
-          p.ballHand = outside;
-          p.awayTime = 0;
-        }
-        return;
-      }
+    let side = 0;
+    if (Math.abs(across) > 1.6) side = Math.abs(bodyRight) > 0.3 ? across * bodyRight : 0;
+    else if (Math.abs(rightZ(p.facing)) > 0.35) side = rightZ(p.facing);
+
+    if (side * p.ballHand >= 0) {
+      p.awayTime = 0;
+      return;
     }
-    p.awayTime = 0;
+    p.awayTime += STEP;
+    if (p.awayTime > 0.3 && exposure(p) < 0.25) {
+      p.ballHand = side > 0 ? 1 : -1;
+      p.awayTime = 0;
+    }
   }
 
   /* ---------------------------------------------------------------- */
@@ -933,6 +947,9 @@ export class Game {
     p.dribblePhase = 0;
     p.awayTime = 0;
     p.shot = null;
+    // A jump pressed before the catch was meant for the rebound.
+    p.jumpBuffer = 0;
+    p.catchPause = CONTROLS.catchPause;
     if (p.action === 'steal') this.setAction(p, 'free');
     beginCarry(ball, p, 0.16);
 

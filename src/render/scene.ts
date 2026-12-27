@@ -8,6 +8,7 @@ import { Court } from './court/court.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
+import { Sharpness } from './sharpness.ts';
 import type { Shot, Stage } from './stage.ts';
 import type { GameView } from './view.ts';
 import { World } from './world/world.ts';
@@ -119,49 +120,5 @@ export class Scene implements Stage {
 
   draw(camera: Camera = this.rig.camera): void {
     this.renderer.render(this.three, camera);
-  }
-}
-
-/**
- * Keeps the game smooth on slow graphics cards by drawing fewer pixels. It only
- * keeps a cut that really made frames faster.
- */
-class Sharpness {
-  scale = 1;
-  private time = 0;
-  private frames = 0;
-  private before = 0;
-  private settled = false;
-
-  reset(): void {
-    this.scale = 1;
-    this.time = 0;
-    this.frames = 0;
-    this.before = 0;
-    this.settled = false;
-  }
-
-  /** Call once a frame. Returns true when the picture size should change. */
-  watch(dt: number): boolean {
-    if (this.settled || dt <= 0) return false;
-    this.time += dt;
-    this.frames++;
-    if (this.time < 1.2) return false;
-    const average = this.time / this.frames;
-    this.time = 0;
-    this.frames = 0;
-    if (this.before > 0 && average > this.before * 0.93) {
-      // Fewer pixels did not help, so the slowness comes from somewhere else.
-      this.scale = Math.min(1, this.scale / 0.8);
-      this.settled = true;
-      return true;
-    }
-    if (average < 1 / 52 || this.scale < 0.55) {
-      this.before = 0;
-      return false;
-    }
-    this.before = average;
-    this.scale *= 0.8;
-    return true;
   }
 }
