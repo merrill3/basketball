@@ -19,6 +19,9 @@ const GAME_KEYS = new Set([
   'KeyQ',
 ]);
 
+/** Keys that carry on when play resumes while they are still held. */
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'];
+
 /**
  * Turns key presses into player input. Each change keeps the time it happened,
  * and the game applies it on the matching step. Shot timing therefore depends
@@ -28,18 +31,24 @@ export class Keyboard {
   private readonly queue: KeyChange[] = [];
   private readonly down = new Set<string>();
   private readonly pressed = new Set<string>();
+  /** What the fingers are really holding, also while the game does not listen. */
+  private readonly fingers = new Set<string>();
   private enabled = false;
 
   constructor(target: Window) {
     target.addEventListener('keydown', (e) => this.onKey(e, true));
     target.addEventListener('keyup', (e) => this.onKey(e, false));
-    target.addEventListener('blur', () => this.releaseAll());
+    target.addEventListener('blur', () => {
+      this.fingers.clear();
+      this.releaseAll();
+    });
   }
 
   /** Only a running game listens. Menus keep normal keyboard behavior. */
   setEnabled(on: boolean): void {
     this.enabled = on;
     this.releaseAll();
+    if (on) for (const code of MOVE_KEYS) if (this.fingers.has(code)) this.down.add(code);
   }
 
   releaseAll(): void {
@@ -50,6 +59,8 @@ export class Keyboard {
 
   private onKey(e: KeyboardEvent, down: boolean): void {
     if (!GAME_KEYS.has(e.code)) return;
+    if (down) this.fingers.add(e.code);
+    else this.fingers.delete(e.code);
     if (!this.enabled) return;
     if (e.ctrlKey || e.metaKey || e.altKey) {
       if (down) return;

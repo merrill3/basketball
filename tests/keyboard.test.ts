@@ -76,6 +76,21 @@ describe('keyboard', () => {
     expect(read(5).shoot).toBe(false);
   });
 
+  it('carries on moving after a pause while the key is still held, but does not shoot', () => {
+    const { keyboard, send, read } = setup();
+    send('keydown', 'KeyD', 1);
+    send('keydown', 'Space', 2);
+    keyboard.setEnabled(false);
+    expect(read(3).moveX).toBe(0);
+    keyboard.setEnabled(true);
+    expect(read(4).moveX).toBe(1);
+    expect(read(4).shoot).toBe(false);
+    keyboard.setEnabled(false);
+    send('keyup', 'KeyD', 5);
+    keyboard.setEnabled(true);
+    expect(read(6).moveX).toBe(0);
+  });
+
   it('keeps the page still while playing but leaves browser shortcuts alone', () => {
     const { send, read, prevented } = setup();
     send('keydown', 'Space', 1);
