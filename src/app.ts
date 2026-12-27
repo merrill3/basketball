@@ -1,0 +1,250 @@
+import type { Difficulty } from './config.ts';
+import { FEEL } from './config.ts';
+import { Keyboard } from './input/keyboard.ts';
+import type { Stage } from './render/stage.ts';
+import { ViewBuffer } from './render/view.ts';
+import { Game, STEP } from './sim/game.ts';
+import { Opponent } from './sim/opponent.ts';
+import type { GameEvent, PlayerId } from './sim/types.ts';
+import { idleInput } from './sim/types.ts';
+import { OPPONENTS } from './ui/opponents.ts';
+import type { Screen } from './ui/ui.ts';
+import { Ui } from './ui/ui.ts';
+
+/** The longest stretch of real time one frame may cover. A slow frame slows play instead of skipping it. */
+const LONGEST_FRAME = 0.1;
+
+/** Sound, as the app sees it. */
+export interface Sound {
+  /** Browsers only allow sound after a click or key press. */
+  unlock(): void;
+  setOn(on: boolean): void;
+  readonly on: boolean;
+  /** Everything that happened since the last frame, plus the state of play. */
+  update(view: ReturnType<ViewBuffer['sample']>, events: readonly GameEvent[], dt: number, screen: Screen): void;
+}
+
+const stored = {
+  read(key: string): string | null {
+    try {
+      return localStorage.getItem(`eleven-floors:${key}`);
+    } catch {
+      return null;
+    }
+  },
+  write(key: string, value: string): void {
+    try {
+      localStorage.setItem(`eleven-floors:${key}`, value);
+    } catch {
+      // Private windows may refuse storage. The game works without it.
+    }
+  },
+};
+
+const isLevel = (v: string | null): v is Difficulty => v === 'easy' || v === 'medium' || v === 'hard';
+
+/** Runs the screens, the clock and the game, and hands each frame to the graphics and sound. */
+export class App {
+  private readonly stage: Stage;
+  private readonly sound: Sound;
+  private readonly keyboard: Keyboard;
+  private readonly ui: Ui;
+
+  private screen: Screen = 'title';
+  private level: Difficulty;
+  private game: Game;
+  private views: ViewBuffer;
+  private opponent: Opponent;
+  private firstBall: PlayerId = 0;
+
+  private readonly mine = idleInput();
+  private readonly nobody = idleInput();
+  private readonly events: GameEvent[] = [];
+  private last = 0;
+  private owed = 0;
+  private slowLeft = 0;
+  private overFor = 0;
+
+  constructor(stage: Stage, sound: Sound) {
+    this.stage = stage;
+    this.sound = sound;
+    this.keyboard = new Keyboard(window);
+    const saved = stored.read('level');
+    this.level = isLevel(saved) ? saved : 'medium';
+    sound.setOn(stored.read('sound') !== 'off');
+
+    this.game = this.newGame(true);
+    this.views = new ViewBuffer(this.game);
+    this.opponent = this.newOpponent();
+
+    this.ui = new Ui(
+      {
+        start: (level) => this.start(level),
+        resume: () => this.resume(),
+        restart: () => this.start(this.level),
+        quit: () => this.toTitle(),
+        rematch: () => {
+          // Whoever lost starts with the ball.
+          this.firstBall = this.game.winner === 0 ? 1 : 0;
+          this.start(this.level);
+        },
+        chooseLevel: (level) => this.chooseLevel(level),
+        toggleSound: () => {
+          this.sound.unlock();
+          this.sound.setOn(!this.sound.on);
+          stored.write('sound', this.sound.on ? 'on' : 'off');
+          return this.sound.on;
+        },
+      },
+      this.level,
+    );
+    this.ui.showSound(sound.on);
+
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Escape' || e.repeat) return;
+      if (this.screen === 'playing') this.pause();
+      else if (this.screen === 'paused') this.resume();
+    });
+    window.addEventListener('blur', () => this.pause());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.pause();
+    });
+
+    this.resize();
+    this.toTitle();
+    this.last = performance.now();
+    requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /** For tests and tools: the running game and which screen is up. */
+  get state(): { game: Game; screen: Screen; level: Difficulty } {
+    return { game: this.game, screen: this.screen, level: this.level };
+  }
+
+  private newGame(waitForStart: boolean): Game {
+    return new Game({
+      seed: Math.floor(Math.random() * 2 ** 31),
+      firstBall: this.firstBall,
+      waitForStart,
+    });
+  }
+
+  private newOpponent(): Opponent {
+    return new Opponent(1, this.level, Math.floor(Math.random() * 2 ** 31));
+  }
+
+  private resize(): void {
+    this.stage.resize(window.innerWidth, window.innerHeight);
+  }
+
+  private chooseLevel(level: Difficulty): void {
+    this.level = level;
+    stored.write('level', level);
+    this.stage.setOpponent(level);
+  }
+
+  private setScreen(screen: Screen): void {
+    this.screen = screen;
+    this.keyboard.setEnabled(screen === 'playing');
+    this.ui.show(screen);
+    this.stage.setShot(screen === 'title' ? 'title' : screen === 'results' ? 'results' : 'play');
+  }
+
+  private start(level: Difficulty): void {
+    this.sound.unlock();
+    this.chooseLevel(level);
+    const fromTitle = this.screen === 'title';
+    // From the title the players are already on their marks, so play grows out of that picture.
+    if (!fromTitle || this.game.phase !== 'check' || this.game.offense !== this.firstBall) {
+      this.game = this.newGame(true);
+      this.views = new ViewBuffer(this.game);
+    }
+    this.opponent = this.newOpponent();
+    this.events.length = 0;
+    this.slowLeft = 0;
+    this.overFor = 0;
+    this.owed = 0;
+    this.ui.newGame(level);
+    this.setScreen('playing');
+    this.game.begin();
+  }
+
+  private pause(): void {
+    if (this.screen !== 'playing' || this.game.phase === 'over') return;
+    this.setScreen('paused');
+  }
+
+  private resume(): void {
+    if (this.screen !== 'paused') return;
+    this.sound.unlock();
+    this.last = performance.now();
+    this.owed = 0;
+    this.setScreen('playing');
+  }
+
+  private toTitle(): void {
+    this.firstBall = 0;
+    this.game = this.newGame(true);
+    this.views = new ViewBuffer(this.game);
+    this.opponent = this.newOpponent();
+    this.events.length = 0;
+    this.owed = 0;
+    this.stage.setOpponent(this.level);
+    this.setScreen('title');
+  }
+
+  private finish(): void {
+    const { game } = this;
+    const card = OPPONENTS[this.level];
+    this.ui.showResults({
+      won: game.winner === 0,
+      score: [game.score[0], game.score[1]],
+      stats: game.stats,
+      opponent: card.name,
+      level: card.level,
+      minutes: game.time / 60,
+    });
+    this.setScreen('results');
+  }
+
+  private frame(now: number): void {
+    requestAnimationFrame((next) => this.frame(next));
+    const dt = Math.min(LONGEST_FRAME, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+
+    let speed = this.screen === 'paused' ? 0 : 1;
+    if (this.slowLeft > 0) {
+      this.slowLeft -= dt;
+      speed *= FEEL.winSlowMotion;
+    }
+    if (speed > 0) this.advance(now, dt, speed);
+
+    const view = this.views.sample(this.owed / STEP);
+    this.ui.update(view, this.events, speed > 0 ? dt : 0);
+    this.sound.update(view, this.events, dt, this.screen);
+    this.stage.render(view, this.events, dt, dt * speed);
+    this.events.length = 0;
+
+    if (this.screen === 'playing' && this.game.phase === 'over') {
+      this.overFor += dt;
+      if (this.overFor >= FEEL.resultsDelay) this.finish();
+    }
+  }
+
+  private advance(now: number, dt: number, speed: number): void {
+    this.owed += dt * speed;
+    while (this.owed >= STEP) {
+      const playing = this.screen === 'playing';
+      if (playing) this.keyboard.advanceTo(now - (this.owed / speed) * 1000);
+      const mine = playing ? this.keyboard.read(this.stage.cameraYaw, this.mine) : this.nobody;
+      this.game.step([mine, this.opponent.update(this.game)]);
+      this.views.capture(this.game);
+      for (const e of this.game.events) {
+        this.events.push(e);
+        if (e.type === 'score' && this.game.winner !== null) this.slowLeft = FEEL.winSlowTime;
+      }
+      this.owed -= STEP;
+    }
+  }
+}

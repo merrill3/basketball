@@ -448,3 +448,17 @@ export const CAMERA = {
   /** Size of the camera kick on a dunk, in metres. */
   dunkKick: 0.16,
 };
+
+/* ------------------------------------------------------------------ */
+/* Feel: short effects that sell what just happened                     */
+/* ------------------------------------------------------------------ */
+
+export const FEEL = {
+  /** Seconds the shot feedback stays on screen. */
+  feedbackTime: 1.7,
+  /** The winning basket plays at this speed for this long (real seconds). */
+  winSlowMotion: 0.35,
+  winSlowTime: 1.1,
+  /** Seconds the results wait after the final whistle. */
+  resultsDelay: 0.9,
+};

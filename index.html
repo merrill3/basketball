@@ -4,13 +4,115 @@
     <meta charset="utf-8" />
     <title>Eleven Floors</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <style>
-      html, body { height: 100%; margin: 0; overflow: hidden; background: #2b211c; }
-      #court { display: block; width: 100%; height: 100%; }
-    </style>
   </head>
-  <body>
-    <canvas id="court"></canvas>
+  <body data-screen="title">
+    <canvas id="court" aria-label="The basketball court"></canvas>
+
+    <!-- In-game display -->
+    <div id="hud" hidden>
+      <div class="plate mine">
+        <span class="who">You</span>
+        <output id="my-score">0</output>
+      </div>
+      <div class="shot-clock"><output id="clock" aria-label="Shot clock">14</output></div>
+      <div class="plate theirs">
+        <output id="foe-score">0</output>
+        <span class="who" id="foe-name">Lesia</span>
+      </div>
+
+      <div id="call" role="status" hidden></div>
+      <div id="take-back" hidden>Take it back past the arc</div>
+
+      <div id="feedback" hidden>
+        <div class="lines">
+          <span id="feedback-timing"></span>
+          <span id="feedback-pressure"></span>
+        </div>
+        <div class="scale" aria-hidden="true">
+          <i id="feedback-zone"></i>
+          <i id="feedback-mark"></i>
+        </div>
+        <div class="ends" aria-hidden="true"><span>early</span><span>late</span></div>
+      </div>
+
+      <div id="stamina">
+        <span>Stamina</span>
+        <div class="track"><i id="stamina-fill"></i></div>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <section id="title" class="screen" aria-labelledby="name">
+      <header>
+        <h1 id="name"><span>Eleven</span> <span>Floors</span></h1>
+        <p>
+          One-on-one in the yard. Every point lights another floor of your block.
+          First to eleven, win by two.
+        </p>
+      </header>
+
+      <fieldset id="levels">
+        <legend>Who do you call down?</legend>
+        <!-- Names and floors come from src/ui/opponents.ts -->
+        <label data-level="easy"><input type="radio" name="level" id="level-easy" /></label>
+        <label data-level="medium"><input type="radio" name="level" id="level-medium" /></label>
+        <label data-level="hard"><input type="radio" name="level" id="level-hard" /></label>
+      </fieldset>
+
+      <div class="go">
+        <button id="start" class="main" data-focus>Play</button>
+        <button class="quiet" data-sound>Sound on</button>
+      </div>
+      <p class="needs-keyboard">This game needs a keyboard.</p>
+
+      <dl class="keys" aria-label="Controls">
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+        <div><dt><kbd>Shift</kbd></dt><dd>Sprint, costs stamina</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>With the ball: hold to jump, let go at the top to shoot</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>Without it: jump to block or rebound</dd></div>
+        <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
+        <div><dt><kbd>E</kbd></dt><dd>Steal, a miss leaves you off balance</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
+      </dl>
+    </section>
+
+    <!-- Pause -->
+    <section id="paused" class="screen" aria-labelledby="paused-name" hidden>
+      <h2 id="paused-name">Paused</h2>
+      <div class="go">
+        <button id="resume" class="main" data-focus>Resume</button>
+        <button id="restart">Restart</button>
+        <button id="quit">Quit to title</button>
+        <button class="quiet" data-sound>Sound on</button>
+      </div>
+      <dl class="keys" aria-label="Controls">
+        <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+        <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
+        <div><dt><kbd>Space</kbd></dt><dd>Shoot, or jump on defense</dd></div>
+        <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
+        <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
+      </dl>
+    </section>
+
+    <!-- Results -->
+    <section id="results" class="screen" aria-labelledby="result-line" hidden>
+      <h2 id="result-line">You win</h2>
+      <p class="final">
+        <span class="mine"><b id="result-me">0</b> You</span>
+        <span class="theirs"><b id="result-foe">0</b> <span id="result-foe-name">Lesia</span></span>
+      </p>
+      <table>
+        <thead>
+          <tr><th scope="col">Shooting and more</th><th scope="col">You</th><th scope="col" id="stat-foe-name">Lesia</th></tr>
+        </thead>
+        <tbody id="stat-rows"></tbody>
+      </table>
+      <div class="go">
+        <button id="rematch" class="main" data-focus>Rematch</button>
+        <button id="change">Pick someone else</button>
+      </div>
+    </section>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

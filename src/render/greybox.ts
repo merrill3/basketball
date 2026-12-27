@@ -20,9 +20,10 @@ import {
 } from 'three';
 import { BALL, COURT, HOOP } from '../config.ts';
 import { CameraRig } from './camera.ts';
+import type { Stage } from './stage.ts';
 import type { GameView } from './view.ts';
 
-export class Greybox {
+export class Greybox implements Stage {
   readonly rig = new CameraRig();
   private readonly scene = new Scene();
   private readonly renderer: WebGLRenderer;
@@ -88,13 +89,20 @@ export class Greybox {
     scene.add(this.ball);
   }
 
+  get cameraYaw(): number {
+    return this.rig.yaw;
+  }
+
+  setOpponent(): void {}
+  setShot(): void {}
+
   resize(width: number, height: number): void {
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.renderer.setSize(width, height, false);
     this.rig.resize(width, height);
   }
 
-  render(view: GameView, dt: number): void {
+  render(view: GameView, _events: unknown, dt: number): void {
     view.players.forEach((p, i) => {
       this.bodies[i].position.set(p.x, p.y, p.z);
       this.bodies[i].rotation.set(p.action === 'stumble' ? 0.5 : 0, p.yaw, 0, 'YXZ');

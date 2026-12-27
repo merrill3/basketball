@@ -76,6 +76,8 @@ export interface GameOptions {
   seed: number;
   /** Who starts with the ball. */
   firstBall?: PlayerId;
+  /** Hold both players on their marks until `begin` is called, for a title screen. */
+  waitForStart?: boolean;
 }
 
 /**
@@ -102,6 +104,7 @@ export class Game {
   shotClock = RULES.shotClock;
   winner: PlayerId | null = null;
 
+  private waiting: boolean;
   private nextOffense: PlayerId;
   private deadLength = 0;
   private readonly hand = vec();
@@ -112,6 +115,7 @@ export class Game {
 
   constructor(options: GameOptions) {
     this.rng = new Rng(options.seed);
+    this.waiting = options.waitForStart ?? false;
     this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
     this.ball = {
@@ -135,6 +139,13 @@ export class Game {
       p.facing = p.id === this.offense ? 0 : Math.PI;
     }
     carryBall(this.ball, this.players[this.offense], STEP);
+  }
+
+  /** Starts a game that was created with `waitForStart`. */
+  begin(): void {
+    if (!this.waiting) return;
+    this.waiting = false;
+    this.phaseTime = 0;
   }
 
   /** Advances the game by one fixed step. */
@@ -196,7 +207,7 @@ export class Game {
 
   /** Both players jog to their marks and the ball comes back to the top. */
   private stepCheck(): void {
-    let ready = this.phaseTime >= RULES.checkMinTime;
+    let ready = !this.waiting && this.phaseTime >= RULES.checkMinTime;
     const late = this.phaseTime >= RULES.checkMaxTime;
     for (const p of this.players) {
       p.actionTime += STEP;
