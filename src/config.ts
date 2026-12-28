@@ -109,8 +109,8 @@ export const CONTROLS = {
 };
 
 /**
- * Guarding help: near the ball handler your push works from where they are, and you go along with them by
- * yourself. It bends what a person pushes and nothing else, and the pause menu switches it off.
+ * Guarding help: near the ball handler your push works from where they are, and you run along with them.
+ * It bends what a person pushes and nothing else, and the pause menu switches it off.
  */
 export const GUARD_HELP = {
   /** Full help up to the first distance from the ball handler, none past the second. */
@@ -118,17 +118,15 @@ export const GUARD_HELP = {
   far: 4.5,
   /** Share of their run that yours goes along with. */
   along: 0.8,
-  /** With your thumb off the stick you slide along at most this fast, so a drive still gets by. */
-  restMost: 3,
   /** A push to the side ends in front of them and one at them this far away, this firmly, per second. */
   gap: 1.2,
   firm: 5,
   /** A push against their run loses this share, and no push is turned by more than this many degrees. */
   against: 0.2,
   mostTurn: 35,
-  /** Seconds it is behind, like eyes are, and what is left of it during a crossover. Reading that one is up to you. */
+  /** Seconds it is behind, like eyes are, and the share that is left while there is a crossover to read. */
   late: 0.1,
-  crossover: 0.5,
+  crossover: 0.25,
 };
 
 /** The stick and buttons on phones and tablets. All distances are in pixels of the page, about 6 to a millimeter. */

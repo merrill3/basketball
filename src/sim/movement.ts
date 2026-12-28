@@ -131,8 +131,20 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
 /** Speed toward a line that the feet take off, so that a slide ends in front of it. */
 function overrun(p: PlayerState, room: number, speed: number, wanted: number, dt: number): number {
   if (speed <= 0 || (wanted > 0.1 && p.catchCare <= 0)) return 0;
-  const safe = Math.sqrt(2 * MOVE.brake * Math.max(0, room - 0.1));
-  return clamp(speed - safe, 0, MOVE.lineBrake * dt);
+  return clamp(speed - safeToward(room), 0, MOVE.lineBrake * dt);
+}
+
+/** The highest speed from which the feet still stop `room` meters on, in front of a line. */
+const safeToward = (room: number): number => Math.sqrt(2 * MOVE.brake * Math.max(0, room - 0.1));
+
+/** Sets the speed of a crossover that ends in front of the lines, unless the stick pushes over one. */
+export function crossInside(p: PlayerState, input: PlayerInput): void {
+  p.wantX = p.dashX;
+  p.wantZ = p.dashZ;
+  const x = p.dashX < 0 ? -1 : 1;
+  if (x * input.moveX < 0.1) p.wantX = x * Math.min(x * p.dashX, safeToward(COURT.halfWidth - x * p.pos.x));
+  if (-input.moveZ < 0.1) p.wantZ = Math.max(p.wantZ, -safeToward(p.pos.z - COURT.baselineZ));
+  if (input.moveZ < 0.1) p.wantZ = Math.min(p.wantZ, safeToward(COURT.topZ - p.pos.z));
 }
 
 /** Whoever catches the ball in the air above the court also comes down on it, whatever pushes them. */

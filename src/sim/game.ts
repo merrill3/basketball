@@ -36,6 +36,7 @@ import {
 import {
   coast,
   createPlayer,
+  crossInside,
   integrate,
   landInside,
   runOut,
@@ -422,7 +423,8 @@ export class Game {
         break;
 
       case 'crossover':
-        this.goFor(p, p.dashX, p.dashZ, CROSSOVER.ease, CROSSOVER.push);
+        crossInside(p, input);
+        this.goFor(p, p.wantX, p.wantZ, CROSSOVER.ease, CROSSOVER.push);
         if (p.actionTime >= CROSSOVER.time || !hasBall) this.setAction(p, 'free');
         this.faceNaturally(p, hasBall);
         break;
@@ -1173,7 +1175,8 @@ export class Game {
       const goesOut = !isInBounds(ball.pos.x + ball.vel.x * fall, ball.pos.z + ball.vel.z * fall);
       if (!this.fliesThrough(shooter) && !(goesOut && i < BLOCK.tries)) break;
     }
-    set(ball.spin, 0, 0, 0);
+    // The slap makes it tumble the way it flies.
+    set(ball.spin, ball.vel.z / BALL.radius / 2, 0, -ball.vel.x / BALL.radius / 2);
     ball.lastTouch = blocker.id;
     ball.freeTime = 0;
     shooter.noGrab = BLOCK.recover;

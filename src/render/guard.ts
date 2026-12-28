@@ -1,10 +1,12 @@
-import { CONTEST } from '../config.ts';
+import { BLOCK, CONTEST } from '../config.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
 
 export const BEHIND = 'You were behind them';
 
+/** A jump at a shot carries you toward it, at least this far: see leapAtBall in src/sim/game.ts. */
+const LEAP = 0.4;
 /** Height at which a raised hand counts in full: see contestLevel in src/sim/shooting.ts. */
 const HAND_COUNTS = 0.4;
 
@@ -12,7 +14,9 @@ const HAND_COUNTS = 0.4;
 export function guardOf(view: GameView): { covered: boolean; goesUp: boolean } {
   const [you, foe] = view.players;
   if (view.phase !== 'live' || view.ball.owner !== 1) return { covered: false, goesUp: false };
-  const { near, front } = coverOf(foe.x, foe.z, you.x, you.z);
+  const gap = Math.hypot(you.x - foe.x, you.z - foe.z);
+  const left = gap < BLOCK.leapRange ? Math.min(1, Math.max(BLOCK.leapGap, gap - LEAP) / Math.max(0.01, gap)) : 1;
+  const { near, front } = coverOf(foe.x, foe.z, lerp(foe.x, you.x, left), lerp(foe.z, you.z, left));
   // From here a jump would smother the shot. Off balance or reaching, it would not.
   const ready = you.action !== 'stumble' && you.action !== 'steal';
   const covered = ready && near * front >= CONTEST.smotheredAt;

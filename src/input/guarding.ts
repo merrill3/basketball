@@ -1,4 +1,4 @@
-import { GUARD_HELP, MOVE } from '../config.ts';
+import { CROSSOVER, GUARD_HELP, MOVE } from '../config.ts';
 import { STEP } from '../sim/game.ts';
 import type { Game } from '../sim/game.ts';
 import type { PlayerId, PlayerInput } from '../sim/types.ts';
@@ -6,8 +6,8 @@ import { other } from '../sim/types.ts';
 import { clamp, clamp01, lerp, radians } from '../sim/vec.ts';
 
 /**
- * Help for a person on defense: near the ball handler the stick works from where they are, not from
- * where the court is. You go along with them by yourself, and what you push comes on top of that.
+ * Help for a person on defense: near the ball handler your push works from where they are, not from
+ * where the court is. You run along with them, and what you push comes on top of that.
  * It changes nothing but the push. The rules, the speeds and the jumps stay the same for both players.
  */
 export class Guarding {
@@ -15,6 +15,7 @@ export class Guarding {
   private readonly me: PlayerId;
   /** How the ball handler ran a moment ago: the help is no quicker than eyes are. */
   private readonly runs: { x: number; z: number }[] = [];
+  private sinceCross = Infinity;
 
   constructor(me: PlayerId) {
     this.me = me;
@@ -26,10 +27,13 @@ export class Guarding {
     const foe = game.players[other(this.me)];
     this.runs.push({ x: foe.vel.x, z: foe.vel.z });
     if (this.runs.length > GUARD_HELP.late / STEP) this.runs.shift();
+    this.sinceCross = foe.action === 'crossover' ? foe.actionTime : this.sinceCross + STEP;
 
     const d = Math.hypot(foe.pos.x, foe.pos.z);
+    const pushed = Math.min(1, Math.hypot(input.moveX, input.moveZ));
     const canRun = !me.airborne && (me.action === 'free' || me.action === 'land');
-    if (!this.on || game.phase !== 'live' || game.ball.owner !== foe.id || foe.airborne || !canRun || d < 0.3) return;
+    if (!this.on || pushed < 0.05 || !canRun) return;
+    if (game.phase !== 'live' || game.ball.owner !== foe.id || foe.airborne || d < 0.3) return;
     // Everything is seen from the ball handler: `a` is the way from them to the hoop, `s` the way across it.
     const ax = -foe.pos.x / d;
     const az = -foe.pos.z / d;
@@ -40,16 +44,13 @@ export class Guarding {
     // Whoever got beaten has to run after them alone.
     if (dx * ax + dz * az < -0.2) return;
     let strength = 1 - clamp01((Math.hypot(dx, dz) - GUARD_HELP.near) / (GUARD_HELP.far - GUARD_HELP.near));
-    // Reading a crossover is up to the player.
-    if (foe.action === 'crossover') strength *= GUARD_HELP.crossover;
+    // Reading a crossover is up to you.
+    if (this.sinceCross < CROSSOVER.readTime) strength *= GUARD_HELP.crossover;
     if (strength === 0) return;
 
-    const pushed = Math.min(1, Math.hypot(input.moveX, input.moveZ));
-    const pushing = pushed > 0.05;
     const top = input.sprint ? MOVE.sprintSpeed : MOVE.runSpeed;
-    const most = pushing ? top : GUARD_HELP.restMost;
     const run = this.runs[0];
-    const share = (strength * GUARD_HELP.along) / Math.max(1, Math.hypot(run.x, run.z) / most);
+    const share = (strength * GUARD_HELP.along) / Math.max(1, Math.hypot(run.x, run.z) / top);
     const runAcross = (run.x * sx + run.z * sz) * share;
     const runAlong = (run.x * ax + run.z * az) * share;
     // A run to the side ends in front of them, and one at them at arm's length.
@@ -60,14 +61,8 @@ export class Guarding {
     const along = join(own, runAlong, own < 0 ? runAlong - room * GUARD_HELP.firm : own, strength);
 
     const speed = Math.hypot(across, along);
-    const k = Math.min(1, most / Math.max(1e-6, speed)) / top;
-    const x = (ax * along + sx * across) * k;
-    const z = (az * along + sz * across) * k;
-    if (pushing) turnTo(input, x, z, radians(GUARD_HELP.mostTurn));
-    else {
-      input.moveX = x;
-      input.moveZ = z;
-    }
+    const k = Math.min(1, top / Math.max(1e-6, speed)) / top;
+    turnTo(input, (ax * along + sx * across) * k, (az * along + sz * across) * k, radians(GUARD_HELP.mostTurn));
   }
 }
 

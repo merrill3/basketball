@@ -17,6 +17,7 @@ import {
   liveGame,
   looseBall,
   play,
+  put,
   reachFromBallSide,
   shootWith,
 } from './support/court.ts';
@@ -308,12 +309,54 @@ describe('between plays', () => {
 });
 
 describe('lines', () => {
+  it('let a sprinter run on after the whistle, without a hard stop or a crash into the fence', () => {
+    for (const [x, z, moveX, moveZ] of [[4, 5, 1, 0], [5, 2.5, 0, -1], [3, 8, 0, 1], [5, 2, 0.7, -0.7]]) {
+      const game = liveGame({ offense: 0, me: [x, z], foe: [-6, 4] });
+      const me = game.players[0];
+      const before = { x: 0, z: 0 };
+      let whistle: { x: number; z: number } | null = null;
+      let hardest = 0;
+      let farthest = 0;
+      play(game, 5, () => ({ moveX, moveZ, sprint: true }), undefined, (g) => {
+        if (whistle && g.phase === 'dead') {
+          hardest = Math.max(hardest, Math.hypot(me.vel.x - before.x, me.vel.z - before.z) / STEP);
+          farthest = Math.max(farthest, Math.hypot(me.pos.x - whistle.x, me.pos.z - whistle.z));
+        }
+        if (has(g.events, 'violation')) whistle = { x: me.pos.x, z: me.pos.z };
+        before.x = me.vel.x;
+        before.z = me.vel.z;
+        return whistle !== null && g.phase !== 'dead';
+      });
+      expect(whistle).not.toBeNull();
+      expect(hardest).toBeLessThan(18);
+      expect(farthest).toBeGreaterThan(0.8);
+      expect(farthest).toBeLessThan(2.4);
+    }
+  });
+
   it('stop a ball that rolls out, not only one that bounces', () => {
     const game = liveGame({ offense: 0, me: [-6, 9], foe: [-6, 2] });
     looseBall(game, [COURT.halfWidth - 0.3, BALL.radius, 5], [1.6, 0, 0], 1);
     const seen = play(game, 1, undefined, undefined, (_, s) => has(s, 'violation'));
     expect(find(seen, 'violation')).toMatchObject({ player: 1, kind: 'outOfBounds' });
     expect(game.ball.pos.x).toBeLessThan(COURT.halfWidth + 0.1);
+  });
+
+  it('stop a crossover, unless the stick pushes over them', () => {
+    const cross = (x: number, z: number, vel: [number, number], first: Partial<PlayerInput>, then: Partial<PlayerInput>) => {
+      const game = liveGame({ offense: 0, me: [x, z], foe: [x - 1.8 * Math.sign(x), z + 1] });
+      put(game, 0, x, z);
+      [game.players[0].vel.x, game.players[0].vel.z] = vel;
+      return play(game, 0.9, (_, i) => (i === 0 ? { ...first, crossover: true } : then), undefined, (_, s) => has(s, 'violation'));
+    };
+    const side = COURT.halfWidth - 0.4;
+    expect(has(cross(side, 2, [-6, 0], { moveX: -1 }, { moveX: -1 }), 'violation')).toBe(false);
+    expect(has(cross(side, 5, [-4, 0], { moveX: -1 }, { moveX: 1 }), 'violation')).toBe(true);
+    // Along the baseline, out of a corner.
+    for (const way of [-1, 1]) {
+      const along = { moveX: -way };
+      expect(has(cross(5 * way, COURT.baselineZ + 0.6, [-5.5 * way, 1.6], along, along), 'violation')).toBe(false);
+    }
   });
 
   it('protect a dribbler who is shoved toward them, but not one who walks out', () => {
