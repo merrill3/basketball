@@ -650,6 +650,10 @@ export class Game {
   private startGather(p: PlayerState): void {
     this.setAction(p, 'gather', JUMP.gather);
     p.shot = null;
+    const foe = this.players[other(p.id)];
+    const since = foe.action === 'shoot' ? (foe.shot?.bend ?? 0) + foe.actionTime : foe.actionTime;
+    const sawShot = foe.shot !== null && since >= SHOT.fakeEyes;
+    p.bit = !sawShot && this.time - foe.fakedAt < SHOT.fakeLasts;
   }
 
   /** What a press on Shoot would turn into right now. */
@@ -1057,6 +1061,7 @@ export class Game {
   private startFake(p: PlayerState): void {
     p.shot = null;
     this.setAction(p, 'fake', SHOT.fakeTime);
+    p.fakedAt = this.time;
     beginCarry(this.ball, p, 0.1);
     this.events.push({ type: 'fake', player: p.id });
   }
@@ -1366,7 +1371,7 @@ export class Game {
       shooterId = shot.shooter;
     }
     const blocker = this.players[other(shooterId)];
-    if (!blocker.airborne || blocker.action !== 'jump') return;
+    if (!blocker.airborne || blocker.action !== 'jump' || blocker.bit) return;
     if (ball.owner !== null && ball.pos.y - this.players[shooterId].pos.y < BLOCK.fromHeight) return;
     const hand = blockingHand(blocker, ball.pos, this.hand);
     const dx = ball.pos.x - hand.x;

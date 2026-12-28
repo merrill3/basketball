@@ -153,6 +153,10 @@ export interface PlayerState {
   shoulderCooldown: number;
   /** Pushes right into the other player: the small button is a shoulder. */
   leans: boolean;
+  /** Game time at which their last fake began. */
+  fakedAt: number;
+  /** This jump answered a fake. It cannot stop the shot after it. */
+  bit: boolean;
   /** Seconds that it stays one, whatever the feet do. */
   leanHold: number;
   /** Cannot grab the ball while this is above 0. */

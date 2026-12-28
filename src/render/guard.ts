@@ -48,6 +48,7 @@ export function missingFrom(view: GameView): string {
   const [you, foe] = view.players;
   const { near, front } = coverOf(foe.x, foe.z, you.x, you.z, behindOf(foe.shotKind, you.airborne));
   if (you.action === 'stumble') return 'Off balance';
+  if (you.bit && you.airborne) return 'Fell for the fake';
   const hands = lerp(CONTEST.standing, 1, you.airborne ? clamp01(you.y / HAND_COUNTS) : 0);
   if (Math.min(near, hands) >= front) return BEHIND;
   if (near <= hands) return 'Too far away';

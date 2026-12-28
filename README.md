@@ -55,7 +55,7 @@ step better than almost, and a hand in your face bothers a perfect shot less. Af
 game shows whether you were early, perfect or late, and how closely you were guarded.
 
 **Fake:** let go of Shoot before your feet leave the ground and it was only a fake. A defender
-who jumps at it is out of the way for most of a second. Opponents fall for it now and then, and
+who jumps at it cannot block the shot after it. Opponents fall for it now and then, and
 learn when you do it all the time. The hard one fakes back.
 
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
@@ -130,8 +130,8 @@ The arc is 6.75 m from the hoop.
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
 | Easy | 96% | 11.2 : 6.9 | 2.6 |
-| Medium | 56% | 10.7 : 10.3 | 2.8 |
-| Hard | 20% | 8.8 : 11.0 | 2.6 |
+| Medium | 55% | 10.7 : 10.3 | 2.8 |
+| Hard | 19% | 8.8 : 11.0 | 2.6 |
 
 All 600 games finished. This player never fakes and never uses the shoulder.
 

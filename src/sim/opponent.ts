@@ -683,6 +683,8 @@ export class Opponent {
           this.readFake = true;
           const sees = Math.min(0.95, tuning.fakeRead + tuning.learning * this.fakeHabit * 0.5);
           if (rng.chance(sees)) this.wantsJump = false;
+          // Fooled: up it goes, at once.
+          else this.jumpFrom = this.settleUntil = this.clock;
         }
       }
       if (this.wantsJump) {

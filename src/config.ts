@@ -425,6 +425,13 @@ export const SHOT = {
   carrySpeed: 0.35,
   /** Let go before the feet leave the ground and it was only a fake. It takes this many seconds, and the ball gets this high. */
   fakeTime: 0.3,
+  /**
+   * Whoever goes up this soon after a fake began, before they can have seen a real shot, jumped at the fake:
+   * no block, and this share of the pressure while they are in the air. Seconds.
+   */
+  fakeLasts: 1,
+  fakeEyes: 0.2,
+  bitPressure: 0.35,
   fakeHeight: 1.86,
 };
 

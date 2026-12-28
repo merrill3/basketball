@@ -78,9 +78,12 @@ are in [`src/config.ts`](src/config.ts).
 - The opponent slowly learns what you keep doing. It comes closer to a shooter,
   stays looser on a driver, and is harder to fool with a second crossover. It jumps at
   a shot a moment after it sees it, as people do.
-- Opponents jump at shots they can reach on purpose: about two blocks a game on
-  hard, one to two on medium, one on easy. What beats a shot blocker is a fake, so there is one: a tap on Shoot
-  that ends before the take-off. A press that short used to be a hopeless shot.
+- Opponents jump at shots they can reach on purpose: one to two blocks a game on
+  hard and medium, about one on easy, depending on how much you shoot from outside. What beats a
+  shot blocker is a fake, so there is one: a tap on Shoot that ends before the take-off. A press
+  that short used to be a hopeless shot.
+- Whoever goes up at a fake is committed: that jump cannot block the shot after it and bothers it less.
+  The same goes for you. Without this, the late jump at the fake came just in time for the real shot.
 - An opponent sees through a fake with a chance that depends on the level, and that grows when you fake a lot.
 
 ## Movement and contact

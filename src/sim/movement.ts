@@ -52,6 +52,8 @@ export function createPlayer(id: PlayerId): PlayerState {
     crossoverCooldown: 0,
     shoulderCooldown: 0,
     leans: false,
+    fakedAt: -Infinity,
+    bit: false,
     leanHold: 0,
     noGrab: 0,
     bumped: 0,

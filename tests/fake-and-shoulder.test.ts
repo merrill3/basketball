@@ -89,6 +89,50 @@ describe('a fake', () => {
     }
     expect(promised).toBeGreaterThan(3);
   });
+
+  it('beats a blocker: a shot right after it is blocked less often than a plain one', () => {
+    const blocked = (level: 'easy' | 'medium' | 'hard', fakes: boolean): number => {
+      let count = 0;
+      for (let seed = 1; seed <= 80; seed++) {
+        const game = liveGame({ seed, me: [0, 5], foe: [0, 3.8] });
+        const foe = new Opponent(1, level, seed);
+        const seen = play(
+          game,
+          2,
+          (_, i) => {
+            const t = i * STEP - 0.4;
+            return { shoot: (fakes && t > 0 && t < 0.1) || (t > 0.42 && t < 0.42 + SHOT.windUp + 0.36 + (seed % 5) * 0.04) };
+          },
+          () => ({ ...foe.update(game) }),
+        );
+        if (find(seen, 'block')?.player === 1) count++;
+      }
+      return count;
+    };
+    let [plain, after] = [0, 0];
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      plain += blocked(level, false);
+      after += blocked(level, true);
+    }
+    expect(plain).toBeGreaterThan(15);
+    expect(after).toBeLessThan(plain * 0.8);
+  });
+
+  it('binds you as well: a jump at a fake cannot block the shot after it', () => {
+    const block = (fakes: boolean): boolean => {
+      const game = liveGame({ offense: 1, me: [0, 3.9], foe: [0, 5] });
+      const seen = play(
+        game,
+        1.6,
+        (_, i) => ({ shoot: i * STEP > 0.26 && i * STEP < 0.4 }),
+        (_, i) => ({ shoot: (fakes && i * STEP < 0.1) || (i * STEP > 0.31 && i * STEP < 0.31 + SHOT.windUp + 0.3) }),
+      );
+      expect(has(seen, 'shot')).toBe(true);
+      return has(seen, 'block');
+    };
+    expect(block(false)).toBe(true);
+    expect(block(true)).toBe(false);
+  });
 });
 
 describe('a shoulder', () => {

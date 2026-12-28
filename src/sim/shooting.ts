@@ -42,6 +42,7 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
   if (defender.action === 'stumble' || defender.action === 'steal') hands *= 0.35;
   else if (defender.airborne) {
     hands = lerp(CONTEST.standing, CONTEST.jumping, clamp01(defender.pos.y / 0.4));
+    if (defender.bit) hands *= SHOT.bitPressure;
   }
   return clamp01(near * front * hands);
 }

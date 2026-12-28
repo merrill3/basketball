@@ -47,6 +47,8 @@ export interface PlayerView {
   cross: Cross;
   /** Set from the start of a shot until landing. */
   shotKind: ShotKind | null;
+  /** Jumped at a fake. */
+  bit: boolean;
   shotForm: Form;
   /** Seconds left of holding on to the ring. */
   hang: number;
@@ -134,6 +136,7 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   dribblePeriod: DRIBBLE.periodStanding,
   cross: 'front',
   shotKind: null,
+    bit: false,
   shotForm: 'jumper',
   hang: 0,
   shotProgress: 0,
@@ -262,6 +265,7 @@ export class ViewBuffer {
         this.lastForm[p.id] = 'jumper';
       }
       o.shotKind = this.lastShot[p.id];
+      o.bit = p.bit;
       o.shotForm = this.lastForm[p.id];
       o.hang = p.hang;
       o.released = o.shotKind !== null && p.shot === null;
