@@ -45,6 +45,9 @@ with some stamina left and it becomes a dunk.
 - 14 seconds to shoot. Out of bounds gives the ball to the other player.
 - No fouls and no free throws.
 
+Smaller choices, such as where a blocked ball goes, are listed in
+[`DECISIONS.md`](DECISIONS.md).
+
 ## Tuning
 
 Every speed, jump height, timing window and opponent setting is in
