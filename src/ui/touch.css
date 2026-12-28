@@ -69,6 +69,12 @@ body[data-controls='touch'] {
   font-size: calc(12 * var(--t));
 }
 
+#pad-hand[data-move='shoulder'] {
+  background: var(--chalk);
+  color: var(--umber);
+  font-size: calc(12 * var(--t));
+}
+
 /* Brick red, so that you see it on the run: one tap now, and it goes down. */
 #pad-shoot.hot {
   background: #d1532f;

@@ -68,7 +68,7 @@ export class Reactions {
         this.half(e.player, 'clap', 0.7, LENGTH.small);
         break;
       case 'stumble':
-        if (e.cause === 'crossover') this.all('gasp', 0.45, LENGTH.shock);
+        if (e.cause !== 'reach') this.all('gasp', 0.45, LENGTH.shock);
         break;
       case 'violation':
         this.flight = null;

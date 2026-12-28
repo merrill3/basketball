@@ -330,6 +330,7 @@ export const STAMINA = {
   dunkCost: 14,
   stealCost: 9,
   crossoverCost: 8,
+  shoulderCost: 14,
   /** Recovery per second while both walk back to their marks for the next play. */
   betweenPlays: 40,
   /** After running dry you cannot sprint again until you are back to this much. */
@@ -416,6 +417,9 @@ export const SHOT = {
   releaseHeight: 2.3,
   /** How much running speed carries into a jump shot. */
   carrySpeed: 0.35,
+  /** Let go before the feet leave the ground and it was only a fake. It takes this many seconds, and the ball gets this high. */
+  fakeTime: 0.3,
+  fakeHeight: 1.86,
 };
 
 /** Shots near the rim on the move become a layup or a dunk. */
@@ -496,6 +500,33 @@ export const CONTEST = {
   /** What the on-screen feedback calls "contested" and "smothered". */
   contestedAt: 0.18,
   smotheredAt: 0.58,
+};
+
+/**
+ * The small button with the body on a defender and the stick pushing into them: a shoulder that makes room.
+ * Whoever has set their feet takes it, and then the one who pushed is knocked off their stride.
+ */
+export const SHOULDER = {
+  /** Middle of one body to the middle of the other, and how straight the push has to go at them (1 is dead on). */
+  range: 0.98,
+  aim: 0.72,
+  /** Length of the move, and when the shoulder lands. */
+  time: 0.24,
+  lands: 0.06,
+  /** Speed of the step behind it, before and after it lands, and the speed it gives a defender whose feet are not set. */
+  speed: 3.2,
+  after: 0.9,
+  push: 4.6,
+  /** They are off balance for this long. */
+  stagger: 0.34,
+  /** Feet are set once they have stood still for this long, slower than this, and the chest faces the push, in degrees. */
+  setAfter: 0.16,
+  setSpeed: 0.95,
+  setFacing: 75,
+  /** Speed that is left of the push against set feet, and the speed the one who pushed bounces back with. */
+  setPush: 0.7,
+  bounce: 1.7,
+  cooldown: 1.1,
 };
 
 export const BLOCK = {
@@ -681,6 +712,13 @@ export interface OpponentTuning {
   openingRead: number;
   /** Chance that it notices you waiting at the rim and lays the ball up early instead of dunking into you. */
   finishRead: number;
+  /** Chance that it sees through a fake in time. It gets better at it when you do it again and again. */
+  fakeRead: number;
+  /** Chance that it fakes first, with you right in front of its shot. */
+  fakeShare: number;
+  /** Chance that it uses its shoulder when it gets to you on a drive, and that it sets its feet when you come at it. */
+  shoulderChance: number;
+  braceChance: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
   /**
@@ -708,6 +746,8 @@ export const TACTICS = {
   /** It jumps at a shot that is this close: a jump shot, and a layup or dunk. */
   jumpAtShot: 1.75,
   jumpAtFinish: 1.9,
+  /** A layup or a dunk is up there sooner than a jump shot: it waits only this share of its jumpDelay. */
+  finishDelay: 0.3,
   /** Shortest and longest time it runs the wrong way after biting. */
   biteTime: [0.18, 0.34] as [number, number],
   /** Longest pause to get a run under control before it jumps at a shot, and the speed that is slow enough. */
@@ -728,6 +768,9 @@ export const TACTICS = {
   firstStep: [0.05, 0.95] as [number, number],
   /** Shortest and longest time it stands and watches after misreading a rebound. */
   watchTime: [0.35, 0.8] as [number, number],
+  /** It sets its feet for this long, and leans in for a shoulder for at most this long. */
+  braceTime: [0.18, 0.26] as [number, number],
+  leanTime: 0.2,
   /** On the way to a layup it stops sprinting this far from the hoop. */
   measuredFrom: 4.4,
   /** It only shows off a crossover with more stamina than this. */
@@ -754,6 +797,10 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     layupShare: 0.7,
     openingRead: 0.35,
     finishRead: 0.15,
+    fakeRead: 0.2,
+    fakeShare: 0,
+    shoulderChance: 0.15,
+    braceChance: 0.1,
     sag: 0.65,
     learning: 0.15,
     reboundRead: 0.5,
@@ -761,13 +808,13 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
   medium: {
     reaction: 0.27,
     anticipation: 0.4,
-    timingSpread: 0.065,
+    timingSpread: 0.06,
     thinkTime: 0.2,
     patience: [0.6, 1.7],
     mistakeChance: 0.16,
     biteChance: 0.42,
-    contestChance: 0.6,
-    jumpDelay: [0.07, 0.24],
+    contestChance: 0.66,
+    jumpDelay: [0.09, 0.23],
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
@@ -775,6 +822,10 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     layupShare: 0.55,
     openingRead: 0.7,
     finishRead: 0.5,
+    fakeRead: 0.45,
+    fakeShare: 0.12,
+    shoulderChance: 0.25,
+    braceChance: 0.2,
     sag: 0.5,
     learning: 0.6,
     reboundRead: 0.86,
@@ -782,13 +833,13 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
   hard: {
     reaction: 0.2,
     anticipation: 0.85,
-    timingSpread: 0.045,
+    timingSpread: 0.038,
     thinkTime: 0.14,
     patience: [0.4, 1.3],
-    mistakeChance: 0.08,
+    mistakeChance: 0.05,
     biteChance: 0.16,
-    contestChance: 0.86,
-    jumpDelay: [0.13, 0.3],
+    contestChance: 0.82,
+    jumpDelay: [0.1, 0.24],
     stealRate: 0.18,
     stealPatience: 0.92,
     crossoverChance: 0.65,
@@ -796,6 +847,10 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     layupShare: 0.15,
     openingRead: 0.95,
     finishRead: 0.9,
+    fakeRead: 0.65,
+    fakeShare: 0.22,
+    shoulderChance: 0.3,
+    braceChance: 0.25,
     sag: 0.08,
     learning: 0.6,
     reboundRead: 0.96,

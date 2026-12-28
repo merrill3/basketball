@@ -29,7 +29,7 @@ export const exposure = (p: PlayerState): number => exposureAt(p.dribblePhase);
 
 /** The ball is on the bounce, not held in the hands. */
 export const isDribbling = (p: PlayerState): boolean =>
-  !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover');
+  !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover' || p.action === 'shoulder');
 
 /** How this bounce differs from an even one: 1 on the run and under pressure. */
 const rhythmOf = (p: PlayerState): number => {
@@ -317,6 +317,13 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       side = along(way, 2, t) * p.ballHand;
       up = along(way, 3, t);
     }
+  } else if (p.action === 'fake') {
+    // Up to the forehead as for a shot, and down again.
+    const t = clamp01(p.actionTime / p.actionLength);
+    const shown = smooth(t / 0.4) * (1 - smooth((t - 0.55) / 0.45));
+    forward = lerp(0.33, 0.29, shown);
+    side = 0.07 * p.ballHand;
+    up = lerp(1, SHOT.fakeHeight, shown);
   } else if (!isDribbling(p)) {
     // In both hands: pulled down in front of the belly after a catch, or waiting for play to start.
     // A rebound is caught high and ripped down to the chin on the way to the ground.

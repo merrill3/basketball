@@ -83,6 +83,13 @@ const RELEASED: Track = [
  */
 const PULL_UP = { from: 1.6, full: 5, lean: 0.2, hips: 0.13 };
 const FADE = { near: 1.05, far: 1.55, chest: 0.21, hips: 0.1, knee: STANCES.fade };
+/** Up and down again without a jump, by the share of the time it takes. */
+const FAKE: Track = [
+  [0, STANCES.dip],
+  [0.36, STANCES.show],
+  [0.52, STANCES.show],
+  [0.95, STANCES.secure],
+];
 const LAYUP: Track = [
   [0.14, STANCES.gather],
   [0.55, STANCES.layup],
@@ -266,13 +273,16 @@ export class Posture {
     } else if (me.action === 'stumble') {
       this.topple(m);
       rate = RATE.quick;
+    } else if (me.action === 'fake') {
+      follow(aim, FAKE, (me.actionTime + JUMP_LEAD) / me.actionLength, hand);
+      rate = RATE.jump;
     } else {
       this.move(m, stride, hand);
       const { style } = this;
       aim[P.crouch] += style.low * clamp01(aim[P.crouch] / 0.1);
       aim[P.chestPitch] += style.slouch;
       aim[P.feetWidth] += style.wide;
-      rate = me.action === 'crossover' ? RATE.snap : RATE.move;
+      rate = me.action === 'crossover' || me.action === 'shoulder' ? RATE.snap : RATE.move;
       if (mood.apply(aim, m, stride.pace)) rate = RATE.calm;
     }
     const deep = this.pose[P.crouch];
@@ -346,6 +356,7 @@ export class Posture {
       blend(aim, STANCES.drive[hand], pace);
       if (me.dribbling) this.protect(m, hand, 1 - rush);
       if (me.action === 'crossover') blend(aim, CROSSES[me.cross][hand], 0.9);
+      else if (me.action === 'shoulder') blend(aim, STANCES.shoulder[hand], 0.95);
       else if (this.stays > 0) {
         const low = STAY_LOW.share * smooth(this.stays);
         for (const i of [P.crouch, P.hipPitch, P.chestPitch]) aim[i] = lerp(aim[i], Math.max(aim[i], STANCES.cross[hand][i]), low);

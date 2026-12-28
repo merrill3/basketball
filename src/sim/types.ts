@@ -40,7 +40,11 @@ export type Action =
   | 'steal'
   /** Off balance after a missed steal or a crossover. */
   | 'stumble'
-  | 'crossover';
+  | 'crossover'
+  /** Showing a jump shot with the feet on the ground. */
+  | 'fake'
+  /** Leaning into a defender to make room. */
+  | 'shoulder';
 
 export type ShotKind = 'jumper' | 'layup' | 'dunk';
 export type Timing = 'early' | 'perfect' | 'late';
@@ -148,6 +152,8 @@ export interface PlayerState {
   noGrab: number;
   /** Knocked off stride by a defender's body while this is above 0. */
   bumped: number;
+  /** Seconds that the feet have been set: standing still, without a push. */
+  setFor: number;
   /** The other player's body was touching this one less than this long ago, while above 0. */
   touched: number;
   held: { shoot: boolean; steal: boolean; crossover: boolean };
@@ -235,8 +241,11 @@ export type GameEvent =
   | { type: 'block'; player: PlayerId; x: number; y: number; z: number }
   | { type: 'reach'; player: PlayerId }
   | { type: 'steal'; player: PlayerId }
-  | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover'; length: number }
+  | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder'; length: number }
   | { type: 'crossover'; player: PlayerId; side: 1 | -1 }
+  | { type: 'fake'; player: PlayerId }
+  /** `held`: the defender had set their feet and did not move. */
+  | { type: 'shoulder'; player: PlayerId; held: boolean }
   | { type: 'rebound'; player: PlayerId; offensive: boolean }
   | { type: 'pickup'; player: PlayerId }
   | { type: 'cleared'; player: PlayerId }

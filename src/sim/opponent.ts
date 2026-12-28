@@ -10,6 +10,8 @@ import {
   REBOUND,
   RULES,
   SIM,
+  SHOT,
+  SHOULDER,
   STEAL,
   TACTICS,
 } from '../config.ts';
@@ -32,7 +34,9 @@ interface Sight {
   vx: number;
   vz: number;
   action: Action;
+  /** A fake looks like a shot until the ball comes down again. */
   shotKind: ShotKind | null;
+  faking: boolean;
   hasBall: boolean;
   ballDown: number;
   period: number;
@@ -100,6 +104,13 @@ export class Opponent {
 
   private watchUntil = 0;
   private readShot = false;
+  /** Goes up for show: lets go before the jump. */
+  private showing = false;
+  private readFake = false;
+  /** Leaning in for a shoulder, or standing with set feet, until then. One decision each time the two meet. */
+  private leanUntil = 0;
+  private braceUntil = 0;
+  private met = false;
   /** Notices when a loose ball is about to leave the court. */
   private watchesLine = false;
 
@@ -107,6 +118,8 @@ export class Opponent {
   private outsideHabit = 0;
   /** How often crossovers have fooled it lately, 0 to 1. */
   private crossoverHabit = 0;
+  /** 0..1: how often the other player has only faked lately. */
+  private fakeHabit = 0;
 
   constructor(id: PlayerId, level: Difficulty | OpponentTuning, seed: number) {
     this.id = id;
@@ -163,6 +176,9 @@ export class Opponent {
       if (e.type === 'shot' && e.player !== this.id) {
         this.outsideHabit += ((e.shot.outside ? 1 : -1) - this.outsideHabit) * 0.35;
         this.crossoverHabit *= 0.8;
+        this.fakeHabit *= 0.75;
+      } else if (e.type === 'fake' && e.player !== this.id) {
+        this.fakeHabit = Math.min(1, this.fakeHabit + 0.35);
       } else if (e.type === 'stumble' && e.player === this.id && e.cause === 'crossover') {
         this.crossoverHabit = Math.min(1, this.crossoverHabit + 0.4);
       }
@@ -185,6 +201,8 @@ export class Opponent {
     this.watchUntil = 0;
     this.sawSlip = false;
     this.openUntil = 0;
+    this.showing = this.met = false;
+    this.leanUntil = this.braceUntil = 0;
     this.stickX = 0;
     this.stickZ = 0;
     if (game.phase === 'check') {
@@ -209,7 +227,8 @@ export class Opponent {
     now.vx = foe.vel.x;
     now.vz = foe.vel.z;
     now.action = foe.action;
-    now.shotKind = foe.shot?.kind ?? null;
+    now.faking = foe.action === 'fake';
+    now.shotKind = foe.shot?.kind ?? (now.faking && foe.actionTime < SHOT.fakeTime / 2 ? 'jumper' : null);
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
     now.period = dribblePeriod(foe);
@@ -259,6 +278,7 @@ export class Opponent {
   private attack(game: Game, me: PlayerState, seen: Sight): void {
     if (me.shot) {
       this.pressUntil = 0;
+      if (this.showing) return;
       this.holdShot(me);
       return;
     }
@@ -267,7 +287,9 @@ export class Opponent {
       this.out.shoot = true;
       return;
     }
+    if (me.action === 'fake') this.nextThought = this.clock;
     if (me.action !== 'free' && me.action !== 'land') return;
+    this.showing = false;
     if (me.holding && this.clock < this.startsAt) return;
 
     const foe = this.guess(seen);
@@ -276,8 +298,8 @@ export class Opponent {
       return;
     }
 
-    // The other player reached and missed, or lost their balance: go before they recover.
-    const slip = seen.action === 'steal' || seen.action === 'stumble';
+    // The other player reached and missed, lost their balance or jumped at a fake: go before they recover.
+    const slip = seen.action === 'steal' || seen.action === 'stumble' || seen.action === 'jump';
     if (slip && !this.sawSlip && Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < 3) {
       if (this.rng.chance(this.tuning.openingRead)) {
         this.openUntil = this.clock + TACTICS.openingTime;
@@ -297,7 +319,8 @@ export class Opponent {
       this.slowTime = 0;
     }
 
-    if (this.plan === 'shoot') this.press();
+    if (this.useShoulder(game, me, foe)) return;
+    if (this.plan === 'shoot') this.press(me, foe);
     else if (this.plan === 'drive') this.driveIn(me, foe, d);
     else this.sizeUp(me, foe, seen, d);
     if (!this.out.shoot) this.stayInBounds(me);
@@ -468,7 +491,7 @@ export class Opponent {
     const layup = this.laysUp || (guarded && this.seesBlocker);
     const from = layup ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
     if (d < from && !(layup && toward >= FINISH.dunkSpeed) && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
-      this.press();
+      this.press(me, foe);
       return;
     }
     let tx = 0;
@@ -493,9 +516,40 @@ export class Opponent {
     out.sprint = me.stamina > 8 && !(layup && d < TACTICS.measuredFrom);
   }
 
+  /** Meets the defender on a drive: now and then it makes room with the shoulder. */
+  private useShoulder(game: Game, me: PlayerState, foe: { x: number; z: number }): boolean {
+    const dx = foe.x - me.pos.x;
+    const dz = foe.z - me.pos.z;
+    const gap = Math.max(0.01, Math.hypot(dx, dz));
+    if (gap > SHOULDER.range + 0.4) this.met = false;
+    if (this.plan !== 'drive') return false;
+    if (!this.met && gap < SHOULDER.range + 0.1 && this.lane(me, foe).ahead > 0.3) {
+      this.met = true;
+      const ready = me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina;
+      if (ready && this.rng.chance(this.tuning.shoulderChance)) this.leanUntil = this.clock + TACTICS.leanTime;
+    }
+    if (this.clock >= this.leanUntil) return false;
+    this.out.moveX = dx / gap;
+    this.out.moveZ = dz / gap;
+    if (game.shoulderAhead(this.id)) {
+      this.out.crossover = true;
+      this.leanUntil = 0;
+    }
+    return true;
+  }
+
   /** Goes up for a shot and picks when to let go. */
-  private press(): void {
+  private press(me: PlayerState, foe: { x: number; z: number }): void {
     this.out.shoot = true;
+    const near = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < TACTICS.jumpAtShot;
+    if (near && this.clock > this.openUntil && hoopDistance(me.pos) > FINISH.range && this.rng.chance(this.tuning.fakeShare)) {
+      // Only for show. The button is up again as soon as the knees bend.
+      this.showing = true;
+      this.pressUntil = 0;
+      this.plan = 'drive';
+      this.openUntil = this.clock;
+      return;
+    }
     this.pressUntil = this.clock + 0.3;
     this.seesBlocker = this.rng.chance(this.tuning.finishRead);
     this.laysUp = this.rng.chance(this.tuning.layupShare);
@@ -608,13 +662,22 @@ export class Opponent {
     if (shooting) {
       if (!this.answeredShot) {
         this.answeredShot = true;
+        this.readFake = false;
         this.wantsJump = false;
         const reach = seen.shotKind === 'jumper' ? TACTICS.jumpAtShot : TACTICS.jumpAtFinish;
         if (gap < reach && rng.chance(tuning.contestChance)) {
           this.wantsJump = true;
           // At a run, a good defender gathers first. Otherwise the jump carries them past the shooter.
           this.settleUntil = this.clock + (rng.chance(this.shotSense()) ? TACTICS.settleTime : 0);
-          this.jumpFrom = this.clock + rng.range(...tuning.jumpDelay);
+          const wait = seen.shotKind === 'jumper' ? 1 : TACTICS.finishDelay;
+          this.jumpFrom = this.clock + rng.range(...tuning.jumpDelay) * wait;
+        }
+      }
+      if (this.wantsJump) {
+        if (seen.faking && !this.readFake) {
+          this.readFake = true;
+          const sees = Math.min(0.95, tuning.fakeRead + tuning.learning * this.fakeHabit * 0.5);
+          if (rng.chance(sees)) this.wantsJump = false;
         }
       }
       if (this.wantsJump) {
@@ -656,6 +719,8 @@ export class Opponent {
       return;
     }
 
+    if (this.brace(me, seen, gap)) return;
+
     // How much room to give: close on a shooter, loose far out.
     let room: number;
     if (seen.needsClear && !isBeyondArc(foe.x, foe.z)) room = TACTICS.roomTakeBack;
@@ -687,6 +752,17 @@ export class Opponent {
     }
 
     this.maybeSteal(me, seen, gap);
+  }
+
+  /** Someone comes straight in with their body: a good defender stops their feet and takes it. */
+  private brace(me: PlayerState, seen: Sight, gap: number): boolean {
+    if (gap > SHOULDER.range + 0.5) this.met = false;
+    const at = (seen.vx * (me.pos.x - seen.x) + seen.vz * (me.pos.z - seen.z)) / Math.max(0.1, gap);
+    if (!this.met && gap < SHOULDER.range + 0.25 && (me.touched > 0 || at > 1)) {
+      this.met = true;
+      if (this.rng.chance(this.tuning.braceChance)) this.braceUntil = this.clock + this.rng.range(...TACTICS.braceTime);
+    }
+    return this.clock < this.braceUntil && hoopDistance(me.pos) < Math.hypot(seen.x, seen.z);
   }
 
   private maybeSteal(me: PlayerState, seen: Sight, gap: number): void {

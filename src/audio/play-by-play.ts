@@ -68,6 +68,9 @@ export class PlayByPlay {
       case 'bump':
         this.at(e.player, view, 'bump', LEVEL.bump + force(e.speed, 4));
         break;
+      case 'shoulder':
+        this.at(e.player, view, 'bump', LEVEL.bump + (e.held ? 3 : 5), e.held ? 0.9 : 1);
+        break;
       case 'rebound':
         this.at(e.player, view, 'catch', LEVEL.catch + 2);
         break;

@@ -4,7 +4,7 @@ import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
 
 /** Seconds after a contact in which a body still counts as touched. */
-const CONTACT_TIME = 0.15;
+export const CONTACT_TIME = 0.15;
 
 export function createPlayer(id: PlayerId): PlayerState {
   return {
@@ -51,6 +51,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     crossoverCooldown: 0,
     noGrab: 0,
     bumped: 0,
+    setFor: 0,
     touched: 0,
     held: { shoot: false, steal: false, crossover: false },
   };
@@ -224,7 +225,7 @@ export function turnToward(p: PlayerState, yaw: number, dt: number, pushed = fal
 
 export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): void {
   const moving = Math.hypot(input.moveX, input.moveZ) > 0.2;
-  const grounded = p.action === 'free' || p.action === 'crossover';
+  const grounded = p.action === 'free' || p.action === 'crossover' || p.action === 'shoulder';
   const shaken = p.bumped > MOVE.bumpTime - MOVE.bumpNoSprint;
   p.sprinting = input.sprint && moving && grounded && !p.winded && p.stamina > 0 && !shaken;
   if (p.sprinting) {

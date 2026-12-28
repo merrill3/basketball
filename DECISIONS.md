@@ -78,9 +78,18 @@ are in [`src/config.ts`](src/config.ts).
 - The opponent slowly learns what you keep doing. It comes closer to a shooter,
   stays looser on a driver, and is harder to fool with a second crossover. It jumps at
   a shot a moment after it sees it, as people do.
+- Opponents jump at shots they can reach on purpose: the hard one blocks about two a game, the
+  medium one about one in two games. What beats a shot blocker is a fake, so there is one: a tap on Shoot
+  that ends before the take-off. A press that short used to be a hopeless shot.
+- An opponent sees through a fake with a chance that depends on the level, and that grows when you fake a lot.
 
 ## Movement and contact
 
+- The shoulder shares the small button with the crossover, because there is no room for a third
+  button under the thumb. The stick decides: straight into a defender within arm's length it is a shoulder,
+  any other way a crossover. The button says which.
+- There are no fouls, so a shoulder needs another price: stamina, a pause of about a second, and set feet
+  beat it. Both players have the same shoulder and the same way to stop it.
 - The first step answers at once. Full speed, a stop and a turn each take a moment
   more, so bodies have weight. The same goes for both players.
 - Nobody steers in the air. A body mostly keeps the turn it took along from the

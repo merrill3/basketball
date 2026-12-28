@@ -267,7 +267,7 @@ describe('controls', () => {
         crossover: i === 0,
         shoot: i * STEP >= at && i * STEP < at + 0.02,
       }));
-      return has(seen, 'jump');
+      return has(seen, 'fake');
     };
     expect(tap(CONTROLS.inputBuffer - 0.03)).toBe(true);
     expect(tap(CONTROLS.inputBuffer + 0.05)).toBe(false);

@@ -113,6 +113,10 @@ export class Hud {
         if (e.player === 0) this.announce('Steal', '', 'good');
         else this.announce('Stolen', '', 'bad');
         break;
+      case 'shoulder':
+        if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '', e.player === 0 ? 'bad' : 'good');
+        else if (e.player === 1) this.announce('Shouldered', 'Stand still to hold', 'bad');
+        break;
       case 'violation': {
         const mine = e.player === 0;
         const ball = mine ? 'Their ball' : 'Your ball';

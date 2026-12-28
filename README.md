@@ -29,8 +29,8 @@ npm run dev        # play at the address it prints, usually http://localhost:517
 | --- | --- | --- |
 | W A S D | Move | Move |
 | Shift | Sprint, drains stamina | Sprint, drains stamina |
-| Space | Hold to jump, let go to shoot | Jump to block. With a loose ball: go and get it |
-| Q | Crossover, beats a defender who leans the wrong way | |
+| Space | Hold to jump, let go to shoot. A quick tap fakes | Jump to block. With a loose ball: go and get it |
+| Q | Crossover, beats a defender who leans the wrong way. A shoulder when you push into them | |
 | E | | Reach for the ball. A miss leaves you off balance |
 | Esc | Pause | Pause |
 
@@ -41,9 +41,9 @@ Hold it upright or sideways. The controls appear by themselves.
 | Thumb | On offense | On defense |
 | --- | --- | --- |
 | Left, anywhere on the left half | Move. Past the ring you sprint | The same |
-| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot | **Jump** to block |
+| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot. A quick tap on Shoot fakes | **Jump** to block |
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
-| Small button | **Cross:** crossover | **Steal:** reach for the ball. Dim while there is nothing to reach for |
+| Small button | **Cross:** crossover. **Shoulder** when you push into the defender | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
 The two bars below the other score pause the game. The pause screen also shows how
 many pictures per second the game reaches on your device.
@@ -53,6 +53,15 @@ many pictures per second the game reaches on your device.
 **Shooting:** let go at the very top of the jump. Perfect is a clear
 step better than almost, and a hand in your face bothers a perfect shot less. After a jump shot or a layup the
 game shows whether you were early, perfect or late, and how closely you were guarded.
+
+**Fake:** let go of Shoot before your feet leave the ground and it was only a fake. A defender
+who jumps at it is out of the way for most of a second. Opponents fall for it now and then, and
+learn when you do it all the time. The hard one fakes back.
+
+**Shoulder:** with the defender right on you and the stick pushing into them, the small button
+is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
+somebody who stands still with set feet and faces you it does nothing but cost you your stride.
+On defense that is your answer as well: let go of the stick and hold your ground.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
 with some stamina left and it becomes a dunk, unless somebody stands in the way. Which
@@ -103,7 +112,7 @@ npm run sim            # 200 games per difficulty and the shot table
 npm run sim -- 1000    # more games, steadier numbers
 ```
 
-With the values as they are, `npm run sim -- 400` says:
+With the values as they are, `npm run sim` says:
 
 | Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
 | --- | --: | --: | --: | --: | --: |
@@ -119,11 +128,11 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 98% | 11.1 : 6.5 | 2.4 |
-| Medium | 72% | 11.5 : 10.2 | 2.8 |
-| Hard | 20% | 9.1 : 11.4 | 2.6 |
+| Easy | 98% | 11.1 : 6.7 | 2.5 |
+| Medium | 71% | 11.0 : 9.6 | 2.7 |
+| Hard | 14% | 8.4 : 11.3 | 2.6 |
 
-All 1200 games finished.
+All 600 games finished. This player never fakes and never uses the shoulder.
 
 The opponent presses the same inputs as you, has the same speed, jump and shot,
 and sees you only after its reaction time. Difficulty changes nothing else than how

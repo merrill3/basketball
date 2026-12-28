@@ -65,6 +65,18 @@ export const STANCES = {
     left: { hand: [0.12, -0.05, 0.36], elbow: [1, -0.25, 0.1], twist: 1.1, bend: 0.1, curl: 0.6 },
   }, stand),
 
+  /** The shoulder away from the ball goes into the defender, the arm folded in front of the chest, the back leg behind it. */
+  shoulder: stance({
+    crouch: 0.23,
+    shift: [-0.03, 0.2],
+    hips: [-0.42, 0.34, 0.04],
+    chest: [-0.55, 0.42, 0.2],
+    nod: -0.05,
+    feet: [0.28, 0.42, 0.3],
+    right: { hand: [0.2, -0.42, 0.02], elbow: [0.8, 0.1, -1], twist: 1.4, curl: 0.2 },
+    left: { hand: [-0.16, -0.2, 0.2], elbow: [0.9, -0.3, 0.5], twist: 0.6, bend: 0.1, curl: 0.8 },
+  }, stand),
+
   /** Moving with the ball under control. */
   drive: stance({
     crouch: 0.075,
@@ -169,6 +181,18 @@ export const STANCES = {
     left: { hand: [-0.03, 0.33, 0.25], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
     rightLeg: { foot: [0.045, 0.84, -0.07], point: 1 },
     leftLeg: { foot: [0.055, 0.825, -0.12], point: 1.05 },
+  }, stand),
+
+  /** A fake: eyes and ball go up as for a shot, the knees stay bent and the feet on the ground. */
+  show: stance({
+    crouch: 0.1,
+    shift: [0, 0.05],
+    hips: [0, 0.12, 0],
+    chest: [0.05, 0.02, 0],
+    nod: -0.16,
+    feet: [0.16, 0.02, 0.1],
+    right: { hand: [-0.08, 0.3, 0.24], elbow: [0.35, -0.4, 1], twist: 1.4, bend: 0.2, curl: 0.15 },
+    left: { hand: [-0.03, 0.27, 0.27], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
   }, stand),
 
   /** Held the ball too long: everything folds again on the way down. */

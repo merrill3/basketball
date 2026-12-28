@@ -89,6 +89,8 @@ export interface GameView {
   upForGrabs: boolean;
   /** What a press on Shoot would turn into for you, while you have the ball. */
   shotAhead: ShotKind;
+  /** The small button would be a shoulder for you right now, not a crossover. */
+  shoulderAhead: boolean;
   shotClock: number;
   score: [number, number];
   winner: PlayerId | null;
@@ -164,6 +166,7 @@ const blankView = (): GameView => ({
   needsClear: false,
   upForGrabs: false,
   shotAhead: 'jumper',
+  shoulderAhead: false,
   shotClock: 0,
   score: [0, 0],
   winner: null,
@@ -199,6 +202,7 @@ export class ViewBuffer {
     v.needsClear = game.needsClear;
     v.upForGrabs = isUpForGrabs(game.phase, game.ball);
     v.shotAhead = game.shotAhead(0);
+    v.shoulderAhead = game.shoulderAhead(0) && game.players[0].crossoverCooldown <= 0;
     v.shotClock = game.shotClock;
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];
@@ -278,6 +282,7 @@ export class ViewBuffer {
     out.needsClear = b.needsClear;
     out.upForGrabs = b.upForGrabs;
     out.shotAhead = b.shotAhead;
+    out.shoulderAhead = b.shoulderAhead;
     out.shotClock = b.shotClock;
     out.score[0] = b.score[0];
     out.score[1] = b.score[1];

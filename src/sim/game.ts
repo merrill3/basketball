@@ -11,6 +11,7 @@ import {
   REBOUND,
   RULES,
   SHOT,
+  SHOULDER,
   SIM,
   STAMINA,
   STEAL,
@@ -35,6 +36,7 @@ import {
   slamPoint,
 } from './hands.ts';
 import {
+  CONTACT_TIME,
   coast,
   createPlayer,
   crossInside,
@@ -364,6 +366,8 @@ export class Game {
     p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
     p.bumped = Math.max(0, p.bumped - STEP);
+    const stands = p.action === 'free' && speedOf(p) < SHOULDER.setSpeed && Math.hypot(input.moveX, input.moveZ) < 0.2;
+    p.setFor = stands ? p.setFor + STEP : 0;
     p.touched = Math.max(0, p.touched - STEP);
     if (this.phase === 'dead') {
       // The whistle: the ball is picked up as soon as the bounce brings it back to the hand.
@@ -405,7 +409,8 @@ export class Game {
           this.startSteal(p);
         } else if (p.crossoverBuffer > 0 && hasBall && p.crossoverCooldown <= 0) {
           p.crossoverBuffer = 0;
-          this.startCrossover(p);
+          if (this.leansOn(p)) this.startShoulder(p);
+          else this.startCrossover(p);
         }
         break;
 
@@ -448,6 +453,17 @@ export class Game {
         if (p.actionTime >= CROSSOVER.time || !hasBall) this.setAction(p, 'free');
         this.faceNaturally(p, hasBall);
         break;
+
+      case 'fake':
+        coast(p, STEP, MOVE.brake / 2);
+        this.faceHoop(p);
+        if (p.actionTime >= p.actionLength || !hasBall) this.endFake(p);
+        break;
+
+      case 'shoulder':
+        this.stepShoulder(p);
+        this.faceNaturally(p, hasBall);
+        break;
     }
 
     const landing = integrate(p, STEP);
@@ -481,7 +497,7 @@ export class Game {
       return;
     }
     if (p.touched > 0 && this.phase === 'live') this.holdLine(p, inputs[owner]);
-    if (hit < MOVE.bumpSpeed || p.bumped > 0) return;
+    if (hit < MOVE.bumpSpeed || p.bumped > 0 || p.action === 'shoulder') return;
     p.bumped = MOVE.bumpTime;
     this.events.push({ type: 'bump', player: owner, speed: hit });
   }
@@ -504,7 +520,7 @@ export class Game {
 
   /** How much a dribbler has to protect the ball: a defender close by, and not beaten yet. */
   private threatTo(p: PlayerState): number {
-    if (p.action !== 'free' || p.holding) return 0;
+    if ((p.action !== 'free' && p.action !== 'shoulder') || p.holding) return 0;
     const foe = this.players[other(p.id)];
     const gap = flatDistance(p.pos, foe.pos);
     const near = 1 - clamp01((gap - DRIBBLE.guardNear) / (DRIBBLE.guardFar - DRIBBLE.guardNear));
@@ -809,6 +825,10 @@ export class Game {
       if (!input.shoot) shot.letGo = true;
       this.faceHoop(p);
       if (shot.kind === 'jumper') {
+        if (shot.letGo) {
+          this.startFake(p);
+          return;
+        }
         const keep = SHOT.carrySpeed ** (STEP / shot.bend);
         p.vel.x *= keep;
         p.vel.z *= keep;
@@ -1022,7 +1042,77 @@ export class Game {
     if (length >= CROSSOVER.stumbleMin) this.stumble(p, length, 'crossover');
   }
 
-  private stumble(p: PlayerState, length: number, cause: 'reach' | 'crossover'): void {
+  /** Let go of the button before the jump: it only looked like a shot. */
+  private startFake(p: PlayerState): void {
+    p.shot = null;
+    this.setAction(p, 'fake', SHOT.fakeTime);
+    beginCarry(this.ball, p, 0.1);
+    this.events.push({ type: 'fake', player: p.id });
+  }
+
+  private endFake(p: PlayerState): void {
+    this.setAction(p, 'free');
+    if (this.ball.owner === p.id) beginCarry(this.ball, p, 0.12);
+  }
+
+  /** The body is on the defender and the stick pushes into them: the small button is a shoulder now, no crossover. */
+  private leansOn(p: PlayerState): boolean {
+    const foe = this.players[other(p.id)];
+    if (p.holding || foe.airborne) return false;
+    const dx = foe.pos.x - p.pos.x;
+    const dz = foe.pos.z - p.pos.z;
+    const gap = Math.hypot(dx, dz);
+    const pushed = Math.hypot(p.wantX, p.wantZ);
+    if (gap > SHOULDER.range || pushed < 1.5) return false;
+    return p.wantX * dx + p.wantZ * dz > SHOULDER.aim * pushed * gap;
+  }
+
+  /** The small button would be a shoulder right now. */
+  shoulderAhead(id: PlayerId): boolean {
+    const p = this.players[id];
+    return this.phase === 'live' && this.ball.owner === id && p.action === 'free' && this.leansOn(p);
+  }
+
+  private startShoulder(p: PlayerState): void {
+    const foe = this.players[other(p.id)];
+    const gap = Math.max(0.01, flatDistance(p.pos, foe.pos));
+    p.dashX = (foe.pos.x - p.pos.x) / gap;
+    p.dashZ = (foe.pos.z - p.pos.z) / gap;
+    p.crossoverCooldown = SHOULDER.cooldown;
+    spendStamina(p, STAMINA.shoulderCost);
+    this.setAction(p, 'shoulder', SHOULDER.time);
+  }
+
+  private stepShoulder(p: PlayerState): void {
+    const speed = p.actionTime < SHOULDER.lands ? SHOULDER.speed : SHOULDER.after;
+    this.goFor(p, p.dashX * speed, p.dashZ * speed, CROSSOVER.ease, CROSSOVER.push / 2);
+    if (p.actionTime >= SHOULDER.lands && p.actionTime < SHOULDER.lands + STEP) this.landShoulder(p);
+    if (p.action === 'shoulder' && (p.actionTime >= p.actionLength || this.ball.owner !== p.id)) this.setAction(p, 'free');
+  }
+
+  private landShoulder(p: PlayerState): void {
+    const foe = this.players[other(p.id)];
+    if (foe.airborne || flatDistance(p.pos, foe.pos) > SHOULDER.range + 0.15) return;
+    const away = Math.abs(wrapAngle(yawOf(-p.dashX, -p.dashZ) - foe.facing));
+    const held = foe.setFor >= SHOULDER.setAfter && away < radians(SHOULDER.setFacing);
+    this.events.push({ type: 'shoulder', player: p.id, held });
+    p.touched = foe.touched = CONTACT_TIME;
+    const push = held ? SHOULDER.setPush : SHOULDER.push;
+    const already = foe.vel.x * p.dashX + foe.vel.z * p.dashZ;
+    foe.vel.x += p.dashX * Math.max(0, push - already);
+    foe.vel.z += p.dashZ * Math.max(0, push - already);
+    if (held) {
+      // Like running into a wall.
+      p.vel.x = -p.dashX * SHOULDER.bounce;
+      p.vel.z = -p.dashZ * SHOULDER.bounce;
+      p.bumped = MOVE.bumpTime;
+      this.setAction(p, 'free');
+    } else {
+      this.stumble(foe, SHOULDER.stagger, 'shoulder');
+    }
+  }
+
+  private stumble(p: PlayerState, length: number, cause: 'reach' | 'crossover' | 'shoulder'): void {
     this.setAction(p, 'stumble', length);
     this.events.push({ type: 'stumble', player: p.id, cause, length });
   }
@@ -1042,7 +1132,7 @@ export class Game {
 
   /** There is a dribble to reach for: not a ball in both hands, and not one on its way into a shot. */
   private canBeRobbed(p: PlayerState): boolean {
-    return this.ball.owner !== p.id || (!p.holding && !p.airborne && p.shot === null);
+    return this.ball.owner !== p.id || (!p.holding && !p.airborne && p.shot === null && p.action !== 'fake');
   }
 
   private startSteal(p: PlayerState): void {
@@ -1080,7 +1170,7 @@ export class Game {
     const { ball } = this;
     const foe = this.players[other(p.id)];
     if (ball.owner !== foe.id) return false;
-    if (foe.action !== 'free' && foe.action !== 'crossover') return false;
+    if (foe.action !== 'free' && foe.action !== 'crossover' && foe.action !== 'shoulder') return false;
     if (exposure(foe) < STEAL.exposedAt) return false;
     const dx = ball.pos.x - p.pos.x;
     const dz = ball.pos.z - p.pos.z;
