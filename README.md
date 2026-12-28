@@ -29,7 +29,7 @@ npm run dev        # play at the address it prints, usually http://localhost:517
 | --- | --- | --- |
 | W A S D | Move | Move |
 | Shift | Sprint, drains stamina | Sprint, drains stamina |
-| Space | Hold to jump, let go to shoot | Jump to block or rebound |
+| Space | Hold to jump, let go to shoot | Jump to block. With a loose ball: go and get it |
 | Q | Crossover, beats a defender who leans the wrong way | |
 | E | | Reach for the ball. A miss leaves you off balance |
 | Esc | Pause | Pause |
@@ -41,7 +41,8 @@ Hold it upright or sideways. The controls appear by themselves.
 | Thumb | On offense | On defense |
 | --- | --- | --- |
 | Left, anywhere on the left half | Move. Past the ring you sprint | The same |
-| Big button | **Shoot:** hold to jump, let go to shoot | **Jump** to block or rebound |
+| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot | **Jump** to block |
+| Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross:** crossover | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
 The two bars below the other score pause the game. The pause screen also shows how
@@ -49,12 +50,22 @@ many pictures per second the game reaches on your device.
 
 ### On both
 
-**Shooting:** let go at the very top of the jump. After a jump shot or a layup the
+**Shooting:** let go at the very top of the jump. Perfect is a clear
+step better than almost, and a hand in your face bothers a perfect shot less. After a jump shot or a layup the
 game shows whether you were early, perfect or late, and how closely you were guarded.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
 with some stamina left and it becomes a dunk, unless somebody stands in the way. Which
 layup or dunk you get depends on how you arrive: your speed, and where the defender is.
+
+A dunk needs no timing: hold Shoot until it is down. Hold it a step or two too early on a
+sprint and you run on until you are close enough. Let go early and it is a layup, which
+forgives more than a jump shot.
+
+**Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot
+where it comes down. One press on Rebound (Space on a keyboard) sends you there and up for
+the ball. It sees a bounce as late as you would, so standing between the other player and
+the hoop still decides who gets it. Pull the stick away for a moment to call it off.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
@@ -96,21 +107,21 @@ With the values as they are, `npm run sim -- 400` says:
 
 | Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
 | --- | --: | --: | --: | --: | --: |
-| Perfect timing, open | 100% | 96% | 86% | 76% | 33% |
-| 0.09 s early, open | 85% | 59% | 45% | 34% | 23% |
-| 0.09 s late, open | 76% | 61% | 44% | 36% | 21% |
-| 0.18 s early, open | 17% | 17% | 17% | 15% | 11% |
-| 0.18 s late, open | 1% | 0% | 0% | 0% | 0% |
-| Perfect timing, contested | 82% | 65% | 49% | 39% | 23% |
-| Perfect timing, smothered | 49% | 36% | 25% | 21% | 15% |
+| Perfect timing, open | 100% | 96% | 86% | 57% | 24% |
+| 0.09 s early, open | 56% | 36% | 24% | 19% | 17% |
+| 0.09 s late, open | 55% | 35% | 22% | 17% | 11% |
+| 0.18 s early, open | 21% | 19% | 17% | 12% | 7% |
+| 0.18 s late, open | 0% | 0% | 0% | 0% | 0% |
+| Perfect timing, contested | 93% | 80% | 65% | 41% | 21% |
+| Perfect timing, smothered | 66% | 50% | 38% | 28% | 17% |
 
 The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 99% | 11.1 : 6.2 | 2.4 |
-| Medium | 66% | 11.2 : 10.3 | 2.9 |
-| Hard | 16% | 8.4 : 11.2 | 2.7 |
+| Easy | 98% | 11.1 : 6.5 | 2.4 |
+| Medium | 71% | 11.6 : 10.2 | 2.8 |
+| Hard | 19% | 9.1 : 11.4 | 2.6 |
 
 All 1200 games finished.
 

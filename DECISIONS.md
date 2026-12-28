@@ -27,6 +27,12 @@ are in [`src/config.ts`](src/config.ts).
 
 - Holding Space too long lets the ball go just before landing: a very late shot.
 - Letting go of a dunk early turns it into a layup.
+- Perfect means within 0.05 s of the top. Just outside it a shot is at once a good deal
+  worse, and it does not shrug off a defender any more. Before, almost perfect was as good.
+- From beyond the arc even an open, perfect shot misses four times in ten.
+- Hold Shoot on a sprint from up to 3.6 m, and it waits for the dunk. Let go, and you
+  shoot from where you are.
+- The results count dunks, layups, jump shots inside and shots from outside on their own.
 - Stamina never changes your aim. It limits sprinting, and a dunk needs a little.
 - After a jump shot the shooter watches the ball for 0.4 s before chasing it.
 - Shooters cannot catch their own shot unless it has hit something.
@@ -55,6 +61,11 @@ are in [`src/config.ts`](src/config.ts).
 - Guarding help is on at the start. It does nothing while your thumb rests, once you
   are beaten, or for a loose ball, and it leaves reading a crossover to you. Push hard
   against their run for a moment and it lets go.
+- One press on Rebound is enough. It cannot see where a ball goes until 0.28 s after it
+  came off the ring, leaves a ball alone that goes out off the neighbor, and ends when you
+  pull away for 0.3 s. Before the shot gets there it takes the far side of the hoop, or
+  you choose the place with the stick. The press never turns into a shot.
+- The neighbors go up for a few more rebounds than before. They have no such button.
 - A steal depends on reach, angle and how exposed the ball is. Six of ten are
   clean, the others knock the ball loose for both.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
@@ -128,10 +139,13 @@ are in [`src/config.ts`](src/config.ts).
   A short pull walks, a longer one runs, and past the ring you sprint.
 - The right thumb gets whichever button is nearer, so there is no miss between them.
 - Two buttons are enough, because their names change with the ball: Shoot and Cross
-  with it, Jump and Steal without it. The small one does what it said when you
+  with it, Jump and Steal without it, Rebound while nobody has it. The small one does what it said when you
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
   tiny and stay above the thumbs. The stamina hangs below your score.
+- The buttons look like the ones in the elevator of the block, worn by everybody who
+  lives there. The gap around them lights up under your thumb and when it is time to press.
+- The big one turns red while a press would be a dunk.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.
 - A palm that rests on the left half does not hold the stick: the next finger takes
