@@ -89,9 +89,9 @@ describe('the opponent plays basketball', () => {
         const seen = play(game, 1, shootWith(0), (g) => {
           if (g.players[0].shot) start = Math.min(start, g.time);
           // Every level sees it from the same place, however far it likes to stand off.
-          if (!(g.time - start > OPPONENT[level].reaction)) put(g, 1, 0, 5.5 - TACTICS.jumpAtShot * 0.7);
+          if (!(g.time - start > OPPONENT[level].reaction - OPPONENT[level].shotEye)) put(g, 1, 0, 5.5 - TACTICS.jumpAtShot * 0.7);
           const input = { ...foe.update(g) };
-          if (input.shoot) expect(g.time - start).toBeGreaterThanOrEqual(OPPONENT[level].reaction);
+          if (input.shoot) expect(g.time - start).toBeGreaterThanOrEqual(OPPONENT[level].reaction - OPPONENT[level].shotEye);
           return input;
         });
         if (seen.some((e) => e.type === 'jump' && e.player === 1)) n++;
@@ -200,9 +200,9 @@ describe('the opponent plays basketball', () => {
   });
 
   it('comes closer to someone who only shoots from outside', () => {
-    const room = (shots: number, outside: boolean): number => {
+    const roomIn = (seed: number, shots: number, outside: boolean): number => {
       const game = liveGame({ me: [0, 7.3], foe: [0, 5.6] });
-      const foe = new Opponent(1, 'hard', 4);
+      const foe = new Opponent(1, 'hard', seed);
       for (let i = 0; i < shots; i++) {
         game.events.length = 0;
         game.events.push({ type: 'shot', player: 0, shot: flight(0, { outside }) });
@@ -212,6 +212,9 @@ describe('the opponent plays basketball', () => {
       play(game, 2.5, undefined, (g) => ({ ...foe.update(g) }));
       return flatDistance(game.players[0].pos, game.players[1].pos);
     };
+    /** The middle one of nine games: now and then a steal ends the wait. */
+    const room = (shots: number, outside: boolean): number =>
+      Array.from({ length: 9 }, (_, i) => roomIn(i + 1, shots, outside)).sort((a, b) => a - b)[4];
     const fresh = room(0, true);
     expect(room(6, true)).toBeLessThan(fresh - 0.2);
     expect(room(6, false)).toBeGreaterThan(fresh + 0.2);

@@ -27,6 +27,16 @@ type Change =
   | { time: number; right: number; up: number; sprint: boolean }
   | { time: number; button: TouchButton; down: boolean };
 
+interface Finger {
+  does: TouchButton | 'stick';
+  /** Where it was heard of last, on the page. */
+  x: number;
+  y: number;
+  /** When it came down and when it last moved. */
+  since: number;
+  moved: number;
+}
+
 /** How much more a pull toward an edge of the screen counts, so that the edge itself is past the ring. */
 const stretch = (room: number): number => Math.max(1, (TOUCH.ring + 6) / Math.max(room, 16));
 
@@ -44,7 +54,9 @@ export class Touch {
   private readonly pad: Pad;
   private readonly centerOf: (button: TouchButton) => { x: number; y: number };
   private readonly queue: Change[] = [];
-  private readonly fingers = new Map<number, TouchButton | 'stick'>();
+  private readonly fingers = new Map<number, Finger>();
+  /** A second finger on a button or a stick that is taken already. It waits until it is clear whether the first is still there. */
+  private second: PointerEvent | null = null;
   private readonly down = { shoot: false, hand: false };
   private readonly pressed = { shoot: false, hand: false };
   /** What the game heard in the last step. */
@@ -74,6 +86,7 @@ export class Touch {
   setEnabled(on: boolean): void {
     this.enabled = on;
     this.fingers.clear();
+    this.second = null;
     this.queue.length = 0;
     this.stick = null;
     this.right = this.up = 0;
@@ -86,15 +99,77 @@ export class Touch {
     this.capture(e.pointerId);
     const box = this.pad.getBoundingClientRect();
     if (e.clientX - box.left < box.width / 2) {
-      this.takeStick(e.pointerId, e.clientX - box.left, e.clientY - box.top);
+      this.takeStick(e, e.clientX - box.left, e.clientY - box.top);
       return;
     }
     const button = this.nearest(e);
-    // The browser can lose a finger that went up. A new press always counts, or the button would stay stuck.
+    const first = this.on(button);
+    // A palm that comes down during a shot must not end it. No shot is held for longer than this.
+    if (first && whenItHappened(e) - first.since < TOUCH.longestShot * 1000) this.second = e;
+    else this.press(e, button);
+  }
+
+  /** The browser can lose a finger that went up. A new press takes its button over, or that would stay stuck. */
+  private press(e: PointerEvent, button: TouchButton): void {
     if (this.held[button]) this.letGo(button, whenItHappened(e));
-    this.fingers.set(e.pointerId, button);
+    this.know(e, button);
     this.held[button] = true;
     this.queue.push({ time: whenItHappened(e), button, down: true });
+  }
+
+  private know(e: PointerEvent, does: Finger['does']): void {
+    const time = whenItHappened(e);
+    this.fingers.set(e.pointerId, { does, x: e.clientX, y: e.clientY, since: time, moved: time });
+  }
+
+  private on(does: Finger['does']): Finger | null {
+    for (const finger of this.fingers.values()) if (finger.does === does) return finger;
+    return null;
+  }
+
+  /**
+   * Which fingers are on the pad right now, as the browser lists them with every touch. Whoever is
+   * missing there went up unheard.
+   */
+  onGlass(touches: readonly { clientX: number; clientY: number }[], time: number): void {
+    const { second } = this;
+    this.second = null;
+    const known = [...this.fingers.entries()].map(([id, finger]) => ({ id, finger, x: finger.x, y: finger.y }));
+    // Each touch belongs to the finger that was heard of nearest to it, the newest one included.
+    const all = [...known, ...(second ? [{ id: second.pointerId, finger: null, x: second.clientX, y: second.clientY }] : [])];
+    const pairs = all
+      .flatMap((one) => touches.map((touch) => ({ one, touch, far: Math.hypot(one.x - touch.clientX, one.y - touch.clientY) })))
+      .filter(({ far }) => far < TOUCH.lost)
+      .sort((a, b) => a.far - b.far);
+    const there = new Set<number>();
+    const taken = new Set<object>();
+    for (const { one, touch } of pairs) {
+      if (there.has(one.id) || taken.has(touch)) continue;
+      there.add(one.id);
+      taken.add(touch);
+    }
+    for (const { id, finger } of known) if (!there.has(id)) this.lift(id, finger.does, time);
+    if (second && there.has(second.pointerId)) {
+      const button = this.nearest(second);
+      if (this.onStickSide(second)) {
+        if (!this.stick) this.onDown(second);
+      } else if (!this.held[button]) this.press(second, button);
+    }
+  }
+
+  private lift(id: number, does: Finger['does'], time: number): void {
+    if (does === 'stick') {
+      this.fingers.delete(id);
+      this.stick = null;
+      this.steer(time, 0, 0, false);
+    } else {
+      this.letGo(does, time);
+    }
+  }
+
+  private onStickSide(e: PointerEvent): boolean {
+    const box = this.pad.getBoundingClientRect();
+    return e.clientX - box.left < box.width / 2;
   }
 
   private capture(finger: number): void {
@@ -106,19 +181,29 @@ export class Touch {
   }
 
   private letGo(button: TouchButton, time: number): void {
-    for (const [id, what] of this.fingers) if (what === button) this.fingers.delete(id);
+    for (const [id, { does }] of this.fingers) if (does === button) this.fingers.delete(id);
     this.held[button] = false;
     this.queue.push({ time, button, down: false });
   }
 
-  /** A thumb that steers keeps the stick. From a palm that only rests there, the next finger takes it. */
-  private takeStick(finger: number, x: number, y: number): void {
+  /** A thumb that steers keeps the stick. From one that only rests there, or went silent, the next finger takes it. */
+  private takeStick(e: PointerEvent, x: number, y: number): void {
     if (this.stick) {
-      if (Math.hypot(this.stick.dx, this.stick.dy) >= TOUCH.rest) return;
-      for (const [id, what] of this.fingers) if (what === 'stick') this.fingers.delete(id);
+      if (Math.hypot(this.stick.dx, this.stick.dy) >= TOUCH.rest && !this.stickIsSilent(e)) {
+        this.second = e;
+        return;
+      }
+      for (const [id, { does }] of this.fingers) if (does === 'stick') this.fingers.delete(id);
+      this.steer(whenItHappened(e), 0, 0, false);
     }
-    this.fingers.set(finger, 'stick');
+    this.know(e, 'stick');
     this.stick = { x, y, dx: 0, dy: 0, sprint: false };
+  }
+
+  /** Another finger moves on the left half, and the one that has the stick has not stirred for a while. */
+  private stickIsSilent(e: PointerEvent): boolean {
+    const thumb = this.on('stick');
+    return !thumb || (e.type === 'pointermove' && whenItHappened(e) - thumb.moved > TOUCH.silent * 1000);
   }
 
   private nearest(e: PointerEvent): TouchButton {
@@ -133,12 +218,18 @@ export class Touch {
   private onMove(e: PointerEvent): void {
     const { stick } = this;
     // A thumb that came second, or was down before a pause, gets the stick once it is free.
-    if (!stick && this.enabled && !this.fingers.has(e.pointerId) && e.buttons !== 0) {
+    const finger = this.fingers.get(e.pointerId);
+    if (finger) {
+      finger.x = e.clientX;
+      finger.y = e.clientY;
+      finger.moved = whenItHappened(e);
+    }
+    if (!finger && (!stick || this.stickIsSilent(e)) && this.enabled && e.buttons !== 0) {
       const box = this.pad.getBoundingClientRect();
       if (e.clientX - box.left < box.width / 2) this.onDown(e);
       return;
     }
-    if (!stick || this.fingers.get(e.pointerId) !== 'stick') return;
+    if (!stick || finger?.does !== 'stick') return;
     const box = this.pad.getBoundingClientRect();
     let dx = e.clientX - box.left - stick.x;
     let dy = e.clientY - box.top - stick.y;
@@ -165,15 +256,8 @@ export class Touch {
   }
 
   private onUp(e: PointerEvent): void {
-    const what = this.fingers.get(e.pointerId);
-    if (!what) return;
-    if (what === 'stick') {
-      this.fingers.delete(e.pointerId);
-      this.stick = null;
-      this.steer(whenItHappened(e), 0, 0, false);
-    } else {
-      this.letGo(what, whenItHappened(e));
-    }
+    const finger = this.fingers.get(e.pointerId);
+    if (finger) this.lift(e.pointerId, finger.does, whenItHappened(e));
   }
 
   private steer(time: number, right: number, up: number, sprint: boolean): void {
@@ -182,6 +266,9 @@ export class Touch {
 
   /** Applies everything the thumbs did up to `time` (same clock as performance.now). */
   advanceTo(time: number, hasBall: boolean): void {
+    // The browser never said who is there, so the new finger counts.
+    if (this.second && !this.onStickSide(this.second)) this.press(this.second, this.nearest(this.second));
+    this.second = null;
     if (hasBall !== this.hadBall) {
       this.hadBall = hasBall;
       this.ballSince = time;

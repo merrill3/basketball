@@ -1,4 +1,4 @@
-import { BLOCK, CALL, CONTEST, JUMP, STEAL } from '../config.ts';
+import { BLOCK, CALL, CONTEST, JUMP, SHOT, STEAL } from '../config.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
@@ -20,15 +20,18 @@ export function guardOf(view: GameView, went = false): { covered: boolean; goesU
   const gap = Math.hypot(you.x - foe.x, you.z - foe.z);
   const left = gap < BLOCK.leapRange ? Math.min(1, Math.max(BLOCK.leapGap, gap - LEAP) / Math.max(0.01, gap)) : 1;
   const { near, front } = coverOf(foe.x, foe.z, lerp(foe.x, you.x, left), lerp(foe.z, you.z, left));
-  const shoots = foe.shotKind !== null && !foe.released;
+  // A fake looks like a jump shot for as long as it goes up, to you as well as to an opponent.
+  const fakes = foe.action === 'fake' && foe.actionTime < SHOT.fakeTime / 2;
+  const kind = fakes ? 'jumper' : foe.shotKind;
+  const shoots = kind !== null && (fakes || !foe.released);
   // Off balance, reaching, or with your feet still on the ground too late, a jump does nothing.
-  const late = shoots && !you.airborne && foe.shotProgress >= (went ? CALL.until : CALL.from);
+  const late = shoots && !fakes && !you.airborne && foe.shotProgress >= (went ? CALL.until : CALL.from);
   const ready = you.action !== 'stumble' && you.action !== 'steal' && !late;
   const covered = ready && near * front >= CONTEST.smotheredAt;
   // Go now: by the time your feet leave the ground, a jump would carry you to the ball.
   const soon = CALL.thumb + JUMP.gather;
   const then = Math.hypot(you.x - foe.x + (you.vx - foe.vx) * soon, you.z - foe.z + (you.vz - foe.vz) * soon);
-  const reaches = then < BLOCK.leapRange && (foe.shotKind !== 'jumper' || front >= CALL.front);
+  const reaches = then < BLOCK.leapRange && (kind !== 'jumper' || front >= CALL.front);
   return { covered, goesUp: ready && !you.airborne && shoots && reaches };
 }
 

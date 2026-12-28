@@ -202,7 +202,7 @@ export class ViewBuffer {
     v.needsClear = game.needsClear;
     v.upForGrabs = isUpForGrabs(game.phase, game.ball);
     v.shotAhead = game.shotAhead(0);
-    v.shoulderAhead = game.shoulderAhead(0) && game.players[0].crossoverCooldown <= 0;
+    v.shoulderAhead = game.shoulderAhead(0);
     v.shotClock = game.shotClock;
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];

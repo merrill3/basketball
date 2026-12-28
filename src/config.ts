@@ -173,6 +173,12 @@ export const TOUCH = {
    * second tap on Steal is no crossover, and one on Cross no reach for the ball.
    */
   handPause: 0.3,
+  /** Another finger on a button that was pressed this many seconds ago is no accident any more. */
+  longestShot: 0.8,
+  /** A steering thumb that has not stirred for this long, in seconds, loses the stick to one that moves. */
+  silent: 0.4,
+  /** A finger is where it was last heard of, give or take this many pixels. */
+  lost: 130,
 };
 
 export const MOVE = {
@@ -510,6 +516,8 @@ export const SHOULDER = {
   /** Middle of one body to the middle of the other, and how straight the push has to go at them (1 is dead on). */
   range: 0.98,
   aim: 0.72,
+  /** The same two while you are already leaning on them, and for how long it counts at least, in seconds. */
+  keep: { range: 1.18, aim: 0.45, time: 0.35 },
   /** Length of the move, and when the shoulder lands. */
   time: 0.24,
   lands: 0.06,
@@ -526,7 +534,9 @@ export const SHOULDER = {
   /** Speed that is left of the push against set feet, and the speed the one who pushed bounces back with. */
   setPush: 0.7,
   bounce: 1.7,
+  /** Seconds until the next shoulder, and from the end of one until the next crossover. */
   cooldown: 1.1,
+  recover: 0.2,
 };
 
 export const BLOCK = {
@@ -694,6 +704,8 @@ export interface OpponentTuning {
   mistakeChance: number;
   /** Chance that it lunges the wrong way when you change direction hard. */
   biteChance: number;
+  /** It sees a shooter go up this many seconds sooner than anything else. */
+  shotEye: number;
   /** Chance that it jumps to contest a shot it could reach. */
   contestChance: number;
   /** Shortest and longest time it needs to make up its mind and jump, after it has seen the shot. */
@@ -728,6 +740,8 @@ export interface OpponentTuning {
   learning: number;
   /** Chance that it reads a rebound correctly instead of standing and watching. */
   reboundRead: number;
+  /** How well it runs to where a loose ball will be, 0 to 1. With 0 it runs to where the ball was. */
+  pathRead: number;
 }
 
 /** How the opponent plays on every level. */
@@ -769,7 +783,9 @@ export const TACTICS = {
   /** Shortest and longest time it stands and watches after misreading a rebound. */
   watchTime: [0.35, 0.8] as [number, number],
   /** It sets its feet for this long, and leans in for a shoulder for at most this long. */
-  braceTime: [0.18, 0.26] as [number, number],
+  braceTime: [0.45, 0.65] as [number, number],
+  /** Whoever moves past set feet at this speed is no longer pushing: the bracing ends. */
+  turnedOff: 1.2,
   leanTime: 0.2,
   /** On the way to a layup it stops sprinting this far from the hoop. */
   measuredFrom: 4.4,
@@ -788,8 +804,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     patience: [0.9, 2.2],
     mistakeChance: 0.36,
     biteChance: 0.75,
-    contestChance: 0.4,
-    jumpDelay: [0, 0.2],
+    shotEye: 0.05,
+    contestChance: 0.6,
+    jumpDelay: [0, 0.06],
     stealRate: 0.08,
     stealPatience: 0.2,
     crossoverChance: 0.25,
@@ -804,6 +821,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     sag: 0.65,
     learning: 0.15,
     reboundRead: 0.5,
+    pathRead: 0.72,
   },
   medium: {
     reaction: 0.27,
@@ -813,8 +831,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     patience: [0.6, 1.7],
     mistakeChance: 0.16,
     biteChance: 0.42,
-    contestChance: 0.66,
-    jumpDelay: [0.09, 0.23],
+    shotEye: 0,
+    contestChance: 0.82,
+    jumpDelay: [0.02, 0.15],
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
@@ -822,13 +841,14 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     layupShare: 0.55,
     openingRead: 0.7,
     finishRead: 0.5,
-    fakeRead: 0.45,
+    fakeRead: 0.58,
     fakeShare: 0.12,
     shoulderChance: 0.25,
-    braceChance: 0.2,
+    braceChance: 0.28,
     sag: 0.5,
     learning: 0.6,
     reboundRead: 0.86,
+    pathRead: 0.9,
   },
   hard: {
     reaction: 0.2,
@@ -838,6 +858,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     patience: [0.4, 1.3],
     mistakeChance: 0.05,
     biteChance: 0.16,
+    shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],
     stealRate: 0.18,
@@ -850,10 +871,11 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     fakeRead: 0.65,
     fakeShare: 0.22,
     shoulderChance: 0.3,
-    braceChance: 0.25,
+    braceChance: 0.42,
     sag: 0.08,
     learning: 0.6,
     reboundRead: 0.96,
+    pathRead: 1,
   },
 };
 

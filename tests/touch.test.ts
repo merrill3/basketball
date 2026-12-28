@@ -20,7 +20,7 @@ function setup() {
   const touch = new Touch(pad, (button) => (button === 'shoot' ? SHOOT : HAND));
   touch.setEnabled(true);
   const send = (type: string, pointerId: number, x: number, y: number, timeStamp: number, pointerType = 'touch'): void => {
-    const event = { pointerId, clientX: x, clientY: y, timeStamp, pointerType, buttons: type === 'pointerup' ? 0 : 1 } as PointerEvent;
+    const event = { pointerId, clientX: x, clientY: y, timeStamp, type, pointerType, buttons: type === 'pointerup' ? 0 : 1 } as PointerEvent;
     for (const f of listeners[type] ?? []) f(event);
   };
   const down = (id: number, at: { x: number; y: number }, time: number): void => send('pointerdown', id, at.x, at.y, time);
@@ -35,6 +35,7 @@ function setup() {
   return { touch, send, down, move, up, read };
 }
 
+const on = ({ x, y }: { x: number; y: number }) => ({ clientX: x, clientY: y });
 const anything = (input: PlayerInput): boolean => Object.values(input).some(Boolean);
 const length = (input: PlayerInput): number => Math.hypot(input.moveX, input.moveZ);
 
@@ -226,6 +227,65 @@ describe('touch', () => {
     up(3, 32);
     down(5, SHOOT, 33);
     expect(read(34).shoot).toBe(true);
+  });
+
+  it('keeps a shot when a palm comes down on the same button, as long as the thumb is still there', () => {
+    const { down, up, read, touch } = setup();
+    const palm = { x: 370, y: 640 };
+    down(1, SHOOT, 1);
+    down(2, palm, 20);
+    touch.onGlass([on(SHOOT), on(palm)], 20);
+    expect([read(21).shoot, read(22).shoot]).toEqual([true, true]);
+    up(2, 30);
+    touch.onGlass([on(SHOOT)], 30);
+    expect(read(31).shoot).toBe(true);
+    up(1, 40);
+    expect(read(41).shoot).toBe(false);
+  });
+
+  it('hears at once from the browser that a finger is gone', () => {
+    const { down, read, touch } = setup();
+    down(1, SHOOT, 1);
+    expect(read(2).shoot).toBe(true);
+    const again = { x: 340, y: 600 };
+    down(2, again, 20);
+    touch.onGlass([on(again)], 20);
+    expect([read(21).shoot, read(22).shoot]).toEqual([false, true]);
+    touch.onGlass([], 30);
+    expect(anything(read(31))).toBe(false);
+    expect(touch.held.shoot).toBe(false);
+  });
+
+  it('gives the stick to a new thumb when the browser lost the one that steered', () => {
+    const far = { x: 100, y: 420 };
+    for (const said of [true, false]) {
+      const { down, move, read, touch } = setup();
+      down(1, { x: 60, y: 400 }, 1);
+      move(1, { x: 60, y: 330 }, 2);
+      expect(read(3).moveZ).toBeLessThan(-0.9);
+      const later = 10 + TOUCH.silent * 1000;
+      vi.spyOn(performance, 'now').mockReturnValue(later + 50);
+      down(2, far, later);
+      // With or without a word from the browser about who is there.
+      if (said) touch.onGlass([on(far)], later);
+      move(2, { x: 101, y: 420 }, later + 1);
+      move(2, { x: 180, y: 420 }, later + 2);
+      const input = read(later + 3);
+      expect(input.moveX).toBeGreaterThan(0.9);
+      expect(Math.abs(input.moveZ)).toBeLessThan(0.1);
+    }
+  });
+
+  it('leaves the stick with a thumb that steers while another finger rests on the left', () => {
+    const { down, move, read, touch } = setup();
+    const thumb = { x: 60, y: 330 };
+    down(1, { x: 60, y: 400 }, 1);
+    move(1, thumb, 2);
+    down(2, { x: 150, y: 600 }, 3);
+    touch.onGlass([on(thumb), on({ x: 150, y: 600 })], 3);
+    expect(read(4).moveZ).toBeLessThan(-0.9);
+    touch.onGlass([on(thumb)], 5);
+    expect(read(6).moveZ).toBeLessThan(-0.9);
   });
 
   it('lets the game see two taps as two, even within one step', () => {

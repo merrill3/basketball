@@ -43,12 +43,16 @@ export function createPlayer(id: PlayerId): PlayerState {
     cutZ: 0,
     jumpBuffer: 0,
     forDunk: false,
+    forFinish: false,
     stealBuffer: 0,
     crossoverBuffer: 0,
     catchPause: 0,
     catchCare: 0,
     stealCooldown: 0,
     crossoverCooldown: 0,
+    shoulderCooldown: 0,
+    leans: false,
+    leanHold: 0,
     noGrab: 0,
     bumped: 0,
     setFor: 0,
@@ -147,6 +151,13 @@ function overrun(p: PlayerState, room: number, speed: number, wanted: number, dt
 
 /** The highest speed from which the feet still stop `room` meters on, in front of a line. */
 const safeToward = (room: number): number => Math.sqrt(2 * MOVE.brake * Math.max(0, room - MOVE.lineRoom));
+
+/** Keeps a dash that the stick does not steer from going over a line. */
+export function dashInside(p: PlayerState): void {
+  const x = p.pos.x < 0 ? -1 : 1;
+  p.wantX = x * Math.min(x * p.wantX, safeToward(COURT.halfWidth - x * p.pos.x));
+  p.wantZ = clamp(p.wantZ, -safeToward(p.pos.z - COURT.baselineZ), safeToward(COURT.topZ - p.pos.z));
+}
 
 /** Sets the speed of a crossover that ends in front of the lines, unless the stick pushes over one. */
 export function crossInside(p: PlayerState, input: PlayerInput): void {

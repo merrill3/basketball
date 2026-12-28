@@ -40,6 +40,7 @@ import {
   coast,
   createPlayer,
   crossInside,
+  dashInside,
   integrate,
   landInside,
   runOut,
@@ -307,7 +308,8 @@ export class Game {
       if (p.stamina >= STAMINA.sprintAgainAt) p.winded = false;
       p.sprinting = false;
       p.stealCooldown = 0;
-      p.crossoverCooldown = 0;
+      p.crossoverCooldown = p.shoulderCooldown = 0;
+      p.leans = false;
     }
     separate(this.players[0], this.players[1], this.offense, STEP);
     this.carry(this.players[this.offense]);
@@ -364,6 +366,7 @@ export class Game {
     p.actionTime += STEP;
     p.stealCooldown = Math.max(0, p.stealCooldown - STEP);
     p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
+    p.shoulderCooldown = Math.max(0, p.shoulderCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
     p.bumped = Math.max(0, p.bumped - STEP);
     const stands = p.action === 'free' && speedOf(p) < SHOULDER.setSpeed && Math.hypot(input.moveX, input.moveZ) < 0.2;
@@ -380,8 +383,13 @@ export class Game {
     p.stealBuffer = stealDown ? CONTROLS.inputBuffer : Math.max(0, p.stealBuffer - STEP);
     p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
     // Holding the key keeps the jump waiting until the body is ready for it.
-    if (shootDown) p.jumpBuffer = CONTROLS.inputBuffer;
-    else if (!input.shoot) p.jumpBuffer = p.catchPause > 0 ? 0 : Math.max(0, p.jumpBuffer - STEP);
+    if (shootDown) {
+      p.jumpBuffer = CONTROLS.inputBuffer;
+      p.forFinish = hasBall && this.shotAhead(p.id) !== 'jumper';
+    } else if (!input.shoot && !(p.forFinish && p.action === 'crossover')) {
+      // A tap for a layup outlasts the crossover it came in.
+      p.jumpBuffer = p.catchPause > 0 ? 0 : Math.max(0, p.jumpBuffer - STEP);
+    }
     p.catchPause = Math.max(0, p.catchPause - STEP);
     if (!p.airborne) p.catchCare = Math.max(0, p.catchCare - STEP);
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
@@ -399,6 +407,7 @@ export class Game {
         steer(p, input, hasBall, STEP);
         this.faceNaturally(p, hasBall);
         if (hasBall) this.switchHandNaturally(p);
+        this.lean(p, hasBall);
         if (this.runsUp(p, input, hasBall)) break;
         if (p.jumpBuffer > 0 && (hasBall ? p.catchPause <= 0 : this.phase === 'live')) {
           p.jumpBuffer = 0;
@@ -409,7 +418,7 @@ export class Game {
           this.startSteal(p);
         } else if (p.crossoverBuffer > 0 && hasBall && p.crossoverCooldown <= 0) {
           p.crossoverBuffer = 0;
-          if (this.leansOn(p)) this.startShoulder(p);
+          if (p.leans) this.startShoulder(p);
           else this.startCrossover(p);
         }
         break;
@@ -456,6 +465,7 @@ export class Game {
 
       case 'fake':
         coast(p, STEP, MOVE.brake / 2);
+        stopAtLines(p, 0, 0, STEP);
         this.faceHoop(p);
         if (p.actionTime >= p.actionLength || !hasBall) this.endFake(p);
         break;
@@ -649,7 +659,7 @@ export class Game {
   }
 
   /** The way there decides about the kind of shot. */
-  private kindOf(p: PlayerState): ShotKind {
+  private kindOf(p: PlayerState, meant = false): ShotKind {
     const d = hoopDistance(p.pos);
     const toward = towardHoop(p);
     // The feet leave the ground a moment later, a bit farther on.
@@ -664,7 +674,8 @@ export class Game {
     ) {
       return 'dunk';
     }
-    const near = d < 1.2 || (d < FINISH.range && toward > FINISH.minSpeed);
+    // A press for a layup stays one when a crossover has just cost the speed.
+    const near = d < 1.2 || (d < FINISH.range && (toward > FINISH.minSpeed || meant));
     return near && hasWayToRim(from, 'layup') ? 'layup' : 'jumper';
   }
 
@@ -704,7 +715,7 @@ export class Game {
   }
 
   private startShot(p: PlayerState, input: PlayerInput): void {
-    const kind = this.kindOf(p);
+    const kind = this.kindOf(p, p.forFinish);
     const toward = towardHoop(p);
     const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed;
     // From the side, finish with the hand away from the baseline: the other one would hit the glass.
@@ -1058,19 +1069,31 @@ export class Game {
   /** The body is on the defender and the stick pushes into them: the small button is a shoulder now, no crossover. */
   private leansOn(p: PlayerState): boolean {
     const foe = this.players[other(p.id)];
-    if (p.holding || foe.airborne) return false;
+    if (p.holding || foe.airborne || p.shoulderCooldown > 0) return false;
     const dx = foe.pos.x - p.pos.x;
     const dz = foe.pos.z - p.pos.z;
     const gap = Math.hypot(dx, dz);
     const pushed = Math.hypot(p.wantX, p.wantZ);
-    if (gap > SHOULDER.range || pushed < 1.5) return false;
-    return p.wantX * dx + p.wantZ * dz > SHOULDER.aim * pushed * gap;
+    // Once it is a shoulder it stays one for longer, so that a small step to the side does not change the button under your thumb.
+    const { range, aim } = p.leans ? SHOULDER.keep : SHOULDER;
+    if (gap > range || pushed < 1.5) return false;
+    return p.wantX * dx + p.wantZ * dz > aim * pushed * gap;
+  }
+
+  /** Notices whether the small button is a shoulder. It keeps its word for as long as a thumb needs to answer it. */
+  private lean(p: PlayerState, hasBall: boolean): void {
+    const now = hasBall && this.leansOn(p);
+    if (now && !p.leans) p.leanHold = SHOULDER.keep.time;
+    else p.leanHold = Math.max(0, p.leanHold - STEP);
+    const foe = this.players[other(p.id)];
+    const near = !foe.airborne && flatDistance(p.pos, foe.pos) < SHOULDER.keep.range;
+    p.leans = now || (hasBall && p.leans && near && p.leanHold > 0);
   }
 
   /** The small button would be a shoulder right now. */
   shoulderAhead(id: PlayerId): boolean {
     const p = this.players[id];
-    return this.phase === 'live' && this.ball.owner === id && p.action === 'free' && this.leansOn(p);
+    return this.phase === 'live' && this.ball.owner === id && p.action === 'free' && p.leans;
   }
 
   private startShoulder(p: PlayerState): void {
@@ -1078,21 +1101,30 @@ export class Game {
     const gap = Math.max(0.01, flatDistance(p.pos, foe.pos));
     p.dashX = (foe.pos.x - p.pos.x) / gap;
     p.dashZ = (foe.pos.z - p.pos.z) / gap;
-    p.crossoverCooldown = SHOULDER.cooldown;
+    p.shoulderCooldown = SHOULDER.cooldown;
+    p.crossoverCooldown = SHOULDER.time + SHOULDER.recover;
+    p.leans = false;
     spendStamina(p, STAMINA.shoulderCost);
     this.setAction(p, 'shoulder', SHOULDER.time);
   }
 
   private stepShoulder(p: PlayerState): void {
+    if (this.ball.owner !== p.id) {
+      this.setAction(p, 'free');
+      return;
+    }
     const speed = p.actionTime < SHOULDER.lands ? SHOULDER.speed : SHOULDER.after;
-    this.goFor(p, p.dashX * speed, p.dashZ * speed, CROSSOVER.ease, CROSSOVER.push / 2);
+    p.wantX = p.dashX * speed;
+    p.wantZ = p.dashZ * speed;
+    dashInside(p);
+    this.goFor(p, p.wantX, p.wantZ, CROSSOVER.ease, CROSSOVER.push / 2);
     if (p.actionTime >= SHOULDER.lands && p.actionTime < SHOULDER.lands + STEP) this.landShoulder(p);
-    if (p.action === 'shoulder' && (p.actionTime >= p.actionLength || this.ball.owner !== p.id)) this.setAction(p, 'free');
+    if (p.action === 'shoulder' && p.actionTime >= p.actionLength) this.setAction(p, 'free');
   }
 
   private landShoulder(p: PlayerState): void {
     const foe = this.players[other(p.id)];
-    if (foe.airborne || flatDistance(p.pos, foe.pos) > SHOULDER.range + 0.15) return;
+    if (foe.airborne || flatDistance(p.pos, foe.pos) > SHOULDER.keep.range) return;
     const away = Math.abs(wrapAngle(yawOf(-p.dashX, -p.dashZ) - foe.facing));
     const held = foe.setFor >= SHOULDER.setAfter && away < radians(SHOULDER.setFacing);
     this.events.push({ type: 'shoulder', player: p.id, held });
@@ -1108,7 +1140,9 @@ export class Game {
       p.bumped = MOVE.bumpTime;
       this.setAction(p, 'free');
     } else {
-      this.stumble(foe, SHOULDER.stagger, 'shoulder');
+      // Somebody who is already off balance stays so for at least as long as before.
+      const left = foe.action === 'stumble' ? foe.actionLength - foe.actionTime : 0;
+      this.stumble(foe, Math.max(SHOULDER.stagger, left), 'shoulder');
     }
   }
 

@@ -3,6 +3,7 @@ import { FEEL, RULES } from './config.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
 import { Keyboard } from './input/keyboard.ts';
+import { whenItHappened } from './input/event-time.ts';
 import { Touch } from './input/touch.ts';
 import type { Stage } from './render/stage.ts';
 import type { Footfall, GameView } from './render/view.ts';
@@ -177,6 +178,11 @@ export class App {
     }, true);
     // Otherwise holding a button selects text, and a quick second tap zooms in.
     pad.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+    for (const type of ['touchstart', 'touchend', 'touchcancel'] as const) {
+      pad.addEventListener(type, (e) => {
+        this.touch.onGlass([...e.touches].filter((t) => pad.contains(t.target as Node)), whenItHappened(e));
+      });
+    }
   }
 
   private newGame(waitForStart: boolean): Game {

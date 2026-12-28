@@ -1,28 +1,15 @@
-import { BALL, COURT, JUMP, MOVE, REBOUND_HELP, SIM } from '../config.ts';
-import { isInBounds } from '../sim/court.ts';
+import { COURT, JUMP, MOVE, REBOUND_HELP } from '../config.ts';
 import { STEP } from '../sim/game.ts';
+import { meetBall, riseTime } from '../sim/intercept.ts';
 import { hasHit, isUpForGrabs } from '../sim/loose.ts';
 import type { BallState, Phase, PlayerId, PlayerInput, PlayerState } from '../sim/types.ts';
 import { other } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
 
-interface Spot {
-  x: number;
-  y: number;
-  z: number;
-}
-
 interface Scene {
   readonly phase: Phase;
   readonly ball: BallState;
   readonly players: readonly PlayerState[];
-}
-
-/** Seconds a jump needs to raise the hands this much, or null for more than a jump gives. */
-function riseTime(height: number): number | null {
-  if (height <= 0) return 0;
-  const left = JUMP.speed ** 2 - 2 * SIM.gravity * height;
-  return left < 0 ? null : (JUMP.speed - Math.sqrt(left)) / SIM.gravity;
 }
 
 /**
@@ -40,7 +27,6 @@ export class Rebounding {
   private seen = 0;
   /** Seconds that the thumb has pulled the other way. */
   private away = 0;
-  private readonly spot: Spot = { x: 0, y: 0, z: 0 };
 
   constructor(me: PlayerId) {
     this.me = me;
@@ -80,9 +66,10 @@ export class Rebounding {
       return;
     }
 
-    const wait = this.meet(me, ball);
-    const dx = this.spot.x - me.pos.x;
-    const dz = this.spot.z - me.pos.z;
+    const { pos, vel } = ball;
+    const { x, y, z, wait } = meetBall(me, { x: pos.x, y: pos.y, z: pos.z, vx: vel.x, vy: vel.y, vz: vel.z });
+    const dx = x - me.pos.x;
+    const dz = z - me.pos.z;
     // Whoever keeps pulling away from the ball wants something else.
     this.away = pushed > 0.7 && input.moveX * dx + input.moveZ * dz < -0.5 * pushed * Math.hypot(dx, dz) ? this.away + STEP : 0;
     if (this.away > REBOUND_HELP.letGo) {
@@ -91,46 +78,9 @@ export class Rebounding {
     }
     // It goes out off them, and then it is yours: no need to run. Your own push still counts.
     if (wait === null && ball.lastTouch === other(this.me)) return;
-    this.runTo(me, input, this.spot.x, this.spot.z, wait ?? 0);
-    const rise = riseTime(this.spot.y - REBOUND_HELP.hands);
+    this.runTo(me, input, x, z, wait ?? 0);
+    const rise = riseTime(y - REBOUND_HELP.hands);
     if (wait !== null && rise !== null && rise > 0 && wait <= rise + JUMP.gather + STEP) input.shoot = true;
-  }
-
-  /** Finds the first place where you can get your hands on the ball. Returns the seconds until then, null if it goes out before. */
-  private meet(me: PlayerState, ball: BallState): number | null {
-    const { spot } = this;
-    let { x, y, z } = ball.pos;
-    let { x: vx, y: vy, z: vz } = ball.vel;
-    const step = 2 * STEP;
-    for (let t = 0; t < REBOUND_HELP.ahead; t += step) {
-      spot.x = x;
-      spot.y = y;
-      spot.z = z;
-      const rise = riseTime(y - REBOUND_HELP.hands);
-      if (rise !== null && (rise === 0 || t >= rise + JUMP.gather) && this.runTime(me, x, z) <= t) return t;
-      vy -= SIM.gravity * step;
-      x += vx * step;
-      y += vy * step;
-      z += vz * step;
-      if (y < BALL.radius) {
-        if (!isInBounds(x, z)) return null;
-        y = BALL.radius;
-        vy = Math.abs(vy) * BALL.floorBounce;
-        vx *= REBOUND_HELP.bounceKeeps;
-        vz *= REBOUND_HELP.bounceKeeps;
-      }
-    }
-    return REBOUND_HELP.ahead;
-  }
-
-  /** Seconds until the ball at this place is within reach. */
-  private runTime(me: PlayerState, x: number, z: number): number {
-    const dx = x - me.pos.x;
-    const dz = z - me.pos.z;
-    const gap = Math.hypot(dx, dz);
-    if (gap < REBOUND_HELP.close) return 0;
-    const toward = (me.vel.x * dx + me.vel.z * dz) / gap;
-    return (gap - REBOUND_HELP.close) / MOVE.sprintSpeed + (MOVE.sprintSpeed - toward) * REBOUND_HELP.start;
   }
 
   /** Gets there in `wait` seconds and no sooner: a jump goes on as fast as the run before it, past the ball if need be. */

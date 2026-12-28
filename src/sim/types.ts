@@ -140,6 +140,8 @@ export interface PlayerState {
   jumpBuffer: number;
   /** That press was for a dunk. It waits until they are close enough, also when the key is up again. */
   forDunk: boolean;
+  /** That press was for a layup or a dunk, as the button said. */
+  forFinish: boolean;
   stealBuffer: number;
   crossoverBuffer: number;
   /** Time left after a catch in which a tap of the shoot key is ignored. */
@@ -148,6 +150,11 @@ export interface PlayerState {
   catchCare: number;
   stealCooldown: number;
   crossoverCooldown: number;
+  shoulderCooldown: number;
+  /** Pushes right into the other player: the small button is a shoulder. */
+  leans: boolean;
+  /** Seconds that it stays one, whatever the feet do. */
+  leanHold: number;
   /** Cannot grab the ball while this is above 0. */
   noGrab: number;
   /** Knocked off stride by a defender's body while this is above 0. */

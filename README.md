@@ -60,7 +60,8 @@ learn when you do it all the time. The hard one fakes back.
 
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
 is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
-somebody who stands still with set feet and faces you it does nothing but cost you your stride.
+somebody who stands still with set feet and faces you it does nothing but cost you your stride:
+opponents set theirs now and then, so do not lean on them for long.
 On defense that is your answer as well: let go of the stick and hold your ground.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
@@ -128,9 +129,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 98% | 11.1 : 6.7 | 2.5 |
-| Medium | 71% | 11.0 : 9.6 | 2.7 |
-| Hard | 14% | 8.4 : 11.3 | 2.6 |
+| Easy | 96% | 11.2 : 6.9 | 2.6 |
+| Medium | 56% | 10.7 : 10.3 | 2.8 |
+| Hard | 20% | 8.8 : 11.0 | 2.6 |
 
 All 600 games finished. This player never fakes and never uses the shoulder.
 

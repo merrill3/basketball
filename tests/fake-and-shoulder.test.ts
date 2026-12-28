@@ -57,6 +57,38 @@ describe('a fake', () => {
     expect(fresh).toBeLessThan(0.7);
     expect(bites(5)).toBeLessThan(fresh - 0.08);
   });
+
+  it('stops in front of a line, also right after a crossover toward it', () => {
+    for (let x = 4; x < 6.6; x += 0.2) {
+      const game = liveGame({ me: [x, 5], foe: [-5, 9] });
+      const seen = play(game, 1.2, (_, i) => ({ moveX: i < 20 ? 1 : 0, crossover: i === 20, shoot: i > 26 && i < 34 }));
+      expect(has(seen, 'fake')).toBe(true);
+      expect(has(seen, 'violation')).toBe(false);
+    }
+  });
+
+  it('never comes out of a tap for which the button said Lay up', () => {
+    let promised = 0;
+    for (let z = 2; z < 4; z += 0.1) {
+      const game = liveGame({ me: [0.4, z + 1.5], foe: [-6, 10] });
+      let said = '';
+      const seen = play(
+        game,
+        1,
+        (_, i) => ({ moveZ: -1, crossover: i === 40, shoot: i > 46 && i < 54 }),
+        undefined,
+        (_, e) => {
+          if (has(e, 'crossover') && said === '' && game.players[0].actionTime >= 6 * STEP) said = game.shotAhead(0);
+          return false;
+        },
+      );
+      if (said !== 'layup') continue;
+      promised++;
+      expect(has(seen, 'fake')).toBe(false);
+      expect(find(seen, 'shot')?.shot.kind).toBe('layup');
+    }
+    expect(promised).toBeGreaterThan(3);
+  });
 });
 
 describe('a shoulder', () => {
@@ -111,5 +143,60 @@ describe('a shoulder', () => {
       return false;
     });
     expect(count).toBe(1);
+  });
+
+  it('never lands once the ball is gone', () => {
+    const game = liveGame({ me: [0, 5], foe: [0, 4.25] });
+    let gone = false;
+    const seen = play(game, 1, (_, i) => ({ moveZ: -1, crossover: i === 48 }), () => ({ moveZ: 0.6 }), () => {
+      if (!gone && game.players[0].action === 'shoulder') {
+        gone = true;
+        game.ball.owner = 1;
+      }
+      return false;
+    });
+    expect(gone).toBe(true);
+    expect(has(seen, 'shoulder')).toBe(false);
+  });
+
+  it('does not help somebody who is already off balance back on their feet', () => {
+    const game = liveGame({ me: [0, 5], foe: [0, 4.25] });
+    const foe = game.players[1];
+    foe.action = 'stumble';
+    foe.actionTime = 0;
+    foe.actionLength = 0.9;
+    play(game, 0.88, (_, i) => ({ moveZ: -1, crossover: i === 24 }));
+    expect(foe.action).toBe('stumble');
+  });
+
+  it('is held now and then by the opponents, the hard one most', () => {
+    const held = (level: 'medium' | 'hard'): number => {
+      let count = 0;
+      for (let seed = 1; seed <= 100; seed++) {
+        const game = liveGame({ seed, me: [0, 7.7], foe: [0, 5] });
+        const foe = new Opponent(1, level, seed);
+        let since = -1;
+        const seen = play(
+          game,
+          3,
+          (_, i) => {
+            if (since < 0 && game.shoulderAhead(0)) since = i;
+            const [me, they] = game.players;
+            const gap = flatDistance(me.pos, they.pos);
+            const x = (they.pos.x - me.pos.x) / gap;
+            const z = (they.pos.z - me.pos.z) / gap;
+            return { moveX: x, moveZ: z, crossover: since >= 0 && i === since + Math.round(0.4 / STEP) };
+          },
+          () => ({ ...foe.update(game) }),
+          (_, e) => has(e, 'shoulder'),
+        );
+        if (find(seen, 'shoulder')?.held) count++;
+      }
+      return count / 100;
+    };
+    const [medium, hard] = [held('medium'), held('hard')];
+    expect(medium).toBeGreaterThan(0.08);
+    expect(hard).toBeGreaterThan(medium);
+    expect(hard).toBeLessThan(0.6);
   });
 });
