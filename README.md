@@ -53,7 +53,8 @@ many pictures per second the game reaches on your device.
 game shows whether you were early, perfect or late, and how closely you were guarded.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
-with some stamina left and it becomes a dunk, unless somebody stands in the way.
+with some stamina left and it becomes a dunk, unless somebody stands in the way. Which
+layup or dunk you get depends on how you arrive: your speed, and where the defender is.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so

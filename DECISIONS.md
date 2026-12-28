@@ -73,7 +73,7 @@ are in [`src/config.ts`](src/config.ts).
 - Nobody steers in the air. A body mostly keeps the turn it took along from the
   ground, and after a layup it flies on past the hoop.
 - The last step before a layup or a dunk bends toward the rim. A dunker brakes into
-  the ring and hangs there for a moment.
+  the ring and hangs there, 0.12 to 0.42 s: the faster they came, the longer the swing.
 - A short pull away from the hoop is a step back, and you keep facing the rim. Run
   away from it for longer than 0.2 s and you turn your back to it.
 - Turning around is braked harder than letting go of the stick, so a change of mind
@@ -96,6 +96,21 @@ are in [`src/config.ts`](src/config.ts).
 - The game itself moves bodies, not feet. Feet, leans and swinging arms are drawn on
   top of that. A foot stays where it was planted, and footsteps, squeaks and dust
   come from the feet you see.
+
+## How they move
+
+- No motion capture and no video of real players. The numbers come from published
+  measurements of players and from coaching breakdowns: how long a jump shot loads, where
+  the ball is set, which foot a layup leaves from, how a body swings on a ring.
+- With nobody near, the dribble is high, loose and a little uneven. With a defender there
+  it is low and quick, on the far side of the body.
+- Three layups: laid up on the run, rolled in past an arm, and up off both feet from a
+  standstill. Three dunks: one hand, two hands, and a windmill, which needs top speed and
+  a beaten defender. Where several fit they take turns. None of them
+  gives a bonus.
+- You, Tymko, Lesia and Ostap each run, rest, stop and celebrate in their own way. This is
+  only drawn. The numbers behind all four bodies are the same.
+- Between plays the ball handler dribbles to the mark and picks the ball up there.
 
 ## Keys
 
