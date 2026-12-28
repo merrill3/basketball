@@ -21,8 +21,13 @@
   --u: max(0.6px, var(--p));
   /* Small text never gets smaller than this, whatever the unit. */
   --text: max(14px, calc(16 * var(--u)));
+  /* What a phone keeps for its notch, round corners and home bar. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* Distance from the edge of the screen to the text. */
-  --edge: calc(40 * var(--u));
+  --edge: calc(40 * var(--u) + var(--safe-left));
   /* The gap between two floors, where the picture shines through. */
   --gap: max(3px, calc(4 * var(--u)));
 }
@@ -90,6 +95,7 @@ body {
   display: grid;
   gap: var(--gap);
   margin-top: auto;
+  padding: var(--safe-top) 0 var(--safe-bottom);
 }
 
 button {
@@ -115,12 +121,15 @@ button.main {
   text-align: left;
 }
 
-button:hover {
-  background: var(--umber-raised);
-}
+/* Only for a real pointer: after a touch, the button would stay lit. */
+@media (hover: hover) {
+  button:hover {
+    background: var(--umber-raised);
+  }
 
-button.main:hover {
-  background: var(--you-light);
+  button.main:hover {
+    background: var(--you-light);
+  }
 }
 
 /* A row of buttons, with the main one taking the room that is left. */

@@ -1,9 +1,11 @@
 import type { Difficulty } from '../config.ts';
+import type { Touch, TouchButton } from '../input/touch.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 import { Hud } from './hud.ts';
 import { LEVELS, OPPONENTS } from './opponents.ts';
+import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
 import { fillResults } from './results.ts';
 
@@ -11,6 +13,7 @@ export type Screen = 'title' | 'playing' | 'paused' | 'results';
 
 export interface UiActions {
   start(level: Difficulty): void;
+  pause(): void;
   resume(): void;
   restart(): void;
   quit(): void;
@@ -20,10 +23,11 @@ export interface UiActions {
 }
 
 /**
- * Milliseconds before the results listen to the keyboard. Space is also the
- * jump key, so a late press after the last basket must not start a rematch.
+ * Milliseconds before the results listen to the keyboard and to thumbs. Space is
+ * also the jump key, and on a phone the buttons of the results appear under the
+ * thumbs, so a late press after the last basket must not start a rematch.
  */
-const RESULTS_FOCUS_DELAY = 900;
+const RESULTS_DELAY = 900;
 
 /** On the title the arrow keys climb the building: up and right for a higher floor. */
 const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
@@ -60,6 +64,7 @@ export class Ui {
     results: byId('results'),
   };
   private readonly hud = new Hud();
+  private readonly pad = new PadView();
   private readonly labels = Object.fromEntries(
     LEVELS.map((level) => [level, document.querySelector<HTMLElement>(`label[data-level=${level}]`)!]),
   ) as Record<Difficulty, HTMLElement>;
@@ -68,12 +73,15 @@ export class Ui {
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
   private focusTimer = 0;
+  private resultsSince = 0;
   private level: Difficulty = 'medium';
   private readonly actions: UiActions;
 
   constructor(actions: UiActions, level: Difficulty) {
     this.actions = actions;
     byId('start').addEventListener('click', () => actions.start(this.level));
+    // While the other thumb steers, a phone reports the touch but no click.
+    byId('pause').addEventListener('pointerdown', () => actions.pause());
     byId('resume').addEventListener('click', () => actions.resume());
     byId('restart').addEventListener('click', () => actions.restart());
     byId('quit').addEventListener('click', () => actions.quit());
@@ -87,6 +95,10 @@ export class Ui {
         if (input.checked) this.pick(each);
       });
     }
+    byId('results').addEventListener('click', (e) => {
+      const late = performance.now() - this.resultsSince < RESULTS_DELAY;
+      if (late && document.body.dataset.controls === 'touch') e.stopPropagation();
+    }, true);
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       // Enter held a little too long must not press a button of the next screen as well.
@@ -141,17 +153,19 @@ export class Ui {
   show(screen: Screen): void {
     document.body.dataset.screen = screen;
     window.clearTimeout(this.focusTimer);
+    if (screen === 'results') this.resultsSince = performance.now();
     for (const [name, el] of Object.entries(this.screens)) {
       const active = name === screen;
       el.hidden = !active;
       if (!active) continue;
-      const wait = screen === 'results' ? RESULTS_FOCUS_DELAY : 0;
+      const wait = screen === 'results' ? RESULTS_DELAY : 0;
       this.focusTimer = window.setTimeout(() => {
         // Unless they already picked a button with the Tab key.
         if (el.contains(document.activeElement) || !mayTakeFocus()) return;
         this.mainButton()?.focus({ preventScroll: true });
       }, wait);
     }
+    this.pad.rest();
     this.hud.setVisible(screen === 'playing' || screen === 'paused');
     if (screen === 'playing' && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
@@ -168,8 +182,19 @@ export class Ui {
     this.hud.newGame(OPPONENTS[level].name);
   }
 
-  update(view: GameView, events: readonly GameEvent[], dt: number): void {
+  /** The middle of a touch button on the page. */
+  centerOf(button: TouchButton): { x: number; y: number } {
+    return this.pad.centerOf(button);
+  }
+
+  /** Shows help and controls for whatever was used last. */
+  showControls(kind: 'keys' | 'touch'): void {
+    document.body.dataset.controls = kind;
+  }
+
+  update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch): void {
     this.hud.update(view, events, dt);
+    this.pad.update(touch, view.ball.owner === 0);
   }
 
   showResults(r: Results): void {

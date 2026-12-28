@@ -1,0 +1,38 @@
+import type { Stick, Touch, TouchButton } from '../input/touch.ts';
+import { byId, setText } from './dom.ts';
+
+/** Draws the stick and the two buttons, and says what each button does right now. */
+export class PadView {
+  private readonly buttons: Record<TouchButton, HTMLElement> = {
+    shoot: byId('pad-shoot'),
+    hand: byId('pad-hand'),
+  };
+  private readonly stick = byId('pad-stick');
+
+  /** The middle of a button on the page. */
+  readonly centerOf = (button: TouchButton): { x: number; y: number } => {
+    const r = this.buttons[button].getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+
+  update(touch: Touch, hasBall: boolean): void {
+    setText(this.buttons.shoot, hasBall ? 'Shoot' : 'Jump');
+    setText(this.buttons.hand, hasBall ? 'Cross' : 'Steal');
+    this.buttons.shoot.classList.toggle('held', touch.held.shoot);
+    this.buttons.hand.classList.toggle('held', touch.held.hand);
+    this.draw(touch.stick);
+  }
+
+  private draw(stick: Stick | null): void {
+    const { classList, style } = this.stick;
+    classList.toggle('held', stick !== null);
+    classList.toggle('sprint', stick?.sprint ?? false);
+    if (!stick) return;
+    for (const key of ['x', 'y', 'dx', 'dy'] as const) style.setProperty(`--${key}`, `${stick[key].toFixed(1)}px`);
+  }
+
+  /** Back to the resting place in the corner. */
+  rest(): void {
+    this.stick.removeAttribute('style');
+  }
+}

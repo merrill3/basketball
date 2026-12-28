@@ -1,0 +1,212 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TOUCH } from '../src/config.ts';
+import type { Pad } from '../src/input/touch.ts';
+import { Touch } from '../src/input/touch.ts';
+import type { PlayerInput } from '../src/sim/types.ts';
+import { idleInput } from '../src/sim/types.ts';
+
+const SHOOT = { x: 330, y: 580 };
+const HAND = { x: 250, y: 510 };
+
+/** An upright phone, 390 x 664, that only passes on what fingers do. */
+function setup() {
+  const listeners: Record<string, ((e: PointerEvent) => void)[]> = {};
+  const pad: Pad = {
+    addEventListener: (type, f) => {
+      (listeners[type] ??= []).push(f);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 664 }),
+  };
+  const touch = new Touch(pad, (button) => (button === 'shoot' ? SHOOT : HAND));
+  touch.setEnabled(true);
+  const send = (type: string, pointerId: number, x: number, y: number, timeStamp: number, pointerType = 'touch'): void => {
+    const event = { pointerId, clientX: x, clientY: y, timeStamp, pointerType } as PointerEvent;
+    for (const f of listeners[type] ?? []) f(event);
+  };
+  const down = (id: number, at: { x: number; y: number }, time: number): void => send('pointerdown', id, at.x, at.y, time);
+  const move = (id: number, at: { x: number; y: number }, time: number): void => send('pointermove', id, at.x, at.y, time);
+  const up = (id: number, time: number, type = 'pointerup'): void => send(type, id, 0, 0, time);
+  const read = (time: number, { hasBall = false, yaw = 0 } = {}): PlayerInput => {
+    const input = idleInput();
+    touch.advanceTo(time, hasBall);
+    touch.addTo(yaw, input);
+    return input;
+  };
+  return { touch, send, down, move, up, read };
+}
+
+const anything = (input: PlayerInput): boolean => Object.values(input).some(Boolean);
+const length = (input: PlayerInput): number => Math.hypot(input.moveX, input.moveZ);
+
+describe('touch', () => {
+  // The events below carry made-up times. The clock of the page has to go with them.
+  beforeEach(() => void vi.spyOn(performance, 'now').mockReturnValue(500));
+  afterEach(() => vi.restoreAllMocks());
+
+  it('puts the stick where the left thumb lands, and moves up the screen when it is pushed up', () => {
+    for (const yaw of [0, 0.5, -0.6]) {
+      const { down, move, read, touch } = setup();
+      down(1, { x: 60, y: 400 }, 1);
+      expect(touch.stick).toMatchObject({ x: 60, y: 400 });
+      expect(anything(read(2))).toBe(false);
+      move(1, { x: 60, y: 400 - TOUCH.fullRun }, 3);
+      const input = read(4, { yaw });
+      expect(input.moveX).toBeCloseTo(-Math.sin(yaw));
+      expect(input.moveZ).toBeCloseTo(-Math.cos(yaw));
+      expect(input.sprint).toBe(false);
+    }
+  });
+
+  it('walks with a short pull, ignores a resting thumb, and is never faster than full', () => {
+    const { down, move, read } = setup();
+    down(1, { x: 80, y: 500 }, 1);
+    move(1, { x: 80 + TOUCH.rest - 1, y: 500 }, 2);
+    expect(anything(read(2))).toBe(false);
+    move(1, { x: 80 + (TOUCH.rest + TOUCH.fullRun) / 2, y: 500 }, 3);
+    expect(length(read(3))).toBeCloseTo(0.5);
+    move(1, { x: 170, y: 560 }, 4);
+    expect(length(read(4))).toBeCloseTo(1);
+  });
+
+  it('sprints past the ring, and does not stutter when the thumb shakes there', () => {
+    const { down, move, read } = setup();
+    down(1, { x: 80, y: 500 }, 1);
+    move(1, { x: 80 + TOUCH.ring - 1, y: 500 }, 2);
+    expect(read(2).sprint).toBe(false);
+    move(1, { x: 80 + TOUCH.ring + 1, y: 500 }, 3);
+    expect(read(3).sprint).toBe(true);
+    move(1, { x: 80 + TOUCH.ring - 3, y: 500 }, 4);
+    expect(read(4).sprint).toBe(true);
+    move(1, { x: 80 + TOUCH.ring - TOUCH.keepSprint - 1, y: 500 }, 5);
+    expect(read(5).sprint).toBe(false);
+  });
+
+  it('brings the stick along, so that turning back is a short way', () => {
+    const { down, move, read } = setup();
+    down(1, { x: 40, y: 500 }, 1);
+    move(1, { x: 180, y: 500 }, 2);
+    expect(read(2).moveX).toBeCloseTo(1);
+    move(1, { x: 180 - TOUCH.longest - TOUCH.fullRun, y: 500 }, 3);
+    expect(read(3).moveX).toBeCloseTo(-1);
+  });
+
+  it('runs and shoots at the same time, each at the moment it happened', () => {
+    const { down, move, up, read } = setup();
+    down(1, { x: 80, y: 500 }, 10);
+    move(1, { x: 80, y: 450 }, 20);
+    down(2, SHOOT, 100);
+    up(2, 480);
+    // One slow frame later, the game catches up step by step.
+    expect(read(99, { hasBall: true }).shoot).toBe(false);
+    const jump = read(100, { hasBall: true });
+    expect(jump.shoot).toBe(true);
+    expect(jump.moveZ).toBeCloseTo(-1);
+    expect(read(479, { hasBall: true }).shoot).toBe(true);
+    expect(read(480, { hasBall: true }).shoot).toBe(false);
+    expect(read(481).moveZ).toBeCloseTo(-1);
+  });
+
+  it('never loses a tap that is shorter than one step', () => {
+    const { down, up, read } = setup();
+    down(2, HAND, 10);
+    up(2, 12);
+    expect(read(20).steal).toBe(true);
+    expect(read(28).steal).toBe(false);
+  });
+
+  it('gives the small button one job per touch: crossover with the ball, steal without', () => {
+    const { down, up, read } = setup();
+    down(2, HAND, 10);
+    expect(read(10, { hasBall: true })).toMatchObject({ crossover: true, steal: false });
+    // The ball is gone while the thumb is still down. That is no reach for it yet.
+    expect(read(11, { hasBall: false })).toMatchObject({ crossover: true, steal: false });
+    up(2, 12);
+    down(3, HAND, 13);
+    expect(read(13, { hasBall: false })).toMatchObject({ crossover: false, steal: true });
+  });
+
+  it('finds the button nearest to the right thumb, wherever it lands', () => {
+    const { down, up, read, touch } = setup();
+    down(2, { x: 380, y: 655 }, 1);
+    expect(touch.held).toEqual({ shoot: true, hand: false });
+    up(2, 2);
+    read(2);
+    down(2, { x: 215, y: 470 }, 3);
+    expect(touch.held).toEqual({ shoot: false, hand: true });
+    up(2, 4);
+    // Right between the two: a missed shot hurts more than a missed steal.
+    down(2, { x: (SHOOT.x + HAND.x) / 2, y: (SHOOT.y + HAND.y) / 2 }, 5);
+    expect(touch.held.shoot).toBe(true);
+  });
+
+  it('keeps to the first finger on each control', () => {
+    const { down, move, up, read, touch } = setup();
+    down(1, { x: 80, y: 500 }, 1);
+    down(2, { x: 20, y: 300 }, 2);
+    move(2, { x: 20, y: 200 }, 3);
+    up(2, 4);
+    expect(touch.stick).toMatchObject({ x: 80, y: 500 });
+    down(3, SHOOT, 5);
+    down(4, { x: 340, y: 600 }, 6);
+    up(4, 7);
+    expect(read(8).shoot).toBe(true);
+    up(3, 9);
+    expect(anything(read(10))).toBe(false);
+  });
+
+  it('lets go when the phone takes the touch away', () => {
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      const { down, move, up, read, touch } = setup();
+      down(1, { x: 80, y: 500 }, 1);
+      move(1, { x: 160, y: 500 }, 2);
+      down(2, SHOOT, 3);
+      expect(read(3)).toMatchObject({ shoot: true, sprint: true });
+      up(1, 4, type);
+      up(2, 4, type);
+      expect(anything(read(5))).toBe(false);
+      expect(touch.stick).toBeNull();
+    }
+  });
+
+  it('starts with free hands after a pause, and hears nothing during it', () => {
+    const { touch, down, move, up, read } = setup();
+    down(1, { x: 80, y: 500 }, 1);
+    move(1, { x: 160, y: 500 }, 2);
+    down(2, SHOOT, 3);
+    touch.setEnabled(false);
+    down(3, HAND, 4);
+    expect(anything(read(5))).toBe(false);
+    touch.setEnabled(true);
+    // The old fingers are still there. They count again once they are put down anew.
+    move(1, { x: 160, y: 400 }, 6);
+    up(1, 7);
+    up(2, 7);
+    expect(anything(read(8))).toBe(false);
+    down(2, SHOOT, 9);
+    expect(read(9).shoot).toBe(true);
+  });
+
+  it('leaves the mouse alone, and the keyboard as it is while no thumb steers', () => {
+    const { send, touch } = setup();
+    send('pointerdown', 1, 80, 500, 1, 'mouse');
+    expect(touch.stick).toBeNull();
+    const keys: PlayerInput = { ...idleInput(), moveX: 1, sprint: true, shoot: true };
+    touch.advanceTo(2, false);
+    touch.addTo(0, keys);
+    expect(keys).toMatchObject({ moveX: 1, sprint: true, shoot: true });
+  });
+
+  it('still works on a phone that stamps touches with another clock', () => {
+    for (const stamp of [9e9, -9e9]) {
+      const { down, up, read } = setup();
+      down(2, SHOOT, stamp);
+      expect(read(499).shoot).toBe(false);
+      expect(read(500).shoot).toBe(true);
+      vi.spyOn(performance, 'now').mockReturnValue(700);
+      up(2, stamp + 1);
+      expect(read(699).shoot).toBe(true);
+      expect(read(700).shoot).toBe(false);
+      vi.spyOn(performance, 'now').mockReturnValue(500);
+    }
+  });
+});

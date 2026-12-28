@@ -1,0 +1,322 @@
+/* Phones and tablets: the thumbs' controls, and what makes room for them. */
+
+body[data-controls='touch'] .for-keys,
+body[data-controls='keys'] :is(.for-touch, #pad, #pause) {
+  display: none;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body[data-controls='touch'] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#pad {
+  /* One size on every phone, and a little more on tablets. */
+  --t: clamp(0.92px, min(100cqw, 100cqh) / 400, 1.25px);
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Round like the buttons in the elevator. */
+#pad-shoot,
+#pad-hand {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  border: 3px solid var(--umber);
+  border-radius: 50%;
+}
+
+#pad-shoot {
+  right: calc(22 * var(--t) + var(--safe-right));
+  bottom: calc(30 * var(--t) + var(--safe-bottom));
+  width: calc(108 * var(--t));
+  height: calc(108 * var(--t));
+  margin: 0;
+  background: var(--you);
+  color: var(--umber);
+  font-size: calc(17 * var(--t));
+}
+
+#pad-hand {
+  right: calc(112 * var(--t) + var(--safe-right));
+  bottom: calc(112 * var(--t) + var(--safe-bottom));
+  width: calc(76 * var(--t));
+  height: calc(76 * var(--t));
+  background: rgb(43 33 28 / 82%);
+  border-color: var(--chalk);
+  font-size: calc(16 * var(--t));
+  font-weight: 700;
+}
+
+#pad .held:not(#pad-stick) {
+  background: var(--chalk);
+  color: var(--umber);
+}
+
+/* The ring is where a sprint begins: see TOUCH.ring in src/config.ts. */
+#pad-stick {
+  position: absolute;
+  top: var(--y, calc(100% - 92 * var(--t) - var(--safe-bottom)));
+  left: var(--x, calc(88 * var(--t) + var(--safe-left)));
+  width: 112px;
+  height: 112px;
+  margin: -56px;
+  border: 3px solid rgb(234 223 200 / 55%);
+  border-radius: 50%;
+  background: rgb(43 33 28 / 35%);
+}
+
+#pad-stick i {
+  position: absolute;
+  inset: calc(50% - 25px);
+  border-radius: 50%;
+  background: rgb(234 223 200 / 60%);
+}
+
+#pad-stick.held {
+  border-color: var(--chalk);
+}
+
+#pad-stick.held i {
+  background: var(--chalk);
+  transform: translate(var(--dx), var(--dy));
+}
+
+#pad-stick.sprint {
+  border-color: var(--you);
+}
+
+#pad-stick.sprint i {
+  background: var(--you);
+}
+
+/* Below the other score, out of reach of both thumbs. */
+#pause {
+  position: absolute;
+  top: calc(130 * var(--u) + var(--safe-top));
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: calc(52px + var(--safe-right));
+  min-height: 46px;
+  padding: 0 var(--safe-right) 0 0;
+  pointer-events: auto;
+}
+
+#pause i {
+  width: 5px;
+  height: 17px;
+  background: var(--chalk);
+}
+
+/* The left thumb would cover the stamina in its corner, so it hangs below your score. */
+body[data-controls='touch'] #stamina {
+  top: calc(130 * var(--u) + var(--safe-top));
+  bottom: auto;
+  padding: 7px calc(20 * var(--u)) 8px calc(20 * var(--u) + var(--safe-left));
+  display: grid;
+  gap: 5px;
+  width: calc(min(200 * var(--u), 35cqw) + var(--safe-left));
+  line-height: 1.1;
+}
+
+body[data-controls='touch'] #stamina .track {
+  width: 100%;
+  height: 8px;
+}
+
+/* The thumbs have nothing to do while a menu is up. */
+body[data-screen='paused'] :is(#pad, #pause) {
+  display: none;
+}
+
+.thumbs {
+  display: grid;
+  gap: 0.45em;
+  list-style: none;
+}
+
+#paused .thumbs {
+  padding: 14px 16px 16px var(--edge);
+  background: var(--umber);
+}
+
+/* Upright phones: messages stand below the stamina, still above the highest shot. */
+@media (max-width: 739px) and (max-aspect-ratio: 1) {
+  body[data-controls='touch'] #stamina {
+    padding-block: 7px 8px;
+  }
+
+  body[data-controls='touch'] #stamina-name {
+    display: none;
+  }
+
+  body[data-controls='touch'] .shot-clock {
+    margin-bottom: calc(46 * var(--u) + 24px);
+  }
+}
+
+/* Less picture between name and menu, so that the help fits as well. */
+@media (max-width: 739px) and (max-aspect-ratio: 5/6) and (min-height: 600px) {
+  body[data-controls='touch'] #levels {
+    margin-top: 9cqh;
+  }
+}
+
+/* Shorter ones do without what the neighbors are like. */
+@media (max-width: 739px) and (max-aspect-ratio: 5/6) and (max-height: 599px) {
+  body[data-controls='touch'] #title {
+    .note {
+      display: none;
+    }
+
+    .main {
+      min-height: 48px;
+    }
+
+    :is(.shoot, .other-keys, .rules) {
+      padding-block: 6px;
+    }
+  }
+}
+
+/* A phone on its side: too low for one stack, so the help stands beside the buttons. */
+@media (max-height: 479px) and (min-aspect-ratio: 1) {
+  body[data-controls='touch'] #paused .house {
+    grid-template-columns: calc(250px + var(--safe-left)) 1fr;
+    width: calc(min(100cqw, 640px) + var(--safe-left));
+    max-width: 100cqw;
+  }
+
+  body[data-controls='touch'] #paused .house > :not(.thumbs) {
+    grid-column: 1;
+  }
+
+  #paused .thumbs {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    align-content: center;
+    padding-left: 18px;
+  }
+
+  body[data-controls='touch'] .shoot {
+    --bar: 6px;
+    padding-right: 12px;
+
+    kbd {
+      padding: 0;
+      font-size: 13px;
+    }
+  }
+
+  /* Low blocks and tight rows, so that nobody has to look for the rematch. */
+  #results .house {
+    --width: calc(350px + var(--safe-left));
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  #results .final {
+    padding-top: 9px;
+
+    b {
+      font-size: calc(var(--block) / 2.6);
+    }
+  }
+
+  #results .floors i {
+    height: calc(44px / var(--floors) - 1px);
+  }
+
+  #results .floors {
+    gap: 1px;
+    margin-top: 5px;
+  }
+
+  #results :is(th, td) {
+    padding-block: 1px;
+  }
+}
+
+/* Lower still, with the bars of the browser: everything on the title moves together. */
+@media (max-height: 379px) and (min-aspect-ratio: 1) {
+  body[data-controls='touch'] #title {
+    font-size: 13px;
+    line-height: 1.25;
+
+    #name {
+      font-size: min((var(--width) - var(--edge) - 22 * var(--u)) / 6.05, 11.5cqh);
+    }
+
+    .rules,
+    .other-keys {
+      padding-block: 5px;
+      font-size: 13px;
+    }
+
+    .shoot {
+      --bar: 5px;
+      padding-block: 5px;
+
+      p {
+        font-size: 11px;
+      }
+
+      kbd {
+        padding: 0;
+        font-size: 12px;
+      }
+    }
+
+    /* The name and the level say enough, and the labels need the room. */
+    .note {
+      display: none;
+    }
+  }
+}
+
+/* The lowest: the floors of the two blocks give way to the numbers. */
+@media (max-height: 339px) and (min-aspect-ratio: 1) {
+  #results .floors {
+    display: none;
+  }
+
+  #results h2 {
+    padding-top: 9px;
+    padding-bottom: calc(8px - 0.135em);
+    font-size: 24px;
+  }
+}
+
+/* The narrowest phones, upright */
+@media (max-width: 379px) {
+  body[data-controls='touch'] .shoot {
+    --bar: 6px;
+
+    p {
+      font-size: 3.6cqw;
+    }
+
+    kbd {
+      padding: 0;
+      font-size: 13px;
+    }
+  }
+
+  #results table {
+    font-size: 12px;
+  }
+}

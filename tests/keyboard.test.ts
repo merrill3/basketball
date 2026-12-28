@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Keyboard } from '../src/input/keyboard.ts';
 import type { PlayerInput } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
@@ -29,6 +29,10 @@ function setup() {
 const anything = (input: PlayerInput): boolean => Object.values(input).some(Boolean);
 
 describe('keyboard', () => {
+  // The events below carry made-up times. The clock of the page has to go with them.
+  beforeEach(() => void vi.spyOn(performance, 'now').mockReturnValue(500));
+  afterEach(() => vi.restoreAllMocks());
+
   it('moves up the screen on W, whichever way the camera looks', () => {
     for (const yaw of [0, 0.5, -0.6]) {
       const { send, read } = setup();

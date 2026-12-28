@@ -3,8 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <title>Eleven Floors</title>
-    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins, by two. You play with the keyboard: move with W A S D, sprint with Shift, cross over with Q, steal with E, and shoot by holding Space and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard." />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins, by two. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- From the home screen of a phone it opens without the bars of the browser. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   </head>
   <body data-screen="title">
@@ -53,6 +56,14 @@
         </div>
       </div>
 
+      <!-- Thumbs, on phones and tablets: src/input/touch.ts -->
+      <div id="pad" aria-hidden="true">
+        <div id="pad-stick"><i></i></div>
+        <div id="pad-hand">Steal</div>
+        <div id="pad-shoot" class="big">Jump</div>
+      </div>
+      <button id="pause" aria-label="Pause"><i></i><i></i></button>
+
       <div id="stamina">
         <span id="stamina-name">Stamina</span>
         <div class="track"><i id="stamina-fill"></i></div>
@@ -79,20 +90,22 @@
           <button id="start" class="main big" data-focus>Play</button>
           <button data-sound>Sound on</button>
         </div>
-        <p class="needs-keyboard">You need a keyboard to play this game.</p>
-
         <div class="controls">
           <div class="shoot">
-            <p class="big">Hold Space,</p>
+            <p class="big">Hold <span class="for-keys">Space</span><span class="for-touch">Shoot</span>,</p>
             <p class="big">let go at the top</p>
             <!-- Your height through one jump, with the moment to let go lit up -->
             <div class="jump" aria-hidden="true">
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-              <kbd>Space</kbd>
+              <kbd><span class="for-keys">Space</span><span class="for-touch">Shoot</span></kbd>
             </div>
           </div>
           <div class="other-keys">
-            <dl class="keys" aria-label="Controls">
+            <ul class="thumbs for-touch">
+              <li><b>Left thumb</b> moves. Pull past the ring to sprint.</li>
+              <li><b>Cross</b> shakes off a defender. <b>Steal</b> and <b>Jump</b> on defense.</li>
+            </ul>
+            <dl class="keys for-keys" aria-label="Controls">
               <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
               <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
               <div><dt><kbd>Space</kbd></dt><dd>Block, rebound</dd></div>
@@ -100,7 +113,7 @@
               <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
               <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
             </dl>
-            <p>Sprinting costs stamina. A missed steal leaves you off balance.</p>
+            <p class="for-keys">Sprinting costs stamina. A missed steal leaves you off balance.</p>
           </div>
         </div>
       </div>
@@ -114,7 +127,14 @@
         <button id="restart">Restart</button>
         <button id="quit">Quit to title</button>
         <button data-sound>Sound on</button>
-        <dl class="keys" aria-label="Controls">
+        <ul class="thumbs for-touch">
+          <li><b>Shoot</b> Hold to jump, let go at the top.</li>
+          <li><b>Left thumb</b> Move. Pull past the ring to sprint.</li>
+          <li><b>Cross</b> Shake off a defender.</li>
+          <li><b>Steal</b> Reach for the ball. A miss leaves you off balance.</li>
+          <li><b>Jump</b> Block or rebound.</li>
+        </ul>
+        <dl class="keys for-keys" aria-label="Controls">
           <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top to shoot</dd></div>
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
           <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>

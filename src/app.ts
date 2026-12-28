@@ -1,12 +1,14 @@
 import type { Difficulty } from './config.ts';
 import { FEEL, RULES } from './config.ts';
 import { Keyboard } from './input/keyboard.ts';
+import { Touch } from './input/touch.ts';
 import type { Stage } from './render/stage.ts';
 import { ViewBuffer } from './render/view.ts';
 import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
-import type { GameEvent, PlayerId } from './sim/types.ts';
+import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
+import { byId } from './ui/dom.ts';
 import { OPPONENTS } from './ui/opponents.ts';
 import type { Screen } from './ui/ui.ts';
 import { Ui } from './ui/ui.ts';
@@ -48,6 +50,7 @@ export class App {
   private readonly stage: Stage;
   private readonly sound: Sound;
   private readonly keyboard: Keyboard;
+  private readonly touch: Touch;
   private readonly ui: Ui;
 
   private screen: Screen = 'title';
@@ -82,6 +85,7 @@ export class App {
     this.ui = new Ui(
       {
         start: (level) => this.start(level),
+        pause: () => this.pause(),
         resume: () => this.resume(),
         restart: () => this.start(this.level),
         quit: () => this.toTitle(),
@@ -101,6 +105,9 @@ export class App {
       this.level,
     );
     this.ui.showSound(sound.on);
+    const pad = byId('pad');
+    this.touch = new Touch(pad, (button) => this.ui.centerOf(button));
+    this.watchControls(pad);
 
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (e) => {
@@ -133,6 +140,18 @@ export class App {
     return { game: this.game, screen: this.screen, level: this.level };
   }
 
+  /** Phones start with the touch controls. After that, whatever was used last decides. */
+  private watchControls(pad: HTMLElement): void {
+    const thumbs = window.matchMedia('(hover: none) and (pointer: coarse)');
+    this.ui.showControls(thumbs.matches ? 'touch' : 'keys');
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') this.ui.showControls('touch');
+    }, true);
+    window.addEventListener('keydown', () => this.ui.showControls('keys'), true);
+    // Otherwise holding a button selects text, and a quick second tap zooms in.
+    pad.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  }
+
   private newGame(waitForStart: boolean): Game {
     return new Game({
       seed: Math.floor(Math.random() * 2 ** 31),
@@ -159,6 +178,7 @@ export class App {
   private setScreen(screen: Screen): number {
     this.screen = screen;
     this.keyboard.setEnabled(screen === 'playing');
+    this.touch.setEnabled(screen === 'playing');
     this.ui.show(screen);
     return this.stage.setShot(screen === 'title' ? 'title' : screen === 'results' ? 'results' : 'play');
   }
@@ -235,7 +255,7 @@ export class App {
     if (speed > 0) this.advance(now, dt, speed);
 
     const view = this.views.sample(this.owed / STEP);
-    this.ui.update(view, this.events, speed > 0 ? dt : 0);
+    this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch);
     this.sound.update(view, this.events, dt, this.screen);
     this.stage.render(view, this.events, dt, dt * speed);
     if (this.screen === 'title') this.ui.pinLabels((level) => this.stage.windowOnScreen(level));
@@ -247,6 +267,16 @@ export class App {
     }
   }
 
+  /** What keys and thumbs want at a moment in time. */
+  private readControls(time: number): PlayerInput {
+    const { cameraYaw } = this.stage;
+    this.keyboard.advanceTo(time);
+    this.touch.advanceTo(time, this.game.ball.owner === 0);
+    this.keyboard.read(cameraYaw, this.mine);
+    this.touch.addTo(cameraYaw, this.mine);
+    return this.mine;
+  }
+
   private advance(now: number, dt: number, speed: number): void {
     if (this.startIn > 0 && this.screen === 'playing') {
       this.startIn -= dt;
@@ -255,8 +285,7 @@ export class App {
     this.owed += dt * speed;
     while (this.owed >= STEP) {
       const playing = this.screen === 'playing';
-      if (playing) this.keyboard.advanceTo(now - (this.owed / speed) * 1000);
-      const mine = playing ? this.keyboard.read(this.stage.cameraYaw, this.mine) : this.nobody;
+      const mine = playing ? this.readControls(now - (this.owed / speed) * 1000) : this.nobody;
       this.game.step([mine, this.opponent.update(this.game)]);
       this.views.capture(this.game);
       for (const e of this.game.events) {

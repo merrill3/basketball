@@ -1,4 +1,6 @@
 import type { PlayerInput } from '../sim/types.ts';
+import { pointOnCourt } from './direction.ts';
+import { whenItHappened } from './event-time.ts';
 
 interface KeyChange {
   time: number;
@@ -72,7 +74,7 @@ export class Keyboard {
     // Space would scroll the page or press a focused button.
     if (!shortcut) e.preventDefault();
     if (e.repeat) return;
-    this.queue.push({ time: e.timeStamp, code: e.code, down });
+    this.queue.push({ time: whenItHappened(e), code: e.code, down });
   }
 
   /** Applies every key change up to `time` (same clock as performance.now). */
@@ -105,10 +107,7 @@ export class Keyboard {
       right /= length;
       up /= length;
     }
-    const c = Math.cos(cameraYaw);
-    const s = Math.sin(cameraYaw);
-    out.moveX = right * c - up * s;
-    out.moveZ = -right * s - up * c;
+    pointOnCourt(right, up, cameraYaw, out);
     out.sprint = held('ShiftLeft') || held('ShiftRight');
     out.shoot = held('Space');
     out.steal = held('KeyE');

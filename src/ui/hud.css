@@ -14,19 +14,21 @@
 .plate {
   position: absolute;
   top: 0;
-  min-width: calc(200 * var(--u));
-  padding: calc(17 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u));
+  min-width: min(200 * var(--u), 36cqw);
+  padding: calc(17 * var(--u) + var(--safe-top)) calc(20 * var(--u)) calc(9 * var(--u));
   overflow: hidden;
 }
 
 .plate.mine {
   left: 0;
+  padding-left: calc(20 * var(--u) + var(--safe-left));
   background: var(--you);
   color: var(--umber);
 }
 
 .plate.theirs {
   right: 0;
+  padding-right: calc(20 * var(--u) + var(--safe-right));
   background: var(--foe);
   text-align: right;
 }
@@ -60,7 +62,7 @@
 .sky {
   --tall: calc(84 * var(--u));
   position: absolute;
-  inset: 0 0 auto;
+  inset: var(--safe-top) 0 auto;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: start;
@@ -302,6 +304,15 @@
 
   .shot-clock {
     margin-bottom: calc(34 * var(--u));
+  }
+
+  /* On the narrowest phones two scores of two digits only just leave room for the clock. */
+  .plate output {
+    font-size: min(86 * var(--u), 14cqw);
+  }
+
+  .plate {
+    min-width: min(200 * var(--u), 35cqw);
   }
 
   #call {

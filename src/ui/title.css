@@ -49,20 +49,6 @@
   font-size: min(max(20px, 27 * var(--u)), (var(--width) - var(--edge) - 130px) / 10.2);
 }
 
-.needs-keyboard {
-  display: none;
-  padding: calc(9 * var(--u)) var(--edge);
-  background: var(--chalk);
-  color: var(--umber);
-  font-weight: 600;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .needs-keyboard {
-    display: block;
-  }
-}
-
 .controls {
   display: grid;
   grid-template-columns: auto 1fr;

@@ -35,6 +35,8 @@ export class CameraRig {
   calm = false;
 
   private aspect = 16 / 9;
+  /** 0 in wide windows, 1 on an upright phone. */
+  private tall = 0;
   private angle = 0;
   private back = CAMERA.minHoopDistance;
   private sideways = 0;
@@ -56,6 +58,8 @@ export class CameraRig {
   resize(width: number, height: number): void {
     this.aspect = width / Math.max(1, height);
     this.camera.aspect = this.aspect;
+    const { from, to } = CAMERA.tall;
+    this.tall = clamp01((from - this.aspect) / (from - to));
     this.camera.updateProjectionMatrix();
   }
 
@@ -166,7 +170,7 @@ export class CameraRig {
     this.lookZ = ease(this.lookZ, lead.z * (1 - share), time, dt);
     this.started = true;
 
-    this.camera.fov = this.lens(CAMERA.fov, CAMERA.sideFov);
+    this.camera.fov = this.lens(CAMERA.fov, lerp(CAMERA.sideFov, CAMERA.tall.sideFov, this.tall));
     this.camera.updateProjectionMatrix();
     this.place();
     // Back up while anything that matters is outside the safe part of the picture.
@@ -186,7 +190,8 @@ export class CameraRig {
     const x = Math.sin(this.angle) * d + this.sideways;
     const z = Math.cos(this.angle) * d;
     camera.position.set(x, CAMERA.height + this.extra * 0.3 - this.kick * CAMERA.dunkKick, z);
-    camera.lookAt(this.lookX, CAMERA.lookHeight - this.kick * CAMERA.dunkKick * 0.6, this.lookZ);
+    const height = lerp(CAMERA.lookHeight, CAMERA.tall.lookHeight, this.tall);
+    camera.lookAt(this.lookX, height - this.kick * CAMERA.dunkKick * 0.6, this.lookZ);
     camera.updateMatrixWorld();
     this.yaw = Math.atan2(x - this.lookX, z - this.lookZ);
   }

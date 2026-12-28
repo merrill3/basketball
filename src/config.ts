@@ -107,6 +107,20 @@ export const CONTROLS = {
   catchPause: 0.18,
 };
 
+/** The stick and buttons on phones and tablets. All distances are in pixels of the page, about 6 to a millimeter. */
+export const TOUCH = {
+  /** The thumb may wander this far before the player moves, and gets to a full run here. */
+  rest: 7,
+  fullRun: 34,
+  /** Past the ring you sprint. Once you do, you may come back this far inside it. */
+  ring: 56,
+  keepSprint: 8,
+  /** The stick follows a thumb that pulls farther than this. */
+  longest: 74,
+  /** A touch between the two buttons goes to the bigger one by this much. */
+  shootExtra: 14,
+};
+
 export const MOVE = {
   /** Top speeds in meters per second. */
   runSpeed: 4.4,
@@ -563,6 +577,11 @@ export const CAMERA = {
   lookAhead: 0.52,
   lookAheadNear: 0.7,
   lookHeight: 2.6,
+  /**
+   * Upright phones and other tall windows, fully from the second shape (width / height) on:
+   * closer, so the players are not tiny, and lower, so the thumbs stay below them.
+   */
+  tall: { from: 0.83, to: 0.65, sideFov: 44, lookHeight: 1.4 },
   /** Seconds to catch up with play. Higher is smoother and lazier. */
   smoothTime: 0.55,
   /** Everything important stays inside this share of the picture. */
