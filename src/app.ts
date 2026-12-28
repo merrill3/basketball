@@ -1,5 +1,6 @@
 import type { Difficulty } from './config.ts';
 import { FEEL, RULES } from './config.ts';
+import { Guarding } from './input/guarding.ts';
 import { Keyboard } from './input/keyboard.ts';
 import { Touch } from './input/touch.ts';
 import type { Stage } from './render/stage.ts';
@@ -55,6 +56,7 @@ export class App {
   private readonly sound: Sound;
   private readonly keyboard: Keyboard;
   private readonly touch: Touch;
+  private readonly guarding = new Guarding(0);
   private readonly ui: Ui;
 
   private screen: Screen = 'title';
@@ -83,6 +85,7 @@ export class App {
     const saved = stored.read('level');
     this.level = isLevel(saved) ? saved : 'medium';
     sound.setOn(stored.read('sound') !== 'off');
+    this.guarding.on = stored.read('guarding') !== 'off';
 
     this.game = this.newGame(true);
     this.views = new ViewBuffer(this.game);
@@ -107,10 +110,16 @@ export class App {
           stored.write('sound', this.sound.on ? 'on' : 'off');
           return this.sound.on;
         },
+        toggleGuarding: () => {
+          this.guarding.on = !this.guarding.on;
+          stored.write('guarding', this.guarding.on ? 'on' : 'off');
+          return this.guarding.on;
+        },
       },
       this.level,
     );
     this.ui.showSound(sound.on);
+    this.ui.showGuarding(this.guarding.on);
     const pad = byId('pad');
     this.touch = new Touch(pad, (button) => this.ui.centerOf(button));
     this.watchControls(pad);
@@ -294,6 +303,7 @@ export class App {
     this.touch.advanceTo(time, this.game.ball.owner === 0);
     this.keyboard.read(cameraYaw, this.mine);
     this.touch.addTo(cameraYaw, this.mine);
+    this.guarding.help(this.game, this.mine);
     return this.mine;
   }
 

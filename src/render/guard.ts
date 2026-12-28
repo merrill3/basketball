@@ -1,5 +1,5 @@
 import { CONTEST } from '../config.ts';
-import { coverOf } from '../sim/shooting.ts';
+import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
 
@@ -22,7 +22,7 @@ export function guardOf(view: GameView): { covered: boolean; goesUp: boolean } {
 /** The one thing that kept your defense from counting more, in the moment the ball leaves their hands. */
 export function missingFrom(view: GameView): string {
   const [you, foe] = view.players;
-  const { near, front } = coverOf(foe.x, foe.z, you.x, you.z);
+  const { near, front } = coverOf(foe.x, foe.z, you.x, you.z, behindOf(foe.shotKind, you.airborne));
   if (you.action === 'stumble') return 'Off balance';
   const hands = lerp(CONTEST.standing, 1, you.airborne ? clamp01(you.y / HAND_COUNTS) : 0);
   if (Math.min(near, hands) >= front) return BEHIND;

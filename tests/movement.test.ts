@@ -276,6 +276,8 @@ describe('controls', () => {
   it('does the same for a steal and a crossover pressed a little too early', () => {
     const early = CONTROLS.inputBuffer - 0.03;
     const thief = liveGame({ offense: 1, me: [3, 4], foe: [-4, 8] });
+    play(thief, 0.1, undefined, () => ({ moveX: 0.3 }));
+    expect(thief.players[1].holding).toBe(false);
     thief.players[0].stealCooldown = early;
     expect(has(play(thief, 0.4, (_, i) => ({ steal: i === 0 })), 'reach')).toBe(true);
     const handler = liveGame({ me: [0, 7] });

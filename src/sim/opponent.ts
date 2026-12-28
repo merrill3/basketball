@@ -88,6 +88,8 @@ export class Opponent {
   private answeredShot = false;
   private wantsJump = false;
   private settleUntil = 0;
+  /** Has made up its mind to jump, but does not leave the ground before this. */
+  private jumpFrom = 0;
   private biteUntil = 0;
   private biteX = 0;
   private biteZ = 0;
@@ -601,9 +603,14 @@ export class Opponent {
           this.wantsJump = true;
           // At a run, a good defender gathers first. Otherwise the jump carries them past the shooter.
           this.settleUntil = this.clock + (rng.chance(this.shotSense()) ? TACTICS.settleTime : 0);
+          this.jumpFrom = this.clock + rng.range(...tuning.jumpDelay);
         }
       }
       if (this.wantsJump) {
+        if (this.clock < this.jumpFrom) {
+          this.goTo(me, foe.x + ux * 0.8, foe.z + uz * 0.8, seen.vx * 0.5, seen.vz * 0.5, gap > 1.6);
+          return;
+        }
         if (this.clock < this.settleUntil && speedOf(me) > TACTICS.settleSpeed) return;
         this.wantsJump = false;
         this.jumpSteps = 2;

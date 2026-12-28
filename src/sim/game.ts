@@ -1,7 +1,6 @@
 import {
   BALL,
   BLOCK,
-  CONTEST,
   CONTROLS,
   COURT,
   CROSSOVER,
@@ -22,6 +21,7 @@ import {
   beginCarry,
   blockingHand,
   boardBetween,
+  bodyBetween,
   carryBall,
   dribble,
   exposure,
@@ -141,6 +141,8 @@ export class Game {
   private readonly walk = idleInput();
   private nextOffense: PlayerId;
   private deadLength = 0;
+  /** The hand of whoever is reaching got as far as the ball. */
+  private gotNear = false;
   /** The play ended with a basket: both stay where they are for a moment and take it in. */
   private scored = false;
   private readonly hand = vec();
@@ -377,7 +379,7 @@ export class Game {
           p.jumpBuffer = 0;
           if (hasBall) this.startShot(p, input);
           else this.startGather(p);
-        } else if (p.stealBuffer > 0 && !hasBall && p.stealCooldown <= 0) {
+        } else if (p.stealBuffer > 0 && !hasBall && p.stealCooldown <= 0 && this.canBeRobbed(this.players[other(p.id)])) {
           p.stealBuffer = 0;
           this.startSteal(p);
         } else if (p.crossoverBuffer > 0 && hasBall && p.crossoverCooldown <= 0) {
@@ -429,8 +431,9 @@ export class Game {
     const landing = integrate(p, STEP);
     if (landing > 0) {
       const { shot } = this.ball;
-      const watching = p.action === 'shoot' && shot?.shooter === p.id && shot.kind === 'jumper' && !shot.blocked;
-      this.setAction(p, 'land', watching ? JUMP.followThrough : JUMP.landTime);
+      const own = p.action === 'shoot' && shot?.shooter === p.id;
+      // A shooter watches the ball go; one who got blocked comes down off balance.
+      this.setAction(p, 'land', own && (shot.blocked || shot.kind === 'jumper') ? JUMP.followThrough : JUMP.landTime);
       this.events.push({ type: 'land', player: p.id, speed: landing });
     }
   }
@@ -594,27 +597,23 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   private startGather(p: PlayerState): void {
-    this.setAction(p, 'gather', this.shootsNow(this.players[other(p.id)]) ? CONTEST.quickJump : JUMP.gather);
+    this.setAction(p, 'gather', JUMP.gather);
     p.shot = null;
-  }
-
-  /** Going up for a shot, with the ball still in the hands. */
-  private shootsNow(p: PlayerState): boolean {
-    return p.shot !== null && this.ball.owner === p.id;
   }
 
   private startShot(p: PlayerState, input: PlayerInput): void {
     const d = Math.max(0.01, hoopDistance(p.pos));
     const toward = -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / d;
     // The feet leave the ground a moment later, a bit farther on.
-    const from = set(this.spot, p.pos.x + p.vel.x * JUMP.gather, 0, p.pos.z + p.vel.z * JUMP.gather);
+    const from = set(this.spot, p.pos.x + p.vel.x * FINISH.lastStep, 0, p.pos.z + p.vel.z * FINISH.lastStep);
     let kind: ShotKind = 'jumper';
     if (
       toward >= FINISH.dunkSpeed &&
       d >= FINISH.dunkMinRange &&
       d <= FINISH.dunkMaxRange &&
       p.stamina >= FINISH.dunkStamina &&
-      hasWayToRim(from, 'dunk')
+      hasWayToRim(from, 'dunk') &&
+      !this.wallAhead(p)
     ) {
       kind = 'dunk';
     } else if (
@@ -627,7 +626,7 @@ export class Game {
     // From the side, finish with the hand away from the baseline: the other one would hit the glass.
     if (kind !== 'jumper' && p.pos.z < 1.5) p.ballHand = p.pos.x < 0 ? 1 : -1;
     p.holding = false;
-    const bend = kind === 'jumper' ? SHOT.windUp : JUMP.gather;
+    const bend = kind === 'jumper' ? SHOT.windUp : FINISH.lastStep;
     this.setAction(p, 'gather', bend);
     p.shot = {
       kind,
@@ -636,10 +635,69 @@ export class Game {
       apexTime: apexTimeOf(jumpSpeed),
       letGo: !input.shoot,
       slam: null,
+      luck: null,
       bend,
       run: Math.max(0, toward),
     };
     beginCarry(this.ball, p, bend + 0.1);
+  }
+
+  /** A defender on their feet on the way to the ring. */
+  private wallAhead(p: PlayerState): boolean {
+    const foe = this.players[other(p.id)];
+    if (foe.airborne || foe.action === 'stumble') return false;
+    const to = finishSpot(p.pos, 'dunk', this.spot);
+    const wx = to.x - p.pos.x;
+    const wz = to.z - p.pos.z;
+    const way = Math.hypot(wx, wz);
+    if (way < 0.05) return false;
+    const x = foe.pos.x - p.pos.x;
+    const z = foe.pos.z - p.pos.z;
+    const ahead = (x * wx + z * wz) / way;
+    return ahead > 0.2 && ahead < way + 0.45 && Math.abs(x * wz - z * wx) / way < FINISH.dunkLane;
+  }
+
+  /**
+   * A jump at a shooter who is about to let go carries the body to where the ball will be, `left` seconds
+   * before the feet leave the ground. Returns false when there is nothing to jump at.
+   */
+  private leapAtBall(p: PlayerState, input: PlayerInput, left: number): boolean {
+    const foe = this.players[other(p.id)];
+    const { shot } = foe;
+    if (!shot) return false;
+    const dx = foe.pos.x - p.pos.x;
+    const dz = foe.pos.z - p.pos.z;
+    const gap = Math.hypot(dx, dz);
+    if (gap > BLOCK.leapRange || Math.abs(wrapAngle(yawOf(dx, dz) - p.facing)) > radians(BLOCK.aside)) return false;
+    if (input.moveX * dx + input.moveZ * dz < -0.35 * gap) return false;
+    // Where the ball is at the top of their jump.
+    const time = Math.max(0.12, shot.apexTime - (foe.action === 'shoot' ? foe.actionTime : foe.actionTime - shot.bend));
+    const to = this.spot;
+    if (shot.kind === 'jumper') set(to, foe.pos.x + foe.vel.x * time, 0, foe.pos.z + foe.vel.z * time);
+    else if (shot.kind === 'layup') finishSpot(foe.pos, 'layup', to);
+    else set(to, 0, 0, 0);
+    if (shot.kind !== 'dunk') {
+      const d = Math.max(0.3, Math.hypot(to.x, to.z));
+      to.x -= (to.x / d) * 0.27;
+      to.z -= (to.z / d) * 0.27;
+    }
+    const wx = to.x - p.pos.x;
+    const wz = to.z - p.pos.z;
+    const way = Math.hypot(wx, wz);
+    const go = way > 1e-6 ? Math.max(0, way - BLOCK.leapGap) / way / time : 0;
+    const x = wx * go - p.vel.x;
+    const z = wz * go - p.vel.z;
+    const missing = Math.hypot(x, z);
+    const most = (BLOCK.leapPush * STEP) / p.actionLength;
+    const share = missing > 1e-6 ? Math.min(STEP / left, most / missing) : 0;
+    // Nobody jumps faster than they can run.
+    const fastest = Math.max(MOVE.sprintSpeed, speedOf(p));
+    p.vel.x += x * share;
+    p.vel.z += z * share;
+    const over = fastest / Math.max(fastest, speedOf(p));
+    p.vel.x *= over;
+    p.vel.z *= over;
+    return true;
   }
 
   private stepGather(p: PlayerState, input: PlayerInput): void {
@@ -656,8 +714,10 @@ export class Game {
       }
     } else {
       // The feet are still on the ground, so whoever pulls back can stop the run before the jump.
-      if (input.moveX * p.vel.x + input.moveZ * p.vel.z < 0) steer(p, input, false, STEP);
-      else coast(p, STEP, 9);
+      if (!this.leapAtBall(p, input, Math.max(STEP, p.actionLength + STEP - p.actionTime))) {
+        if (input.moveX * p.vel.x + input.moveZ * p.vel.z < 0) steer(p, input, false, STEP);
+        else coast(p, STEP, 9);
+      }
       this.faceNaturally(p, this.ball.owner === p.id);
     }
     if (p.actionTime < p.actionLength) return;
@@ -689,7 +749,7 @@ export class Game {
     let x = (to.x - p.pos.x - (p.vel.x * left) / 2) / time;
     let z = (to.z - p.pos.z - (p.vel.z * left) / 2) / time;
     // Already too close: only a small hop back.
-    const most = hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : Math.max(3, shot.run * 1.12);
+    const most = hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : clamp(shot.run * 1.12, 3, MOVE.sprintSpeed);
     const speed = Math.hypot(x, z);
     if (speed > most) {
       x *= most / speed;
@@ -744,10 +804,11 @@ export class Game {
         shot.kind = 'layup';
         beginCarry(this.ball, p, 0.08);
       } else {
-        if (!shot.slam && t >= shot.apexTime * 0.5) {
-          const foe = this.players[other(p.id)];
-          const { spread } = aimFor('dunk', 0, 0, contestLevel(p, foe));
-          shot.slam = slamPoint(this.rng.gauss() * spread, this.rng.gauss() * spread);
+        // Whatever the defender does until the ball goes down counts.
+        if (t >= shot.apexTime * 0.5) {
+          const { spread } = aimFor('dunk', 0, 0, contestLevel(p, this.players[other(p.id)]));
+          shot.luck ??= [this.rng.gauss(), this.rng.gauss()];
+          shot.slam = slamPoint(p, shot.luck[0] * spread, shot.luck[1] * spread);
         }
         this.brakeAtRing(p, shot.apexTime - t);
         if (t >= shot.apexTime) this.release(p, 0);
@@ -878,8 +939,14 @@ export class Game {
     p.vel.z += (z - p.vel.z) * pull;
   }
 
+  /** There is a dribble to reach for: not a ball in both hands, and not one on its way into a shot. */
+  private canBeRobbed(p: PlayerState): boolean {
+    return this.ball.owner !== p.id || (!p.holding && !p.airborne && p.shot === null);
+  }
+
   private startSteal(p: PlayerState): void {
     const { ball } = this;
+    this.gotNear = false;
     const dx = ball.pos.x - p.pos.x;
     const dz = ball.pos.z - p.pos.z;
     const d = Math.max(0.01, Math.hypot(dx, dz));
@@ -901,8 +968,9 @@ export class Game {
       this.winSteal(p);
       return;
     }
+    if (flatDistance(p.pos, ball.pos) < STEAL.reach) this.gotNear = true;
     if (p.actionTime < STEAL.activeTo) return;
-    if (ball.owner === other(p.id)) this.stumble(p, STEAL.missStumble, 'reach');
+    if (ball.owner === other(p.id)) this.stumble(p, this.gotNear ? STEAL.nearStumble : STEAL.missStumble, 'reach');
     else this.setAction(p, 'free');
   }
 
@@ -1066,7 +1134,8 @@ export class Game {
     }
     const blocker = this.players[other(shooterId)];
     if (!blocker.airborne || blocker.action !== 'jump') return;
-    const hand = blockingHand(blocker, BLOCK.handForward, this.hand);
+    if (ball.owner !== null && ball.pos.y - this.players[shooterId].pos.y < BLOCK.fromHeight) return;
+    const hand = blockingHand(blocker, ball.pos, this.hand);
     const dx = ball.pos.x - hand.x;
     const dy = ball.pos.y - hand.y;
     const dz = ball.pos.z - hand.z;
@@ -1074,9 +1143,8 @@ export class Game {
     if (d > BALL.radius + BLOCK.handRadius) return;
 
     const shooter = this.players[shooterId];
-    // From behind, the shooter's own body keeps the ball away from the hand.
-    const shielded = flatDistance(blocker.pos, ball.pos) > flatDistance(blocker.pos, shooter.pos);
-    if (ball.owner !== null && shielded) return;
+    // The shooter's own body keeps the ball away from a hand behind it.
+    if (ball.owner !== null && bodyBetween(blocker, ball.pos, shooter)) return;
     // Met the ball in the shooter's hands: it still counts as a shot taken.
     if (ball.owner !== null) this.release(shooter, 0, true);
     const { shot } = ball;
@@ -1094,11 +1162,11 @@ export class Game {
     ball.vel.y -= 1.35 * into * ny;
     ball.vel.z -= 1.35 * into * nz;
     // Away from the hand, but nobody knows exactly where to: past the shooter, and if it works out, not over a line.
-    ball.vel.y = Math.min(ball.vel.y, this.rng.range(0.3, 1.8));
+    ball.vel.y = Math.min(ball.vel.y, this.rng.range(0.2, 1.6));
     const fall = (ball.vel.y + Math.sqrt(ball.vel.y ** 2 + 2 * SIM.gravity * ball.pos.y)) / SIM.gravity;
     const { x: vx, z: vz } = ball.vel;
     for (let i = 1; i < 20; i++) {
-      const way = blocker.facing + this.rng.range(-BLOCK.stray, BLOCK.stray);
+      const way = blocker.facing + this.rng.range(...BLOCK.aim) * (this.rng.chance(0.5) ? 1 : -1);
       const swat = this.rng.range(...BLOCK.swat);
       ball.vel.x = vx * 0.35 + forwardX(way) * swat;
       ball.vel.z = vz * 0.35 + forwardZ(way) * swat;

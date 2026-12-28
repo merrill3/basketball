@@ -31,6 +31,10 @@ const HOOK = 0.05;
 /** How fast hands change jobs, in 1/seconds. Quicker to a ball that is already theirs. */
 const REACT = 24;
 const GRAB = 42;
+/** From the shoulder to the middle of the palm of a stretched arm. */
+const REACH = LENGTH.upperArm + LENGTH.forearm + LENGTH.palm - 0.01;
+/** A hand that has met the ball goes on, down and forward, over this many seconds, in meters. */
+const THROUGH = { time: 0.14, down: 0.32, forward: 0.12 };
 /** An arm that was up against a shot comes down like this, for this many seconds. */
 const SINK = { rate: 9, time: 0.4 };
 /**
@@ -85,6 +89,18 @@ class Hand {
   sinks = 0;
 }
 
+/** The hand of this player has met the shot of the other one. */
+export function hasBlocked(m: Moment): boolean {
+  const { shot } = m.view.ball;
+  return shot !== null && shot.blocked && shot.shooter === m.foe.id;
+}
+
+/** A shot that nobody can reach any more. */
+function outOfReach(m: Moment): boolean {
+  const { ball } = m.view;
+  return ball.owner === null && !hasBlocked(m) && ball.y > JUMP.reach + 0.75;
+}
+
 /** Moves both hands: with the pose when they are free, to the ball when they have it. */
 export class Hands {
   private readonly hands: readonly [Hand, Hand] = [new Hand(), new Hand()];
@@ -92,6 +108,9 @@ export class Hands {
   private top = 0.95;
   private sinceCatch = 1;
   private sinceDunk = 0;
+  /** Seconds since the own hand met the ball in this jump, and where it was then, seen from the shoulder. */
+  private sinceSwat = 0;
+  private readonly swatAt = new Vector3();
   private started = false;
   /** How far loose arms are off, in the world, and the speed the body had one frame ago. */
   private readonly trailX = new Spring();
@@ -117,6 +136,7 @@ export class Hands {
     const { me, dt } = m;
     this.sinceCatch = me.hasBall ? this.sinceCatch + dt : 0;
     this.sinceDunk = me.shotKind === 'dunk' && me.released ? this.sinceDunk + dt : 0;
+    this.sinceSwat = me.airborne && hasBlocked(m) ? this.sinceSwat + dt : 0;
     if (me.hasBall && me.ballDown < 0.5) {
       this.top = BALL.radius + (m.ball.y - BALL.radius) / (1 - me.ballDown * me.ballDown);
     }
@@ -283,7 +303,7 @@ export class Hands {
     }
     if (me.action === 'jump') {
       const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-      if (contest) return side === m.near && m.inAir > 0.02 && m.toLanding > 0.1 ? 'swat' : 'free';
+      if (contest) return side === m.near && m.inAir > 0.02 && m.toLanding > 0.1 && this.sinceSwat < 0.2 && !outOfReach(m) ? 'swat' : 'free';
       return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
     }
     if (this.guard > 0.6 && side === m.near && me.action === 'free' && foe.dribbling && foe.shotKind === null) {
@@ -335,13 +355,24 @@ export class Hands {
         break;
       }
 
-      case 'swat':
-        goal.set(clamp(m.ball.x, -0.1, 0.1), JUMP.reach - 0.06, -BLOCK.handForward);
-        hold.from.set(0, 0.25, 0.97);
-        hold.fingers.set(0, 0.97, -0.25);
+      case 'swat': {
+        // The palm goes for the ball, as far as the arm gets and never below the shoulder: see blockingHand in src/sim/hands.ts.
+        if (this.sinceSwat === 0) {
+          this.swatAt.copy(m.ball).sub(shoulder);
+          this.swatAt.y = Math.max(BLOCK.lowest, this.swatAt.y);
+          this.swatAt.setLength(Math.min(this.swatAt.length() - BALL.radius, REACH));
+        }
+        const through = Math.min(1, this.sinceSwat / THROUGH.time);
+        goal.copy(shoulder).add(this.swatAt);
+        goal.y -= THROUGH.down * through;
+        goal.z -= THROUGH.forward * through;
+        hold.from.copy(this.swatAt).normalize().negate();
+        hold.fingers.set(-s * 0.1, 1, -0.15);
         hold.elbow.set(s * 0.5, -0.2, -1);
         hold.curl = 0.05;
+        square(hold.from, hold.fingers);
         break;
+      }
 
       case 'poke': {
         toBall.copy(m.ball).sub(shoulder);

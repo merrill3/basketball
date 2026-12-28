@@ -21,6 +21,7 @@ export interface UiActions {
   rematch(): void;
   chooseLevel(level: Difficulty): void;
   toggleSound(): boolean;
+  toggleGuarding(): boolean;
 }
 
 /**
@@ -74,6 +75,7 @@ export class Ui {
   ) as Record<Difficulty, HTMLElement>;
   private readonly levels = byId('levels');
   private readonly question = this.levels.querySelector('legend')!;
+  private readonly guardingButton = byId('guarding');
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
   private focusTimer = 0;
@@ -119,6 +121,7 @@ export class Ui {
     for (const button of this.soundButtons) {
       button.addEventListener('click', () => this.showSound(actions.toggleSound()));
     }
+    this.guardingButton.addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
     this.input(level).checked = true;
     this.pick(level);
   }
@@ -165,6 +168,11 @@ export class Ui {
       // The question stands on top of the highest label.
       if (each === 'hard') pin(this.question, '--y', y);
     }
+  }
+
+  showGuarding(on: boolean): void {
+    setText(this.guardingButton, on ? 'Guarding help on' : 'Guarding help off');
+    this.guardingButton.setAttribute('aria-pressed', String(on));
   }
 
   showSound(on: boolean): void {

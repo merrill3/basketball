@@ -14,8 +14,8 @@ import { idleInput, other } from '../src/sim/types.ts';
 import { clamp } from '../src/sim/vec.ts';
 
 export const SCRIPTED_SKILL = {
-  /** Seconds before it reacts to what the other player does. */
-  reaction: 0.23,
+  /** Seconds before it reacts to what the other player does. With a screen and a thumb in between, people need about this long. */
+  reaction: 0.3,
   /** Spread of its releases around the top of the jump. */
   timingSpread: 0.055,
   /** Chance to jump at a shot it could reach. */

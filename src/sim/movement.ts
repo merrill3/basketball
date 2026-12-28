@@ -113,6 +113,12 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     const sideStep = push(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip, dt);
     p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
     p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);
+    // A curve adds no speed.
+    const over = speedOf(p) / Math.max(speed, top, 0.01);
+    if (over > 1) {
+      p.vel.x /= over;
+      p.vel.z /= over;
+    }
   }
 
   if (!hasBall) return;
@@ -336,8 +342,11 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   const vz = a.vel.z - b.vel.z;
   const closing = vx * nx + vz * nz;
 
+  const pushes = (p: PlayerState): boolean =>
+    !p.airborne && (p.wantX * nx + p.wantZ * nz) * (p === a ? 1 : -1) > MOVE.standingSpeed;
+  // Slow, and not because the other one stops their push.
   const stands = (p: PlayerState): boolean =>
-    !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed;
+    !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed && !pushes(p);
   // Share of the collision each one absorbs by moving.
   let giveA = 0.5;
   if (owner !== null) {
@@ -347,7 +356,9 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
       giveA = handler === a ? 0 : 1;
     } else {
       const holder = stands(defender) ? defender : stands(handler) ? handler : null;
-      if (holder) giveA = holder === a ? 1 - MOVE.standingHold : MOVE.standingHold;
+      // Set feet give when somebody crashes into them, not when somebody leans on them.
+      const hold = lerp(1, MOVE.standingHold, smooth(closing / MOVE.leanSpeed));
+      if (holder) giveA = holder === a ? 1 - hold : hold;
     }
   }
   const giveB = 1 - giveA;
@@ -369,6 +380,16 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   a.vel.z -= nz * change * giveA;
   b.vel.x += nx * change * giveB;
   b.vel.z += nz * change * giveB;
+
+  if (pushes(a) && pushes(b)) {
+    // Chest to chest, both with all they have: whoever is stronger gains ground slowly.
+    const drift = ((a.vel.x + b.vel.x) * nx + (a.vel.z + b.vel.z) * nz) / 2;
+    const held = drift * (1 - Math.exp(-MOVE.contactLock * depth * dt));
+    a.vel.x -= nx * held;
+    a.vel.z -= nz * held;
+    b.vel.x -= nx * held;
+    b.vel.z -= nz * held;
+  }
 
   const overlap = Math.max(0, solid - d);
   a.pos.x -= nx * overlap * giveA;

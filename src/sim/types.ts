@@ -60,6 +60,8 @@ export interface ShotAttempt {
   slam: Vec3 | null;
   /** Seconds from the press until the feet leave the ground. */
   bend: number;
+  /** How lucky the slam is: two numbers around 0 that the pressure of a defender multiplies. */
+  luck: [number, number] | null;
   /** Speed toward the hoop when it began. */
   run: number;
 }

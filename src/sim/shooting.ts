@@ -6,8 +6,18 @@ import type { PlayerState, Pressure, ShotKind, Timing } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import { clamp, clamp01, lerp, smooth } from './vec.ts';
 
+/** How much a defender counts from behind: a hand over the shoulder of someone who runs at the ring is worth more. */
+export const behindOf = (kind: ShotKind | null, airborne: boolean): number =>
+  kind !== null && kind !== 'jumper' && airborne ? CONTEST.chasing : CONTEST.behind;
+
 /** The two parts of the pressure that are only about where the defender stands, 0 to 1 each. */
-export function coverOf(shooterX: number, shooterZ: number, x: number, z: number): { near: number; front: number } {
+export function coverOf(
+  shooterX: number,
+  shooterZ: number,
+  x: number,
+  z: number,
+  behind: number = CONTEST.behind,
+): { near: number; front: number } {
   const dx = x - shooterX;
   const dz = z - shooterZ;
   const gap = Math.hypot(dx, dz);
@@ -15,7 +25,7 @@ export function coverOf(shooterX: number, shooterZ: number, x: number, z: number
   const facing = gap < 0.01 ? 1 : (dx * -shooterX + dz * -shooterZ) / (gap * toHoop);
   return {
     near: 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near)),
-    front: lerp(CONTEST.behind, 1, smooth(facing + 0.3)),
+    front: lerp(behind, 1, smooth(facing + 0.3)),
   };
 }
 
@@ -25,7 +35,8 @@ export function coverOf(shooterX: number, shooterZ: number, x: number, z: number
  * are up in the air.
  */
 export function contestLevel(shooter: PlayerState, defender: PlayerState): number {
-  const { near, front } = coverOf(shooter.pos.x, shooter.pos.z, defender.pos.x, defender.pos.z);
+  const behind = behindOf(shooter.shot?.kind ?? null, defender.airborne);
+  const { near, front } = coverOf(shooter.pos.x, shooter.pos.z, defender.pos.x, defender.pos.z, behind);
 
   let hands = CONTEST.standing;
   if (defender.action === 'stumble' || defender.action === 'steal') hands *= 0.35;

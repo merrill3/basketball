@@ -1,4 +1,4 @@
-import { BALL, CROSSOVER, DRIBBLE, FINISH, HOOP, JUMP, MOVE, SHOT, STEAL } from '../config.ts';
+import { BALL, BLOCK, CROSSOVER, DRIBBLE, FINISH, HOOP, MOVE, SHOT, STEAL } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
 import { speedOf } from './movement.ts';
 import type { BallState, PlayerState } from './types.ts';
@@ -11,11 +11,14 @@ import {
   forwardX,
   forwardZ,
   lerp,
+  radians,
   rightX,
   rightZ,
   set,
   smooth,
   vec,
+  wrapAngle,
+  yawOf,
 } from './vec.ts';
 
 /** How far the ball is from the dribbling hand: 0 in the hand, 1 on the floor. */
@@ -281,19 +284,51 @@ export function dribble(p: PlayerState, dt: number): boolean {
   return before < 0.5 && p.dribblePhase >= 0.5;
 }
 
-/** The point above the ring where a dunk lets the ball go. */
-export function slamPoint(errorX: number, errorZ: number): Vec3 {
-  return { x: RIM_CENTER.x + errorX, y: RIM_CENTER.y + 0.2, z: RIM_CENTER.z + errorZ };
+/** The point where a dunk lets the ball go: above the ring, or as near to it as the arm gets. */
+export function slamPoint(p: PlayerState, errorX: number, errorZ: number): Vec3 {
+  const x = RIM_CENTER.x + errorX - p.pos.x;
+  const z = RIM_CENTER.z + errorZ - p.pos.z;
+  const k = Math.min(1, FINISH.dunkReach / Math.max(1e-6, Math.hypot(x, z)));
+  return { x: p.pos.x + x * k, y: RIM_CENTER.y + 0.2, z: p.pos.z + z * k };
 }
 
-/** The middle of a jumping defender's raised hand. */
-export function blockingHand(p: PlayerState, forward: number, out: Vec3): Vec3 {
-  return set(
-    out,
-    p.pos.x + forwardX(p.facing) * forward,
-    p.pos.y + JUMP.reach - 0.06,
-    p.pos.z + forwardZ(p.facing) * forward,
-  );
+/** How far the arm of a jumping defender is out: up with the jump, and down again well before the landing. */
+function armOut(p: PlayerState): number {
+  const [from, to] = BLOCK.armUp;
+  return Math.min(smooth(p.actionTime / from), 1 - smooth((p.actionTime - to) / BLOCK.armDown));
+}
+
+/** The middle of a jumping defender's hand. It goes for the ball, as far as the arm gets and in front of the body. */
+export function blockingHand(p: PlayerState, ball: Vec3, out: Vec3): Vec3 {
+  let x = ball.x - p.pos.x;
+  let z = ball.z - p.pos.z;
+  const y = Math.max(BLOCK.lowest, ball.y - p.pos.y - BLOCK.shoulder);
+  const away = Math.hypot(x, z);
+  const most = radians(BLOCK.aside);
+  const angle = away > 1e-6 ? wrapAngle(yawOf(x, z) - p.facing) : 0;
+  if (Math.abs(angle) > most) {
+    // Straight up it does not matter where the body faces. The farther out, the more it does.
+    const turned = clamp(angle, -most, most);
+    const far = away * Math.max(0, Math.cos(angle - turned));
+    const k = smooth((away - 0.15) / 0.2);
+    x = lerp(x, forwardX(p.facing + turned) * far, k);
+    z = lerp(z, forwardZ(p.facing + turned) * far, k);
+  }
+  const k = Math.min(1, (BLOCK.arm * armOut(p)) / Math.hypot(x, y, z));
+  return set(out, p.pos.x + x * k, p.pos.y + BLOCK.shoulder + y * k, p.pos.z + z * k);
+}
+
+/** Whether the shooter's head or shoulders are between a defender's shoulder and the ball. */
+export function bodyBetween(p: PlayerState, ball: Vec3, shooter: PlayerState): boolean {
+  const dx = ball.x - p.pos.x;
+  const dz = ball.z - p.pos.z;
+  const length = dx * dx + dz * dz;
+  if (length < 1e-6) return false;
+  const bx = shooter.pos.x - p.pos.x;
+  const bz = shooter.pos.z - p.pos.z;
+  const t = (bx * dx + bz * dz) / length;
+  if (t <= 0 || t >= 1 || Math.hypot(bx - dx * t, bz - dz * t) > 0.2) return false;
+  return lerp(p.pos.y + BLOCK.shoulder, ball.y, t) < shooter.pos.y + MOVE.bodyHeight - 0.05;
 }
 
 /** On the way up to the rim the ball is about this far in front of the body, and this far to one side. */

@@ -43,7 +43,9 @@ function shotAtHand(rising: boolean): GameEvent[] {
   foe.pos.y = 0.6;
   foe.vel.y = 0.5;
   looseBall(game, [0, 0, 0], [0, rising ? 2 : -2, 0], 0);
-  copy(game.ball.pos, blockingHand(foe, BLOCK.handForward, vec()));
+  foe.actionTime = 0.2;
+  const ahead = { x: foe.pos.x + Math.sin(foe.facing) * 0.4, y: foe.pos.y + 2.4, z: foe.pos.z + Math.cos(foe.facing) * 0.4 };
+  copy(game.ball.pos, blockingHand(foe, ahead, vec()));
   game.ball.shot = flight(0);
   return play(game, 0.05);
 }

@@ -108,6 +108,29 @@ export const CONTROLS = {
   catchPause: 0.18,
 };
 
+/**
+ * Guarding help: near the ball handler your push works from where they are, and you go along with them by
+ * yourself. It bends what a person pushes and nothing else, and the pause menu switches it off.
+ */
+export const GUARD_HELP = {
+  /** Full help up to the first distance from the ball handler, none past the second. */
+  near: 3,
+  far: 4.5,
+  /** Share of their run that yours goes along with. */
+  along: 0.8,
+  /** With your thumb off the stick you slide along at most this fast, so a drive still gets by. */
+  restMost: 3,
+  /** A push to the side ends in front of them and one at them this far away, this firmly, per second. */
+  gap: 1.2,
+  firm: 5,
+  /** A push against their run loses this share, and no push is turned by more than this many degrees. */
+  against: 0.2,
+  mostTurn: 35,
+  /** Seconds it is behind, like eyes are, and what is left of it during a crossover. Reading that one is up to you. */
+  late: 0.1,
+  crossover: 0.5,
+};
+
 /** The stick and buttons on phones and tablets. All distances are in pixels of the page, about 6 to a millimeter. */
 export const TOUCH = {
   /** The thumb may wander this far before the player moves, and gets to a full run here. */
@@ -188,10 +211,16 @@ export const MOVE = {
   bodyGive: 0.13,
   contactGrip: 80,
   contactPush: 30,
+  /** Two players who push at each other lock: this brakes the pair, per second. */
+  contactLock: 25,
   /** From the feet to the top of the head. */
   bodyHeight: 1.92,
-  /** Share of a collision that the other body absorbs when a player stands still (0.5 = equal). */
+  /**
+   * Share of a collision that the other body absorbs when a player stands still (0.5 = equal). Slower than
+   * this speed it is no collision but a lean, and the one who stands takes less of it, down to nothing.
+   */
   standingHold: 0.82,
+  leanSpeed: 2,
   /** A player slower than this counts as standing still. */
   standingSpeed: 1.6,
   /**
@@ -267,7 +296,7 @@ export const JUMP = {
   dunkSpeed: 4.65,
   /** Knee bend before leaving the ground. A jump shot takes longer: see SHOT.windUp. */
   gather: 0.09,
-  /** Slowed steps after landing, longer after your own jump shot: the shooter watches the ball. */
+  /** Slowed steps after landing, longer after your own jump shot (the shooter watches the ball) and after a block. */
   landTime: 0.12,
   followThrough: 0.4,
   /** Share of normal speed during that time. */
@@ -282,7 +311,7 @@ export const SHOT = {
    * Seconds from pressing Shoot until a jump shot leaves the ground: the ball dips, the knees bend.
    * This is what a defender reads. Shorter shots are harder to block than a person can react.
    */
-  windUp: 0.18,
+  windUp: 0.15,
   /** Release within this many seconds of the top of the jump and the timing is perfect. */
   perfectWindow: 0.045,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
@@ -345,10 +374,12 @@ export const FINISH = {
   perfectWindow: 0.085,
   timingDrift: 1.1,
   baseError: 0.022,
-  contestError: 0.16,
+  contestError: 0.22,
   /** How far from the middle of the ring the body is at the top of a layup and of a dunk. */
   layupGap: 0.72,
   dunkGap: 0.47,
+  /** How far in front of the body a dunker still gets the ball down. Kept farther out, the ball meets the ring. */
+  dunkReach: 0.78,
   /** Peak of a layup above the rim. */
   layupArc: 0.42,
   /**
@@ -360,9 +391,13 @@ export const FINISH = {
   /** Dunks are thrown down at this speed. */
   dunkThrow: 6.5,
   /** Error at full contest for a dunk. Past about 0.11 m the ball catches the ring. */
-  dunkContestError: 0.085,
+  dunkContestError: 0.135,
   /** Let go before this share of the way up and a dunk turns into a layup. */
   dunkCommit: 0.55,
+  /** Nobody dunks through somebody: with a defender on their feet this close to the way to the ring it becomes a layup. */
+  dunkLane: 0.5,
+  /** Knee bend of the last step before a layup or a dunk. */
+  lastStep: 0.13,
 };
 
 /* ------------------------------------------------------------------ */
@@ -376,10 +411,9 @@ export const CONTEST = {
   /** Share of the pressure that counts with feet on the ground and when jumping. */
   standing: 0.62,
   jumping: 1,
-  /** A defender behind the shooter only counts this much. */
+  /** A defender behind the shooter only counts this much, and one who jumps after a layup or a dunk this much. */
   behind: 0.3,
-  /** Knee bend of a jump at a shot that is already on its way: a guard is low as it is. A guess takes the full JUMP.gather. */
-  quickJump: 0.03,
+  chasing: 0.6,
   /** What the on-screen feedback calls "contested" and "smothered". */
   contestedAt: 0.18,
   smotheredAt: 0.58,
@@ -388,16 +422,35 @@ export const CONTEST = {
 export const BLOCK = {
   /** Size of the blocking hand around its center. */
   handRadius: 0.17,
-  /** How far in front of the body the hand reaches. */
-  handForward: 0.4,
-  /** Slowest and fastest speed the hand gives a blocked ball, and how far it strays to either side, in radians. */
-  swat: [0.8, 3] as [number, number],
-  stray: 2.3,
+  /** The hand goes for the ball: height of the shoulder above the feet, and how far the palm gets from there. */
+  shoulder: 1.565,
+  arm: 0.85,
+  /** It stays at least this high above the shoulder and this close to where the body faces, in degrees. */
+  lowest: 0.3,
+  aside: 70,
+  /** Seconds after take-off between which the arm is all the way up, and how long it takes to come down. */
+  armUp: [0.08, 0.3] as [number, number],
+  armDown: 0.12,
+  /** A ball that is still in the shooter's hands can be reached from this height above their feet on. */
+  fromHeight: 2.1,
+  /**
+   * A jump at a shooter carries you toward the ball, if you face them and do not pull away: from this
+   * close by, to this far from the ball, and by at most this much change of speed.
+   */
+  leapRange: 2.3,
+  leapGap: 0.45,
+  leapPush: 3,
+  /**
+   * Slowest and fastest speed the hand gives a blocked ball, and least and most turn to one side, in radians
+   * from where the blocker looks. Straight on it would land in the shooter's hands again.
+   */
+  swat: [2, 3.8] as [number, number],
+  aim: [1.2, 2.6] as [number, number],
   /** How often a blocker next to a line gets to look for a direction that keeps the ball in. 1 is pure luck. */
   tries: 3,
   /** Seconds until the shooter can go for the ball again, and until the blocker can: a block is no catch. */
   recover: 0.6,
-  follow: 0.45,
+  follow: 0.4,
 };
 
 export const STEAL = {
@@ -420,6 +473,8 @@ export const STEAL = {
   lunge: 2.6,
   /** Seconds off balance after a miss (see STUMBLE for the speed), and until the next reach after that. */
   missStumble: 0.7,
+  /** The same after a reach that got as far as the ball, only at the wrong moment or around the wrong side of the body. */
+  nearStumble: 0.35,
   cooldown: 0.35,
 };
 
@@ -512,6 +567,8 @@ export interface OpponentTuning {
   biteChance: number;
   /** Chance that it jumps to contest a shot it could reach. */
   contestChance: number;
+  /** Shortest and longest time it needs to make up its mind and jump, after it has seen the shot. */
+  jumpDelay: [number, number];
   /** How often it thinks of reaching while the ball is near, per second. It then waits for a good moment or not: see stealPatience. */
   stealRate: number;
   /** Chance that it waits for an exposed ball instead of just reaching. */
@@ -578,6 +635,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     mistakeChance: 0.36,
     biteChance: 0.75,
     contestChance: 0.4,
+    jumpDelay: [0, 0.2],
     stealRate: 0.08,
     stealPatience: 0.2,
     crossoverChance: 0.25,
@@ -596,6 +654,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     mistakeChance: 0.16,
     biteChance: 0.42,
     contestChance: 0.68,
+    jumpDelay: [0.05, 0.22],
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
@@ -606,7 +665,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     reboundRead: 0.86,
   },
   hard: {
-    reaction: 0.185,
+    reaction: 0.2,
     anticipation: 0.85,
     timingSpread: 0.045,
     thinkTime: 0.14,
@@ -614,6 +673,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     mistakeChance: 0.08,
     biteChance: 0.16,
     contestChance: 0.86,
+    jumpDelay: [0.1, 0.26],
     stealRate: 0.18,
     stealPatience: 0.92,
     crossoverChance: 0.65,

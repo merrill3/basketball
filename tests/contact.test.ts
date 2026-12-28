@@ -114,8 +114,9 @@ describe('protecting the ball', () => {
       const game = liveGame({ seed, me: [0, 7.7], foe: [0, 6.8] });
       expect(game.players[0].holding).toBe(true);
       const seen = play(game, RULES.checkHold - 0.1, undefined, (_, i) => ({ steal: i % 12 < 6 }));
-      expect(has(seen, 'reach')).toBe(true);
-      expect(has(seen, 'steal')).toBe(false);
+      // There is nothing to reach for yet, so pressing the key costs nothing either.
+      expect(has(seen, 'reach')).toBe(false);
+      expect(has(seen, 'stumble')).toBe(false);
     }
     const waiting = liveGame({ me: [0, 7.7], foe: [6, 2] });
     play(waiting, RULES.checkHold + 0.1);
