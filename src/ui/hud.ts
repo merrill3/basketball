@@ -113,7 +113,7 @@ export class Hud {
       case 'violation': {
         const mine = e.player === 0;
         const ball = mine ? 'Their ball' : 'Your ball';
-        const why = mine ? 'Take it past the arc first' : 'Not taken back';
+        const why = mine ? 'Take it back first' : 'Not taken back';
         const tone = mine ? 'bad' : 'good';
         if (e.kind === 'outOfBounds') this.announce('Out of bounds', ball, tone);
         else if (e.kind === 'shotClock') this.announce('Shot clock', ball, tone);
@@ -168,7 +168,7 @@ export class Hud {
     this.showMessage(this.feedback, FEEL.feedbackTime);
   }
 
-  /** There is room for one message above the hoop, so a new one takes the place of the last. */
+  /** One message at a time: a new one takes the place of the last. */
   private showMessage(el: HTMLElement, seconds: number): void {
     this.clearMessage();
     // Reading the size here makes the browser start the entrance again when the same box comes back.
