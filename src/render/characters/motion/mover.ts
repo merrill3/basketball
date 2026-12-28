@@ -14,6 +14,7 @@ import type { Pose } from './pose.ts';
 import { A, L, P, armAt, legAt } from './pose.ts';
 import { Posture } from './posture.ts';
 import { Spring } from './spring.ts';
+import type { Style } from './style.ts';
 import type { Ground } from './stride.ts';
 import { Stride } from './stride.ts';
 
@@ -82,7 +83,8 @@ export class Mover {
   readonly moment = new Moment();
   readonly mood = new Mood();
   private readonly body: Body;
-  private readonly posture = new Posture();
+  private readonly posture: Posture;
+  private readonly style: Style;
   private readonly stride = new Stride();
   private readonly hands = new Hands();
   private readonly cloth: Cloth;
@@ -132,7 +134,9 @@ export class Mover {
     return this.stride.falls;
   }
 
-  constructor(rig: Rig, hair: readonly Readonly<Vector3>[]) {
+  constructor(rig: Rig, hair: readonly Readonly<Vector3>[], style: Style) {
+    this.style = style;
+    this.posture = new Posture(style);
     this.body = new Body(rig);
     this.cloth = new Cloth(rig, hair);
     this.shown = this.posture.pose.slice();
@@ -237,7 +241,7 @@ export class Mover {
     if (me.dribbling) this.bounces = (this.bounces + gone - Math.floor(gone)) % 2;
   }
 
-  /** After a jump shot the arm stays up until the ball gets there or the player moves on. */
+  /** After a jump shot the arm stays up for a moment, unless the ball is there sooner or the player moves on. */
   private holdsFollowThrough(m: Moment): boolean {
     const { shot, y } = m.view.ball;
     const { me } = m;
@@ -248,6 +252,7 @@ export class Mover {
       !shot.touchedFloor &&
       !shot.blocked &&
       y > 2.4 &&
+      (me.airborne || this.sinceLanding < this.style.hold) &&
       Math.hypot(me.vx, me.vz) < 1.3
     );
   }

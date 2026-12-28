@@ -4,6 +4,7 @@ import { COURT } from '../src/config.ts';
 import type { Side } from '../src/render/characters/bones.ts';
 import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
+import { STYLES } from '../src/render/characters/motion/style.ts';
 import { hairJoints } from '../src/render/characters/shape/hair.ts';
 import { OUTFITS } from '../src/render/characters/shape/outfits.ts';
 import type { GameView, PlayerView } from '../src/render/view.ts';
@@ -24,7 +25,7 @@ const UP = new Vector3(0, 1, 0);
 /** The moving bones of one player, without the skin. */
 class Figure {
   private readonly rig = new Rig(HAIR);
-  readonly mover = new Mover(this.rig, HAIR);
+  readonly mover = new Mover(this.rig, HAIR, STYLES.you);
   private me!: PlayerView;
 
   update(view: GameView, id: PlayerId, events: readonly GameEvent[]): void {

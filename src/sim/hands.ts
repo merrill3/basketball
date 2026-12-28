@@ -64,6 +64,12 @@ const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
   behind: { middle: -0.36, bend: 4, floorAt: 0.6 },
 };
 
+/** The way of the ball in a jump shot, by the share of the time to the top of the jump, in meters above and ahead of the feet. */
+const JUMPER = {
+  dip: { height: 0.86, forward: 0.33, until: 0.17 },
+  set: { height: 1.99, forward: 0.25, from: 0.64, until: 0.72, pressed: 0.94 },
+};
+
 /** The hands never move the ball farther than this in one step, so a bigger change is a new hold. */
 const NEW_HOLD = 0.12;
 /** Hands need at least this many seconds per meter to bring the ball somewhere else. */
@@ -259,10 +265,13 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     const total = bend + p.shot.apexTime;
     const t = (p.action === 'gather' ? p.actionTime : bend + p.actionTime) / total;
     if (p.shot.kind === 'jumper') {
-      forward = lerp(0.3, 0.27, clamp01(t));
+      // Down with the knees, up in front of the forehead with the push of the legs, and the arm does the rest at the top.
+      const { dip, set: rest } = JUMPER;
+      const press = smooth((t - rest.until) / (rest.pressed - rest.until));
+      const lift = smooth((t - dip.until) / (rest.from - dip.until));
+      forward = lerp(lerp(dip.forward, rest.forward, lift), 0.29, press);
       side = 0.07 * p.ballHand;
-      // Down with the knees first, then up with the legs behind it.
-      up = lerp(1, SHOT.releaseHeight, smooth((t - 0.2) / 0.64));
+      up = lerp(lerp(dip.height, rest.height, lift), SHOT.releaseHeight, press);
     } else if (p.shot.kind === 'layup') {
       forward = 0.24;
       side = 0.14 * p.ballHand;

@@ -4,6 +4,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import type { Footfall, GameView, PlayerView } from '../view.ts';
 import { Rig } from './bones.ts';
 import { Mover } from './motion/mover.ts';
+import { STYLES } from './motion/style.ts';
 import { DRAW_ORDER, bodyMaterial, outlineMaterial } from '../see-through.ts';
 import { bodyOf } from './shape/body.ts';
 import { hairJoints } from './shape/hair.ts';
@@ -23,7 +24,7 @@ export class Character {
     const team = look === 'you' ? 'you' : 'foe';
     const hair = hairJoints(outfit);
     const rig = new Rig(hair);
-    this.mover = new Mover(rig, hair);
+    this.mover = new Mover(rig, hair, STYLES[look]);
 
     const body = skinned(bodyOf(outfit), bodyMaterial(team), rig.skeleton);
     body.castShadow = true;

@@ -453,8 +453,8 @@ export const BLOCK = {
   /** Seconds after take-off between which the arm is all the way up, and how long it takes to come down. */
   armUp: [0.08, 0.3] as [number, number],
   armDown: 0.12,
-  /** A ball that is still in the shooter's hands can be reached from this height above their feet on. */
-  fromHeight: 2.1,
+  /** A ball that is still in the shooter's hands can be reached from this height above their feet on: at their forehead. */
+  fromHeight: 1.97,
   /**
    * A jump at a shooter carries you toward the ball, if you face them and do not pull away: from this
    * close by, to this far from the ball, and by at most this much change of speed.

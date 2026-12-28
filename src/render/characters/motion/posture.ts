@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { FINISH, JUMP, MOVE, SHOT, SIM } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
 import type { Side } from '../bones.ts';
@@ -5,10 +6,11 @@ import type { Moment } from './moment.ts';
 import { Moment as Seen } from './moment.ts';
 import type { Mood } from './mood.ts';
 import type { Pose, Stances } from './pose.ts';
-import { A, P, POSE_SIZE, armAt, blend, legAt } from './pose.ts';
+import { A, L, P, POSE_SIZE, armAt, blend, legAt } from './pose.ts';
 import { settle, sway } from './spring.ts';
 import { STANCES } from './stances.ts';
 import type { Stride } from './stride.ts';
+import type { Style } from './style.ts';
 
 /** How fast the body changes from one stance to the next, in 1/seconds. */
 const RATE = { calm: 8, move: 14, quick: 24, snap: 26, jump: 46 };
@@ -62,13 +64,24 @@ const CROSSES = { front: STANCES.cross, between: STANCES.between, behind: STANCE
 type Track = readonly (readonly [time: number, stance: Stances])[];
 /** Jumps, by shotProgress: 1 is the top. The body is longest exactly there. */
 const JUMPER: Track = [
-  [0.2, STANCES.dip],
+  [0.21, STANCES.dip],
   [0.5, STANCES.rise],
-  [0.78, STANCES.rise],
+  [0.72, STANCES.rise],
   [1, STANCES.peak],
   [1.06, STANCES.peak],
   [1.42, STANCES.late],
 ];
+/** After the release, in seconds: the hand that only steadied the ball does not stay up. */
+const RELEASED: Track = [
+  [0.13, STANCES.followThrough],
+  [0.45, STANCES.watchIt],
+];
+/**
+ * Nobody shoots the same way every time. Off a run the feet get ahead and the body leans back against it: radians and meters
+ * at this speed in m/s. With a defender this near, in meters, the trunk falls away from the hands, and the knee on the side of the ball comes up.
+ */
+const PULL_UP = { from: 1.6, full: 5, lean: 0.2, hips: 0.13 };
+const FADE = { near: 1.05, far: 1.55, chest: 0.21, hips: 0.1, knee: STANCES.fade };
 const LAYUP: Track = [
   [0.14, STANCES.gather],
   [0.55, STANCES.layup],
@@ -109,6 +122,7 @@ const REBOUND: Track = [
 const PUSH = { time: 0.1, toes: 0.06, stretch: 12 };
 
 const low: Pose = new Float64Array(POSE_SIZE);
+const against = new Vector3();
 
 function follow(pose: Pose, track: Track, time: number, hand: Side): void {
   pose.set(track[0][1][hand]);
@@ -134,9 +148,16 @@ export class Posture {
   /** 0..1: how close a dribbler feels the defender, and 1..0 in the moments after a crossover. */
   alert = 0;
   private stays = 0;
-  /** 1 while the shooting hand stays up after a jump shot. */
+  /** 1 while the shooting hand stays up after a jump shot, and seconds since the ball left it. */
   held = 0;
+  private sinceShot = 0;
+  /** 0..1: how much of a pull-up and of a fadeaway this jump shot is, and which way the run went, in the world. */
+  private pull = 0;
+  private fades = 0;
+  private runX = 0;
+  private runZ = 0;
 
+  private readonly style: Style;
   private readonly aim: Pose = this.pose.slice();
   private readonly speeds: Pose = new Float64Array(this.pose.length);
   private backward = false;
@@ -149,6 +170,10 @@ export class Posture {
   private fallX = 0;
   private fallZ = 0;
   private falling = false;
+
+  constructor(style: Style) {
+    this.style = style;
+  }
 
   reset(): void {
     this.pose.set(STANCES.stand[1]);
@@ -168,6 +193,7 @@ export class Posture {
     const near = m.view.phase === 'live' ? 1 - smooth((Seen.flat(m.foeAt) - ALERT.full) / (ALERT.none - ALERT.full)) : 0;
     this.alert += (near - this.alert) * (1 - Math.exp(-m.dt * 6));
     this.stays = me.action === 'crossover' ? 1 : Math.max(0, this.stays - m.dt / STAY_LOW.time);
+    this.sinceShot = me.shotKind !== null && !me.released ? 0 : this.sinceShot + m.dt;
     const hand: Side = me.ballHand > 0 ? 1 : 0;
     let rate = RATE.move;
     if (me.action !== 'stumble') this.falling = false;
@@ -266,7 +292,10 @@ export class Posture {
       if (view.phase === 'live' || view.phase === 'check') blend(aim, STANCES.ready[hand], 0.8);
       const watching = view.ball.owner === null ? this.held : 0;
       blend(aim, STANCES.jog[hand], pace);
-      if (watching > 0) blend(aim, STANCES.followThrough[hand], watching);
+      if (watching > 0) {
+        follow(low, RELEASED, this.sinceShot, hand);
+        blend(aim, low, watching);
+      }
     }
     const stand = 1 - pace;
     const hips = aim[P.hipPitch];
@@ -357,8 +386,10 @@ export class Posture {
     const { me, view, foe } = m;
     if (me.shotKind) {
       if (me.released) {
-        if (me.shotKind === 'jumper') aim.set(STANCES.followThrough[hand]);
-        else if (me.shotKind === 'dunk') follow(aim, DUNKED, me.shotProgress, hand);
+        if (me.shotKind === 'jumper') {
+          follow(aim, RELEASED, this.sinceShot, hand);
+          this.shapeShot(m, hand);
+        } else if (me.shotKind === 'dunk') follow(aim, DUNKED, me.shotProgress, hand);
         else follow(aim, LAYUP, Math.max(1, me.shotProgress), hand);
         return;
       }
@@ -366,6 +397,7 @@ export class Posture {
       // Progress runs from the first bend of the knees to the top of the jump.
       const length = (me.shotKind === 'jumper' ? SHOT.windUp : FINISH.lastStep) + (me.shotKind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed) / SIM.gravity;
       follow(aim, track, me.shotProgress + JUMP_LEAD / length, hand);
+      if (me.shotKind === 'jumper') this.shapeShot(m, hand);
       return;
     }
     if (me.hasBall) {
@@ -375,6 +407,40 @@ export class Posture {
     const time = (me.action === 'gather' ? me.actionTime - me.actionLength : m.inAir) + JUMP_LEAD;
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
     follow(aim, contest ? BLOCK : REBOUND, time, m.near);
+  }
+
+  /** Set shot, pull-up or fadeaway: what the run before it and a defender in the way do to a jump shot. */
+  private shapeShot(m: Moment, hand: Side): void {
+    const { aim, style } = this;
+    const { me } = m;
+    if (me.action === 'gather' && me.actionTime < me.actionLength * 0.6) {
+      const speed = Math.hypot(me.vx, me.vz);
+      const pull = smooth((speed - PULL_UP.from) / (PULL_UP.full - PULL_UP.from));
+      if (pull > this.pull || me.actionTime < 0.02) {
+        this.pull = pull;
+        this.runX = speed > 0.1 ? me.vx / speed : 0;
+        this.runZ = speed > 0.1 ? me.vz / speed : 0;
+      }
+      const ahead = clamp01(-m.foeAt.z / Math.max(0.1, Seen.flat(m.foeAt)));
+      this.fades = ahead * (1 - smooth((Seen.flat(m.foeAt) - FADE.near) / (FADE.far - FADE.near)));
+    }
+    const t = me.shotProgress;
+    // Against the run: hips behind the feet, the chest upright or a little behind the hips.
+    const brake = this.pull * (1 - smooth((t - 0.35) / 0.5));
+    m.turnToMe(this.runX, this.runZ, against);
+    aim[P.shiftX] -= against.x * PULL_UP.hips * brake;
+    aim[P.shiftZ] -= against.z * PULL_UP.hips * brake;
+    aim[P.chestRoll] -= against.x * PULL_UP.lean * brake;
+    aim[P.chestPitch] += against.z * PULL_UP.lean * brake;
+
+    const inAir = smooth((t - 0.32) / 0.4) * smooth(m.toLanding / 0.3);
+    const fall = this.fades * inAir;
+    aim[P.chestPitch] -= FADE.chest * fall;
+    aim[P.hipPitch] -= FADE.hips * fall;
+    for (const leg of [legAt(0), legAt(1)]) for (let i = 0; i < 4; i++) aim[leg + i] = lerp(aim[leg + i], FADE.knee[hand][leg + i], fall);
+    const kick = style.kick * smooth((t - 0.6) / 0.5) * (1 - fall);
+    aim[legAt(0) + L.forward] += kick;
+    aim[legAt(1) + L.forward] += kick * 0.75;
   }
 
   /** Off balance: the body keeps going where it was going, the feet do not. */

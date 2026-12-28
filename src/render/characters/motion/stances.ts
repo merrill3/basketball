@@ -137,11 +137,12 @@ export const STANCES = {
 
   /** The dip before a jump shot: knees bent, the ball low in both hands. */
   dip: stance({
-    crouch: 0.27,
-    shift: [0, 0.1],
-    hips: [0, 0.3, 0],
-    chest: [0, 0.36, 0],
-    feet: [0.15, -0.06, 0.1],
+    crouch: 0.3,
+    shift: [0, 0.11],
+    hips: [0, 0.32, 0],
+    chest: [0.03, 0.4, 0],
+    nod: -0.12,
+    feet: [0.17, -0.1, 0.12],
     arms: { hand: [-0.05, -0.3, 0.3], elbow: [0.8, -0.6, -0.3], twist: 0, curl: 0.15 },
     rightLeg: { foot: [0.03, 0.8, 0.02], point: 0.7 },
     leftLeg: { foot: [0.03, 0.8, 0.02], point: 0.7 },
@@ -164,9 +165,10 @@ export const STANCES = {
     hips: [0, 0.06, 0],
     chest: [0.05, -0.02, 0],
     feet: [0.13, 0, 0.08],
-    right: { hand: [-0.08, 0.5, 0.25], elbow: [0.35, -0.4, 1], twist: 1.4, bend: 0.2, curl: 0.15 },
-    left: { hand: [-0.03, 0.42, 0.27], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
-    legs: { foot: [0.012, 0.845, -0.09], point: 1 },
+    right: { hand: [-0.08, 0.36, 0.22], elbow: [0.35, -0.4, 1], twist: 1.4, bend: 0.2, curl: 0.15 },
+    left: { hand: [-0.03, 0.33, 0.25], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
+    rightLeg: { foot: [0.045, 0.84, -0.07], point: 1 },
+    leftLeg: { foot: [0.055, 0.825, -0.12], point: 1.05 },
   }, stand),
 
   /** Held the ball too long: everything folds again on the way down. */
@@ -188,19 +190,40 @@ export const STANCES = {
     chest: [0.05, -0.05, 0],
     right: { hand: [-0.08, 0.53, 0.22], elbow: [0.35, -0.4, 1], twist: 1.4, bend: 0.2, curl: 0.15 },
     left: { hand: [-0.03, 0.45, 0.26], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
-    legs: { foot: [0.012, 0.868, -0.01], point: 1.05 },
+    rightLeg: { foot: [0.05, 0.85, 0.0], point: 0.95 },
+    leftLeg: { foot: [0.06, 0.835, 0.04], point: 0.85 },
   }, stand),
 
-  /** After the release: the arm stays up, the hand hangs over like a swan's neck. */
+  /** After the release: the arm stays up, the hand hangs over like a swan's neck. The feet come down wide. */
   followThrough: stance({
-    crouch: 0.03,
-    shift: [0, 0.01],
-    hips: [0.03, 0.02, 0],
-    chest: [0.12, 0.02, 0],
-    feet: [0.14, -0.05, 0.1],
+    crouch: 0.04,
+    shift: [0, 0.02],
+    hips: [0.05, 0.04, 0],
+    chest: [0.14, 0.03, 0],
+    feet: [0.21, -0.14, 0.16],
     right: { hand: [-0.1, 0.5, 0.28], elbow: [0.4, -0.5, 0.9], twist: 1.5, bend: 1.15, curl: 0.35 },
     left: { hand: [-0.02, 0.36, 0.31], elbow: [0.9, -0.5, 0.3], twist: 0.1, bend: 0, curl: 0.15 },
-    legs: { foot: [0.02, 0.83, 0.05], point: 0.7 },
+    rightLeg: { foot: [0.06, 0.82, 0.03], point: 0.7 },
+    leftLeg: { foot: [0.09, 0.8, 0.09], point: 0.55 },
+  }, stand),
+
+  /** A moment later only that arm is still up: the hand that steadied the ball sinks in front of the chest. */
+  watchIt: stance({
+    crouch: 0.07,
+    shift: [0, 0.04],
+    hips: [0.06, 0.08, 0],
+    chest: [0.18, 0.08, -0.03],
+    feet: [0.21, -0.14, 0.16],
+    right: { hand: [-0.08, 0.47, 0.3], elbow: [0.4, -0.5, 0.9], twist: 1.5, bend: 1.2, curl: 0.35 },
+    left: { hand: [0.13, -0.18, 0.27], elbow: [0.9, -0.5, -0.4], twist: 0.7, bend: 0.1, curl: 0.35 },
+    rightLeg: { foot: [0.06, 0.8, 0.04], point: 0.55 },
+    leftLeg: { foot: [0.09, 0.78, 0.09], point: 0.45 },
+  }, stand),
+
+  /** Legs of a fadeaway: the knee on the side of the ball up between the two, the other leg long. */
+  fade: stance({
+    rightLeg: { foot: [0.03, 0.6, 0.22], point: 0.45 },
+    leftLeg: { foot: [0.04, 0.85, 0.02], point: 1 },
   }, stand),
 
   /** One arm at full stretch, the knee on the same side driven up. */
