@@ -59,15 +59,16 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm. */
-  setShot(shot: Shot): void {
-    if (shot === this.shot) return;
+  /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm. Returns the seconds it takes. */
+  setShot(shot: Shot): number {
+    if (shot === this.shot) return 0;
     this.shot = shot;
     this.clock = 0;
     this.blend = this.started && !this.calm ? 0 : 1;
     this.from.position.copy(this.camera.position);
     this.from.turn.copy(this.camera.quaternion);
     this.from.fov = this.camera.fov;
+    return this.blend < 1 ? CAMERA.glideTime : 0;
   }
 
   /** Small pushes that sell a dunk or a block. */
@@ -92,7 +93,8 @@ export class CameraRig {
       this.blend = Math.min(1, this.blend + dt / CAMERA.glideTime);
       const k = smooth(this.blend);
       this.camera.position.lerpVectors(this.from.position, this.camera.position, k);
-      this.camera.quaternion.slerpQuaternions(this.from.turn, this.camera.quaternion, k);
+      // Not slerpQuaternions: it overwrites the turn it should end at when that is also its result.
+      this.camera.quaternion.slerp(this.from.turn, 1 - k);
       this.camera.fov = lerp(this.from.fov, this.camera.fov, k);
     }
     this.camera.updateProjectionMatrix();

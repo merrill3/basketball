@@ -15,7 +15,8 @@ export interface Stage {
   resize(width: number, height: number): void;
   /** Dresses the opponent for a difficulty. */
   setOpponent(level: Difficulty): void;
-  setShot(shot: Shot): void;
+  /** Changes the picture and returns how many seconds the camera needs to get there. */
+  setShot(shot: Shot): number;
   /** Where that neighbor's window is on screen, in CSS pixels. */
   windowOnScreen(level: Difficulty): { x: number; y: number };
   /**

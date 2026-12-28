@@ -55,7 +55,8 @@ describe('movement', () => {
     const [me, foe] = game.players;
     const gap = Math.hypot(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z);
     expect(gap).toBeGreaterThan(MOVE.bodyRadius * 2 - 0.03);
-    expect(4.5 - foe.pos.z).toBeLessThan(0.9);
+    // Half a second of running into them moves them by a hand's width at most.
+    expect(4.5 - foe.pos.z).toBeLessThan(0.15);
   });
 
   it('jumps to the height its take-off speed gives', () => {

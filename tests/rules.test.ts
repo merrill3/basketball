@@ -3,10 +3,11 @@ import { COURT, RULES } from '../src/config.ts';
 import { isBeyondArc } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
-import type { GameEvent, PlayerId, ShotFlight } from '../src/sim/types.ts';
+import type { GameEvent, PlayerId } from '../src/sim/types.ts';
 import { set } from '../src/sim/vec.ts';
 import {
   find,
+  flight,
   has,
   liveGame,
   looseBall,
@@ -18,23 +19,8 @@ import {
 
 /** Puts a shot by `shooter` in the air, straight above the ring. */
 function dropIn(game: Game, shooter: PlayerId, points: 1 | 2, legal = true): void {
-  const shot: ShotFlight = {
-    shooter,
-    kind: 'jumper',
-    outside: points === 2,
-    timing: 'perfect',
-    timingError: 0,
-    contest: 0,
-    pressure: 'open',
-    distance: points === 2 ? 7 : 4,
-    legal,
-    touchedRim: false,
-    touchedBoard: false,
-    touchedFloor: false,
-    blocked: false,
-  };
   looseBall(game, [0, 3.7, 0], [0, -1, 0], shooter);
-  game.ball.shot = shot;
+  game.ball.shot = flight(shooter, { outside: points === 2, legal });
 }
 
 const settled = (_: Game, seen: GameEvent[]): boolean => has(seen, 'score') || has(seen, 'violation');
@@ -174,7 +160,7 @@ describe('shot clock', () => {
       return has(s, 'violation');
     });
     expect(find(seen, 'violation')).toMatchObject({ player: 0, kind: 'shotClock' });
-    expect(elapsed).toBeCloseTo(RULES.shotClock, 1);
+    expect(elapsed).toBeCloseTo(14, 1);
     const next = play(game, 5, undefined, undefined, (_, s) => has(s, 'live'));
     expect(find(next, 'live')!.offense).toBe(1);
     expect(game.score).toEqual([0, 0]);

@@ -3,8 +3,9 @@ import { JUMP, MOVE, OPPONENT } from '../src/config.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { idleInput } from '../src/sim/types.ts';
+import { flatDistance } from '../src/sim/vec.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
-import { find, has, liveGame, play, put } from './support/court.ts';
+import { find, flight, has, liveGame, play, put } from './support/court.ts';
 
 describe('the opponent plays fair', () => {
   it('only presses keys: it never changes the game itself', () => {
@@ -132,6 +133,24 @@ describe('the opponent plays basketball', () => {
     const crowded = kinds(0.85);
     expect(open.jumper).toBeGreaterThan(crowded.jumper);
     expect(crowded.layup + crowded.dunk).toBeGreaterThan(open.layup + open.dunk);
+  });
+
+  it('comes closer to someone who only shoots from outside', () => {
+    const room = (shots: number, outside: boolean): number => {
+      const game = liveGame({ me: [0, 7.3], foe: [0, 5.6] });
+      const foe = new Opponent(1, 'hard', 4);
+      for (let i = 0; i < shots; i++) {
+        game.events.length = 0;
+        game.events.push({ type: 'shot', player: 0, shot: flight(0, { outside }) });
+        foe.update(game);
+      }
+      game.events.length = 0;
+      play(game, 2.5, undefined, (g) => ({ ...foe.update(g) }));
+      return flatDistance(game.players[0].pos, game.players[1].pos);
+    };
+    const fresh = room(0, true);
+    expect(room(6, true)).toBeLessThan(fresh - 0.2);
+    expect(room(6, false)).toBeGreaterThan(fresh + 0.2);
   });
 
   it('takes the ball back past the arc after winning it', () => {

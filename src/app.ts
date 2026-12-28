@@ -1,5 +1,5 @@
 import type { Difficulty } from './config.ts';
-import { FEEL } from './config.ts';
+import { FEEL, RULES } from './config.ts';
 import { Keyboard } from './input/keyboard.ts';
 import type { Stage } from './render/stage.ts';
 import { ViewBuffer } from './render/view.ts';
@@ -64,6 +64,8 @@ export class App {
   private owed = 0;
   private slowLeft = 0;
   private overFor = 0;
+  /** Seconds until the camera has nearly arrived and the first play may begin. */
+  private startIn = 0;
 
   constructor(stage: Stage, sound: Sound) {
     this.stage = stage;
@@ -153,11 +155,12 @@ export class App {
     this.stage.setOpponent(level);
   }
 
-  private setScreen(screen: Screen): void {
+  /** Returns how many seconds the camera needs to get there. */
+  private setScreen(screen: Screen): number {
     this.screen = screen;
     this.keyboard.setEnabled(screen === 'playing');
     this.ui.show(screen);
-    this.stage.setShot(screen === 'title' ? 'title' : screen === 'results' ? 'results' : 'play');
+    return this.stage.setShot(screen === 'title' ? 'title' : screen === 'results' ? 'results' : 'play');
   }
 
   private start(level: Difficulty): void {
@@ -175,8 +178,8 @@ export class App {
     this.overFor = 0;
     this.owed = 0;
     this.ui.newGame(level);
-    this.setScreen('playing');
-    this.game.begin();
+    this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
+    if (this.startIn === 0) this.game.begin();
   }
 
   private pause(): void {
@@ -199,6 +202,7 @@ export class App {
     this.opponent = this.newOpponent();
     this.events.length = 0;
     this.slowLeft = 0;
+    this.startIn = 0;
     this.owed = 0;
     this.stage.setOpponent(this.level);
     this.setScreen('title');
@@ -244,6 +248,10 @@ export class App {
   }
 
   private advance(now: number, dt: number, speed: number): void {
+    if (this.startIn > 0 && this.screen === 'playing') {
+      this.startIn -= dt;
+      if (this.startIn <= 0) this.game.begin();
+    }
     this.owed += dt * speed;
     while (this.owed >= STEP) {
       const playing = this.screen === 'playing';

@@ -7,6 +7,7 @@ import { speedOf } from '../src/sim/movement.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { idleInput } from '../src/sim/types.ts';
+import type { Vec3 } from '../src/sim/vec.ts';
 import { distance, flatDistance, set } from '../src/sim/vec.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import {
@@ -20,6 +21,10 @@ import {
 } from './support/court.ts';
 
 const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
+
+/** Inside the outline of the backboard, seen from the front. */
+const atBoard = (p: Vec3): boolean =>
+  Math.abs(p.x) < HOOP.boardHalfWidth && p.y > HOOP.boardBottom && p.y < HOOP.boardTop;
 
 /** Both run to the right side by side for half a second, then the dribbler cuts back. */
 function cutBack(defender: (since: number) => number): ReturnType<typeof play> {
@@ -46,29 +51,40 @@ describe('crossover', () => {
     expect(has(cutBack((since) => (since < CROSSOVER.readTime + 0.03 ? 1 : -1)), 'stumble')).toBe(true);
   });
 
-  it('fools an easy opponent most and a hard one least', () => {
-    const fooled = LEVELS.map((level) => {
-      let trips = 0;
-      for (let seed = 1; seed <= 100; seed++) {
-        const game = new Game({ seed, firstBall: 0 });
-        const foe = new Opponent(1, level, seed);
-        const side = seed % 2 ? 1 : -1;
-        while (game.phase !== 'live') game.step([idleInput(), foe.update(game)]);
-        const seen = play(
-          game,
-          1.4,
-          (_, i) => ({ moveX: i < 60 ? side : -side, crossover: i === 60 }),
-          (g) => foe.update(g),
-        );
-        if (find(seen, 'stumble')?.cause === 'crossover') trips++;
+  /** In how many of 100 tries the opponent trips, after it was fooled this often a moment ago. */
+  const fooled = (level: Difficulty, before = 0): number => {
+    let trips = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const game = new Game({ seed, firstBall: 0 });
+      const foe = new Opponent(1, level, seed);
+      const side = seed % 2 ? 1 : -1;
+      while (game.phase !== 'live') game.step([idleInput(), foe.update(game)]);
+      for (let i = 0; i < before; i++) {
+        game.events.length = 0;
+        game.events.push({ type: 'stumble', player: 1, cause: 'crossover', length: 0.5 });
+        foe.update(game);
       }
-      return trips;
-    });
-    const [easy, medium, hard] = fooled;
+      const seen = play(
+        game,
+        1.4,
+        (_, i) => ({ moveX: i < 60 ? side : -side, crossover: i === 60 }),
+        (g) => foe.update(g),
+      );
+      if (find(seen, 'stumble')?.cause === 'crossover') trips++;
+    }
+    return trips;
+  };
+
+  it('fools an easy opponent most and a hard one least', () => {
+    const [easy, medium, hard] = LEVELS.map((level) => fooled(level));
     expect(easy).toBeGreaterThan(medium + 15);
     expect(medium).toBeGreaterThan(hard + 8);
     expect(hard).toBeGreaterThan(3);
     expect(hard).toBeLessThan(35);
+  });
+
+  it('works less often on someone who has just been fooled', () => {
+    expect(fooled('medium', 3)).toBeLessThan(fooled('medium') - 12);
   });
 });
 
@@ -162,12 +178,8 @@ describe('whole games', () => {
         if (Math.abs(a.pos.y - b.pos.y) < 1) {
           overlap = Math.max(overlap, MOVE.bodyRadius * 2 - flatDistance(a.pos, b.pos));
         }
-        const inside =
-          Math.abs(ball.pos.x) < HOOP.boardHalfWidth - BALL.radius &&
-          ball.pos.y > HOOP.boardBottom + BALL.radius &&
-          ball.pos.y < HOOP.boardTop - BALL.radius;
         const face = HOOP.boardFaceZ;
-        if (inside && (before.z - face) * (ball.pos.z - face) < 0) throughBoard++;
+        if (atBoard(ball.pos) && (before.z - face) * (ball.pos.z - face) < 0) throughBoard++;
       }
       expect(game.phase).toBe('over');
     }
@@ -221,6 +233,21 @@ describe('between plays', () => {
       expect(height).toBeLessThan(2.4);
     }
   });
+
+  it('waits for a ball that is still high in the air after going out', () => {
+    const game = liveGame({ offense: 0, me: [0, 7], foe: [0, 5] });
+    looseBall(game, [COURT.halfWidth + 0.6, 0.4, 5], [0, -13, 0], 0);
+    let height = 0;
+    let highest = 0;
+    const seen = play(game, 6, undefined, undefined, (g, s) => {
+      if (g.ball.owner === null) height = g.ball.pos.y;
+      highest = Math.max(highest, height);
+      return has(s, 'check');
+    });
+    expect(find(seen, 'violation')?.kind).toBe('outOfBounds');
+    expect(highest).toBeGreaterThan(4);
+    expect(height).toBeLessThan(2.5);
+  });
 });
 
 describe('lines', () => {
@@ -270,6 +297,56 @@ describe('at the hoop', () => {
     }
   });
 
+  it('never lets hands bring the ball through the board, from any spot around it', () => {
+    for (let x = -1.4; x <= 1.41; x += 0.1) {
+      for (let z = -1.4; z <= 0.5; z += 0.1) {
+        for (const stick of [{}, { moveX: 1 }, { moveX: -1 }, { moveZ: 1 }]) {
+          const game = liveGame({ me: [x, z], foe: [6, 9] });
+          play(game, 0.3);
+          const last = { ...game.ball.pos };
+          play(game, 1.2, () => ({ ...stick, shoot: true }), undefined, ({ ball }) => {
+            if (ball.owner === null) return true;
+            const { boardFaceZ: face, boardThickness } = HOOP;
+            if (atBoard(ball.pos)) {
+              expect((last.z - face) * (ball.pos.z - face)).toBeGreaterThan(0);
+              const inFront = ball.pos.z > face + BALL.radius - 0.01;
+              const behind = ball.pos.z < face - boardThickness - BALL.radius + 0.01;
+              const around = Math.abs(ball.pos.x) > HOOP.boardHalfWidth - 0.01;
+              expect(inFront || behind || around).toBe(true);
+            }
+            Object.assign(last, ball.pos);
+            return false;
+          });
+        }
+      }
+    }
+  });
+
+  it('gives a ball in front of the board only to hands in front of the board', () => {
+    const taken = (z: number): boolean => {
+      const game = liveGame({ offense: 1, me: [0.3, z], foe: [6, 9] });
+      const me = game.players[0];
+      me.airborne = true;
+      me.action = 'jump';
+      me.pos.y = 0.7;
+      looseBall(game, [0.3, 3, HOOP.boardFaceZ + 0.2], [0, 0, 0], 1);
+      play(game, STEP);
+      return game.ball.owner === 0;
+    };
+    expect(taken(HOOP.boardFaceZ - 0.4)).toBe(false);
+    expect(taken(HOOP.boardFaceZ + 0.8)).toBe(true);
+  });
+
+  it('allows a layup only where the ball has a way around or under the board', () => {
+    const kindFrom = (x: number, z: number): string | undefined => {
+      const game = liveGame({ me: [x, z], foe: [6, 9] });
+      const seen = play(game, 1.2, () => ({ shoot: true }), undefined, (_, s) => has(s, 'shot'));
+      return find(seen, 'shot')?.shot.kind;
+    };
+    expect(kindFrom(0, 1)).toBe('layup');
+    expect(kindFrom(0, -1.1)).toBe('jumper');
+  });
+
   it('never lets a ball come to rest on the arm behind the board', () => {
     const rng = new Rng(8);
     for (let drop = 0; drop < 60; drop++) {
@@ -301,6 +378,42 @@ describe('at the hoop', () => {
     const followed = land(true);
     expect(followed.z).toBeCloseTo(alone.z, 1);
     expect(followed.x).toBeCloseTo(alone.x, 1);
+  });
+
+  it('leaves the shooter a step behind the defender after a jump shot', () => {
+    const firstSteps = (shot: boolean): number => {
+      const game = liveGame({ offense: shot ? 0 : 1, me: [0, 6], foe: [6, 9] });
+      const me = game.players[0];
+      const shoot = shootWith(0);
+      let landed = false;
+      play(game, 2, shot ? shoot : (_, i) => ({ shoot: i < 5 }), undefined, () => {
+        landed ||= me.airborne;
+        return landed && !me.airborne;
+      });
+      const from = me.pos.z;
+      play(game, 0.4, () => ({ moveZ: -1 }));
+      return from - me.pos.z;
+    };
+    expect(firstSteps(true)).toBeLessThan(firstSteps(false) * 0.6);
+  });
+
+  it('brings a rebound down to the chest in one smooth move', () => {
+    const game = liveGame({ offense: 1, me: [2.5, 2], foe: [-6, 9] });
+    const me = game.players[0];
+    me.airborne = true;
+    me.action = 'jump';
+    me.pos.y = 0.5;
+    looseBall(game, [2.5, 2.4, 2.1], [0, 0, 0], 1);
+    let fastest = 0;
+    const last = { ...game.ball.pos };
+    play(game, 1.2, undefined, undefined, ({ ball }) => {
+      if (!me.airborne && ball.owner === 0) fastest = Math.max(fastest, distance(ball.pos, last) / STEP);
+      Object.assign(last, ball.pos);
+      return false;
+    });
+    expect(game.ball.owner).toBe(0);
+    expect(fastest).toBeGreaterThan(1);
+    expect(fastest).toBeLessThan(9);
   });
 
   it('brings a player who catches the ball in the air down near the catch', () => {

@@ -569,6 +569,11 @@ export class Opponent {
     out.sprint = hurry && want > MOVE.runSpeed * 0.95;
   }
 
+  /** Whoever was just fooled falls for the next change of direction less often. */
+  private biteChance(): number {
+    return this.tuning.biteChance * (1 - this.tuning.learning * this.crossoverHabit);
+  }
+
   private guard(me: PlayerState, seen: Sight): void {
     const { rng, tuning, out } = this;
     if (me.action !== 'free' && me.action !== 'land') return;
@@ -617,13 +622,13 @@ export class Opponent {
       if (slide !== 0 && gap < 3) {
         if (this.lastSlide === -slide || seen.action === 'crossover') {
           // Changed direction hard. Biting means still going the old way.
-          if (rng.chance(tuning.biteChance)) {
+          if (rng.chance(this.biteChance())) {
             this.biteUntil = this.clock + rng.range(...TACTICS.biteTime);
             this.biteX = -uz * -slide;
             this.biteZ = ux * -slide;
           }
         }
-        this.overplay = rng.chance(tuning.biteChance) ? 0.75 : 0;
+        this.overplay = rng.chance(this.biteChance()) ? 0.75 : 0;
       }
       this.lastSlide = slide;
     }
@@ -651,13 +656,11 @@ export class Opponent {
       this.goTo(me, foe.x + ux * lead, foe.z + uz * lead, seen.vx * 0.6, seen.vz * 0.6, me.stamina > 4);
     } else {
       const extra = this.overplay * Math.sign(across);
-      // Fooled before: do not chase every sidestep at full speed.
-      const calm = 1 - tuning.learning * this.crossoverHabit * 0.7;
-      const lead = (0.5 + 0.45 * tuning.anticipation) * calm;
+      const lead = 0.5 + 0.45 * tuning.anticipation;
       this.goTo(
         me,
-        foe.x + ux * mark + -uz * extra * calm,
-        foe.z + uz * mark + ux * extra * calm,
+        foe.x + ux * mark + -uz * extra,
+        foe.z + uz * mark + ux * extra,
         run.x * lead,
         run.z * lead,
         // Sprint to stay in front of a drive, or to close out on open space.

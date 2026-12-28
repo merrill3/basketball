@@ -87,22 +87,25 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
     ball.pos.y = lerp(ball.pos.y, p.shot.slam.y, k);
     ball.pos.z = lerp(ball.pos.z, p.shot.slam.z, k);
   }
-  keepOffBoard(ball.pos, oldZ);
+  keepOffBoard(ball.pos, oldY, oldZ);
+  const speed = Math.hypot(ball.pos.x - oldX, ball.pos.y - oldY, ball.pos.z - oldZ) / dt;
+  if (speed > HAND_SPEED) {
+    const k = HAND_SPEED / speed;
+    set(ball.pos, lerp(oldX, ball.pos.x, k), lerp(oldY, ball.pos.y, k), lerp(oldZ, ball.pos.z, k));
+    // The shorter way must not cut a corner of the board either.
+    keepOffBoard(ball.pos, oldY, oldZ);
+  }
   set(ball.vel, (ball.pos.x - oldX) / dt, (ball.pos.y - oldY) / dt, (ball.pos.z - oldZ) / dt);
-  const speed = Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z);
-  if (speed <= HAND_SPEED) return;
-  const k = HAND_SPEED / speed;
-  set(ball.vel, ball.vel.x * k, ball.vel.y * k, ball.vel.z * k);
-  set(ball.pos, oldX + ball.vel.x * dt, oldY + ball.vel.y * dt, oldZ + ball.vel.z * dt);
 }
 
-/** Hands cannot pull the ball through the backboard: it stays on the side it came from. */
-function keepOffBoard(pos: Vec3, oldZ: number): void {
-  if (Math.abs(pos.x) > HOOP.boardHalfWidth) return;
-  if (pos.y < HOOP.boardBottom || pos.y > HOOP.boardTop) return;
+/** Hands cannot pull the ball through the backboard: it stays on the side it came from, or below it. */
+function keepOffBoard(pos: Vec3, oldY: number, oldZ: number): void {
+  const bottom = HOOP.boardBottom - BALL.radius;
+  if (Math.abs(pos.x) > HOOP.boardHalfWidth || pos.y < bottom || pos.y > HOOP.boardTop) return;
   const front = HOOP.boardFaceZ + BALL.radius;
   const back = HOOP.boardFaceZ - HOOP.boardThickness - BALL.radius;
-  pos.z = oldZ > (front + back) / 2 ? Math.max(pos.z, front) : Math.min(pos.z, back);
+  if (oldY <= bottom + 1e-6 && pos.z > back && pos.z < front) pos.y = bottom;
+  else pos.z = oldZ > (front + back) / 2 ? Math.max(pos.z, front) : Math.min(pos.z, back);
 }
 
 /** Where the hands hold the ball, relative to the feet. */

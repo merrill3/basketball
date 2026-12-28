@@ -29,6 +29,8 @@ export class Scene implements Stage {
   private readonly point = new Vector3();
   private width = 1;
   private height = 1;
+  /** Screen pixels per CSS pixel. */
+  private density = 1;
 
   constructor(canvas: HTMLCanvasElement) {
     // The stencil lets a hidden player show through the one in front.
@@ -93,9 +95,9 @@ export class Scene implements Stage {
     this.world.setOpponent(level);
   }
 
-  setShot(shot: Shot): void {
-    this.rig.setShot(shot);
+  setShot(shot: Shot): number {
     this.world.setShot(shot);
+    return this.rig.setShot(shot);
   }
 
   resize(width: number, height: number): void {
@@ -107,7 +109,8 @@ export class Scene implements Stage {
   }
 
   private applySize(): void {
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio) * this.sharpness.scale);
+    this.density = window.devicePixelRatio;
+    this.renderer.setPixelRatio(Math.min(2, this.density) * this.sharpness.scale);
     this.renderer.setSize(this.width, this.height, false);
   }
 
@@ -121,7 +124,13 @@ export class Scene implements Stage {
   }
 
   render(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
-    if (this.sharpness.watch(dt)) this.applySize();
+    if (this.density !== window.devicePixelRatio) {
+      // Moved to another screen. Not every browser calls that a resize.
+      this.sharpness.reset();
+      this.applySize();
+    } else if (this.sharpness.watch(dt)) {
+      this.applySize();
+    }
     this.update(view, events, dt, gameDt);
     this.draw();
   }

@@ -430,7 +430,10 @@ export interface OpponentTuning {
   finishRead: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
-  /** How much it learns from what you keep doing: closer to shooters, looser on drivers. 0 to 1. */
+  /**
+   * How much it learns from what you keep doing, 0 to 1: closer to shooters, looser on drivers,
+   * harder to fool with a second crossover.
+   */
   learning: number;
   /** Chance that it reads a rebound correctly instead of standing and watching. */
   reboundRead: number;
@@ -555,10 +558,11 @@ export const CAMERA = {
   safeX: 0.86,
   safeTop: 0.86,
   safeBottom: 0.93,
-  maxExtra: 6,
+  /** The farthest it backs up for that. */
+  maxExtra: 15,
   /** Size of the camera kick on a dunk, in meters. */
   dunkKick: 0.16,
-  /** Seconds to glide from the title to the game and from the game to the results. */
+  /** Seconds to glide from the title to the game and from the game to the results. The first play waits for it. */
   glideTime: 1.3,
   /** Fixed framing of the title: where the camera stands and looks, its lens, and a slow drift. */
   title: { from: [1.5, 0.9, 7], at: [6, 26.7, -132], fov: 22, sideFov: 36, drift: 0.12 },

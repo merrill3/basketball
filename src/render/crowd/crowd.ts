@@ -71,7 +71,8 @@ export class Crowd {
     addDog(shape);
     this.dog = new Dog(skeleton.matrices, shape.firstBone);
 
-    const crowd = new SkinnedMesh(shape.geometry(), solid);
+    // A material of its own: shared with things that have no bones, it would be set up again twice per frame.
+    const crowd = new SkinnedMesh(shape.geometry(), solid.clone());
     crowd.bind(skeleton);
     // The skeleton has no bone objects to measure, and somebody is always in the picture.
     crowd.frustumCulled = false;

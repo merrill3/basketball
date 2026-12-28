@@ -86,7 +86,7 @@ export class Voice {
     this.source.stop(now + time * 1.6);
   }
 
-  release(): void {
+  private release(): void {
     this.source.onended = null;
     for (const n of this.nodes) n.disconnect();
   }
@@ -262,9 +262,10 @@ export class Mixer {
     }, MIX.fadeOut * 1000 + 30);
   }
 
-  /** Drops every single sound at once. The beds go on. */
+  /** Cuts off every single sound at once. The beds go on. */
   silence(): void {
-    for (const v of this.voices) v.release();
+    // They have to end, not just be cut from the output: a source that plays on is never cleaned up.
+    for (const v of this.voices) v.stop(0);
     this.voices = [];
   }
 }

@@ -1,6 +1,6 @@
 import { Game, STEP } from '../../src/sim/game.ts';
 import { exposure } from '../../src/sim/hands.ts';
-import type { GameEvent, PlayerId, PlayerInput } from '../../src/sim/types.ts';
+import type { GameEvent, PlayerId, PlayerInput, ShotFlight } from '../../src/sim/types.ts';
 import { idleInput } from '../../src/sim/types.ts';
 import { flatDistance, set } from '../../src/sim/vec.ts';
 
@@ -47,6 +47,24 @@ export function looseBall(
   set(ball.vel, ...vel);
   set(ball.spin, 0, 0, 0);
 }
+
+/** An open, perfectly timed jump shot from inside the arc, except for what `changes` says. */
+export const flight = (shooter: PlayerId, changes: Partial<ShotFlight> = {}): ShotFlight => ({
+  shooter,
+  kind: 'jumper',
+  outside: false,
+  timing: 'perfect',
+  timingError: 0,
+  contest: 0,
+  pressure: 'open',
+  distance: 4,
+  legal: true,
+  touchedRim: false,
+  touchedBoard: false,
+  touchedFloor: false,
+  blocked: false,
+  ...changes,
+});
 
 export type Script = (game: Game, tick: number) => Partial<PlayerInput>;
 
