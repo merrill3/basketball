@@ -1,6 +1,6 @@
 import type { Difficulty } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
-import type { GameView } from './view.ts';
+import type { Footfall, GameView } from './view.ts';
 
 /** Which picture the camera composes. */
 export type Shot = 'title' | 'play' | 'results';
@@ -12,6 +12,8 @@ export type Shot = 'title' | 'play' | 'results';
 export interface Stage {
   /** Direction the camera looks along the ground, so W always means up the screen. */
   readonly cameraYaw: number;
+  /** Feet that came down in the last frame drawn. */
+  readonly steps: readonly Footfall[];
   resize(width: number, height: number): void;
   /** Dresses the opponent for a difficulty. */
   setOpponent(level: Difficulty): void;

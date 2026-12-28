@@ -1,7 +1,7 @@
 import { DetachedBindMode, Group, Matrix4, SkinnedMesh, Sphere, Vector3 } from 'three';
 import type { BufferGeometry, Material, Skeleton } from 'three';
 import type { GameEvent } from '../../sim/types.ts';
-import type { GameView, PlayerView } from '../view.ts';
+import type { Footfall, GameView, PlayerView } from '../view.ts';
 import { Rig } from './bones.ts';
 import { Mover } from './motion/mover.ts';
 import { DRAW_ORDER, bodyMaterial, outlineMaterial } from '../see-through.ts';
@@ -34,9 +34,10 @@ export class Character {
     this.group.add(body, this.outline);
   }
 
-  /** `dt` is game time: 0 while paused, slower in slow motion. */
-  update(me: PlayerView, foe: PlayerView, view: GameView, events: readonly GameEvent[], dt: number): void {
+  /** `dt` is game time: 0 while paused, slower in slow motion. Feet that come down are added to `steps`. */
+  update(me: PlayerView, foe: PlayerView, view: GameView, events: readonly GameEvent[], dt: number, steps?: Footfall[]): void {
     this.mover.update(me, foe, view, events, dt);
+    for (const fall of this.mover.falls) steps?.push({ player: me.id, ...fall });
     this.group.position.set(me.x, me.y + this.mover.mood.hop, me.z);
     this.group.rotation.set(0, this.mover.moment.yaw, 0);
     // Only help during play: the picture of the winner stays clean.

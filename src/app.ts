@@ -3,6 +3,7 @@ import { FEEL, RULES } from './config.ts';
 import { Keyboard } from './input/keyboard.ts';
 import { Touch } from './input/touch.ts';
 import type { Stage } from './render/stage.ts';
+import type { Footfall, GameView } from './render/view.ts';
 import { ViewBuffer } from './render/view.ts';
 import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
@@ -22,8 +23,8 @@ export interface Sound {
   unlock(): void;
   setOn(on: boolean): void;
   readonly on: boolean;
-  /** Everything that happened since the last frame, plus the state of play. */
-  update(view: ReturnType<ViewBuffer['sample']>, events: readonly GameEvent[], dt: number, screen: Screen): void;
+  /** Everything that happened since the last frame, the feet that came down in it, and the state of play. */
+  update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, screen: Screen): void;
 }
 
 const stored = {
@@ -267,8 +268,8 @@ export class App {
 
     const view = this.views.sample(this.owed / STEP);
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch);
-    this.sound.update(view, this.events, dt, this.screen);
     this.stage.render(view, this.events, dt, dt * speed);
+    this.sound.update(view, this.events, this.stage.steps, dt, this.screen);
     if (this.screen === 'title') this.ui.pinLabels((level) => this.stage.windowOnScreen(level));
     this.events.length = 0;
 

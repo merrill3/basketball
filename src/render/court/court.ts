@@ -1,7 +1,7 @@
 import { Group, Mesh, MeshLambertMaterial } from 'three';
 import type { GameEvent } from '../../sim/types.ts';
 import { merge, solid } from '../lowpoly.ts';
-import type { GameView } from '../view.ts';
+import type { Footfall, GameView } from '../view.ts';
 import { Ball } from './ball.ts';
 import { ChainLink } from './chain-link.ts';
 import { Dust } from './dust.ts';
@@ -50,13 +50,13 @@ export class Court {
   }
 
   /** `dt` is real time. `gameDt` is game time: 0 while paused, slower in slow motion. */
-  update(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
+  update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, gameDt: number): void {
     this.ground.update(view, events, gameDt);
     this.hoop.update(events, gameDt);
     this.net.update(view.ball, events, this.hoop.ring.matrixWorld, this.hoop.moving, gameDt);
     this.ball.update(view, gameDt);
     this.trail.update(view, gameDt);
-    this.dust.update(view, events, gameDt);
+    this.dust.update(view, events, steps, gameDt);
     this.chainLink.update(events, gameDt);
     this.lamp.update(dt);
   }

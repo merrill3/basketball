@@ -16,7 +16,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp01 } from '../../sim/vec.ts';
 import { lump } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
-import type { GameView, PlayerView } from '../view.ts';
+import type { Footfall, GameView } from '../view.ts';
 
 /** Most pieces in the air at once. Older ones make room. */
 const POOL = 52;
@@ -34,15 +34,11 @@ const CHIP_FLAT = 0.25;
 /** How quickly the air stops it. */
 const DRAG = 7;
 
-/** A run at least this fast that changes by at least this much at once scrapes up dust. */
-const SCRAPE_SPEED = 3.3;
-const SCRAPE_CHANGE = 1.45;
-/** Seconds the legs' speed is compared over, and between two scrapes. */
-const SCRAPE_TIME = 0.08;
+/** A foot that comes down in a run at least this fast, and has to brake or turn it at least this hard, scrapes up dust. */
+const SCRAPE = { speed: 2.2, strain: 0.32 };
+/** Seconds between two scrapes of the same player. */
 const SCRAPE_REST = 0.3;
-
-/** How far ahead of the body the braking foot is, and the share of the speed the dust takes along. */
-const STRIDE = 0.3;
+/** Share of the speed the dust takes along. */
 const CARRY = 0.45;
 
 /** The ball raises dust when it lands faster than this. */
@@ -74,11 +70,8 @@ export class Dust {
   private next = 0;
   private alive = 0;
   private readonly rng = new Rng(23);
-  /** Each player's speed a moment ago, and the time until the next scrape. */
-  private readonly legs = [
-    { x: 0, z: 0, rest: 0 },
-    { x: 0, z: 0, rest: 0 },
-  ];
+  /** Seconds until each player may scrape again. */
+  private readonly rest = [0, 0];
   private readonly matrix = new Matrix4();
   private readonly rotation = new Quaternion();
   private readonly scale = new Vector3();
@@ -105,14 +98,16 @@ export class Dust {
   }
 
   /** `dt` is game time. */
-  update(view: GameView, events: readonly GameEvent[], dt: number): void {
+  update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number): void {
     for (const e of events) {
       if (e.type === 'land') {
         const p = view.players[e.player];
         const hard = clamp01((e.speed - 2) / 3);
         this.puff(p.x, p.z, 5 + Math.round(hard * 6), 1.3 + hard * 2.2, 0.7 + hard * 0.6, 0, 0);
       } else if (e.type === 'crossover' || e.type === 'stumble') {
-        this.skid(view.players[e.player], 5);
+        const p = view.players[e.player];
+        this.rest[p.id] = SCRAPE_REST;
+        this.skid(p.x, p.z, p.vx, p.vz, 5);
       } else if (e.type === 'bounce' && e.surface === 'floor' && e.speed > HARD_BOUNCE) {
         const hard = clamp01((e.speed - HARD_BOUNCE) / 3);
         this.puff(e.x, e.z, 4 + Math.round(hard * 2), 1.4 + hard, 0.55 + hard * 0.2, 0, 0);
@@ -120,30 +115,19 @@ export class Dust {
         this.shake();
       }
     }
-    for (const p of view.players) this.scrape(p, dt);
+    this.rest.forEach((left, i) => (this.rest[i] = Math.max(0, left - dt)));
+    for (const step of steps) {
+      const { player, x, z, vx, vz, strain } = step;
+      if (this.rest[player] > 0 || strain < SCRAPE.strain || Math.hypot(vx, vz) < SCRAPE.speed) continue;
+      this.rest[player] = SCRAPE_REST;
+      this.skid(x, z, vx, vz, 4 + Math.round(strain * 3));
+    }
     if (this.alive > 0 && dt > 0) this.move(dt);
   }
 
-  /** Notices when someone brakes or cuts hard. */
-  private scrape(p: PlayerView, dt: number): void {
-    const legs = this.legs[p.id];
-    legs.rest = Math.max(0, legs.rest - dt);
-    const change = Math.hypot(p.vx - legs.x, p.vz - legs.z);
-    const fast = Math.hypot(legs.x, legs.z) > SCRAPE_SPEED;
-    if (!p.airborne && p.action === 'free' && legs.rest === 0 && fast && change > SCRAPE_CHANGE) {
-      legs.rest = SCRAPE_REST;
-      this.skid(p, 6);
-    }
-    const blend = 1 - Math.exp(-dt / SCRAPE_TIME);
-    legs.x += (p.vx - legs.x) * blend;
-    legs.z += (p.vz - legs.z) * blend;
-  }
-
-  /** The foot that brakes is a stride ahead of the body, and the dust flies on the way the body was going. */
-  private skid(p: PlayerView, count: number): void {
-    const { x, z } = this.legs[p.id];
-    const reach = STRIDE / Math.max(1, Math.hypot(x, z));
-    this.puff(p.x + x * reach, p.z + z * reach, count, 0.75, 0.8, x * CARRY, z * CARRY);
+  /** A foot that slides a little before it holds. The dust flies on the way the body was going. */
+  private skid(x: number, z: number, vx: number, vz: number, count: number): void {
+    this.puff(x, z, count, 0.75, 0.8, vx * CARRY, vz * CARRY);
   }
 
   /** A ring of dust around a spot on the ground. */

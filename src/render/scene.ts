@@ -10,7 +10,7 @@ import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Shot, Stage } from './stage.ts';
-import type { GameView } from './view.ts';
+import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
@@ -18,6 +18,7 @@ export class Scene implements Stage {
   readonly three = new ThreeScene();
   readonly rig = new CameraRig();
   readonly renderer: WebGLRenderer;
+  readonly steps: Footfall[] = [];
 
   private readonly world = new World();
   private readonly court = new Court();
@@ -137,9 +138,10 @@ export class Scene implements Stage {
 
   update(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
     const [me, foe] = view.players;
-    this.you.update(me, foe, view, events, gameDt);
-    this.foe.update(foe, me, view, events, gameDt);
-    this.court.update(view, events, dt, gameDt);
+    this.steps.length = 0;
+    this.you.update(me, foe, view, events, gameDt, this.steps);
+    this.foe.update(foe, me, view, events, gameDt, this.steps);
+    this.court.update(view, events, this.steps, dt, gameDt);
     this.crowd.update(view, events, dt);
     this.world.update(view, events, dt);
     this.rig.react(events);

@@ -1,7 +1,9 @@
 import { MOVE } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
+import type { Footfall } from '../../view.ts';
 import { SIDES, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
+import { LEAN } from './moment.ts';
 
 /** How feet move at a walk, at a run, at a full sprint, and in a defensive slide. */
 interface Gait {
@@ -143,6 +145,8 @@ export class Stride {
   ground = WALK.ground;
   /** How much the body moves the way the hips point: 1 forward, 0 sideways, -1 backward. */
   along = 1;
+  /** Feet that came down in this frame, while moving. */
+  readonly falls: Omit<Footfall, 'player'>[] = [];
 
   private going = false;
   /** The run has begun, but not with a step yet. */
@@ -223,6 +227,13 @@ export class Stride {
       const kept = clamp(g.beatLength * (1 - late * RHYTHM.pull), length * RHYTHM.least, length * RHYTHM.most);
       this.gait.length = lerp(length, kept, smooth((this.pace - 1.6) / 1.4));
     }
+  }
+
+  /** How hard a foot has to work against the way the body goes: all of the lean but the part that speeds it up. */
+  private strainOf(g: Ground): number {
+    const ahead = g.leanX * this.dirX + g.leanZ * this.dirZ;
+    const aside = g.leanX * this.dirZ - g.leanZ * this.dirX;
+    return clamp01(Math.hypot(Math.min(0, ahead), aside) / LEAN.most);
   }
 
   /** Where a foot lands, seen from its place under the hip: half a stance ahead, and out against a change of speed. */
@@ -334,6 +345,7 @@ export class Stride {
     time = Math.max(time, Math.hypot(gapX, gapZ) / (CHASE.standing + CHASE.running * speed));
     if (time <= dt) {
       foot.plant(toX, toZ, home.yaw, strike);
+      if (going) this.falls.push({ x: toX, z: toZ, vx: g.vx, vz: g.vz, strain: this.strainOf(g) });
       return;
     }
 

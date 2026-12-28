@@ -131,20 +131,12 @@ export const SIGNALS = {
   whistleTreble: 7500,
 };
 
-/** Shoes on asphalt, heard from how the players move. */
+/** Shoes on asphalt, heard when the feet in the picture come down. */
 export const SHOES = {
-  /** Meters per step at a walk, a run and a sprint, and for a defender who slides along. As in the picture. */
-  walk: 0.62,
-  run: 1.12,
-  sprint: 1.5,
-  slide: 0.65,
-  /** Below this speed nobody takes a step. */
-  slowest: 0.7,
-  /** How much speed must be braked away or turned aside within a moment before the sole scrapes, and squeals. */
-  scrapeAt: 1.7,
-  squealAt: 2.5,
-  /** Seconds it takes to forget that strain, and to rest before the next squeal, for one player and for both. */
-  forget: 0.13,
+  /** A foot that comes down fast and has to brake or turn the body scrapes, or squeals: its strain times the speed. */
+  scrapeAt: 1.1,
+  squealAt: 1.6,
+  /** Seconds to rest before the next squeal, for one player and for both. */
   rest: 0.9,
   restBoth: 0.45,
   /** Your own shoes are a little closer to you. */

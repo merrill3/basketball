@@ -65,9 +65,9 @@ const DUNKED: Track = [
 /** Jumps without the ball, by seconds since the knees began to bend. */
 const BLOCK: Track = [
   [0.06, STANCES.load],
-  [0.22, STANCES.block],
-  [0.56, STANCES.block],
-  [0.78, STANCES.drop],
+  [0.26, STANCES.block],
+  [0.54, STANCES.block],
+  [0.84, STANCES.drop],
 ];
 const REBOUND: Track = [
   [0.06, STANCES.load],
@@ -120,7 +120,7 @@ export class Posture {
       this.jump(m, hand);
       rate = RATE.jump;
     } else if (me.action === 'steal') {
-      aim.set(STANCES.reach[m.ball.x > 0 ? 1 : 0]);
+      aim.set(STANCES.reach[m.near]);
       rate = RATE.quick;
     } else if (me.action === 'stumble') {
       this.topple(m);
@@ -170,7 +170,7 @@ export class Posture {
     const stand = 1 - pace;
     const hips = aim[P.hipPitch];
     blend(aim, STANCES.sprint[hand], rush * (me.hasBall ? 0.55 : 1));
-    blend(aim, STANCES.guard[m.ball.x > 0 ? 1 : 0], guard);
+    blend(aim, STANCES.guard[m.near], guard);
     if (me.winded) blend(aim, STANCES.winded[hand], stand * (1 - guard) * (me.hasBall ? 0 : 1));
 
     this.turnHips(m, pace, hips);
@@ -234,7 +234,7 @@ export class Posture {
     }
     const time = (me.action === 'gather' ? me.actionTime : JUMP.gather + m.inAir) + JUMP_LEAD;
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-    follow(aim, contest ? BLOCK : REBOUND, time, m.ball.x > 0 ? 1 : 0);
+    follow(aim, contest ? BLOCK : REBOUND, time, m.near);
   }
 
   /** Off balance: the body keeps going where it was going, the feet do not. */

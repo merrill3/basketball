@@ -571,7 +571,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     reboundRead: 0.86,
   },
   hard: {
-    reaction: 0.2,
+    reaction: 0.185,
     anticipation: 0.85,
     timingSpread: 0.045,
     thinkTime: 0.14,

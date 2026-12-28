@@ -1,5 +1,5 @@
 import type { Sound } from '../app.ts';
-import type { GameView } from '../render/view.ts';
+import type { Footfall, GameView } from '../render/view.ts';
 import { Rng } from '../sim/rng.ts';
 import type { GameEvent } from '../sim/types.ts';
 import type { Screen } from '../ui/ui.ts';
@@ -94,7 +94,7 @@ export class CourtSound implements Sound {
     }
   }
 
-  update(view: GameView, events: readonly GameEvent[], dt: number, screen: Screen): void {
+  update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, screen: Screen): void {
     const { cast } = this;
     // Only a new game turns its clock back. What the last one had planned must not sound in it.
     if (view.time < this.time) this.forget();
@@ -107,7 +107,7 @@ export class CourtSound implements Sound {
     cast.evening.update(dt, screen !== 'title');
     if (screen === 'title') return;
     cast.play.update(view, events, dt);
-    cast.shoes.update(view);
+    cast.shoes.update(view, steps);
     cast.neighbors.update(view, events, dt);
   }
 }

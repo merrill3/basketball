@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { HOOP, MOVE, SIM } from '../../../config.ts';
 import { clamp01, lerp, rightX, rightZ } from '../../../sim/vec.ts';
 import type { GameView, PlayerView } from '../../view.ts';
+import type { Side } from '../bones.ts';
 import { Spring } from './spring.ts';
 
 const v = new Vector3();
@@ -10,11 +11,13 @@ const v = new Vector3();
  * The body leans into the speed it wants before it has it: radians per missing meter per second,
  * and at most. It is there at once and lets go slowly, both in 1/seconds.
  */
-const LEAN = { perSpeed: 0.095, most: 0.42, in: 27, out: 8 };
+export const LEAN = { perSpeed: 0.095, most: 0.42, in: 27, out: 8 };
 /** Between the plays nobody is in a hurry. */
 const CALM = 0.6;
 /** Chest to chest nobody can lean any farther into the other one than this. */
 const LEAN_ON = 0.12;
+/** The ball has to be this far over on the other side before the other hand is the nearer one. */
+const OVER = 0.12;
 
 /**
  * The game as one player sees it: everything is measured from their feet,
@@ -44,6 +47,8 @@ export class Moment {
   toLanding = 0;
   /** Seconds since leaving the ground. */
   inAir = 0;
+  /** The hand on the side of the ball. Whoever jumps or reaches for it with one hand stays with that hand. */
+  near: Side = 1;
 
   private readonly worldPush = new Vector3();
   private pullX = 0;
@@ -65,6 +70,7 @@ export class Moment {
     this.turnToMe(me.vx, me.vz, this.velocity);
     this.turnToMe(me.wantX, me.wantZ, this.want);
     this.leanInto(dt);
+    if (!me.airborne && me.action !== 'steal' && Math.abs(this.ball.x) > OVER) this.near = this.ball.x > 0 ? 1 : 0;
 
     if (dt > 0) {
       const k = 1 - Math.exp(-dt / 0.05);

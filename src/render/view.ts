@@ -82,6 +82,18 @@ export interface GameView {
   winner: PlayerId | null;
 }
 
+/** A foot of a moving player that has just come down. Seen by the figures, heard by the shoes. */
+export interface Footfall {
+  player: PlayerId;
+  x: number;
+  z: number;
+  /** Speed of the body along the ground. */
+  vx: number;
+  vz: number;
+  /** 0..1: how hard this foot has to brake the body or turn it aside. A foot that speeds it up slides nowhere. */
+  strain: number;
+}
+
 const blankPlayer = (id: PlayerId): PlayerView => ({
   id,
   x: 0,

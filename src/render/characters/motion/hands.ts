@@ -31,6 +31,12 @@ const HOOK = 0.05;
 /** How fast hands change jobs, in 1/seconds. Quicker to a ball that is already theirs. */
 const REACT = 24;
 const GRAB = 42;
+/**
+ * A goal whose speed changes by more than this from one frame to the next has jumped,
+ * and so has one that is faster than any ball in a hand. In meters per second.
+ */
+const SURPRISE = 6;
+const THROWN = 18;
 /** On its way to a new job a hand passes the shoulder at this distance, in front of the body. */
 const PASS = 0.36;
 /** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
@@ -62,6 +68,10 @@ class Hand {
   readonly gapSpeed = new Vector3();
   readonly last = new Vector3();
   readonly speed = new Vector3();
+  /** The goal itself, without the gap, one frame ago, and how fast it went, once that is known. */
+  readonly goal = new Vector3();
+  readonly goalSpeed = new Vector3();
+  known = false;
   readonly curl = new Spring(0.4);
 }
 
@@ -144,20 +154,30 @@ export class Hands {
     }
 
     if (this.started && dt > 0) {
-      // A new job, or a ball that was moved by more than a hand could: start from here and catch up.
-      const jump = palm.copy(h.last).sub(h.gap).distanceTo(goal);
-      if (changed || jump > Math.max(0.07, 10 * dt)) {
+      // A new job, or a goal that is suddenly somewhere else than it was going: start from here and catch up.
+      palm.copy(goal).sub(h.goal).divideScalar(dt);
+      if (changed || (h.known ? palm.distanceTo(h.goalSpeed) > SURPRISE : palm.length() > THROWN)) {
         h.gap.copy(h.last).sub(goal);
-        h.gapSpeed.copy(h.speed).clampLength(0, 3);
+        h.gapSpeed.copy(h.speed);
+        h.known = false;
+      } else {
+        // The first look at a new goal shows how fast it goes. The hand keeps the speed it has.
+        if (!h.known) h.gapSpeed.sub(palm).clampLength(0, 8);
+        h.goalSpeed.copy(palm);
+        h.known = true;
       }
       // A hand that was already busy with the ball is faster than one that is taken by surprise.
       closeGap(h.gap, h.gapSpeed, job === 'ball' ? lerp(REACT, GRAB, h.busy.value) : REACT, dt);
       const near = Math.min(PASS, goal.distanceTo(shoulder));
+      h.goal.copy(goal);
       goal.add(h.gap);
       this.passShoulder(body, near);
       h.speed.copy(goal).sub(h.last).divideScalar(dt);
     } else if (dt <= 0) {
       goal.add(h.gap);
+    } else {
+      h.goal.copy(goal);
+      h.known = false;
     }
     h.last.copy(goal);
 
@@ -234,14 +254,14 @@ export class Hands {
       this.hookPoint(m, turned);
       if (turned.distanceTo(shoulder) < 0.74) return 'ring';
     }
-    if (me.action === 'steal') return s * m.ball.x > 0 ? 'poke' : 'free';
+    if (me.action === 'steal') return side === m.near ? 'poke' : 'free';
     if (me.action === 'stumble') {
       const side01 = s * m.velocity.x > 0.15 * Math.abs(m.velocity.z);
       return me.actionLength > 0.42 && side01 && me.actionLength - me.actionTime > 0.24 && me.actionTime > 0.05 ? 'floor' : 'free';
     }
     if (me.action === 'jump') {
       const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-      if (contest) return s * m.ball.x > 0 && m.inAir > 0.02 && m.toLanding > 0.2 ? 'swat' : 'free';
+      if (contest) return side === m.near && m.inAir > 0.02 && m.toLanding > 0.2 ? 'swat' : 'free';
       return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
     }
     if (view.phase === 'live' && view.ball.owner === null && !me.airborne) {

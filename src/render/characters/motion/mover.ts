@@ -90,6 +90,11 @@ export class Mover {
   private lastX = 0;
   private lastZ = 0;
 
+  /** Feet that came down in this frame. */
+  get falls(): Stride['falls'] {
+    return this.stride.falls;
+  }
+
   constructor(rig: Rig, hair: readonly Readonly<Vector3>[]) {
     this.body = new Body(rig);
     this.cloth = new Cloth(rig, hair);
@@ -106,6 +111,7 @@ export class Mover {
     this.feel(m, events);
 
     this.readGround(m);
+    stride.falls.length = 0;
     if (!me.airborne) stride.update(this.ground, dt);
     else if (me.vy < 0) stride.hover(this.ground, me.vx * m.toLanding, me.vz * m.toLanding);
     posture.held = this.holdsFollowThrough(m) ? 1 : 0;
