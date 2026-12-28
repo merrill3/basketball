@@ -108,7 +108,7 @@ The arc is 6.75 m from the hoop.
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
 | Easy | 99% | 11.1 : 6.2 | 2.4 |
-| Medium | 59% | 11.1 : 10.4 | 2.9 |
+| Medium | 66% | 11.2 : 10.3 | 2.9 |
 | Hard | 16% | 8.4 : 11.2 | 2.7 |
 
 All 1200 games finished.

@@ -50,6 +50,8 @@ are in [`src/config.ts`](src/config.ts).
   turn white when they go up and a jump would still reach the ball, also when you are
   running at them, and go dark once it is too late. They say nothing about steals, which
   are over before anybody could react to a light.
+- A jump at a shot counts for more than it did, for the neighbor too. In return Lesia, on
+  Medium, stands a step farther off and jumps a little less often.
 - Guarding help is on at the start. It does nothing while your thumb rests, once you
   are beaten, or for a loose ball, and it leaves reading a crossover to you. Push hard
   against their run for a moment and it lets go.
