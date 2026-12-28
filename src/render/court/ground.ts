@@ -16,6 +16,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp01, lerp } from '../../sim/vec.ts';
 import { ease } from '../camera.ts';
 import { PALETTE } from '../palette.ts';
+import { guardOf } from '../guard.ts';
 import type { GameView } from '../view.ts';
 import type { Tile } from './facets.ts';
 import { cutShape, scatter, triangulate } from './facets.ts';
@@ -53,6 +54,10 @@ const FLASH_SPEED = 38;
 const FLASH_TIME = 0.55;
 const FLASH_STRENGTH = [1.9, 0.9];
 
+/** How strongly the ring under you fills when you have the neighbor covered. */
+const COVERED = 0.42;
+const ACT_NOW = new Color(PALETTE.lines);
+
 const TEAM = [new Color(PALETTE.you), new Color(PALETTE.foe)];
 
 const spotless = (): Vector4 => new Vector4(0, 0, 1, 0);
@@ -71,6 +76,7 @@ export class Ground {
     stamina: { value: spotless() },
     staminaColor: { value: new Color() },
     gasping: { value: 0 },
+    covering: { value: 0 },
     takeBackColor: { value: new Color() },
     takeBack: { value: new Vector4(0, 0, 0, 0) },
   };
@@ -119,6 +125,10 @@ export class Ground {
     const beat = 0.5 + 0.5 * Math.sin(this.clock * PULSE * Math.PI * 2);
     const tired = you.winded ? 1 : clamp01(1 - ring.z / TIRED);
     this.uniforms.staminaColor.value.lerpColors(TEAM[0], TEAM[1], tired).multiplyScalar(you.winded ? 0.8 + 0.5 * beat : 1);
+    const guard = guardOf(view);
+    const { covering, staminaColor } = this.uniforms;
+    covering.value = ease(covering.value, guard.covered ? COVERED : 0, 0.07, dt);
+    if (guard.goesUp) staminaColor.value.copy(ACT_NOW).multiplyScalar(1.5);
     this.uniforms.gasping.value = ease(this.uniforms.gasping.value, you.winded ? GASP * beat : 0, 0.05, dt);
   }
 

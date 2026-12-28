@@ -1,6 +1,7 @@
 import {
   BALL,
   BLOCK,
+  CONTEST,
   CONTROLS,
   COURT,
   CROSSOVER,
@@ -37,6 +38,7 @@ import {
   createPlayer,
   integrate,
   landInside,
+  runOut,
   separate,
   speedOf,
   spendStamina,
@@ -139,6 +141,8 @@ export class Game {
   private readonly walk = idleInput();
   private nextOffense: PlayerId;
   private deadLength = 0;
+  /** The play ended with a basket: both stay where they are for a moment and take it in. */
+  private scored = false;
   private readonly hand = vec();
   private readonly spot = vec();
   private readonly listener = {
@@ -196,10 +200,10 @@ export class Game {
   /* Between plays                                                     */
   /* ---------------------------------------------------------------- */
 
-  private markFor(id: PlayerId): { x: number; z: number } {
+  private markFor(id: PlayerId, offense = this.offense): { x: number; z: number } {
     return {
       x: 0,
-      z: id === this.offense ? COURT.checkSpotZ : COURT.checkSpotZ - COURT.checkGap,
+      z: id === offense ? COURT.checkSpotZ : COURT.checkSpotZ - COURT.checkGap,
     };
   }
 
@@ -259,9 +263,9 @@ export class Game {
       let gap = Math.hypot(mark.x - p.pos.x, mark.z - p.pos.z);
       if (!p.airborne) {
         if (p.action !== 'free') this.setAction(p, 'free');
-        // Fast enough to be back in time, but nobody walks faster than a sprint.
+        // Fast enough to be back in time, but nobody sprints back to their mark.
         const left = Math.max(0.3, RULES.checkTime - 0.35 - this.phaseTime);
-        gap = walkTo(p, mark.x, mark.z, clamp(gap / left, 2.4, MOVE.sprintSpeed), foe, STEP);
+        gap = walkTo(p, mark.x, mark.z, clamp(gap / left, 2.4, MOVE.jogBack), foe, STEP);
       }
       if (integrate(p, STEP) > 0) this.setAction(p, 'free');
       if (gap > 0.25 && this.phaseTime < LONGEST_WALK) ready = false;
@@ -291,7 +295,8 @@ export class Game {
     }
   }
 
-  private endPlay(nextOffense: PlayerId, pause: number): void {
+  private endPlay(nextOffense: PlayerId, pause: number, scored = false): void {
+    this.scored = scored;
     this.phase = 'dead';
     this.phaseTime = 0;
     this.deadLength = pause;
@@ -338,7 +343,10 @@ export class Game {
     p.noGrab = Math.max(0, p.noGrab - STEP);
     p.bumped = Math.max(0, p.bumped - STEP);
     p.touched = Math.max(0, p.touched - STEP);
-    if (p.holding) {
+    if (this.phase === 'dead') {
+      // The whistle: the ball is picked up as soon as the bounce brings it back to the hand.
+      if (hasBall && isDribbling(p) && exposure(p) < 0.2) p.holding = true;
+    } else if (p.holding) {
       const steps = Math.hypot(input.moveX, input.moveZ) > 0.2;
       p.holding = this.phase === 'live' && !steps && this.phaseTime < RULES.checkHold;
     }
@@ -358,6 +366,10 @@ export class Game {
     p.wantZ = p.vel.z;
     switch (p.action) {
       case 'free':
+        if (this.phase === 'dead') {
+          this.windDown(p, hasBall);
+          break;
+        }
         steer(p, input, hasBall, STEP);
         this.faceNaturally(p, hasBall);
         if (hasBall) this.switchHandNaturally(p);
@@ -389,8 +401,11 @@ export class Game {
         break;
 
       case 'land':
-        steer(p, input, hasBall, STEP);
-        this.faceNaturally(p, hasBall);
+        if (this.phase === 'dead') this.windDown(p, hasBall);
+        else {
+          steer(p, input, hasBall, STEP);
+          this.faceNaturally(p, hasBall);
+        }
         if (p.actionTime >= p.actionLength) this.setAction(p, 'free');
         break;
 
@@ -418,6 +433,13 @@ export class Game {
       this.setAction(p, 'land', watching ? JUMP.followThrough : JUMP.landTime);
       this.events.push({ type: 'land', player: p.id, speed: landing });
     }
+  }
+
+  /** The play is over: run it out, and unless there is a basket to take in, turn around and stroll back. */
+  private windDown(p: PlayerState, hasBall: boolean): void {
+    runOut(p, this.scored ? null : this.markFor(p.id, this.nextOffense), STEP);
+    if (this.scored || speedOf(p) < 0.5) this.faceNaturally(p, hasBall);
+    else turnToward(p, yawOf(p.vel.x, p.vel.z), STEP, false, 5);
   }
 
   /** Bodies push apart, and running into a defender costs the ball handler their stride. */
@@ -518,7 +540,9 @@ export class Game {
     if (p.sprinting && gap > 2.6 && speed > 2) {
       turnToward(p, yawOf(p.vel.x, p.vel.z), STEP);
     } else if (gap > 0.15) {
-      turnToward(p, yawOf(watch.x - p.pos.x, watch.z - p.pos.z), STEP);
+      // The eyes go after a shot at once, the body turns around to it in its own time.
+      const calm = this.ball.owner === null && this.ball.shot !== null && !this.ball.shot.touchedFloor;
+      turnToward(p, yawOf(watch.x - p.pos.x, watch.z - p.pos.z), STEP, false, calm ? MOVE.turnAfterShot : undefined);
     } else {
       // Right under the ball there is no direction to look in. The turn runs out.
       turnToward(p, p.facing, STEP);
@@ -570,8 +594,13 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   private startGather(p: PlayerState): void {
-    this.setAction(p, 'gather', JUMP.gather);
+    this.setAction(p, 'gather', this.shootsNow(this.players[other(p.id)]) ? CONTEST.quickJump : JUMP.gather);
     p.shot = null;
+  }
+
+  /** Going up for a shot, with the ball still in the hands. */
+  private shootsNow(p: PlayerState): boolean {
+    return p.shot !== null && this.ball.owner === p.id;
   }
 
   private startShot(p: PlayerState, input: PlayerInput): void {
@@ -598,7 +627,8 @@ export class Game {
     // From the side, finish with the hand away from the baseline: the other one would hit the glass.
     if (kind !== 'jumper' && p.pos.z < 1.5) p.ballHand = p.pos.x < 0 ? 1 : -1;
     p.holding = false;
-    this.setAction(p, 'gather', JUMP.gather);
+    const bend = kind === 'jumper' ? SHOT.windUp : JUMP.gather;
+    this.setAction(p, 'gather', bend);
     p.shot = {
       kind,
       outside: false,
@@ -606,9 +636,10 @@ export class Game {
       apexTime: apexTimeOf(jumpSpeed),
       letGo: !input.shoot,
       slam: null,
+      bend,
       run: Math.max(0, toward),
     };
-    beginCarry(this.ball, p, JUMP.gather + 0.1);
+    beginCarry(this.ball, p, bend + 0.1);
   }
 
   private stepGather(p: PlayerState, input: PlayerInput): void {
@@ -617,11 +648,11 @@ export class Game {
       if (!input.shoot) shot.letGo = true;
       this.faceHoop(p);
       if (shot.kind === 'jumper') {
-        const keep = SHOT.carrySpeed ** (STEP / JUMP.gather);
+        const keep = SHOT.carrySpeed ** (STEP / shot.bend);
         p.vel.x *= keep;
         p.vel.z *= keep;
       } else {
-        this.aimBodyAtRim(p, shot, Math.max(STEP, JUMP.gather + STEP - p.actionTime));
+        this.aimBodyAtRim(p, shot, Math.max(STEP, shot.bend + STEP - p.actionTime));
       }
     } else {
       // The feet are still on the ground, so whoever pulls back can stop the run before the jump.
@@ -629,7 +660,7 @@ export class Game {
       else coast(p, STEP, 9);
       this.faceNaturally(p, this.ball.owner === p.id);
     }
-    if (p.actionTime < JUMP.gather) return;
+    if (p.actionTime < p.actionLength) return;
 
     p.airborne = true;
     if (shot) {
@@ -1014,7 +1045,7 @@ export class Game {
     const mine = this.score[shooter];
     const theirs = this.score[other(shooter)];
     if (mine >= RULES.target && mine - theirs >= RULES.winBy) this.winner = shooter;
-    this.endPlay(other(shooter), RULES.afterScore);
+    this.endPlay(other(shooter), RULES.afterScore, true);
   }
 
   /** A jumping defender's hand meets the ball, in the shooter's hands or on its way up. */
@@ -1078,7 +1109,7 @@ export class Game {
     ball.lastTouch = blocker.id;
     ball.freeTime = 0;
     shooter.noGrab = BLOCK.recover;
-    blocker.noGrab = 0.2;
+    blocker.noGrab = BLOCK.follow;
     this.stats[blocker.id].blocks++;
     this.events.push({
       type: 'block',

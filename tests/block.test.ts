@@ -82,7 +82,7 @@ describe('a block', () => {
     }
   });
 
-  it('lets the defender go for the ball at once and the shooter a moment later', () => {
+  it('lets the ball fly free, then the defender go for it, and the shooter a moment later', () => {
     const wait = (id: PlayerId): number => {
       const { game } = contested(3, 0.05);
       const p = game.players[id];
@@ -99,7 +99,9 @@ describe('a block', () => {
       expect(game.ball.owner).toBe(id);
       return time;
     };
-    expect(wait(1)).toBeLessThan(0.3);
+    // A block is no catch: the ball flies free for a moment first.
+    expect(wait(1)).toBeGreaterThan(BLOCK.follow - 0.05);
+    expect(wait(1)).toBeLessThan(BLOCK.recover - 0.05);
     expect(wait(0)).toBeGreaterThan(BLOCK.recover - 0.05);
   });
 

@@ -15,10 +15,11 @@ export class PadView {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
 
-  update(touch: Touch, hasBall: boolean, winded: boolean): void {
+  update(touch: Touch, hasBall: boolean, winded: boolean, jumpNow: boolean): void {
     setText(this.buttons.shoot, hasBall ? 'Shoot' : 'Jump');
     setText(this.buttons.hand, hasBall ? 'Cross' : 'Steal');
     this.buttons.shoot.classList.toggle('held', touch.held.shoot);
+    this.buttons.shoot.classList.toggle('now', jumpNow);
     this.buttons.hand.classList.toggle('held', touch.held.hand);
     this.draw(touch.stick, winded);
   }

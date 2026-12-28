@@ -2,7 +2,7 @@ import type { Game } from '../sim/game.ts';
 import { exposure, isDribbling } from '../sim/hands.ts';
 import type { Action, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
-import { JUMP, STAMINA } from '../config.ts';
+import { STAMINA } from '../config.ts';
 
 /**
  * What drawing code gets to see. Everything here is read-only: the renderer,
@@ -161,6 +161,7 @@ export class ViewBuffer {
   private readonly out = blankView();
   private readonly lastShot: [ShotKind | null, ShotKind | null] = [null, null];
   private readonly lastApex: [number, number] = [0.4, 0.4];
+  private readonly lastBend: [number, number] = [0.1, 0.1];
 
   constructor(game: Game) {
     this.capture(game);
@@ -227,13 +228,15 @@ export class ViewBuffer {
       if (p.shot) {
         this.lastShot[p.id] = p.shot.kind;
         this.lastApex[p.id] = p.shot.apexTime;
+        this.lastBend[p.id] = p.shot.bend;
       } else if (p.action !== 'shoot') {
         this.lastShot[p.id] = null;
       }
       o.shotKind = this.lastShot[p.id];
       o.released = o.shotKind !== null && p.shot === null;
-      const total = JUMP.gather + this.lastApex[p.id];
-      const since = p.action === 'gather' ? p.actionTime : JUMP.gather + p.actionTime;
+      const bend = this.lastBend[p.id];
+      const total = bend + this.lastApex[p.id];
+      const since = p.action === 'gather' ? p.actionTime : bend + p.actionTime;
       o.shotProgress = o.shotKind ? since / total : 0;
     }
   }

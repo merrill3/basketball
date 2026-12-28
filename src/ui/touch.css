@@ -60,6 +60,11 @@ body[data-controls='touch'] {
   font-weight: 700;
 }
 
+/* They go up for a shot: a jump counts now. */
+#pad-shoot.now {
+  background: var(--chalk);
+}
+
 #pad .held:not(#pad-stick) {
   background: var(--chalk);
   color: var(--umber);

@@ -45,6 +45,8 @@ export class CameraRig {
   private readonly lookX = new Spring();
   private readonly lookZ = new Spring(3);
   private readonly extra = new Spring();
+  /** 0 while you have the ball, 1 while you guard. */
+  private readonly guarding = new Spring();
   /** Whom it follows, and for how many seconds. */
   private leader = 0;
   private sinceSwap = 1;
@@ -158,8 +160,11 @@ export class CameraRig {
   private follow(view: GameView, dt: number): void {
     const lead = view.players[view.offense];
     const reach = Math.hypot(lead.x, lead.z);
+    const g = CAMERA.guarding;
+    const guards = view.offense === 1 && view.phase !== 'over' ? 1 : 0;
+    const wide = guards * (1 - this.tall);
     const wantAngle = clamp(
-      Math.atan2(lead.x, Math.max(lead.z, 1.5) + 3.5) * CAMERA.followTurn,
+      Math.atan2(lead.x, Math.max(lead.z, 1.5) + 3.5) * lerp(CAMERA.followTurn, g.turn, wide),
       -CAMERA.maxTurn,
       CAMERA.maxTurn,
     );
@@ -177,9 +182,10 @@ export class CameraRig {
     };
     go(this.angle, wantAngle, 1.5);
     go(this.back, wantBack, 1.2);
-    go(this.sideways, lead.x * CAMERA.followSide);
-    go(this.lookX, lead.x * (1 - share));
+    go(this.sideways, lead.x * lerp(CAMERA.followSide, g.slide, wide) + guards * g.side);
+    go(this.lookX, lead.x * (1 - share) + wide * g.side * g.pan * clamp01(1 + lead.x / g.fade));
     go(this.lookZ, lead.z * (1 - share));
+    go(this.guarding, guards, g.slower);
     this.started = true;
 
     this.camera.fov = this.lens(CAMERA.fov, lerp(CAMERA.sideFov, CAMERA.tall.sideFov, this.tall));
@@ -196,10 +202,12 @@ export class CameraRig {
   private place(): void {
     const { camera } = this;
     const d = this.back.value + this.extra.value;
+    const g = CAMERA.guarding;
+    const up = this.guarding.value;
     const x = Math.sin(this.angle.value) * d + this.sideways.value;
     const z = Math.cos(this.angle.value) * d;
-    camera.position.set(x, CAMERA.height + this.extra.value * 0.3 - this.kick * CAMERA.dunkKick, z);
-    const height = lerp(CAMERA.lookHeight, CAMERA.tall.lookHeight, this.tall);
+    camera.position.set(x, lerp(CAMERA.height, g.height, up) + this.extra.value * 0.3 - this.kick * CAMERA.dunkKick, z);
+    const height = lerp(lerp(CAMERA.lookHeight, g.lookHeight, up), CAMERA.tall.lookHeight, this.tall);
     camera.lookAt(this.lookX.value, height - this.kick * CAMERA.dunkKick * 0.6, this.lookZ.value);
     camera.updateMatrixWorld();
     this.yaw = Math.atan2(x - this.lookX.value, z - this.lookZ.value);

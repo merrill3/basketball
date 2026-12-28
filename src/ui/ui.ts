@@ -1,5 +1,6 @@
 import type { Difficulty } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
+import { guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
@@ -222,7 +223,7 @@ export class Ui {
 
   update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch): void {
     this.hud.update(view, events, dt);
-    this.pad.update(touch, view.ball.owner === 0, view.players[0].winded);
+    this.pad.update(touch, view.ball.owner === 0, view.players[0].winded, guardOf(view).goesUp);
   }
 
   /** Pictures per second, and the share of the full resolution they were drawn at. */

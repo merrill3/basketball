@@ -14,6 +14,11 @@ const v = new Vector3();
 export const LEAN = { perSpeed: 0.095, most: 0.42, in: 27, out: 8 };
 /** Between the plays nobody is in a hurry. */
 const CALM = 0.6;
+/**
+ * Feet brake sooner than the rest: the upper body goes on, tips over them, swings back and comes to rest.
+ * Radians per second for every meter per second the feet lose, how fast and how loosely it comes back, and at most.
+ */
+const GO_ON = { share: 2.3, rate: 8, loose: 0.42, most: 0.8 };
 /** Chest to chest nobody can lean any farther into the other one than this. */
 const LEAN_ON = 0.12;
 /** The ball has to be this far over on the other side before the other hand is the nearer one. */
@@ -43,6 +48,8 @@ export class Moment {
   /** The same lean in the world. */
   leanX = 0;
   leanZ = 0;
+  /** How far the upper body has gone on after the feet braked: radians toward x and z. */
+  readonly onward = new Vector3();
   /** Seconds until the feet are back on the ground. 0 when they are. */
   toLanding = 0;
   /** Seconds since leaving the ground. */
@@ -55,6 +62,8 @@ export class Moment {
   private pullZ = 0;
   private readonly tiltX = new Spring();
   private readonly tiltZ = new Spring();
+  private readonly onwardX = new Spring();
+  private readonly onwardZ = new Spring();
   private lastVx = 0;
   private lastVz = 0;
 
@@ -73,6 +82,7 @@ export class Moment {
     if (!me.airborne && me.action !== 'steal' && Math.abs(this.ball.x) > OVER) this.near = this.ball.x > 0 ? 1 : 0;
 
     if (dt > 0) {
+      this.goOn(me.vx - this.lastVx, me.vz - this.lastVz, dt);
       const k = 1 - Math.exp(-dt / 0.05);
       this.worldPush.x += ((me.vx - this.lastVx) / dt - this.worldPush.x) * k;
       this.worldPush.z += ((me.vz - this.lastVz) / dt - this.worldPush.z) * k;
@@ -87,13 +97,15 @@ export class Moment {
 
   private leanInto(dt: number): void {
     const { me } = this;
-    const perSpeed = me.airborne ? 0 : LEAN.perSpeed * (this.view.phase === 'live' ? 1 : CALM);
+    const calm = this.view.phase === 'live' ? 1 : CALM;
+    const perSpeed = me.airborne ? 0 : LEAN.perSpeed * calm;
+    const far = LEAN.most * calm;
     let x = (me.wantX - me.vx) * perSpeed;
     let z = (me.wantZ - me.vz) * perSpeed;
     const wanted = Math.hypot(x, z);
-    if (wanted > LEAN.most) {
-      x *= LEAN.most / wanted;
-      z *= LEAN.most / wanted;
+    if (wanted > far) {
+      x *= far / wanted;
+      z *= far / wanted;
     }
     // Someone in the way is leaned on, not walked through.
     const toFoeX = this.foe.x - me.x;
@@ -120,12 +132,27 @@ export class Moment {
     this.turnToMe(this.leanX, this.leanZ, this.lean);
   }
 
+  private goOn(changeX: number, changeZ: number, dt: number): void {
+    const speed = Math.hypot(this.lastVx, this.lastVz);
+    const lost = speed > 0.05 && !this.me.airborne ? Math.max(0, -(changeX * this.lastVx + changeZ * this.lastVz) / speed) : 0;
+    const kick = speed > 0.05 ? (Math.min(lost, speed) / speed) * GO_ON.share : 0;
+    this.onwardX.speed += this.lastVx * kick;
+    this.onwardZ.speed += this.lastVz * kick;
+    this.onwardX.sway(0, GO_ON.rate, GO_ON.loose, dt);
+    this.onwardZ.sway(0, GO_ON.rate, GO_ON.loose, dt);
+    this.turnToMe(this.onwardX.value, this.onwardZ.value, this.onward);
+    this.onward.multiplyScalar(GO_ON.most / (GO_ON.most + this.onward.length()));
+  }
+
   /** Forgets how the player moved before a cut to another place. */
   cut(): void {
     this.pullX = 0;
     this.pullZ = 0;
     this.tiltX.reset();
     this.tiltZ.reset();
+    this.onwardX.reset();
+    this.onwardZ.reset();
+    this.onward.set(0, 0, 0);
     this.leanX = 0;
     this.leanZ = 0;
     this.lean.set(0, 0, 0);

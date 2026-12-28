@@ -62,6 +62,8 @@ uniform vec4 stamina;
 uniform vec3 staminaColor;
 // How strongly the empty part of the ring glows.
 uniform float gasping;
+// How well you cover the neighbor: the inside of the ring fills with light.
+uniform float covering;
 uniform vec3 takeBackColor;
 // Strength of the steady light, then the flash: where it began, how far it got, how strong it is.
 uniform vec4 takeBack;
@@ -166,6 +168,11 @@ vec3 markLight = vec3(0.0);
     // The line changes its paint first, then it glows. On chalk a glow alone would only look pale.
     diffuseColor.rgb = mix(diffuseColor.rgb, takeBackColor, wide * min(1.0, lit * 3.0));
     markLight += takeBackColor * (wide + halo) * lit;
+  }
+
+  if (covering > 0.0) {
+    float disc = 1.0 - smoothstep(RING - 0.03, RING, length(vSpot - stamina.xy));
+    markLight += staminaColor * disc * covering;
   }
 
   vec2 fromYou = vSpot - stamina.xy;

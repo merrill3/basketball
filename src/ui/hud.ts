@@ -2,6 +2,7 @@ import { FEEL, SHOT, STAMINA } from '../config.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
 import type { GameEvent, ShotFlight } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
+import { BEHIND, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -90,17 +91,19 @@ export class Hud {
     const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
     if (this.takeBack.hidden === mustClear) this.takeBack.hidden = !mustClear;
 
-    for (const e of events) this.react(e);
+    for (const e of events) this.react(e, view);
     if (this.messageLeft > 0) {
       this.messageLeft -= dt;
       if (this.messageLeft <= 0) this.clearMessage();
     }
   }
 
-  private react(e: GameEvent): void {
+  private react(e: GameEvent, view: GameView): void {
     switch (e.type) {
       case 'shot':
         if (e.player === 0) this.showShot(e.shot);
+        // A dunk explains itself, and a block has its own message.
+        else if (e.shot.kind !== 'dunk' && !e.shot.blocked) this.showDefense(e.shot, view);
         break;
       case 'block':
         if (e.player === 1) this.showFeedback('Blocked', 'Smothered', 'blocked');
@@ -133,6 +136,15 @@ export class Hud {
     setText(this.callThen, then);
     this.call.dataset.tone = tone;
     this.showMessage(this.call, CALL_TIME);
+  }
+
+  /** What your defense did to their shot, and the one thing that was missing most. */
+  private showDefense(shot: ShotFlight, view: GameView): void {
+    const good = shot.pressure === 'smothered';
+    const why = good ? '' : missingFrom(view);
+    // From behind you hardly bother them.
+    const open = shot.pressure === 'open' || why === BEHIND;
+    this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
   }
 
   /** Why the shot did what it did: timing, pressure, and range when it was too far. */

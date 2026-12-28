@@ -151,8 +151,16 @@ export const MOVE = {
   ease: 16,
   /** The weakest push, so that every stop comes to an end. */
   leastPush: 2,
-  /** Between plays nobody is in a hurry to get going. */
+  /** Between plays nobody is in a hurry to get going, or to stop. */
   walkAccel: 17,
+  walkBrake: 8,
+  /**
+   * After the whistle the legs run on: this is how hard a player slows down then. They stroll back
+   * once a play has ended without a basket, and jog to their marks at most this fast.
+   */
+  runOut: 9,
+  stroll: 2,
+  jogBack: 4.8,
   /**
    * With the ball your feet stop at a line, this hard, unless you keep running at it.
    * For the first moment after a catch they always do, in seconds: the run to the
@@ -167,7 +175,9 @@ export const MOVE = {
    * in degrees per second squared, and how it eases into the end, in 1/seconds.
    */
   turnBody: { most: 860, start: 10500, stop: 10500, ease: 19 },
-  /** The same in the air, where there is nothing to push against. */
+  /** How soon the body has turned to follow a shot, in 1/seconds. Lower is slower. */
+  turnAfterShot: 7,
+  /** Like turnBody, but in the air, where there is nothing to push against. */
   turnInAir: { most: 260, start: 1500, stop: 9000, ease: 9 },
   /** Width of each player's body: they cannot stand closer than twice this. */
   bodyRadius: 0.34,
@@ -255,7 +265,7 @@ export const JUMP = {
   speed: 3.8,
   /** Take-off speed for a dunk, about a 1.1 m jump. */
   dunkSpeed: 4.65,
-  /** Knee bend before leaving the ground. */
+  /** Knee bend before leaving the ground. A jump shot takes longer: see SHOT.windUp. */
   gather: 0.09,
   /** Slowed steps after landing, longer after your own jump shot: the shooter watches the ball. */
   landTime: 0.12,
@@ -268,6 +278,11 @@ export const JUMP = {
 };
 
 export const SHOT = {
+  /**
+   * Seconds from pressing Shoot until a jump shot leaves the ground: the ball dips, the knees bend.
+   * This is what a defender reads. Shorter shots are harder to block than a person can react.
+   */
+  windUp: 0.18,
   /** Release within this many seconds of the top of the jump and the timing is perfect. */
   perfectWindow: 0.045,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
@@ -363,6 +378,8 @@ export const CONTEST = {
   jumping: 1,
   /** A defender behind the shooter only counts this much. */
   behind: 0.3,
+  /** Knee bend of a jump at a shot that is already on its way: a guard is low as it is. A guess takes the full JUMP.gather. */
+  quickJump: 0.03,
   /** What the on-screen feedback calls "contested" and "smothered". */
   contestedAt: 0.18,
   smotheredAt: 0.58,
@@ -378,8 +395,9 @@ export const BLOCK = {
   stray: 2.3,
   /** How often a blocker next to a line gets to look for a direction that keeps the ball in. 1 is pure luck. */
   tries: 3,
-  /** Seconds until the shooter can go for the ball again. */
+  /** Seconds until the shooter can go for the ball again, and until the blocker can: a block is no catch. */
   recover: 0.6,
+  follow: 0.45,
 };
 
 export const STEAL = {
@@ -620,6 +638,13 @@ export const CAMERA = {
   /** Distance behind the player with the ball, and the closest it gets to the hoop. */
   behind: 8.5,
   minHoopDistance: 11,
+  /**
+   * While the neighbor has the ball you stand on the far side of them, and the better you guard, the more
+   * they cover you. So the camera takes a step to the side and a little up, and swings less, which also keeps
+   * the direction of a held stick steady. Heights and steps in meters, turn, slide and pan as shares;
+   * the look ahead to the side fades out over `fade` meters, and the change takes `slower` times as long.
+   */
+  guarding: { height: 4.9, lookHeight: 2.4, turn: 0.3, slide: 0, side: 2.2, pan: 0.5, fade: 4, slower: 1.6 },
   /** How much the camera swings and slides when the ball moves to one side. */
   followTurn: 0.8,
   followSide: 0.3,

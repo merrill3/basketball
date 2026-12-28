@@ -58,6 +58,8 @@ export interface ShotAttempt {
   letGo: boolean;
   /** Where the ball comes down on a dunk, aim error included. Chosen on the way up. */
   slam: Vec3 | null;
+  /** Seconds from the press until the feet leave the ground. */
+  bend: number;
   /** Speed toward the hoop when it began. */
   run: number;
 }

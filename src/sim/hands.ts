@@ -220,12 +220,14 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
   let up: number;
 
   if (p.shot) {
-    const total = JUMP.gather + p.shot.apexTime;
-    const t = (p.action === 'gather' ? p.actionTime : JUMP.gather + p.actionTime) / total;
+    const { bend } = p.shot;
+    const total = bend + p.shot.apexTime;
+    const t = (p.action === 'gather' ? p.actionTime : bend + p.actionTime) / total;
     if (p.shot.kind === 'jumper') {
       forward = lerp(0.3, 0.27, clamp01(t));
       side = 0.07 * p.ballHand;
-      up = lerp(1.15, SHOT.releaseHeight, smooth((t - 0.12) / 0.72));
+      // Down with the knees first, then up with the legs behind it.
+      up = lerp(1, SHOT.releaseHeight, smooth((t - 0.2) / 0.64));
     } else if (p.shot.kind === 'layup') {
       forward = 0.24;
       side = 0.14 * p.ballHand;
@@ -233,7 +235,8 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     } else {
       forward = 0.2;
       side = 0.16 * p.ballHand;
-      up = lerp(1.25, 2.5, smooth((t - 0.05) / 0.6));
+      // As high as an arm gets it, and over the ring from there.
+      up = lerp(1.25, 2.4, smooth((t - 0.05) / 0.6));
     }
   } else if (!isDribbling(p)) {
     // In both hands: pulled down in front of the belly after a catch, or waiting for play to start.

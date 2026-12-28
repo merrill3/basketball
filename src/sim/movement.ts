@@ -140,6 +140,32 @@ export function landInside(p: PlayerState): void {
   if (z > near && z < far) p.vel.z = clamp(p.vel.z, (near - z) / time, (far - z) / time);
 }
 
+/**
+ * After the whistle nobody stops on the spot. The legs run out over a few steps, a bit harder if the fence is
+ * near, and then carry the player back toward `to`, or come to rest where they are when there is no such place.
+ */
+export function runOut(p: PlayerState, to: { x: number; z: number } | null, dt: number): void {
+  const gap = to ? Math.hypot(to.x - p.pos.x, to.z - p.pos.z) : 0;
+  const pace = to && gap > 0.01 ? Math.min(MOVE.stroll, gap * 2) / gap : 0;
+  p.wantX = to ? (to.x - p.pos.x) * pace : 0;
+  p.wantZ = to ? (to.z - p.pos.z) * pace : 0;
+  const dx = p.wantX - p.vel.x;
+  const dz = p.wantZ - p.vel.z;
+  const missing = Math.hypot(dx, dz);
+  if (missing < 1e-6) return;
+  const r = MOVE.bodyRadius + 0.1;
+  const inFrontOf = (room: number, speed: number): number => (speed > 0 ? speed ** 2 / (2 * Math.max(0.05, room)) : 0);
+  const most = Math.max(
+    MOVE.runOut,
+    inFrontOf(FENCE.x - r - Math.abs(p.pos.x), p.vel.x * Math.sign(p.pos.x)),
+    inFrontOf(FENCE.maxZ - r - p.pos.z, p.vel.z),
+    inFrontOf(p.pos.z - FENCE.minZ - r, -p.vel.z),
+  );
+  const step = Math.min(6 * missing, most) * dt / missing;
+  p.vel.x += dx * step;
+  p.vel.z += dz * step;
+}
+
 /** Slows to a stop without any input. */
 export function coast(p: PlayerState, dt: number, rate = MOVE.brake): void {
   const speed = speedOf(p);
@@ -267,7 +293,7 @@ export function walkTo(p: PlayerState, x: number, z: number, pace: number, foe: 
       around(0, HOOP.poleZ, MOVE.bodyRadius + HOOP.poleRadius + 0.2);
     }
   }
-  const speed = Math.min(pace, gap * 4.5);
+  const speed = Math.min(pace, gap * 4.5, Math.sqrt(2 * MOVE.walkBrake * gap));
   p.wantX = wx * speed;
   p.wantZ = wz * speed;
   const dx = p.wantX - p.vel.x;

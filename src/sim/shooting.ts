@@ -1,10 +1,23 @@
 import { CONTEST, COURT, FINISH, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
-import { RIM_CENTER, hoopDistance } from './court.ts';
+import { RIM_CENTER } from './court.ts';
 import type { Rng } from './rng.ts';
 import type { PlayerState, Pressure, ShotKind, Timing } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import { clamp, clamp01, lerp, smooth } from './vec.ts';
+
+/** The two parts of the pressure that are only about where the defender stands, 0 to 1 each. */
+export function coverOf(shooterX: number, shooterZ: number, x: number, z: number): { near: number; front: number } {
+  const dx = x - shooterX;
+  const dz = z - shooterZ;
+  const gap = Math.hypot(dx, dz);
+  const toHoop = Math.max(0.01, Math.hypot(shooterX, shooterZ));
+  const facing = gap < 0.01 ? 1 : (dx * -shooterX + dz * -shooterZ) / (gap * toHoop);
+  return {
+    near: 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near)),
+    front: lerp(CONTEST.behind, 1, smooth(facing + 0.3)),
+  };
+}
 
 /**
  * How closely a shooter is guarded, 0 to 1: distance to the defender, whether
@@ -12,16 +25,7 @@ import { clamp, clamp01, lerp, smooth } from './vec.ts';
  * are up in the air.
  */
 export function contestLevel(shooter: PlayerState, defender: PlayerState): number {
-  const dx = defender.pos.x - shooter.pos.x;
-  const dz = defender.pos.z - shooter.pos.z;
-  const gap = Math.hypot(dx, dz);
-  const near = 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near));
-  if (near <= 0) return 0;
-
-  const toHoop = Math.max(0.01, hoopDistance(shooter.pos));
-  const facing =
-    gap < 0.01 ? 1 : (dx * -shooter.pos.x + dz * -shooter.pos.z) / (gap * toHoop);
-  const front = lerp(CONTEST.behind, 1, smooth(facing + 0.3));
+  const { near, front } = coverOf(shooter.pos.x, shooter.pos.z, defender.pos.x, defender.pos.z);
 
   let hands = CONTEST.standing;
   if (defender.action === 'stumble' || defender.action === 'steal') hands *= 0.35;

@@ -13,7 +13,7 @@ import { Spring } from './spring.ts';
 import type { Stride } from './stride.ts';
 
 /** What a hand is busy with. */
-type Job = 'free' | 'ball' | 'ready' | 'ring' | 'swat' | 'poke' | 'knee' | 'floor';
+type Job = 'free' | 'ball' | 'ready' | 'ring' | 'swat' | 'poke' | 'trace' | 'knee' | 'floor';
 
 /** The hand rides down on a dribble this far, then stops following and waits this far below its top. */
 const DRIBBLE_PUSH = 0.1;
@@ -31,6 +31,8 @@ const HOOK = 0.05;
 /** How fast hands change jobs, in 1/seconds. Quicker to a ball that is already theirs. */
 const REACT = 24;
 const GRAB = 42;
+/** An arm that was up against a shot comes down like this, for this many seconds. */
+const SINK = { rate: 9, time: 0.4 };
 /**
  * A goal whose speed changes by more than this from one frame to the next has jumped,
  * and so has one that is faster than any ball in a hand. In meters per second.
@@ -46,6 +48,12 @@ const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
  * on: share of every change of speed they miss, how fast and how loosely they come back, and how far they get.
  */
 const TRAIL = { share: 0.42, rate: 11, loose: 0.42, most: 0.15 };
+
+/**
+ * The low hand of a guard goes along with the dribble: from this near, this far from the shoulder and no more,
+ * between these heights over the ground, and a moment late. In meters and 1/seconds.
+ */
+const TRACE = { near: 1.9, far: 0.64, low: 0.55, high: 0.9, rate: 11 };
 
 const shoulder = new Vector3();
 const free = new Vector3();
@@ -73,6 +81,8 @@ class Hand {
   readonly goalSpeed = new Vector3();
   known = false;
   readonly curl = new Spring(0.4);
+  /** Seconds in which the arm still comes down slowly. */
+  sinks = 0;
 }
 
 /** Moves both hands: with the pose when they are free, to the ball when they have it. */
@@ -89,6 +99,9 @@ export class Hands {
   private readonly trail = new Vector3();
   private lastVx = 0;
   private lastVz = 0;
+  /** 0..1: how much of a guard the player is, and where the low hand believes the ball to be. */
+  guard = 0;
+  private readonly seen = [new Spring(), new Spring(), new Spring()] as const;
 
   reset(): void {
     this.started = false;
@@ -108,6 +121,11 @@ export class Hands {
       this.top = BALL.radius + (m.ball.y - BALL.radius) / (1 - me.ballDown * me.ballDown);
     }
     this.trailBehind(m);
+    for (const [i, s] of this.seen.entries()) {
+      const at = m.ball.getComponent(i);
+      if (this.started) s.update(at, TRACE.rate, dt);
+      else s.reset(at);
+    }
     for (const side of SIDES) this.move(side, body, m, pose, stride);
     this.started = true;
   }
@@ -140,6 +158,8 @@ export class Hands {
 
     const job = this.jobOf(side, m);
     const changed = job !== h.job;
+    h.sinks = changed ? (h.job === 'swat' && job === 'free' ? SINK.time : 0) : Math.max(0, h.sinks - dt);
+    const react = h.sinks > 0 ? SINK.rate : REACT;
     h.job = job;
     goal.copy(free);
     if (job !== 'free') {
@@ -167,7 +187,7 @@ export class Hands {
         h.known = true;
       }
       // A hand that was already busy with the ball is faster than one that is taken by surprise.
-      closeGap(h.gap, h.gapSpeed, job === 'ball' ? lerp(REACT, GRAB, h.busy.value) : REACT, dt);
+      closeGap(h.gap, h.gapSpeed, job === 'ball' ? lerp(REACT, GRAB, h.busy.value) : react, dt);
       const near = Math.min(PASS, goal.distanceTo(shoulder));
       h.goal.copy(goal);
       goal.add(h.gap);
@@ -183,7 +203,7 @@ export class Hands {
     }
     h.last.copy(goal);
 
-    const busy = this.started ? h.busy.update(job === 'free' ? 0 : 1, REACT, dt) : 0;
+    const busy = this.started ? h.busy.update(job === 'free' ? 0 : 1, react, dt) : 0;
     body.chest.along(s * pose[at + A.elbowOut], pose[at + A.elbowUp], -pose[at + A.elbowForward], elbow);
     elbow.normalize().lerp(turned.copy(h.hold.elbow).normalize(), busy);
     body.setArm(side, goal, elbow, pose[P.shrug]);
@@ -263,8 +283,12 @@ export class Hands {
     }
     if (me.action === 'jump') {
       const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-      if (contest) return side === m.near && m.inAir > 0.02 && m.toLanding > 0.2 ? 'swat' : 'free';
+      if (contest) return side === m.near && m.inAir > 0.02 && m.toLanding > 0.1 ? 'swat' : 'free';
       return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
+    }
+    if (this.guard > 0.6 && side === m.near && me.action === 'free' && foe.dribbling && foe.shotKind === null) {
+      const { x, z } = m.ball;
+      if (Math.hypot(x, z) < TRACE.near && z < -0.2) return 'trace';
     }
     if (view.phase === 'live' && view.ball.owner === null && !me.airborne) {
       return far < 1.35 && m.ball.y < 2.5 && !(view.ball.shot?.shooter === me.id && view.ball.vy > 0) ? 'ready' : 'free';
@@ -328,6 +352,23 @@ export class Hands {
         hold.from.set(s * 0.5, 0.85, 0.2).normalize();
         hold.elbow.set(s * 0.9, 0.1, 0.5);
         hold.curl = 0.06;
+        square(hold.from, hold.fingers);
+        break;
+      }
+
+      case 'trace': {
+        // Palm up under the ball, ready to flick at it from below.
+        const [x, y, z] = this.seen;
+        toBall.set(x.value - shoulder.x, clamp(y.value, TRACE.low, TRACE.high) - shoulder.y, z.value - shoulder.z);
+        const flat = Math.hypot(toBall.x, toBall.z);
+        const out = Math.min(flat, Math.sqrt(Math.max(0.04, TRACE.far ** 2 - toBall.y ** 2)));
+        toBall.x *= out / flat;
+        toBall.z *= out / flat;
+        goal.copy(shoulder).add(toBall);
+        hold.from.set(s * 0.15, -0.8, 0.55).normalize();
+        hold.fingers.copy(toBall).setY(0).normalize();
+        hold.elbow.set(s * 0.7, -0.7, 0.6);
+        hold.curl = 0.12;
         square(hold.from, hold.fingers);
         break;
       }
