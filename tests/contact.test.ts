@@ -176,16 +176,25 @@ describe('whole games', () => {
     let longestStep = 0;
     let overlap = 0;
     let throughBoard = 0;
+    let held = 0;
+    let inChest = 0;
+    let nearestDead = Infinity;
+    let hardestChange = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const game = new Game({ seed, firstBall: (seed % 2) as 0 | 1 });
       const me = new ScriptedPlayer(0, seed * 7 + 1);
       const foe = new Opponent(1, level, seed * 13 + 5);
       const before = { x: 0, y: 0, z: 0 };
       const feet = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
+      const speed = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
       while (game.phase !== 'over' && game.time < 900) {
         Object.assign(before, game.ball.pos);
-        game.players.forEach((p, i) => Object.assign(feet[i], p.pos));
+        game.players.forEach((p, i) => {
+          Object.assign(feet[i], p.pos);
+          Object.assign(speed[i], p.vel);
+        });
         const owner = game.ball.owner;
+        const alone = game.players.map((p) => p.touched === 0);
         game.step([me.update(game), foe.update(game)]);
         const { ball, players } = game;
         if (owner !== null && ball.owner === owner) {
@@ -193,6 +202,18 @@ describe('whole games', () => {
         }
         players.forEach((p, i) => {
           longestStep = Math.max(longestStep, flatDistance(p.pos, feet[i]));
+          const caughtInTheAir = p.airborne && ball.owner === p.id;
+          if (alone[i] && p.touched === 0 && !caughtInTheAir) {
+            hardestChange = Math.max(hardestChange, flatDistance(p.vel, speed[i]));
+          }
+          const height = ball.pos.y - p.pos.y;
+          if (ball.owner === p.id && !p.shot && height > 0.95 && height < 1.55) {
+            held++;
+            if (flatDistance(ball.pos, p.pos) < 0.2) inChest++;
+          }
+          if (ball.owner === null && game.phase !== 'live' && !ball.inNet && height > 0.3 && height < 1.7) {
+            nearestDead = Math.min(nearestDead, flatDistance(ball.pos, p.pos));
+          }
         });
         const [a, b] = players;
         if (Math.abs(a.pos.y - b.pos.y) < 1) {
@@ -208,6 +229,11 @@ describe('whole games', () => {
     expect(longestStep).toBeLessThan(0.13);
     expect(overlap).toBeLessThan(0.1);
     expect(throughBoard).toBe(0);
+    // A ball that is handed around the body may brush it. It is never carried through.
+    expect(inChest / held).toBeLessThan(0.002);
+    expect(nearestDead).toBeGreaterThan(0.29);
+    // Without someone to run into, every change of speed takes more than one step.
+    expect(hardestChange).toBeLessThan(1.2);
   });
 });
 

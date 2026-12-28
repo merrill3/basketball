@@ -157,6 +157,17 @@ export const STANCES = {
     leftLeg: { foot: [-0.01, 0.855, -0.13], point: 1.1 },
   }, stand),
 
+  /** The ball is gone: the knee comes down, the other leg swings through, the hand still points at the ring. */
+  laidUp: stance({
+    crouch: -0.03,
+    hips: [-0.06, 0.06, 0],
+    chest: [0.1, 0.1, -0.1],
+    right: { hand: [-0.03, 0.47, 0.3], elbow: [0.45, -0.4, 0.9], twist: 1.4, bend: 1.05, curl: 0.3 },
+    left: { hand: [0.28, -0.12, 0.22], elbow: [0.9, -0.4, -0.2], twist: 0.7, curl: 0.2 },
+    rightLeg: { foot: [0.03, 0.68, 0], point: 0.7 },
+    leftLeg: { foot: [0.02, 0.76, 0.1], point: 0.7 },
+  }, stand),
+
   /** Winding up for a dunk: long, arched, the ball high behind the head. */
   soar: stance({
     crouch: -0.07,

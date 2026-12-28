@@ -2,7 +2,7 @@ import { Game, STEP } from '../../src/sim/game.ts';
 import { exposure } from '../../src/sim/hands.ts';
 import type { GameEvent, PlayerId, PlayerInput, ShotFlight } from '../../src/sim/types.ts';
 import { idleInput } from '../../src/sim/types.ts';
-import { flatDistance, set } from '../../src/sim/vec.ts';
+import { flatDistance, set, yawOf } from '../../src/sim/vec.ts';
 
 export interface Setup {
   seed?: number;
@@ -110,7 +110,7 @@ export function shootWith(id: PlayerId, offset = 0): Script {
   };
 }
 
-/** The dribbler has started, and the other player reaches from right beside the ball. */
+/** The dribbler has started, and the other player reaches from right beside the ball, looking at it. */
 export function reachFromBallSide(seed: number): { game: Game; seen: GameEvent[] } {
   const game = liveGame({ seed, offense: 1, me: [-6, 9], foe: [0, 5.2] });
   play(game, 0.5, undefined, (_, i) => ({ moveZ: i < 4 ? 0.5 : 0 }));
@@ -120,6 +120,7 @@ export function reachFromBallSide(seed: number): { game: Game; seen: GameEvent[]
   const x = dribbler.pos.x + ((game.ball.pos.x - dribbler.pos.x) / away) * 1.1;
   const z = dribbler.pos.z + ((game.ball.pos.z - dribbler.pos.z) / away) * 1.1;
   put(game, 0, x, z);
+  game.players[0].facing = yawOf(game.ball.pos.x - x, game.ball.pos.z - z);
   const seen = play(game, 0.3, (_, i) => ({ steal: i === 0 }), undefined, (_, s) => has(s, 'steal'));
   return { game, seen };
 }

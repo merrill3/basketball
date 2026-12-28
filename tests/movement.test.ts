@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CONTROLS, CROSSOVER, JUMP, MOVE, STAMINA } from '../src/config.ts';
+import { FENCE } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
-import { speedOf } from '../src/sim/movement.ts';
+import { createPlayer, speedOf, turnToward } from '../src/sim/movement.ts';
 import { has, liveGame, looseBall, play } from './support/court.ts';
 
 describe('movement', () => {
@@ -103,6 +104,53 @@ describe('movement', () => {
       expect(most).toBeLessThan(limit);
       expect(speedOf(me)).toBeLessThan(MOVE.runSpeed);
     }
+  });
+
+  it('turns with weight: slow to get going, braked in time, and hardly at all in the air', () => {
+    const degrees = (radians: number): number => (radians * 180) / Math.PI;
+    /** How far a body has turned toward 170 degrees after each step. */
+    const turn = (seconds: number, airborne: boolean): number[] => {
+      const p = createPlayer(0);
+      p.airborne = airborne;
+      const turned: number[] = [];
+      for (let time = 0; time < seconds; time += STEP) {
+        turnToward(p, (170 * Math.PI) / 180, STEP);
+        turned.push(degrees(p.facing));
+      }
+      return turned;
+    };
+    const ground = turn(0.5, false);
+    const speeds = ground.map((angle, i) => (angle - (ground[i - 1] ?? 0)) / STEP);
+    expect(speeds[0]).toBeLessThan(MOVE.turnBody.most / 6);
+    expect(Math.max(...speeds)).toBeLessThanOrEqual(MOVE.turnBody.most + 1e-6);
+    expect(Math.max(...ground)).toBeLessThan(171);
+    expect(ground.findIndex((angle) => angle > 165) * STEP).toBeLessThan(0.36);
+    expect(ground.at(-1)).toBeCloseTo(170, 0);
+    expect(Math.max(...turn(0.3, true))).toBeLessThan(80);
+  });
+
+  it('goes on turning the way it already turns when the target passes behind the back', () => {
+    const p = createPlayer(0);
+    for (let i = 0; i < 6; i++) turnToward(p, 3, STEP);
+    const before = p.facing;
+    for (let i = 0; i < 6; i++) turnToward(p, p.facing - 3, STEP);
+    expect(p.facing).toBeGreaterThan(before);
+  });
+
+  it('is caught by the fence, and does not stop dead there', () => {
+    const game = liveGame({ offense: 1, me: [3, 0], foe: [-6, 9] });
+    const me = game.players[0];
+    let last = 0;
+    let hardest = 0;
+    play(game, 1.5, () => ({ moveZ: -1, sprint: true }), undefined, () => {
+      hardest = Math.max(hardest, last - speedOf(me));
+      last = speedOf(me);
+      return false;
+    });
+    expect(speedOf(me)).toBeLessThan(0.2);
+    expect(hardest).toBeLessThan(1);
+    expect(me.pos.z).toBeGreaterThan(FENCE.minZ + MOVE.bodyRadius - 1e-9);
+    expect(me.pos.z).toBeLessThan(FENCE.minZ + MOVE.bodyRadius + 0.05);
   });
 
   it('jumps to the height its take-off speed gives', () => {

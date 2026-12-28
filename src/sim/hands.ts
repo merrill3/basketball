@@ -58,6 +58,14 @@ export function beginCarry(ball: BallState, p: PlayerState, length: number, arc 
   ball.carryArc = arc;
 }
 
+/** Puts the ball straight into a player's hands, before a game begins. */
+export function putInHands(ball: BallState, p: PlayerState): void {
+  holdOffset(p, target);
+  copy(ball.hold, target);
+  set(ball.pos, p.pos.x + target.x, p.pos.y + target.y, p.pos.z + target.z);
+  ball.carryTime = ball.carryLength;
+}
+
 /** Puts a held ball where the player's hands have it, and gives it their speed. */
 export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
   const oldX = ball.pos.x;

@@ -58,6 +58,8 @@ export interface ShotAttempt {
   letGo: boolean;
   /** Where the ball comes down on a dunk, aim error included. Chosen on the way up. */
   slam: Vec3 | null;
+  /** Speed toward the hoop when it began. */
+  run: number;
 }
 
 export interface PlayerState {
@@ -67,6 +69,8 @@ export interface PlayerState {
   vel: Vec3;
   /** Yaw in radians. 0 faces the hoop end. */
   facing: number;
+  /** How fast the body is turning, in radians per second. */
+  turning: number;
   action: Action;
   /** Seconds since the current action began. */
   actionTime: number;

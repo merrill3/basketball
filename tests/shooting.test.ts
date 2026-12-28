@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT } from '../src/config.ts';
+import { FINISH, SHOT } from '../src/config.ts';
+import { hoopDistance } from '../src/sim/court.ts';
 import { percentage } from '../tools/shot-lab.ts';
 import { find, has, liveGame, play, shootWith } from './support/court.ts';
 
@@ -66,6 +67,40 @@ describe('shooting', () => {
     };
     expect(find(drive(true), 'shot')!.shot.kind).toBe('dunk');
     expect(find(drive(false), 'shot')!.shot.kind).toBe('layup');
+  });
+
+  it('bends the last step before a layup or a dunk, and never changes speed in a jerk on the way up and down', () => {
+    for (const [sprint, x, z] of [[true, 0, 7], [true, 6, 3], [false, 0, 7], [false, -5, 2.5]] as const) {
+      const game = liveGame({ me: [x, z], foe: [-6, 9] });
+      const me = game.players[0];
+      const speed = { x: 0, z: 0 };
+      let pressed = false;
+      let hardest = 0;
+      const seen = play(
+        game,
+        5,
+        () => {
+          const d = hoopDistance(me.pos);
+          if (d < 2.4) pressed = true;
+          if (!pressed) return { moveX: -me.pos.x / d, moveZ: -me.pos.z / d, sprint };
+          return { shoot: !me.shot || me.action === 'gather' || me.actionTime < me.shot.apexTime };
+        },
+        undefined,
+        (_, s) => {
+          const change = Math.hypot(me.vel.x - speed.x, me.vel.z - speed.z);
+          if (me.action === 'gather' || me.action === 'shoot') hardest = Math.max(hardest, change);
+          speed.x = me.vel.x;
+          speed.z = me.vel.z;
+          return has(s, 'land');
+        },
+      );
+      const what = `${sprint ? 'a sprint' : 'a run'} from ${x}, ${z}`;
+      const { shot } = find(seen, 'shot')!;
+      expect(shot.kind, what).toBe(sprint ? 'dunk' : 'layup');
+      // The body gets to the rim right at the top of the jump.
+      expect(shot.distance, what).toBeLessThan((sprint ? FINISH.dunkGap : FINISH.layupGap) + 0.15);
+      expect(hardest, what).toBeLessThan(0.5);
+    }
   });
 
   it('makes a quick tap a bad shot', () => {

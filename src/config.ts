@@ -159,9 +159,15 @@ export const MOVE = {
    */
   lineBrake: 60,
   catchCare: 0.35,
-  /** How fast the body turns to face a new direction, in degrees per second, and how it eases into it. */
-  faceSpeed: 900,
-  faceEase: 19,
+  /** The fence gives: this close to it a body may still move toward it at this many times the distance, per second. */
+  fenceCatch: 14,
+  /**
+   * Turning around: the fastest turn in degrees per second, how quickly it gets going and brakes again
+   * in degrees per second squared, and how it eases into the end, in 1/seconds.
+   */
+  turnBody: { most: 860, start: 10500, stop: 10500, ease: 19 },
+  /** The same in the air, where there is nothing to push against. */
+  turnInAir: { most: 260, start: 1500, stop: 9000, ease: 9 },
   /** Width of each player's body: they cannot stand closer than twice this. */
   bodyRadius: 0.34,
   /**
@@ -327,6 +333,12 @@ export const FINISH = {
   dunkGap: 0.47,
   /** Peak of a layup above the rim. */
   layupArc: 0.42,
+  /**
+   * A dunker leaves the ground this much faster than a steady flight to the ring would need, and reaches
+   * for it on the way. That, and then the ring, brakes them at most this hard.
+   */
+  dunkEarly: 1.3,
+  ringGrip: 40,
   /** Dunks are thrown down at this speed. */
   dunkThrow: 6.5,
   /** Error at full contest for a dunk. Past about 0.11 m the ball catches the ring. */
@@ -391,10 +403,12 @@ export const STEAL = {
 };
 
 export const CROSSOVER = {
-  /** Length of the move, its sideways speed, and how fast the body gets up to it, per second. */
-  time: 0.24,
-  speed: 5.7,
-  push: 34,
+  /** Length of the move and its sideways speed. */
+  time: 0.26,
+  speed: 6.1,
+  /** How hard the outside foot pushes off, and how the push fades out near the full speed, per second. */
+  push: 90,
+  ease: 34,
   /** Share of forward speed kept through the move. */
   keepForward: 0.45,
   cooldown: 0.5,
@@ -422,8 +436,8 @@ export const REBOUND = {
   /** Distance at which hands can take a loose ball, on the ground and in the air. */
   reach: 0.62,
   airReach: 0.75,
-  /** Pulling the ball down in the air keeps this share of your speed, so you land near the catch. */
-  airCatchKeep: 0.4,
+  /** Pulling the ball down in the air slows you this hard, so you land near the catch. */
+  airBrake: 20,
   /** After losing the ball you cannot grab it back for this long. */
   fumbleTime: 0.4,
 };

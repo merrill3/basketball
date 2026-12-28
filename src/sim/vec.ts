@@ -44,6 +44,8 @@ export function wrapAngle(a: number): number {
   return r;
 }
 
+export const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+
 /**
  * Yaw for a direction along the ground. Yaw 0 looks toward the hoop end (-z),
  * which matches how Three.js rotates an object around y.

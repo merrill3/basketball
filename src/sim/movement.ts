@@ -1,7 +1,7 @@
 import { COURT, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
-import { clamp, clamp01, lerp, smooth, vec, wrapAngle } from './vec.ts';
+import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
 
 /** Seconds after a contact in which a body still counts as touched. */
 const CONTACT_TIME = 0.15;
@@ -12,6 +12,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     pos: vec(0, 0, id === 0 ? COURT.checkSpotZ : COURT.checkSpotZ - COURT.checkGap),
     vel: vec(),
     facing: id === 0 ? 0 : Math.PI,
+    turning: 0,
     action: 'free',
     actionTime: 0,
     actionLength: 0,
@@ -143,11 +144,23 @@ export function coast(p: PlayerState, dt: number, rate = MOVE.brake): void {
   p.vel.z *= k;
 }
 
-/** Turns the body, eased into the end of the turn. `ease` is the share of the rest it covers per second. */
-export function turnToward(p: PlayerState, yaw: number, dt: number, ease = MOVE.faceEase): void {
-  const max = ((MOVE.faceSpeed * Math.PI) / 180) * dt;
-  const left = wrapAngle(yaw - p.facing) * Math.min(1, ease * dt);
-  p.facing = wrapAngle(p.facing + clamp(left, -max, max));
+/**
+ * Turns the body toward `yaw`. It has weight: a turn gets going, brakes in time and eases into its end.
+ * In the air it goes on much as it was, unless `pushed`: a shooter took the turn along from the ground.
+ */
+export function turnToward(p: PlayerState, yaw: number, dt: number, pushed = false, ease?: number): void {
+  const turn = p.airborne && !pushed ? MOVE.turnInAir : MOVE.turnBody;
+  let left = wrapAngle(yaw - p.facing);
+  // Nearly the other way around: whoever is turning already goes on the same way.
+  if (Math.abs(left) > 2.6 && left * p.turning < 0) left += Math.sign(p.turning) * Math.PI * 2;
+  const most = radians(turn.most);
+  const stop = radians(turn.stop);
+  const far = Math.abs(left);
+  const wanted = Math.sign(left) * Math.min(most, far * (ease ?? turn.ease), Math.sqrt(1.6 * stop * far));
+  const faster = Math.abs(wanted) > Math.abs(p.turning) && wanted * p.turning >= 0;
+  const change = (faster ? radians(turn.start) : stop) * dt;
+  p.turning += clamp(wanted - p.turning, -change, change);
+  p.facing = wrapAngle(p.facing + p.turning * dt);
 }
 
 export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): void {
@@ -194,17 +207,21 @@ export function integrate(p: PlayerState, dt: number): number {
   return landed;
 }
 
+/** Wire gives: it catches a body over the last bit of the way instead of stopping it dead. */
+function catchAt(p: PlayerState, axis: 'x' | 'z', fence: number, way: 1 | -1): void {
+  const room = way * (fence - p.pos[axis]);
+  if (room < 0) p.pos[axis] = fence;
+  const most = Math.max(0, room) * MOVE.fenceCatch;
+  if (way * p.vel[axis] > most) p.vel[axis] = way * most;
+}
+
 /** Bodies stop at the fence and at the pole. */
 export function stayInYard(p: PlayerState): void {
   const r = MOVE.bodyRadius;
-  if (Math.abs(p.pos.x) > FENCE.x - r) {
-    p.pos.x = Math.sign(p.pos.x) * (FENCE.x - r);
-    p.vel.x = 0;
-  }
-  if (p.pos.z > FENCE.maxZ - r || p.pos.z < FENCE.minZ + r) {
-    p.pos.z = clamp(p.pos.z, FENCE.minZ + r, FENCE.maxZ - r);
-    p.vel.z = 0;
-  }
+  catchAt(p, 'x', FENCE.x - r, 1);
+  catchAt(p, 'x', r - FENCE.x, -1);
+  catchAt(p, 'z', FENCE.maxZ - r, 1);
+  catchAt(p, 'z', FENCE.minZ + r, -1);
   const px = p.pos.x;
   const pz = p.pos.z - HOOP.poleZ;
   const d = Math.hypot(px, pz);

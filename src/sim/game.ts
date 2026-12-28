@@ -29,6 +29,7 @@ import {
   isBehindBoard,
   isDribbling,
   isShielded,
+  putInHands,
   slamPoint,
 } from './hands.ts';
 import {
@@ -64,6 +65,7 @@ import type {
   PlayerInput,
   PlayerState,
   PlayerStats,
+  ShotAttempt,
   ShotFlight,
   ShotKind,
   Surface,
@@ -78,6 +80,7 @@ import {
   flatDistance,
   forwardX,
   forwardZ,
+  radians,
   rightX,
   rightZ,
   set,
@@ -92,7 +95,6 @@ export const STEP = 1 / SIM.tickRate;
 
 const IDLE = idleInput();
 
-const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 /** The dribble at the hip is this far around from the front of the body. */
 const HIP_ANGLE = radians(98);
 
@@ -150,14 +152,13 @@ export class Game {
     this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
     this.ball = createBall(this.offense);
-    set(this.ball.pos, 0, 1, COURT.checkSpotZ);
     this.startCheck(this.offense);
     for (const p of this.players) {
       const mark = this.markFor(p.id);
       set(p.pos, mark.x, 0, mark.z);
       p.facing = p.id === this.offense ? 0 : Math.PI;
     }
-    carryBall(this.ball, this.players[this.offense], STEP);
+    putInHands(this.ball, this.players[this.offense]);
   }
 
   /** Starts a game that was created with `waitForStart`. */
@@ -377,11 +378,12 @@ export class Game {
         break;
 
       case 'shoot':
-        this.faceHoop(p);
+        this.faceShot(p);
         this.stepShot(p, input);
         break;
 
       case 'jump':
+        if (hasBall) coast(p, STEP, REBOUND.airBrake);
         this.faceNaturally(p, hasBall);
         break;
 
@@ -401,7 +403,7 @@ export class Game {
         break;
 
       case 'crossover':
-        this.goFor(p, p.dashX, p.dashZ, CROSSOVER.push);
+        this.goFor(p, p.dashX, p.dashZ, CROSSOVER.ease, CROSSOVER.push);
         if (p.actionTime >= CROSSOVER.time || !hasBall) this.setAction(p, 'free');
         this.faceNaturally(p, hasBall);
         break;
@@ -463,7 +465,14 @@ export class Game {
   }
 
   private faceHoop(p: PlayerState): void {
-    turnToward(p, yawOf(-p.pos.x, -p.pos.z), STEP);
+    turnToward(p, yawOf(-p.pos.x, -p.pos.z), STEP, true);
+  }
+
+  /** The shooter looks at the hoop. After a layup or a dunk the body flies on the way it is, past the hoop. */
+  private faceShot(p: PlayerState): void {
+    const { shot } = this.ball;
+    if (p.shot || (shot?.shooter === p.id && shot.kind === 'jumper')) this.faceHoop(p);
+    else turnToward(p, p.facing, STEP);
   }
 
   /** Where the ball handler looks: at the hoop, opening up to the side while moving across. */
@@ -496,7 +505,7 @@ export class Game {
         tuck = (ballAt < 0 ? -missing : missing) * p.guarded;
       }
       // Eased, so quick changes of mind do not make the body twitch.
-      turnToward(p, look + tuck, STEP, 1 / DRIBBLE.turnTime);
+      turnToward(p, look + tuck, STEP, false, 1 / DRIBBLE.turnTime);
       return;
     }
     const speed = speedOf(p);
@@ -590,6 +599,7 @@ export class Game {
       apexTime: apexTimeOf(jumpSpeed),
       letGo: !input.shoot,
       slam: null,
+      run: Math.max(0, toward),
     };
     beginCarry(this.ball, p, JUMP.gather + 0.1);
   }
@@ -603,6 +613,8 @@ export class Game {
         const keep = SHOT.carrySpeed ** (STEP / JUMP.gather);
         p.vel.x *= keep;
         p.vel.z *= keep;
+      } else {
+        this.aimBodyAtRim(p, shot, Math.max(STEP, JUMP.gather + STEP - p.actionTime));
       }
     } else {
       coast(p, STEP, 9);
@@ -613,8 +625,7 @@ export class Game {
     if (shot) {
       p.vel.y = shot.jumpSpeed;
       shot.outside = isBeyondArc(p.pos.x, p.pos.z);
-      if (shot.kind !== 'jumper') this.aimBodyAtRim(p, shot.kind, shot.apexTime);
-      else if (isBehindBoard(p.pos)) p.vel.z = Math.min(0, p.vel.z);
+      if (shot.kind === 'jumper' && isBehindBoard(p.pos)) p.vel.z = Math.min(0, p.vel.z);
       spendStamina(p, shot.kind === 'dunk' ? STAMINA.dunkCost : STAMINA.jumpCost);
       this.setAction(p, 'shoot');
     } else {
@@ -625,23 +636,52 @@ export class Game {
     this.events.push({ type: 'jump', player: p.id });
   }
 
-  /** Steers the take-off so the body reaches the rim at the top of the jump. */
-  private aimBodyAtRim(p: PlayerState, kind: 'layup' | 'dunk', apexTime: number): void {
-    const to = finishSpot(p.pos, kind, this.spot);
-    const dx = to.x - p.pos.x;
-    const dz = to.z - p.pos.z;
-    const way = Math.max(0.01, Math.hypot(dx, dz));
-    const along = (p.vel.x * dx + p.vel.z * dz) / way;
+  /**
+   * Bends the last step before a layup or a dunk, `left` seconds before the feet leave the ground:
+   * by then the body is on its way to the rim, and it gets there at the top of the jump.
+   */
+  private aimBodyAtRim(p: PlayerState, shot: ShotAttempt, left: number): void {
+    const to = finishSpot(p.pos, shot.kind === 'dunk' ? 'dunk' : 'layup', this.spot);
+    // A dunker takes off a bit faster than needed, because the ring brakes the end of the flight.
+    const early = shot.kind === 'dunk' ? FINISH.dunkEarly : 1;
+    const time = shot.apexTime / early + left / 2;
+    let x = (to.x - p.pos.x - (p.vel.x * left) / 2) / time;
+    let z = (to.z - p.pos.z - (p.vel.z * left) / 2) / time;
     // Already too close: only a small hop back.
-    const most = hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : Math.max(3, along * 1.12);
-    const speed = Math.min(way / apexTime, most);
-    p.vel.x = (dx / way) * speed;
-    p.vel.z = (dz / way) * speed;
+    const most = hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : Math.max(3, shot.run * 1.12);
+    const speed = Math.hypot(x, z);
+    if (speed > most) {
+      x *= most / speed;
+      z *= most / speed;
+    }
+    p.wantX = x;
+    p.wantZ = z;
+    p.vel.x += ((x - p.vel.x) * STEP) / left;
+    p.vel.z += ((z - p.vel.z) * STEP) / left;
+  }
+
+  /** On the way to a dunk: the reach for the ring slows the flight, so that the body hangs there at the top. */
+  private brakeAtRing(p: PlayerState, left: number): void {
+    const speed = speedOf(p);
+    if (p.touched > 0 || speed < 0.01) return;
+    const to = finishSpot(p.pos, 'dunk', this.spot);
+    const way = flatDistance(p.pos, to);
+    const wanted = Math.min(speed, (FINISH.dunkEarly * way) / Math.max(STEP, left));
+    const x = way > 0.01 ? ((to.x - p.pos.x) / way) * wanted : 0;
+    const z = way > 0.01 ? ((to.z - p.pos.z) / way) * wanted : 0;
+    const change = Math.hypot(x - p.vel.x, z - p.vel.z);
+    const share = Math.min(1, (FINISH.ringGrip * STEP) / Math.max(1e-6, change));
+    p.vel.x += (x - p.vel.x) * share;
+    p.vel.z += (z - p.vel.z) * share;
   }
 
   private stepShot(p: PlayerState, input: PlayerInput): void {
     const { shot } = p;
-    if (!shot) return;
+    if (!shot) {
+      const last = this.ball.shot;
+      if (last?.kind === 'dunk' && last.shooter === p.id && !last.blocked) coast(p, STEP, FINISH.ringGrip);
+      return;
+    }
     if (!input.shoot) shot.letGo = true;
     const t = p.actionTime;
 
@@ -655,6 +695,7 @@ export class Game {
           const { spread } = aimFor('dunk', 0, 0, contestLevel(p, foe));
           shot.slam = slamPoint(this.rng.gauss() * spread, this.rng.gauss() * spread);
         }
+        this.brakeAtRing(p, shot.apexTime - t);
         if (t >= shot.apexTime) this.release(p, 0);
         return;
       }
@@ -700,8 +741,6 @@ export class Game {
       set(ball.vel, 0, -FINISH.dunkThrow, 0);
       set(ball.spin, 0, 0, 0);
       // Hang on the ring for a moment.
-      p.vel.x *= 0.1;
-      p.vel.z *= 0.1;
       p.vel.y = Math.min(p.vel.y, 0.4);
     } else {
       copy(ball.vel, shotVelocity(ball.pos, shot.kind, d, timingError, contest, this.rng));
@@ -772,11 +811,15 @@ export class Game {
     this.events.push({ type: 'stumble', player: p.id, cause, length });
   }
 
-  /** A move with a speed of its own: the body gets there at `rate` per second, whatever the stick says. */
-  private goFor(p: PlayerState, x: number, z: number, rate: number): void {
-    const pull = Math.min(1, rate * STEP);
+  /**
+   * A move with a speed of its own, whatever the stick says: the body covers the share `ease` of
+   * what is missing per second, but the legs push at most `most` hard.
+   */
+  private goFor(p: PlayerState, x: number, z: number, ease: number, most = Infinity): void {
     p.wantX = x;
     p.wantZ = z;
+    const missing = Math.hypot(x - p.vel.x, z - p.vel.z);
+    const pull = Math.min(1, ease * STEP, (most * STEP) / Math.max(1e-6, missing));
     p.vel.x += (x - p.vel.x) * pull;
     p.vel.z += (z - p.vel.z) * pull;
   }
@@ -1091,10 +1134,6 @@ export class Game {
     if (p.action === 'steal') this.setAction(p, 'free');
     // A shooter who catches their own miss in the air comes down with it.
     else if (p.action === 'shoot') p.action = 'jump';
-    if (p.airborne) {
-      p.vel.x *= REBOUND.airCatchKeep;
-      p.vel.z *= REBOUND.airCatchKeep;
-    }
     beginCarry(ball, p, 0.16);
 
     if (keepsBall) {

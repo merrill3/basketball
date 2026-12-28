@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { GameEvent } from '../../../sim/types.ts';
 import { clamp, clamp01, lerp, smooth, wrapAngle } from '../../../sim/vec.ts';
-import { MOVE } from '../../../config.ts';
+import { JUMP, MOVE } from '../../../config.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
 import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
@@ -12,7 +12,7 @@ import { Hands } from './hands.ts';
 import { Moment } from './moment.ts';
 import { Mood } from './mood.ts';
 import type { Pose } from './pose.ts';
-import { L, P, legAt } from './pose.ts';
+import { A, L, P, armAt, legAt } from './pose.ts';
 import { Posture } from './posture.ts';
 import { Spring } from './spring.ts';
 import type { Ground } from './stride.ts';
@@ -39,6 +39,11 @@ const ROCK = { shift: 0.034, roll: 0.045, chest: 0.05 };
 const DIP = { crouch: 0.026, pitch: 0.055, roll: 0.05 };
 /** A quick turn winds the body up: the chest stays behind by this much per radian per second. */
 const WIND = { chest: 0.045, most: 0.3 };
+/**
+ * In the air the legs hang behind on the way up and reach ahead on the way down, in meters at a full run,
+ * the trunk arches and then folds, in radians, and free arms float up, in meters. The top of the jump is as the stance says.
+ */
+const FLY = { legs: 0.13, standing: 0.35, hips: 0.12, chest: 0.09, arms: 0.05 };
 /** Breaths per second and how far the chest moves, resting and out of breath. */
 const BREATH = { calm: [0.3, 0.012], hard: [0.95, 0.05] };
 /** How fast the head follows the ball, and how far it turns from the chest. */
@@ -86,6 +91,8 @@ export class Mover {
   /** 0..1: how much of the swing of a run is in the body, and how much weight is on the feet. */
   private running = 0;
   private weight = 1;
+  /** 1 on leaving the ground, 0 at the top of a jump, -1 before landing. */
+  private rise = 0;
   private lastTime = -1;
   private lastX = 0;
   private lastZ = 0;
@@ -103,10 +110,13 @@ export class Mover {
 
   update(me: PlayerView, foe: PlayerView, view: GameView, events: readonly GameEvent[], dt: number): void {
     const { moment: m, mood, posture, stride, body } = this;
+    const cut = this.isCut(me, view);
+    if (cut) mood.reset();
     const turn = wrapAngle(Math.PI - me.yaw) * mood.turned;
     m.read(me, foe, view, turn, dt);
     this.countBounces(me);
-    body.begin(this.noticeCut(me, view) ? Infinity : dt);
+    if (cut) this.startOver();
+    body.begin(cut ? Infinity : dt);
     mood.update(m, events);
     this.feel(m, events);
 
@@ -128,12 +138,15 @@ export class Mover {
     this.lastTime = view.time;
   }
 
-  /** A new game, or a player put somewhere else, starts from a clean stand instead of sliding there. */
-  private noticeCut(me: PlayerView, view: GameView): boolean {
+  /** A new game, or a player put somewhere else. */
+  private isCut(me: PlayerView, view: GameView): boolean {
     const jumped = Math.hypot(me.x - this.lastX, me.z - this.lastZ) > 1;
-    if (this.lastTime >= 0 && !jumped && view.time >= this.lastTime - 0.01) return false;
+    return this.lastTime < 0 || jumped || view.time < this.lastTime - 0.01;
+  }
+
+  /** Begins from a clean stand instead of sliding there. */
+  private startOver(): void {
     this.moment.cut();
-    this.mood.reset();
     this.posture.reset();
     this.hands.reset();
     this.cloth.reset();
@@ -144,7 +157,6 @@ export class Mover {
     this.weight = 1;
     this.readGround(this.moment);
     this.stride.reset(this.ground);
-    return true;
   }
 
   /** Landings, collisions and blocks push on the body. */
@@ -234,6 +246,7 @@ export class Mover {
     pose[P.shiftX] += (m.velocity.x / speed) * surge;
     pose[P.shiftZ] += (m.velocity.z / speed) * surge;
     this.leanInto(m, pose);
+    this.fly(m, pose);
 
     const tired = me.winded ? 1 : clamp01((0.45 - me.stamina) / 0.45) * 0.6;
     this.effort += (tired - this.effort) * (1 - Math.exp(-dt * 1.6));
@@ -298,6 +311,22 @@ export class Mover {
     }
     pose[P.chestYaw] -= this.wind.value;
     pose[P.hipYaw] += this.wind.value * 0.35;
+  }
+
+  /** Nobody hangs in the air like a statue. */
+  private fly(m: Moment, pose: Pose): void {
+    const { me, velocity } = m;
+    if (me.airborne) this.rise = clamp(me.vy / JUMP.speed, -1, 1);
+    const share = this.rise * (1 - this.weight);
+    if (Math.abs(share) < 1e-3) return;
+    const forward = clamp(-velocity.z / MOVE.runSpeed, -1, 1);
+    const swing = FLY.legs * lerp(FLY.standing, 1, Math.abs(forward)) * (forward < -0.2 ? -1 : 1);
+    for (const side of SIDES) {
+      pose[legAt(side) + L.forward] -= swing * share;
+      pose[armAt(side) + A.up] -= FLY.arms * share;
+    }
+    pose[P.hipPitch] -= FLY.hips * share;
+    pose[P.chestPitch] -= FLY.chest * share;
   }
 
   /** Lowers the hips when a planted foot is too far away to stay on the ground. */

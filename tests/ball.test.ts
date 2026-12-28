@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BALL, HOOP, SIM } from '../src/config.ts';
-import { createBall, solveArc, stepLooseBall } from '../src/sim/ball.ts';
+import { createBall, hitBody, solveArc, stepLooseBall } from '../src/sim/ball.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Rng } from '../src/sim/rng.ts';
 import type { BallState } from '../src/sim/types.ts';
-import { set } from '../src/sim/vec.ts';
+import { set, vec } from '../src/sim/vec.ts';
 import { follow } from '../tools/shot-lab.ts';
 
 const quiet = { onContact: () => {}, onThrough: () => {} };
@@ -90,6 +90,28 @@ describe('ball physics', () => {
         expect(toMetal).toBeGreaterThan(BALL.radius * 0.8);
       }
     }
+  });
+
+  it('bounces off someone who stands in the way, from the shins to the head, and not above that', () => {
+    const throwAt = (height: number): BallState => {
+      const ball = createBall();
+      set(ball.pos, 1, height, 3);
+      set(ball.vel, -5, 0, 0);
+      for (let time = 0; time < 0.3; time += STEP) {
+        const before = energy(ball);
+        hitBody(ball, vec(0, 0, 3));
+        expect(energy(ball)).toBeLessThanOrEqual(before + 1e-9);
+        ball.pos.x += ball.vel.x * STEP;
+        ball.pos.y += ball.vel.y * STEP;
+      }
+      return ball;
+    };
+    for (const height of [0.4, 1, 1.6]) {
+      const ball = throwAt(height);
+      expect(ball.vel.x, `at ${height} m`).toBeGreaterThan(1);
+      expect(ball.pos.x, `at ${height} m`).toBeGreaterThan(0.25);
+    }
+    expect(throwAt(2.2).vel.x).toBe(-5);
   });
 
   it('counts only a ball that drops through from above', () => {

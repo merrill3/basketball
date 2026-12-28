@@ -46,8 +46,9 @@ const JUMPER: Track = [
 const LAYUP: Track = [
   [0.14, STANCES.gather],
   [0.55, STANCES.layup],
-  [1.25, STANCES.layup],
-  [1.6, STANCES.drop],
+  [1, STANCES.layup],
+  [1.3, STANCES.laidUp],
+  [1.65, STANCES.drop],
 ];
 const DUNK: Track = [
   [0.13, STANCES.gather],
