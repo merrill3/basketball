@@ -1,4 +1,4 @@
-import { CONTEST, FINISH, SHOT, SIM } from '../config.ts';
+import { CONTEST, COURT, FINISH, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
 import { RIM_CENTER, hoopDistance } from './court.ts';
 import type { Rng } from './rng.ts';
@@ -74,7 +74,7 @@ export function aimFor(
       spread: Math.hypot(FINISH.baseError, beyond * 0.4, FINISH.contestError * contest),
     };
   }
-  const reach = clamp(distance / 6.75, 0.25, 1.4);
+  const reach = clamp(distance / COURT.arcRadius, 0.25, 1.4);
   const base =
     SHOT.baseError +
     SHOT.errorPerMeter * distance +

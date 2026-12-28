@@ -44,6 +44,25 @@ describe('crossover', () => {
     expect(find(seen, 'stumble')).toMatchObject({ player: 1, cause: 'crossover' });
   });
 
+  it('makes them slide on the wrong way instead of stopping them', () => {
+    let from = 0;
+    let slid = 0;
+    const game = liveGame({ me: [-2, 7.4], foe: [-2, 6.2] });
+    const foe = game.players[1];
+    play(
+      game,
+      1.6,
+      (_, i) => (i < 60 ? { moveX: 1 } : { moveX: -1, crossover: i === 60 }),
+      () => ({ moveX: foe.action === 'stumble' ? -1 : 1 }),
+      (_, seen) => {
+        if (!has(seen, 'stumble')) from = foe.pos.x;
+        else slid = Math.max(slid, foe.pos.x - from);
+        return false;
+      },
+    );
+    expect(slid).toBeGreaterThan(0.8);
+  });
+
   it('leaves the balance of one who stops or turns in time', () => {
     const inTime = CROSSOVER.readTime - 0.03;
     expect(has(cutBack((since) => (since < inTime ? 1 : 0)), 'stumble')).toBe(false);

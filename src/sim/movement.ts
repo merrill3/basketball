@@ -90,11 +90,12 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
   const sz = dz - along * uz;
   const side = Math.hypot(sx, sz);
 
+  const grip = p.action === 'stumble' ? STUMBLE.grip : 1;
   const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
   const push = (speed >= running - 0.05 ? MOVE.sprintAccel : MOVE.accel) * legs;
-  const alongStep = clamp(along, -MOVE.brake * dt, push * dt);
+  const alongStep = clamp(along, -MOVE.brake * grip * dt, push * dt);
   const sprintShare = clamp01((speed - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
-  const sideStep = Math.min(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * dt);
+  const sideStep = Math.min(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip * dt);
 
   p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
   p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);

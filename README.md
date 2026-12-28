@@ -9,7 +9,7 @@ There is no backend, no account and nothing to download.
 
 ## Run it
 
-You need Node 20.19 or newer.
+You need Node 22.12 or a later 22, Node 24, or Node 26 and up.
 
 ```sh
 npm install
@@ -77,8 +77,9 @@ npm run typecheck
 | --- | --- |
 | `src/config.ts` | All tuning values |
 | `src/sim/` | The game itself: rules, ball physics, movement, shooting, opponent. Fixed 120 steps per second, seeded randomness, no graphics |
+| `src/input/` | Keyboard |
 | `src/render/` | Three.js: camera, light, courtyard, court, crowd and players |
-| `src/audio/` | All sounds, built with the Web Audio API |
+| `src/audio/` | All sounds, built with the Web Audio API. How loud each one is: `src/audio/tuning.ts` |
 | `src/ui/` | Title, display during play, pause and results |
 | `src/app.ts` | Connects the parts and runs the clock |
 | `tests/`, `tools/` | Tests, the scripted test player and the balance report |

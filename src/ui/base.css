@@ -1,7 +1,7 @@
 /* What every screen shares: colors, type, slabs, buttons and keys. */
 
 :root {
-  /* The same values as in src/render/palette.ts. */
+  /* From src/render/palette.ts. Umber and seam are a little darker or lighter here, for text and lines on top of the picture. */
   --chalk: #eadfc8;
   --umber: #2b211c;
   --umber-raised: #44352d;

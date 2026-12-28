@@ -10,7 +10,7 @@ import { bend, pipe, rod } from './pipes.ts';
 import { Spring } from './spring.ts';
 
 /** The arm that carries the board, exactly where the ball meets it in the game. */
-const ARM = { y: 3.15, radius: 0.1, bend: 0.45 };
+const ARM = { y: HOOP.armHeight, radius: HOOP.armRadius, bend: 0.45 };
 
 /** The metal of the ring is drawn a little thicker than it is, to stay clear from far away. */
 const RING_METAL = 0.0125;

@@ -11,6 +11,7 @@ import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { Difficulty } from '../src/config.ts';
+import { COURT } from '../src/config.ts';
 import type { PlayerStats } from '../src/sim/types.ts';
 import { scriptedMatch } from './match.ts';
 import type { LabShot } from './shot-lab.ts';
@@ -121,7 +122,7 @@ function printShots(answers: Answer[]): void {
     answers.map((a) => [a.job.type === 'shots' ? `${a.job.row}:${a.job.column}` : '', a.percent ?? 0]),
   );
   const shots = SHOTS_PER_ANGLE * ANGLES.length;
-  console.log(`Jump shots that go in, by distance (${shots} shots each; the arc is at 6.75 m)\n`);
+  console.log(`Jump shots that go in, by distance (${shots} shots each; the arc is at ${COURT.arcRadius} m)\n`);
   console.log(`${''.padEnd(28)}${DISTANCES.map((d) => pad(`${d} m`, 8)).join('')}`);
   CONDITIONS.forEach(([name], row) => {
     const line = DISTANCES.map((_, column) => pad(`${Math.round(cells.get(`${row}:${column}`)!)}%`, 8));

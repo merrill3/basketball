@@ -239,7 +239,8 @@ export class Game {
     const dx = spots[p.id] - p.pos.x;
     const dz = (won ? 4.6 : 2.2) - p.pos.z;
     const gap = Math.hypot(dx, dz);
-    const pace = gap < 0.2 ? 0 : Math.min(0.45, gap) / gap;
+    // The loser is in more of a hurry, and out of the picture of the winner before long.
+    const pace = gap < 0.2 ? 0 : Math.min(won ? 0.45 : 0.7, gap) / gap;
     this.walk.moveX = dx * pace;
     this.walk.moveZ = dz * pace;
     return this.walk;

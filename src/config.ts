@@ -348,8 +348,8 @@ export const CROSSOVER = {
   /** Speed the wrong way at which that starts to matter. */
   leanFrom: 1.2,
   /** Seconds off balance per meter per second beyond that, and the cap. */
-  stumblePerLean: 0.1,
-  stumbleMax: 0.5,
+  stumblePerLean: 0.16,
+  stumbleMax: 0.7,
   /** Shorter stumbles than this are ignored. */
   stumbleMin: 0.12,
 };
@@ -357,6 +357,8 @@ export const CROSSOVER = {
 export const STUMBLE = {
   /** Share of normal speed while off balance. */
   speedFactor: 0.28,
+  /** Share of normal braking and turning: the body slides on the way it was going. */
+  grip: 0.28,
 };
 
 export const REBOUND = {

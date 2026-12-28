@@ -38,7 +38,7 @@ export class Sharpness {
   private full = 0;
   private smoothFor = 0;
   private patience = RETRY;
-  /** Went up a size a moment ago, and it is not yet clear that the card can take it. */
+  /** Went up a size not long ago, and it is not yet clear that the card can take it. */
   private trying = false;
   private settled = false;
 
@@ -59,7 +59,8 @@ export class Sharpness {
     this.elapsed += dt;
     if (this.elapsed < 0) return false;
     this.frames.push(dt);
-    if (this.elapsed < (this.trying ? SHORT_WINDOW : WINDOW)) return false;
+    const justUp = this.trying && this.smoothFor < WINDOW;
+    if (this.elapsed < (justUp ? SHORT_WINDOW : WINDOW)) return false;
     const frame = typical(this.frames);
     this.frames.length = 0;
     const looked = this.elapsed;
@@ -69,7 +70,7 @@ export class Sharpness {
 
   private smooth(seconds: number): boolean {
     this.smoothFor += seconds;
-    if (this.trying && this.smoothFor >= WINDOW) this.trying = false;
+    if (this.smoothFor >= RETRY) this.trying = false;
     if (this.scale === 1 || this.smoothFor < this.patience) return false;
     // It may have been slow for another reason, such as a busy computer.
     this.scale = Math.min(1, this.scale / CUT);
