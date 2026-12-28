@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
 import { Guarding } from '../src/input/guarding.ts';
-import { guardOf } from '../src/render/guard.ts';
+import { canReachFor, guardOf } from '../src/render/guard.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import type { Game } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
@@ -161,6 +161,21 @@ describe('holding your ground', () => {
 });
 
 describe('what you see on defense', () => {
+  it('shows a steal as possible only near a dribble', () => {
+    const possible = (gap: number, held: boolean): boolean => {
+      const game = liveGame({ offense: 1, me: [0, 7 - gap], foe: [0, 7] });
+      put(game, 0, 0, 7 - gap);
+      put(game, 1, 0, 7);
+      game.players[1].holding = held;
+      const views = new ViewBuffer(game);
+      views.capture(game);
+      return canReachFor(views.sample(1));
+    };
+    expect(possible(1.2, false)).toBe(true);
+    expect(possible(1.2, true)).toBe(false);
+    expect(possible(3, false)).toBe(false);
+  });
+
   it('marks a spot from which a jump really smothers the shot, and nothing else', () => {
     let covered = 0;
     let open = 0;

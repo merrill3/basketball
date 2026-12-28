@@ -1,9 +1,12 @@
-import { BLOCK, CONTEST } from '../config.ts';
+import { BLOCK, CONTEST, STEAL } from '../config.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
 
 export const BEHIND = 'You were behind them';
+
+/** A step and a stretched arm get this much closer to the ball while you reach for it. */
+const LUNGE = 0.45;
 
 /** A jump at a shot carries you toward it, at least this far: see leapAtBall in src/sim/game.ts. */
 const LEAP = 0.4;
@@ -21,6 +24,14 @@ export function guardOf(view: GameView): { covered: boolean; goesUp: boolean } {
   const ready = you.action !== 'stumble' && you.action !== 'steal';
   const covered = ready && near * front >= CONTEST.smotheredAt;
   return { covered, goesUp: covered && foe.shotKind !== null && !foe.released && !you.airborne };
+}
+
+/** There is a dribble close enough to reach for. A ball in both hands or in a shot cannot be stolen. */
+export function canReachFor(view: GameView): boolean {
+  const [you, foe] = view.players;
+  const { ball } = view;
+  if (view.phase !== 'live' || !foe.dribbling || foe.shotKind !== null) return false;
+  return Math.hypot(ball.x - you.x, ball.z - you.z) < STEAL.reach + LUNGE;
 }
 
 /** The one thing that kept your defense from counting more, in the moment the ball leaves their hands. */

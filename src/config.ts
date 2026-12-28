@@ -293,7 +293,7 @@ export const JUMP = {
   /** Take-off speed for a dunk, about a 1.1 m jump. */
   dunkSpeed: 4.65,
   /** Knee bend before leaving the ground. A jump shot takes longer: see SHOT.windUp. */
-  gather: 0.09,
+  gather: 0.07,
   /** Slowed steps after landing, longer after your own jump shot (the shooter watches the ball) and after a block. */
   landTime: 0.12,
   followThrough: 0.4,
@@ -309,7 +309,7 @@ export const SHOT = {
    * Seconds from pressing Shoot until a jump shot leaves the ground: the ball dips, the knees bend.
    * This is what a defender reads. Shorter shots are harder to block than a person can react.
    */
-  windUp: 0.15,
+  windUp: 0.16,
   /** Release within this many seconds of the top of the jump and the timing is perfect. */
   perfectWindow: 0.045,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
@@ -395,7 +395,7 @@ export const FINISH = {
   /** Nobody dunks through somebody: with a defender on their feet this close to the way to the ring it becomes a layup. */
   dunkLane: 0.5,
   /** Knee bend of the last step before a layup or a dunk. */
-  lastStep: 0.13,
+  lastStep: 0.14,
 };
 
 /* ------------------------------------------------------------------ */
@@ -419,10 +419,10 @@ export const CONTEST = {
 
 export const BLOCK = {
   /** Size of the blocking hand around its center. */
-  handRadius: 0.17,
+  handRadius: 0.16,
   /** The hand goes for the ball: height of the shoulder above the feet, and how far the palm gets from there. */
   shoulder: 1.565,
-  arm: 0.85,
+  arm: 0.8,
   /** It stays at least this high above the shoulder and this close to where the body faces, in degrees. */
   lowest: 0.3,
   aside: 70,
@@ -472,7 +472,7 @@ export const STEAL = {
   /** Seconds off balance after a miss (see STUMBLE for the speed), and until the next reach after that. */
   missStumble: 0.7,
   /** The same after a reach that got as far as the ball, only at the wrong moment or around the wrong side of the body. */
-  nearStumble: 0.35,
+  nearStumble: 0.5,
   cooldown: 0.35,
 };
 
@@ -652,7 +652,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     mistakeChance: 0.16,
     biteChance: 0.42,
     contestChance: 0.68,
-    jumpDelay: [0.05, 0.22],
+    jumpDelay: [0.07, 0.24],
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
@@ -671,7 +671,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     mistakeChance: 0.08,
     biteChance: 0.16,
     contestChance: 0.86,
-    jumpDelay: [0.1, 0.26],
+    jumpDelay: [0.13, 0.3],
     stealRate: 0.18,
     stealPatience: 0.92,
     crossoverChance: 0.65,

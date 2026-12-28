@@ -66,6 +66,8 @@ const REACH = 0.55;
 const STRIKE = { run: 0.14, stop: 0.3 };
 /** A guard never stands still: one foot after the other is set down anew, at most this far away, every so many seconds. */
 const RESET = { far: 0.1, every: [0.38, 0.8] };
+/** And now and then the front foot jabs at the ball handler: this far, for this long, and this many seconds apart. */
+const JAB = { far: 0.24, time: 0.27, every: [1.2, 3] };
 /** Heel of the foot without weight, in radians. */
 const LIGHT = 0.32;
 /** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. */
@@ -183,6 +185,11 @@ export class Stride {
   /** Seconds until a guard who stands sets a foot down anew, how often that was, and where the feet are now, seen from their place. */
   private rest = 0;
   private resets = 0;
+  /** Seconds until the next jab, and whether the front foot is out there now. */
+  private toJab = JAB.every[0];
+  private out = false;
+  /** 0..1: how far the body goes along with a jab. */
+  jab = 0;
   private readonly set: readonly [{ out: number; ahead: number }, { out: number; ahead: number }] = [
     { out: 0, ahead: 0 },
     { out: 0, ahead: 0 },
@@ -247,13 +254,27 @@ export class Stride {
     const [left, right] = this.feet;
     if (this.going || g.slide < 0.6) {
       this.rest = RESET.every[0];
-      return;
+      this.out = false;
     }
+    this.jab += ((this.out ? 1 : 0) - this.jab) * (1 - Math.exp(-dt * SOFTLY));
+    if (this.going || g.slide < 0.6) return;
     this.rest -= dt;
+    this.toJab -= dt;
     if (this.rest > 0 || !left.planted || !right.planted) return;
     const some = (n: number): number => ((this.resets * n) % 1) * 2 - 1;
     this.resets++;
     this.rest = lerp(RESET.every[0], RESET.every[1], some(0.618) * 0.5 + 0.5);
+    const front = g.leftForward > 0 ? 0 : 1;
+    if (this.out || this.toJab < 0) {
+      this.out = !this.out;
+      if (this.out) {
+        this.rest = JAB.time;
+        this.toJab = lerp(JAB.every[0], JAB.every[1], some(0.383) * 0.5 + 0.5);
+      }
+      this.set[front].ahead = this.out ? JAB.far : 0;
+      this.feet[front].lift(0);
+      return;
+    }
     // The foot without weight.
     const side = g.weight > 0 ? 0 : 1;
     this.set[side].out = some(0.755) * RESET.far * 0.7;

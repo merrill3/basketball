@@ -46,6 +46,8 @@ const LEAN = { carry: 0.42, hips: 0.38, chest: 0.88, sink: 0.3 };
 const ROCK = { shift: 0.034, roll: 0.045, chest: 0.05 };
 /** A guard on the balls of the feet: radians per second, how unevenly, and how far the knees give on every change of foot. */
 const BOUNCE = { rate: 5.2, uneven: 0.9, dip: 0.03, shift: 1.7 };
+/** What goes along with a jab of the front foot: hips ahead and down in meters, chest forward in radians. */
+const JAB = { ahead: 0.075, down: 0.03, chest: 0.07 };
 /** The body goes down with the ball on every bounce: knees in meters, chest forward and toward the ball. */
 const DIP = { crouch: 0.026, pitch: 0.055, roll: 0.05 };
 /** A quick turn winds the body up: the chest stays behind by this much per radian per second. */
@@ -280,6 +282,9 @@ export class Mover {
     const rocks = me.dribbling && me.action === 'free' ? Math.sin(this.bounces * Math.PI) * idle : Math.sin(beat) * guards;
     this.rock += (rocks - this.rock) * (1 - Math.exp(-dt * 14));
     pose[P.crouch] += BOUNCE.dip * (0.5 - 0.5 * Math.cos(beat * 2)) * guards;
+    pose[P.shiftZ] -= stride.jab * JAB.ahead;
+    pose[P.crouch] += stride.jab * JAB.down;
+    pose[P.chestPitch] += stride.jab * JAB.chest;
     pose[P.shiftX] += this.rock * ROCK.shift * lerp(1, BOUNCE.shift, guards);
     pose[P.hipRoll] += this.rock * ROCK.roll;
     pose[P.chestRoll] -= this.rock * ROCK.chest;

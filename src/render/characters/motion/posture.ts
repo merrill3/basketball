@@ -33,8 +33,8 @@ const CATCH = { most: 0.75 };
 /** Someone who stands right in front of the one who falls holds them up: this much of the lean is left, and the knees take over, in meters. */
 const HELD_UP = { near: 0.8, far: 1.5, lean: 0.22, knees: 0.1 };
 
-/** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. */
-const FALL = { lean: 0.8, shift: 0.17, drop: 0.1 };
+/** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. It is over this many seconds before the end. */
+const FALL = { lean: 0.8, shift: 0.17, drop: 0.1, over: 0.12 };
 
 /** A guard gets into the deep stance over these last meters to the ball handler: all of it at `deep`, none at `loose`. */
 const DEPTH = { deep: 1.5, loose: 3.4 };
@@ -367,5 +367,7 @@ export class Posture {
     aim[P.crouch] += (Math.abs(x) * FALL.drop + 0.03 + held * HELD_UP.knees) * fall;
     aim[armAt(0) + A.up] += (wheel * 0.16 - held * 0.22) * fall;
     aim[armAt(1) + A.up] -= (wheel * 0.16 + held * 0.22) * fall;
+    // Once the feet have caught the body, the arms go where they are needed next.
+    blend(aim, STANCES.wait[m.near], 1 - smooth((left - FALL.over) / 0.2));
   }
 }

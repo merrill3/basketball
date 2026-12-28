@@ -33,6 +33,8 @@ const REACT = 24;
 const GRAB = 42;
 /** From the shoulder to the middle of the palm of a stretched arm. */
 const REACH = LENGTH.upperArm + LENGTH.forearm + LENGTH.palm - 0.01;
+/** And this much farther with the shoulder pushed up. */
+const SHRUG = 0.1;
 /** A hand that has met the ball goes on, down and forward, over this many seconds, in meters. */
 const THROUGH = { time: 0.14, down: 0.32, forward: 0.12 };
 /** An arm that was up against a shot comes down like this, for this many seconds. */
@@ -98,7 +100,7 @@ export function hasBlocked(m: Moment): boolean {
 /** A shot that nobody can reach any more. */
 function outOfReach(m: Moment): boolean {
   const { ball } = m.view;
-  return ball.owner === null && !hasBlocked(m) && ball.y > JUMP.reach + 0.75;
+  return ball.owner === null && !hasBlocked(m) && (ball.shot?.kind === 'dunk' || ball.y > JUMP.reach + 0.75);
 }
 
 /** Moves both hands: with the pose when they are free, to the ball when they have it. */
@@ -360,7 +362,7 @@ export class Hands {
         if (this.sinceSwat === 0) {
           this.swatAt.copy(m.ball).sub(shoulder);
           this.swatAt.y = Math.max(BLOCK.lowest, this.swatAt.y);
-          this.swatAt.setLength(Math.min(this.swatAt.length() - BALL.radius, REACH));
+          this.swatAt.setLength(Math.min(this.swatAt.length() - BALL.radius, REACH + SHRUG));
         }
         const through = Math.min(1, this.sinceSwat / THROUGH.time);
         goal.copy(shoulder).add(this.swatAt);
@@ -421,7 +423,7 @@ export class Hands {
         goal.set(s * 0.52, 0.02 - m.me.y, 0.02);
         hold.from.set(0, 1, 0);
         hold.fingers.set(s * 0.75, 0, -0.65);
-        hold.elbow.set(s * 0.3, 0.3, 1);
+        hold.elbow.set(s * 0.35, -0.5, 1);
         hold.curl = 0.08;
         break;
 
