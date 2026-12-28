@@ -1,5 +1,6 @@
 /**
- * Every tuning value in the game lives in this file.
+ * Every tuning value of the game lives in this file. Only the loudness of the
+ * sounds is elsewhere, in src/audio/tuning.ts.
  *
  * Units are meters, seconds and degrees unless a comment says otherwise.
  * Change a number, save, and the dev server reloads the game with it.
@@ -36,7 +37,7 @@ export const COURT = {
   baselineZ: -1.575,
   /** The far line, behind the top of the arc. */
   topZ: 11,
-  /** Shots from outside this distance are worth 2. */
+  /** Shots from outside this distance count as outside shots. */
   arcRadius: 6.75,
   /** Near the corners the arc becomes a straight line this far from the middle. */
   cornerX: 6.6,
@@ -174,6 +175,8 @@ export const STAMINA = {
   dunkCost: 14,
   stealCost: 9,
   crossoverCost: 8,
+  /** Recovery per second while both walk back to their marks for the next play. */
+  betweenPlays: 40,
   /** After running dry you cannot sprint again until you are back to this much. */
   sprintAgainAt: 25,
 };
@@ -189,8 +192,12 @@ export const JUMP = {
   dunkSpeed: 4.65,
   /** Knee bend before leaving the ground. */
   gather: 0.09,
-  /** Slowed steps after landing. */
+  /** Slowed steps after landing, longer after your own jump shot: the shooter watches the ball. */
   landTime: 0.12,
+  followThrough: 0.4,
+  /** Share of normal speed during that time. */
+  landSpeed: 0.6,
+  followSpeed: 0.35,
   /** Height a player can reach with feet on the ground. */
   reach: 2.45,
 };
@@ -295,8 +302,13 @@ export const BLOCK = {
   handRadius: 0.17,
   /** How far in front of the body the hand reaches. */
   handForward: 0.4,
-  /** Speed the hand adds to a blocked ball. */
-  swat: 3.4,
+  /** Slowest and fastest speed the hand gives a blocked ball, and how far it strays to either side, in radians. */
+  swat: [0.8, 3] as [number, number],
+  stray: 2.3,
+  /** How often a blocker next to a line gets to look for a direction that keeps the ball in. 1 is pure luck. */
+  tries: 3,
+  /** Seconds until the shooter can go for the ball again. */
+  recover: 0.6,
 };
 
 export const STEAL = {
@@ -317,7 +329,7 @@ export const STEAL = {
   pokeTime: 0.28,
   /** Forward lunge speed. */
   lunge: 2.6,
-  /** Off balance after a miss, and speed while off balance. */
+  /** Seconds off balance after a miss (see STUMBLE for the speed), and until the next reach after that. */
   missStumble: 0.7,
   cooldown: 0.35,
 };
@@ -330,14 +342,16 @@ export const CROSSOVER = {
   keepForward: 0.45,
   cooldown: 0.5,
   /** A defender this close can be beaten by the move. */
-  range: 2.3,
-  /** Sideways speed the wrong way at which a defender starts to lose balance. */
-  leanFrom: 2.4,
-  /** Seconds off balance per meter per second of wrong-way lean beyond that, and the cap. */
-  stumblePerLean: 0.14,
+  range: 3.2,
+  /** Seconds they have to stop pushing the old way. Whoever still does after that loses their balance. */
+  readTime: 0.4,
+  /** Speed the wrong way at which that starts to matter. */
+  leanFrom: 1.2,
+  /** Seconds off balance per meter per second beyond that, and the cap. */
+  stumblePerLean: 0.1,
   stumbleMax: 0.5,
   /** Shorter stumbles than this are ignored. */
-  stumbleMin: 0.16,
+  stumbleMin: 0.12,
 };
 
 export const STUMBLE = {
@@ -362,6 +376,7 @@ export const REBOUND = {
 export const RULES = {
   target: 11,
   winBy: 2,
+  /** Points for a basket from inside and from outside the arc. */
   insidePoints: 1,
   outsidePoints: 2,
   shotClock: 14,
@@ -395,7 +410,7 @@ export interface OpponentTuning {
   timingSpread: number;
   /** How often it rethinks its plan, in seconds. */
   thinkTime: number;
-  /** Shortest and longest time it sizes you up before its first move. */
+  /** Roughly the shortest and longest time it sizes you up before its first real decision. */
   patience: [number, number];
   /** Chance that it takes a worse option than the best one it sees. */
   mistakeChance: number;
@@ -403,7 +418,7 @@ export interface OpponentTuning {
   biteChance: number;
   /** Chance that it jumps to contest a shot it could reach. */
   contestChance: number;
-  /** Steal attempts per second when the ball is in reach. */
+  /** How often it thinks of reaching while the ball is near, per second. It then waits for a good moment or not: see stealPatience. */
   stealRate: number;
   /** Chance that it waits for an exposed ball instead of just reaching. */
   stealPatience: number;
@@ -420,6 +435,41 @@ export interface OpponentTuning {
   /** Chance that it reads a rebound correctly instead of standing and watching. */
   reboundRead: number;
 }
+
+/** How the opponent plays on every level. */
+export const TACTICS = {
+  /** Room it gives you on defense, in meters: close to the hoop, where you can shoot, and far out. */
+  roomInside: 0.92,
+  roomShooter: 1.18,
+  roomFar: 1.9,
+  /** Room while you still have to take the ball back and are inside the arc. */
+  roomTakeBack: 1.5,
+  /** Distances from the hoop at which you count as a shooter, and as far out. */
+  shooterFrom: 5.4,
+  farFrom: 8.3,
+  /** It gives up to this much less room to someone who only shoots from outside, once it has learned that. */
+  crowdShooter: 0.6,
+  /** It jumps at a shot that is this close: a jump shot, and a layup or dunk. */
+  jumpAtShot: 1.75,
+  jumpAtFinish: 1.9,
+  /** Shortest and longest time it runs the wrong way after biting. */
+  biteTime: [0.18, 0.34] as [number, number],
+  /** Longest pause to get a run under control before it jumps at a shot, and the speed that is slow enough. */
+  settleTime: 0.1,
+  settleSpeed: 2.4,
+  /** How far ahead it looks for a line that will stop you. */
+  lineLook: 0.35,
+  /** Time it counts on from the decision to shoot until the ball leaves its hands. */
+  releaseTime: 0.45,
+  /** How long it goes at an opening after you miss a steal or lose your balance. */
+  openingTime: 0.5,
+  /** Shortest and longest wait at the top before its first step, so nobody can time a steal by the clock. */
+  firstStep: [0.05, 0.95] as [number, number],
+  /** Shortest and longest time it stands and watches after misreading a rebound. */
+  watchTime: [0.35, 0.8] as [number, number],
+  /** Time it takes to swing the stick around to a new direction. */
+  stickTime: 0.045,
+};
 
 export const OPPONENT: Record<Difficulty, OpponentTuning> = {
   easy: {
@@ -459,12 +509,12 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     reboundRead: 0.86,
   },
   hard: {
-    reaction: 0.18,
+    reaction: 0.2,
     anticipation: 0.85,
-    timingSpread: 0.034,
+    timingSpread: 0.045,
     thinkTime: 0.14,
     patience: [0.4, 1.3],
-    mistakeChance: 0.05,
+    mistakeChance: 0.08,
     biteChance: 0.16,
     contestChance: 0.86,
     stealRate: 0.18,

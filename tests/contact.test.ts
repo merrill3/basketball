@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Difficulty } from '../src/config.ts';
-import { BALL, COURT, HOOP, MOVE, RULES } from '../src/config.ts';
+import { BALL, COURT, CROSSOVER, HOOP, MOVE, RULES } from '../src/config.ts';
 import { stepLooseBall, createBall } from '../src/sim/ball.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
@@ -20,6 +20,57 @@ import {
 } from './support/court.ts';
 
 const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
+
+/** Both run to the right side by side for half a second, then the dribbler cuts back. */
+function cutBack(defender: (since: number) => number): ReturnType<typeof play> {
+  const game = liveGame({ me: [-2, 7.4], foe: [-2, 6.2] });
+  const cut = Math.round(0.5 / STEP);
+  return play(
+    game,
+    1.4,
+    (_, i) => (i < cut ? { moveX: 1 } : { moveX: -1, crossover: i === cut }),
+    (_, i) => ({ moveX: i < cut ? 1 : defender((i - cut) * STEP) }),
+  );
+}
+
+describe('crossover', () => {
+  it('trips a defender who keeps running the wrong way', () => {
+    const seen = cutBack(() => 1);
+    expect(find(seen, 'stumble')).toMatchObject({ player: 1, cause: 'crossover' });
+  });
+
+  it('leaves the balance of one who stops or turns in time', () => {
+    const inTime = CROSSOVER.readTime - 0.03;
+    expect(has(cutBack((since) => (since < inTime ? 1 : 0)), 'stumble')).toBe(false);
+    expect(has(cutBack((since) => (since < inTime ? 1 : -1)), 'stumble')).toBe(false);
+    expect(has(cutBack((since) => (since < CROSSOVER.readTime + 0.03 ? 1 : -1)), 'stumble')).toBe(true);
+  });
+
+  it('fools an easy opponent most and a hard one least', () => {
+    const fooled = LEVELS.map((level) => {
+      let trips = 0;
+      for (let seed = 1; seed <= 100; seed++) {
+        const game = new Game({ seed, firstBall: 0 });
+        const foe = new Opponent(1, level, seed);
+        const side = seed % 2 ? 1 : -1;
+        while (game.phase !== 'live') game.step([idleInput(), foe.update(game)]);
+        const seen = play(
+          game,
+          1.4,
+          (_, i) => ({ moveX: i < 60 ? side : -side, crossover: i === 60 }),
+          (g) => foe.update(g),
+        );
+        if (find(seen, 'stumble')?.cause === 'crossover') trips++;
+      }
+      return trips;
+    });
+    const [easy, medium, hard] = fooled;
+    expect(easy).toBeGreaterThan(medium + 15);
+    expect(medium).toBeGreaterThan(hard + 8);
+    expect(hard).toBeGreaterThan(3);
+    expect(hard).toBeLessThan(35);
+  });
+});
 
 describe('protecting the ball', () => {
   it('keeps it safe in both hands until the first step, but not for long', () => {

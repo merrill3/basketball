@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { Matrix4, Quaternion, TorusGeometry, Vector3 } from 'three';
 import type { Place } from '../lowpoly.ts';
-import { box, lump, paint, tube } from '../lowpoly.ts';
+import { box, paint, tube } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
 
 /** Top of the yard's bare ground, where the crowd stands. */
@@ -146,12 +146,4 @@ export const toolbox = (): BufferGeometry[] => [
   rod([-0.1, 0.22, 0], [-0.08, 0.28, 0], 0.01, IRON, 3),
   rod([0.1, 0.22, 0], [0.08, 0.28, 0], 0.01, IRON, 3),
   rod([-0.09, 0.28, 0], [0.09, 0.28, 0], 0.012, IRON, 3),
-];
-
-/** A canvas bag on the ground with a leek and a loaf looking out. */
-export const shoppingBag = (color: number): BufferGeometry[] => [
-  tube(0.15, 0.17, 0.34, 6, color, { y: 0.17, sz: 0.62 }, 0.05),
-  tube(0.035, 0.035, 0.34, 5, 0x9a7a4e, { x: 0.05, y: 0.4, rz: -0.25 }),
-  tube(0.016, 0.022, 0.26, 4, 0x9da087, { x: -0.06, y: 0.38, rz: 0.2 }),
-  lump(0.075, 0, 0x5e6b48, { x: -0.1, y: 0.53, sy: 1.5, sz: 0.5, rz: 0.3 }),
 ];

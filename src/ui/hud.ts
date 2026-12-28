@@ -7,6 +7,7 @@ import { byId, make, setText } from './dom.ts';
 
 /** The shot clock turns urgent with this many seconds left. */
 const LOW_CLOCK = 4;
+const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
 /** Seconds from the middle of the timing scale to either end. */
@@ -120,7 +121,7 @@ export class Hud {
         break;
       }
       case 'score':
-        if (e.points === 2) this.announce('Two', 'From outside the arc', e.player === 0 ? 'good' : 'bad');
+        if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc', e.player === 0 ? 'good' : 'bad');
         break;
       default:
         break;

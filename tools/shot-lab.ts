@@ -2,7 +2,7 @@
  * Fires shots through the real ball physics and counts what goes in.
  * Used by the balance report and by the tests.
  */
-import { JUMP, SHOT } from '../src/config.ts';
+import { BALL, JUMP, SHOT, SIM } from '../src/config.ts';
 import { createBall, stepLooseBall } from '../src/sim/ball.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Rng } from '../src/sim/rng.ts';
@@ -55,13 +55,13 @@ export function fire(shot: LabShot, rng: Rng): FlightResult {
   const ball = createBall();
   // Height of the feet at the moment of release.
   const t = Math.max(0, apexTimeOf(JUMP.speed) + timingError);
-  const feet = Math.max(0, JUMP.speed * t - 0.5 * 9.81 * t * t);
+  const feet = Math.max(0, JUMP.speed * t - 0.5 * SIM.gravity * t * t);
   const reach = distance - 0.27;
   set(ball.pos, Math.sin(a) * reach, feet + SHOT.releaseHeight, Math.cos(a) * reach);
   const v = shotVelocity(ball.pos, kind, distance, timingError, contest, rng);
   set(ball.vel, v.x, v.y, v.z);
   const flat = Math.hypot(ball.pos.x, ball.pos.z);
-  const spin = 2.2 * Math.PI * 2;
+  const spin = BALL.backspin * Math.PI * 2;
   set(ball.spin, (ball.pos.z / flat) * spin, 0, (-ball.pos.x / flat) * spin);
   return follow(ball);
 }

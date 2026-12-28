@@ -40,7 +40,7 @@ export class Mood {
     const { me, view, dt } = m;
     for (const e of events) {
       if (e.type === 'score') {
-        const big = e.points === 2 || e.shot.kind === 'dunk';
+        const big = e.shot.outside || e.shot.kind === 'dunk';
         this.feeling = e.player !== me.id ? 'beaten' : big ? 'thrilled' : 'pleased';
         this.time = 0;
       } else if (e.type === 'check' || e.type === 'live') {

@@ -34,7 +34,6 @@ export const STANCES = {
   crossed: each([10, -2, 66, 95], [4, 6, 70, 100]),
   crossedWide: each([23, -7, 56, 84], [16, -1, 59, 89]),
   onHips: both([-17, 45, 62, 94]),
-  oneHip: each([-17, 45, 62, 94], HANG),
   pockets: both([-18, 10, 25, 50]),
   behindBack: both([-39, 8, 50, 60], -0.03),
   fence: both([92, 14, 0, 22], 0.13, -0.1),
@@ -89,7 +88,5 @@ export const HABITS = {
   point: arm([80, 8, 0, 8]),
   sip: arm([68, 17, 47, 134]),
   snack: arm([52, 0, 44, 136]),
-  scratch: arm([170, 34, 67, 130]),
-  chin: arm([30, -8, 48, 138]),
 } satisfies Record<string, ArmPose>;
 export type Habit = keyof typeof HABITS;

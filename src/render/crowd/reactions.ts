@@ -80,9 +80,9 @@ export class Reactions {
     }
   }
 
-  private score({ player, points, shot }: Score): void {
+  private score({ player, shot }: Score): void {
     const dunk = shot.kind === 'dunk';
-    const cheer = dunk ? LENGTH.dunk : points === 2 ? LENGTH.two : LENGTH.point;
+    const cheer = dunk ? LENGTH.dunk : shot.outside ? LENGTH.two : LENGTH.point;
     for (const p of this.people) {
       const at = this.delay(p);
       if (p.side === player) {

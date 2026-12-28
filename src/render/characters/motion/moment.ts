@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { HOOP } from '../../../config.ts';
+import { HOOP, SIM } from '../../../config.ts';
 import { rightX, rightZ } from '../../../sim/vec.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 
@@ -52,7 +52,7 @@ export class Moment {
       this.inAir = me.airborne ? this.inAir + dt : 0;
     }
     this.turnToMe(this.worldPush.x, this.worldPush.z, this.push);
-    const g = 9.81;
+    const g = SIM.gravity;
     this.toLanding = me.airborne ? (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 2 * g * me.y))) / g : 0;
   }
 

@@ -145,7 +145,7 @@ export class Neighbors {
   private cheer(e: Extract<GameEvent, { type: 'score' }>, view: GameView): void {
     this.letGo();
     if (view.winner !== null) {
-      // Their people are as happy as yours would be, but there are only half as many on that side.
+      // Their people are as happy as yours would be, but it is their joy, not yours: a little quieter.
       const share = e.player === 0 ? 0 : -4;
       this.shout('cheer', LEVEL.cheer + 3 + share, CROWD.lastDelay, e.player);
       this.shout('lastCheer', LEVEL.lastCheer + share, CROWD.lastDelay, e.player);
@@ -154,7 +154,7 @@ export class Neighbors {
       return;
     }
     let joy = e.player === 0 ? 0.55 : 0.22;
-    if (e.points === 2) joy += 0.2;
+    if (e.shot.outside) joy += 0.2;
     if (e.shot.kind === 'dunk') joy += 0.28;
     if (e.clean) joy += 0.05;
     joy = clamp01(joy);

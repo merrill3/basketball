@@ -226,6 +226,7 @@ export class Game {
       each.jumpBuffer = 0;
       each.stealBuffer = 0;
       each.crossoverBuffer = 0;
+      each.cutTime = 0;
       if (!each.airborne) this.setAction(each, 'free');
     }
     this.events.push({ type: 'check', offense });
@@ -267,7 +268,7 @@ export class Game {
           ? yawOf(-p.pos.x, -p.pos.z)
           : yawOf(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z);
       turnToward(p, yaw, STEP);
-      p.stamina = Math.min(STAMINA.max, p.stamina + 40 * STEP);
+      p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.betweenPlays * STEP);
       if (p.stamina >= STAMINA.sprintAgainAt) p.winded = false;
       p.sprinting = false;
       p.stealCooldown = 0;
@@ -340,6 +341,7 @@ export class Game {
     if (shootDown) p.jumpBuffer = CONTROLS.inputBuffer;
     else if (!input.shoot) p.jumpBuffer = p.catchPause > 0 ? 0 : Math.max(0, p.jumpBuffer - STEP);
     p.catchPause = Math.max(0, p.catchPause - STEP);
+    if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
     updateStamina(p, input, STEP);
 
     switch (p.action) {
@@ -396,7 +398,9 @@ export class Game {
 
     const landing = integrate(p, STEP);
     if (landing > 0) {
-      this.setAction(p, 'land', JUMP.landTime);
+      const { shot } = this.ball;
+      const watching = p.action === 'shoot' && shot?.shooter === p.id && shot.kind === 'jumper' && !shot.blocked;
+      this.setAction(p, 'land', watching ? JUMP.followThrough : JUMP.landTime);
       this.events.push({ type: 'land', player: p.id, speed: landing });
     }
   }
@@ -568,7 +572,7 @@ export class Game {
     this.setAction(p, 'gather', JUMP.gather);
     p.shot = {
       kind,
-      value: 1,
+      outside: false,
       jumpSpeed,
       apexTime: apexTimeOf(jumpSpeed),
       letGo: !input.shoot,
@@ -595,7 +599,7 @@ export class Game {
     p.airborne = true;
     if (shot) {
       p.vel.y = shot.jumpSpeed;
-      shot.value = isBeyondArc(p.pos.x, p.pos.z) ? RULES_VALUE.outside : RULES_VALUE.inside;
+      shot.outside = isBeyondArc(p.pos.x, p.pos.z);
       if (shot.kind !== 'jumper') this.aimBodyAtRim(p, shot.kind, shot.apexTime);
       else if (isBehindBoard(p.pos)) p.vel.z = Math.min(0, p.vel.z);
       spendStamina(p, shot.kind === 'dunk' ? STAMINA.dunkCost : STAMINA.jumpCost);
@@ -663,7 +667,7 @@ export class Game {
     const flight: ShotFlight = {
       shooter: p.id,
       kind: shot.kind,
-      value: shot.value,
+      outside: shot.outside,
       timing,
       timingError,
       contest,
@@ -704,7 +708,7 @@ export class Game {
     if (this.phase !== 'live') return;
 
     const stats = this.stats[p.id];
-    if (flight.value === 2) stats.outsideTaken++;
+    if (flight.outside) stats.outsideTaken++;
     else stats.insideTaken++;
     if (timing === 'perfect' && !metInHands) stats.perfectReleases++;
     this.events.push({ type: 'shot', player: p.id, shot: flight });
@@ -735,14 +739,19 @@ export class Game {
     this.events.push({ type: 'crossover', player: p.id, side });
 
     const foe = this.players[other(p.id)];
-    if (foe.airborne || foe.action !== 'free') return;
     if (flatDistance(p.pos, foe.pos) > CROSSOVER.range) return;
-    const lean = -(foe.vel.x * axis.x + foe.vel.z * axis.z) * side;
-    const length = Math.min(
-      CROSSOVER.stumbleMax,
-      (lean - CROSSOVER.leanFrom) * CROSSOVER.stumblePerLean,
-    );
-    if (length >= CROSSOVER.stumbleMin) this.stumble(foe, length, 'crossover');
+    foe.cutTime = CROSSOVER.readTime;
+    foe.cutX = -axis.x * side;
+    foe.cutZ = -axis.z * side;
+  }
+
+  /** A moment after the dribbler cut back: a defender who still runs the old way trips over their own feet. */
+  private checkBalance(p: PlayerState, input: PlayerInput): void {
+    if (this.phase !== 'live' || p.action !== 'free') return;
+    if (input.moveX * p.cutX + input.moveZ * p.cutZ < 0.3) return;
+    const lean = p.vel.x * p.cutX + p.vel.z * p.cutZ;
+    const length = Math.min(CROSSOVER.stumbleMax, (lean - CROSSOVER.leanFrom) * CROSSOVER.stumblePerLean);
+    if (length >= CROSSOVER.stumbleMin) this.stumble(p, length, 'crossover');
   }
 
   private stumble(p: PlayerState, length: number, cause: 'reach' | 'crossover'): void {
@@ -898,17 +907,18 @@ export class Game {
       this.violation('notCleared', shot.shooter);
       return;
     }
-    const { shooter, value } = shot;
-    this.score[shooter] += value;
+    const { shooter, outside } = shot;
+    const points = outside ? RULES.outsidePoints : RULES.insidePoints;
+    this.score[shooter] += points;
     const stats = this.stats[shooter];
-    stats.points += value;
-    if (value === 2) stats.outsideMade++;
+    stats.points += points;
+    if (outside) stats.outsideMade++;
     else stats.insideMade++;
     if (shot.kind === 'dunk') stats.dunks++;
     this.events.push({
       type: 'score',
       player: shooter,
-      points: value,
+      points,
       shot,
       clean: !shot.touchedRim && !shot.touchedBoard,
     });
@@ -963,14 +973,21 @@ export class Game {
     ball.vel.x -= 1.35 * into * nx;
     ball.vel.y -= 1.35 * into * ny;
     ball.vel.z -= 1.35 * into * nz;
-    const lean = this.rng.range(-0.5, 0.5);
-    ball.vel.x = ball.vel.x * 0.35 + (forwardX(blocker.facing) + rightX(blocker.facing) * lean) * BLOCK.swat;
-    ball.vel.z = ball.vel.z * 0.35 + (forwardZ(blocker.facing) + rightZ(blocker.facing) * lean) * BLOCK.swat;
+    // Away from the hand, but nobody knows exactly where to. Next to a line the hand steers it back in.
     ball.vel.y = Math.min(ball.vel.y, this.rng.range(0.3, 1.8));
+    const fall = (ball.vel.y + Math.sqrt(ball.vel.y ** 2 + 2 * SIM.gravity * ball.pos.y)) / SIM.gravity;
+    const { x: vx, z: vz } = ball.vel;
+    for (let i = 0; i < BLOCK.tries; i++) {
+      const way = blocker.facing + this.rng.range(-BLOCK.stray, BLOCK.stray);
+      const swat = this.rng.range(...BLOCK.swat);
+      ball.vel.x = vx * 0.35 + forwardX(way) * swat;
+      ball.vel.z = vz * 0.35 + forwardZ(way) * swat;
+      if (isInBounds(ball.pos.x + ball.vel.x * fall, ball.pos.z + ball.vel.z * fall)) break;
+    }
     set(ball.spin, 0, 0, 0);
     ball.lastTouch = blocker.id;
     ball.freeTime = 0;
-    shooter.noGrab = REBOUND.fumbleTime;
+    shooter.noGrab = BLOCK.recover;
     blocker.noGrab = 0.2;
     this.stats[blocker.id].blocks++;
     this.events.push({
@@ -1112,8 +1129,3 @@ export class Game {
     if (now < before && now <= 4) this.events.push({ type: 'clockTick', seconds: now });
   }
 }
-
-const RULES_VALUE = {
-  inside: RULES.insidePoints as 1 | 2,
-  outside: RULES.outsidePoints as 1 | 2,
-};

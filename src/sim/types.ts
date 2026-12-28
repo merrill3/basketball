@@ -49,7 +49,8 @@ export type Pressure = 'open' | 'contested' | 'smothered';
 /** A shot that has started but has not left the hands. */
 export interface ShotAttempt {
   kind: ShotKind;
-  value: 1 | 2;
+  /** Taken from outside the arc. */
+  outside: boolean;
   /** Take-off speed, and seconds from take-off to the top of the jump. */
   jumpSpeed: number;
   apexTime: number;
@@ -90,9 +91,13 @@ export interface PlayerState {
   /** Running away from the hoop with the ball, back turned to it. */
   backTurned: boolean;
   shot: ShotAttempt | null;
-  /** Direction of the current crossover or steal lunge. */
+  /** Direction of the current steal lunge. */
   dashX: number;
   dashZ: number;
+  /** The dribbler in front of this defender just cut back: time left to react, and the way that is wrong now. */
+  cutTime: number;
+  cutX: number;
+  cutZ: number;
   /** Remaining time during which an early press of each action key still counts. */
   jumpBuffer: number;
   stealBuffer: number;
@@ -114,7 +119,8 @@ export interface PlayerState {
 export interface ShotFlight {
   shooter: PlayerId;
   kind: ShotKind;
-  value: 1 | 2;
+  /** Taken from outside the arc. */
+  outside: boolean;
   timing: Timing;
   /** Seconds from the top of the jump. Negative is early. */
   timingError: number;

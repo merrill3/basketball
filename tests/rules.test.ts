@@ -17,16 +17,16 @@ import {
 } from './support/court.ts';
 
 /** Puts a shot by `shooter` in the air, straight above the ring. */
-function dropIn(game: Game, shooter: PlayerId, value: 1 | 2, legal = true): void {
+function dropIn(game: Game, shooter: PlayerId, points: 1 | 2, legal = true): void {
   const shot: ShotFlight = {
     shooter,
     kind: 'jumper',
-    value,
+    outside: points === 2,
     timing: 'perfect',
     timingError: 0,
     contest: 0,
     pressure: 'open',
-    distance: value === 2 ? 7 : 4,
+    distance: points === 2 ? 7 : 4,
     legal,
     touchedRim: false,
     touchedBoard: false,
@@ -284,11 +284,11 @@ describe('out of bounds', () => {
 });
 
 describe('winning', () => {
-  const after = (score: [number, number], scorer: PlayerId, value: 1 | 2) => {
+  const after = (score: [number, number], scorer: PlayerId, points: 1 | 2) => {
     const game = liveGame({ offense: scorer });
     game.score[0] = score[0];
     game.score[1] = score[1];
-    dropIn(game, scorer, value);
+    dropIn(game, scorer, points);
     const seen = play(game, 6, undefined, undefined, (_, s) => has(s, 'over') || has(s, 'live'));
     return { game, over: find(seen, 'over') };
   };

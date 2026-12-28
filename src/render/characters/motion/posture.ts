@@ -1,4 +1,4 @@
-import { JUMP, MOVE } from '../../../config.ts';
+import { JUMP, MOVE, SIM } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
 import type { Side } from '../bones.ts';
 import type { Moment } from './moment.ts';
@@ -202,7 +202,7 @@ export class Posture {
       }
       const track = me.shotKind === 'jumper' ? JUMPER : me.shotKind === 'layup' ? LAYUP : DUNK;
       // Progress runs from the first bend of the knees to the top of the jump.
-      const length = JUMP.gather + (me.shotKind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed) / 9.81;
+      const length = JUMP.gather + (me.shotKind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed) / SIM.gravity;
       follow(aim, track, me.shotProgress + JUMP_LEAD / length, hand);
       return;
     }

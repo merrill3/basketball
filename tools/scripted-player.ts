@@ -3,7 +3,7 @@
  * small playbook and shares no code with the computer opponent, so its win
  * rate measures difficulty.
  */
-import { CONTEST, COURT, STEAL } from '../src/config.ts';
+import { CONTEST, COURT, SIM, STEAL } from '../src/config.ts';
 import { hoopDistance, isBeyondArc } from '../src/sim/court.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
@@ -35,6 +35,11 @@ interface Seen {
   ballX: number;
   ballY: number;
   ballZ: number;
+  ballVx: number;
+  ballVy: number;
+  ballVz: number;
+  /** The ball is free, and not a shot still on its way to the hoop. */
+  loose: boolean;
 }
 
 export class ScriptedPlayer {
@@ -63,6 +68,7 @@ export class ScriptedPlayer {
     Object.assign(out, idleInput());
     this.clock += STEP;
     const foe = game.players[other(this.id)];
+    const { shot } = game.ball;
     this.past.push({
       x: foe.pos.x,
       z: foe.pos.z,
@@ -72,6 +78,12 @@ export class ScriptedPlayer {
       ballX: game.ball.pos.x,
       ballY: game.ball.pos.y,
       ballZ: game.ball.pos.z,
+      ballVx: game.ball.vel.x,
+      ballVy: game.ball.vel.y,
+      ballVz: game.ball.vel.z,
+      loose:
+        game.ball.owner === null &&
+        (!shot || shot.touchedRim || shot.touchedBoard || shot.touchedFloor || shot.blocked),
     });
     if (this.past.length > Math.round(SCRIPTED_SKILL.reaction / STEP)) this.past.shift();
     const seen = this.past[0];
@@ -82,7 +94,7 @@ export class ScriptedPlayer {
     }
     const me = game.players[this.id];
     if (game.ball.owner === this.id) this.attack(game, me, seen);
-    else if (game.ball.owner === null) this.chase(game, me);
+    else if (game.ball.owner === null) this.chase(me, seen);
     else this.defend(me, seen);
     if (this.jump > 0) {
       this.jump--;
@@ -220,20 +232,21 @@ export class ScriptedPlayer {
     if (this.rng.chance(SCRIPTED_SKILL.steal)) this.out.steal = true;
   }
 
-  private chase(game: Game, me: PlayerState): void {
+  private chase(me: PlayerState, seen: Seen): void {
     if (me.action !== 'free') return;
-    const { ball } = game;
-    const { shot } = ball;
-    const loose = !shot || shot.touchedRim || shot.touchedBoard || shot.touchedFloor || shot.blocked;
-    if (!loose) {
+    if (!seen.loose) {
       this.walk(me, 0, 1.6, hoopDistance(me.pos) > 3.5);
       return;
     }
-    const fall = ball.pos.y > 2 ? (ball.vel.y + Math.sqrt(Math.max(0, ball.vel.y ** 2 + 19.6 * (ball.pos.y - 2)))) / 9.81 : 0.15;
-    const x = ball.pos.x + ball.vel.x * fall;
-    const z = ball.pos.z + ball.vel.z * fall;
+    // Sees the ball late like everything else, but knows how a ball falls.
+    const late = SCRIPTED_SKILL.reaction;
+    const y = seen.ballY + seen.ballVy * late - (SIM.gravity / 2) * late * late;
+    const vy = seen.ballVy - SIM.gravity * late;
+    const fall = y > 2 ? (vy + Math.sqrt(Math.max(0, vy ** 2 + 2 * SIM.gravity * (y - 2)))) / SIM.gravity : 0.15;
+    const x = seen.ballX + seen.ballVx * (late + fall);
+    const z = seen.ballZ + seen.ballVz * (late + fall);
     this.walk(me, x, z, true);
-    if (Math.hypot(x - me.pos.x, z - me.pos.z) < 0.6 && ball.pos.y > 2.6 && ball.pos.y < 3.3 && ball.vel.y < 0) {
+    if (Math.hypot(x - me.pos.x, z - me.pos.z) < 0.6 && y > 2.6 && y < 3.3 && vy < 0) {
       if (this.rng.chance(0.12)) this.jump = 2;
     }
   }

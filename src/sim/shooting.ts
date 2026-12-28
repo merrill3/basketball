@@ -1,4 +1,4 @@
-import { CONTEST, FINISH, JUMP, SHOT, SIM } from '../config.ts';
+import { CONTEST, FINISH, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
 import { RIM_CENTER, hoopDistance } from './court.ts';
 import type { Rng } from './rng.ts';
@@ -120,6 +120,3 @@ export const apexTimeOf = (jumpSpeed: number): number => jumpSpeed / SIM.gravity
 
 /** Seconds in the air. */
 export const airTimeOf = (jumpSpeed: number): number => (2 * jumpSpeed) / SIM.gravity;
-
-/** From pressing the key to the perfect moment to let go. */
-export const pressToPerfect = (): number => JUMP.gather + apexTimeOf(JUMP.speed);

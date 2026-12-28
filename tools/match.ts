@@ -19,7 +19,7 @@ export interface MatchResult {
   counts: Record<string, number>;
 }
 
-/** A game this long counts as stuck. A normal one takes three to six minutes. */
+/** A game this long counts as stuck. A normal one takes two to four minutes. */
 export const MAX_MINUTES = 40;
 
 export function playMatch(

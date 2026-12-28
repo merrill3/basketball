@@ -1,4 +1,5 @@
 import {
+  BALL,
   CONTEST,
   COURT,
   CROSSOVER,
@@ -6,8 +7,11 @@ import {
   JUMP,
   MOVE,
   OPPONENT,
+  REBOUND,
+  RULES,
   SIM,
   STEAL,
+  TACTICS,
 } from '../config.ts';
 import type { Difficulty, OpponentTuning } from '../config.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
@@ -41,15 +45,13 @@ interface Sight {
   ballVz: number;
   /** The ball has hit the ring, the board or the floor since it was shot. */
   ballSettled: boolean;
+  /** This player touched the ball last, so it goes to the other one if it leaves the court. */
+  ballMine: boolean;
+  /** The ball still has to be taken back past the arc. */
+  needsClear: boolean;
 }
 
 type Plan = 'sizeUp' | 'drive' | 'shoot';
-
-/** Seconds a player takes to swing the stick to a new direction, and to use an opening. */
-const STICK_TIME = 0.045;
-const OPENING_TIME = 0.5;
-/** It waits a random part of this before its first step, so nobody can time a steal by the clock. */
-const LONGEST_WAIT = 0.95;
 
 /**
  * Plays one side of the game. It works through the same inputs as a person,
@@ -84,6 +86,8 @@ export class Opponent {
   private jumpSteps = 0;
 
   private answeredShot = false;
+  private wantsJump = false;
+  private settleUntil = 0;
   private biteUntil = 0;
   private biteX = 0;
   private biteZ = 0;
@@ -92,6 +96,8 @@ export class Opponent {
 
   private watchUntil = 0;
   private readShot = false;
+  /** Notices when a loose ball is about to leave the court. */
+  private watchesLine = false;
 
   /** What the other player has been doing lately: 1 only outside shots, -1 only drives. */
   private outsideHabit = 0;
@@ -132,14 +138,14 @@ export class Opponent {
       this.pressUntil = 0;
     }
     if (mine) this.attack(game, me, seen);
-    else if (seen.hasBall) this.guard(game, me, seen);
+    else if (seen.hasBall) this.guard(me, seen);
     else this.chase(me, seen);
 
     if (this.jumpSteps > 0) {
       this.jumpSteps--;
       out.shoot = true;
     }
-    const swing = Math.min(1, STEP / STICK_TIME);
+    const swing = Math.min(1, STEP / TACTICS.stickTime);
     this.stickX += (out.moveX - this.stickX) * swing;
     this.stickZ += (out.moveZ - this.stickZ) * swing;
     out.moveX = this.stickX;
@@ -151,7 +157,7 @@ export class Opponent {
   private learn(game: Game): void {
     for (const e of game.events) {
       if (e.type === 'shot' && e.player !== this.id) {
-        this.outsideHabit += ((e.shot.value === 2 ? 1 : -1) - this.outsideHabit) * 0.35;
+        this.outsideHabit += ((e.shot.outside ? 1 : -1) - this.outsideHabit) * 0.35;
         this.crossoverHabit *= 0.8;
       } else if (e.type === 'stumble' && e.player === this.id && e.cause === 'crossover') {
         this.crossoverHabit = Math.min(1, this.crossoverHabit + 0.4);
@@ -162,7 +168,7 @@ export class Opponent {
   private rest(game: Game): void {
     this.plan = 'sizeUp';
     this.legEnds = 0;
-    this.startsAt = this.clock + this.rng.range(0.05, LONGEST_WAIT);
+    this.startsAt = this.clock + this.rng.range(...TACTICS.firstStep);
     this.nextThought = this.startsAt + this.rng.range(...this.tuning.patience) - 0.4;
     this.triedCrossover = false;
     this.answeredShot = false;
@@ -210,6 +216,8 @@ export class Opponent {
     now.ballVx = ball.vel.x;
     now.ballVy = ball.vel.y;
     now.ballVz = ball.vel.z;
+    now.ballMine = ball.lastTouch === this.id;
+    now.needsClear = game.needsClear;
     now.ballSettled =
       ball.owner === null &&
       (!shot || shot.touchedRim || shot.touchedBoard || shot.touchedFloor || shot.blocked);
@@ -221,6 +229,23 @@ export class Opponent {
   private guess(seen: Sight): { x: number; z: number } {
     const ahead = this.tuning.reaction * this.tuning.anticipation;
     return { x: seen.x + seen.vx * ahead, z: seen.z + seen.vz * ahead };
+  }
+
+  /** How fast the dribbler can go on moving: a good defender knows that the lines will stop them. */
+  private lasting(seen: Sight): { x: number; z: number } {
+    const sense = this.shotSense();
+    const x = clamp(seen.x + seen.vx * TACTICS.lineLook, 0.3 - COURT.halfWidth, COURT.halfWidth - 0.3);
+    const z = clamp(seen.z + seen.vz * TACTICS.lineLook, COURT.baselineZ + 0.3, COURT.topZ - 0.3);
+    return {
+      x: lerp(seen.vx, (x - seen.x) / TACTICS.lineLook, sense),
+      z: lerp(seen.vz, (z - seen.z) / TACTICS.lineLook, sense),
+    };
+  }
+
+  /** How well it reads a dribbler who is about to stop and shoot. Better against someone who does little else. */
+  private shotSense(): number {
+    const { anticipation, learning } = this.tuning;
+    return clamp01(anticipation + learning * Math.max(0, this.outsideHabit) * 0.7);
   }
 
   /* ---------------------------------------------------------------- */
@@ -251,7 +276,7 @@ export class Opponent {
     const slip = seen.action === 'steal' || seen.action === 'stumble';
     if (slip && !this.sawSlip && Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < 3) {
       if (this.rng.chance(this.tuning.openingRead)) {
-        this.openUntil = this.clock + OPENING_TIME;
+        this.openUntil = this.clock + TACTICS.openingTime;
         this.nextThought = this.clock;
       }
     }
@@ -277,7 +302,7 @@ export class Opponent {
   /** Points this shot is worth on average, as the opponent judges it. */
   private shotWorth(x: number, z: number, contest: number): number {
     const d = Math.hypot(x, z);
-    const points = isBeyondArc(x, z) ? 2 : 1;
+    const points = isBeyondArc(x, z) ? RULES.outsidePoints / RULES.insidePoints : 1;
     if (d < FINISH.range * 0.8) return 0.97 * (1 - 0.55 * contest);
     const range = d < 4.5 ? 0.97 : d < 7 ? lerp(0.97, 0.74, (d - 4.5) / 2.5) : lerp(0.74, 0.3, (d - 7) / 1.5);
     const hands = 1 - clamp(this.tuning.timingSpread * 4.2, 0, 0.5);
@@ -285,16 +310,25 @@ export class Opponent {
   }
 
   /** Pressure to expect at the release if it goes up now, with the defender closing in. */
-  private expectedContest(me: PlayerState, foe: { x: number; z: number }): number {
+  private expectedContest(me: PlayerState, foe: { x: number; z: number }, rush: number): number {
     const dx = foe.x - me.pos.x;
     const dz = foe.z - me.pos.z;
-    const closing = 0.2 + 0.55 * this.tuning.anticipation;
+    const closing = 0.2 + 0.55 * this.tuning.anticipation + rush * TACTICS.releaseTime;
     const gap = Math.max(0, Math.hypot(dx, dz) - closing);
     const near = 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near));
     const d = Math.max(0.1, hoopDistance(me.pos));
     const front = gap < 0.05 ? 1 : -(dx * me.pos.x + dz * me.pos.z) / (Math.hypot(dx, dz) * d);
-    // Defenders do not always get a hand up in time.
-    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * 0.5;
+    // Defenders do not always get a hand up in time, but one who comes running usually does.
+    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * lerp(0.5, 0.9, clamp01(rush / 3));
+  }
+
+  /** Speed at which the defender comes at it, as far as this opponent takes notice. */
+  private rushing(me: PlayerState, foe: { x: number; z: number }, seen: Sight): number {
+    const dx = me.pos.x - foe.x;
+    const dz = me.pos.z - foe.z;
+    const gap = Math.max(0.1, Math.hypot(dx, dz));
+    const speed = ((seen.vx - me.vel.x * 0.35) * dx + (seen.vz - me.vel.z * 0.35) * dz) / gap;
+    return Math.max(0, speed) * this.tuning.anticipation;
   }
 
   /** The defender's place relative to the straight line to the hoop. */
@@ -322,7 +356,8 @@ export class Opponent {
     const gap = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
     const open = this.clock < this.openUntil;
 
-    const contest = this.expectedContest(me, foe) * (open ? 0.35 : 1);
+    const rush = open ? 0 : this.rushing(me, foe, seen);
+    const contest = this.expectedContest(me, foe, rush) * (open ? 0.35 : 1);
     const shoot = this.shotWorth(me.pos.x, me.pos.z, contest);
 
     // A drive is worth more against someone too close, leaning away, or beaten.
@@ -334,6 +369,8 @@ export class Opponent {
     else {
       drive += clamp((1.5 - gap) * 0.25, -0.2, 0.2);
       drive += clamp(-slide * side * 0.09, -0.12, 0.25);
+      // Someone running at it cannot stop in time.
+      drive += clamp(rush * 0.05, 0, 0.25);
     }
     drive -= Math.max(0, d - 6) * 0.03;
     if (me.stamina < 20) drive -= 0.12;
@@ -532,14 +569,19 @@ export class Opponent {
     out.sprint = hurry && want > MOVE.runSpeed * 0.95;
   }
 
-  private guard(game: Game, me: PlayerState, seen: Sight): void {
+  private guard(me: PlayerState, seen: Sight): void {
     const { rng, tuning, out } = this;
     if (me.action !== 'free' && me.action !== 'land') return;
 
     const shooting = seen.shotKind !== null;
-    if (!shooting) this.answeredShot = false;
+    if (!shooting) {
+      this.answeredShot = false;
+      this.settleUntil = 0;
+    }
 
-    const foe = this.guess(seen);
+    const run = this.lasting(seen);
+    const ahead = tuning.reaction * this.shotSense();
+    const foe = { x: seen.x + run.x * ahead, z: seen.z + run.z * ahead };
     const d = Math.max(0.2, Math.hypot(foe.x, foe.z));
     const ux = -foe.x / d;
     const uz = -foe.z / d;
@@ -549,13 +591,20 @@ export class Opponent {
     if (shooting) {
       if (!this.answeredShot) {
         this.answeredShot = true;
-        const reach = seen.shotKind === 'jumper' ? 1.75 : 1.9;
+        const reach = seen.shotKind === 'jumper' ? TACTICS.jumpAtShot : TACTICS.jumpAtFinish;
         if (gap < reach && rng.chance(tuning.contestChance)) {
-          this.jumpSteps = 2;
-          // Jump at the shooter, not just straight up.
-          this.goTo(me, foe.x + ux * 0.55, foe.z + uz * 0.55, seen.vx, seen.vz);
-          return;
+          this.wantsJump = true;
+          // At a run, a good defender gathers first. Otherwise the jump carries them past the shooter.
+          this.settleUntil = this.clock + (rng.chance(this.shotSense()) ? TACTICS.settleTime : 0);
         }
+      }
+      if (this.wantsJump) {
+        if (this.clock < this.settleUntil && speedOf(me) > TACTICS.settleSpeed) return;
+        this.wantsJump = false;
+        this.jumpSteps = 2;
+        // Jump at the shooter, not just straight up.
+        this.goTo(me, foe.x + ux * 0.55, foe.z + uz * 0.55, seen.vx, seen.vz);
+        return;
       }
       this.goTo(me, foe.x + ux * 0.8, foe.z + uz * 0.8, seen.vx * 0.5, seen.vz * 0.5, gap > 1.6);
       return;
@@ -569,7 +618,7 @@ export class Opponent {
         if (this.lastSlide === -slide || seen.action === 'crossover') {
           // Changed direction hard. Biting means still going the old way.
           if (rng.chance(tuning.biteChance)) {
-            this.biteUntil = this.clock + rng.range(0.18, 0.34);
+            this.biteUntil = this.clock + rng.range(...TACTICS.biteTime);
             this.biteX = -uz * -slide;
             this.biteZ = ux * -slide;
           }
@@ -586,12 +635,12 @@ export class Opponent {
 
     // How much room to give: close on a shooter, loose far out.
     let room: number;
-    if (game.needsClear && !isBeyondArc(foe.x, foe.z)) room = 1.5;
-    else if (d > 8.3) room = 1.9;
-    else if (d > 5.4) room = 1.18;
-    else room = 0.92;
+    if (seen.needsClear && !isBeyondArc(foe.x, foe.z)) room = TACTICS.roomTakeBack;
+    else if (d > TACTICS.farFrom) room = TACTICS.roomFar;
+    else if (d > TACTICS.shooterFrom) room = TACTICS.roomShooter;
+    else room = TACTICS.roomInside;
     room += tuning.sag;
-    if (d > 5.4) room -= tuning.learning * this.outsideHabit * 0.6;
+    if (d > TACTICS.shooterFrom) room -= tuning.learning * this.outsideHabit * TACTICS.crowdShooter;
     const mark = Math.min(room, d - 0.3);
 
     const beaten = myD > d - 0.25 && gap > 0.5;
@@ -609,8 +658,8 @@ export class Opponent {
         me,
         foe.x + ux * mark + -uz * extra * calm,
         foe.z + uz * mark + ux * extra * calm,
-        seen.vx * lead,
-        seen.vz * lead,
+        run.x * lead,
+        run.z * lead,
         // Sprint to stay in front of a drive, or to close out on open space.
         (Math.hypot(seen.vx, seen.vz) > MOVE.runSpeed * 0.95 || gap > room + 0.8) && me.stamina > 12,
       );
@@ -635,12 +684,22 @@ export class Opponent {
     out.steal = true;
   }
 
+  /** Steps back into the court, out of the way of a ball that should not be touched. */
+  private keepClear(me: PlayerState, x: number, z: number): void {
+    const d = Math.max(0.1, Math.hypot(me.pos.x - x, me.pos.z - z));
+    if (d > REBOUND.airReach + 0.7) return;
+    const inX = clamp(me.pos.x + (me.pos.x - x) / d, 0.6 - COURT.halfWidth, COURT.halfWidth - 0.6);
+    const inZ = clamp(me.pos.z + (me.pos.z - z) / d, COURT.baselineZ + 0.6, COURT.topZ - 0.6);
+    this.goTo(me, inX, inZ, 0, 0, true);
+  }
+
   /** The ball is loose or in the air: read it and go get it. */
   private chase(me: PlayerState, seen: Sight): void {
     const { rng, tuning } = this;
     if (!this.readShot) {
       this.readShot = true;
-      if (!rng.chance(tuning.reboundRead)) this.watchUntil = this.clock + rng.range(0.35, 0.8);
+      this.watchesLine = rng.chance(tuning.reboundRead);
+      if (!rng.chance(tuning.reboundRead)) this.watchUntil = this.clock + rng.range(...TACTICS.watchTime);
     }
     if (me.action !== 'free' && me.action !== 'land') return;
 
@@ -660,6 +719,14 @@ export class Opponent {
     let bz = seen.ballZ + seen.ballVz * ahead;
     const by = seen.ballY + seen.ballVy * ahead - 0.5 * SIM.gravity * ahead * ahead;
     const vy = seen.ballVy - SIM.gravity * ahead;
+    if (this.watchesLine && !seen.ballMine && by > BALL.radius) {
+      const fall = (vy + Math.sqrt(vy * vy + 2 * SIM.gravity * (by - BALL.radius))) / SIM.gravity;
+      if (!isInBounds(bx + seen.ballVx * fall, bz + seen.ballVz * fall)) {
+        // It lands outside off the other player: hands off, and it is ours.
+        this.keepClear(me, bx, bz);
+        return;
+      }
+    }
     const reachable = 2.2;
     let wait = 0;
     if (by > reachable) {

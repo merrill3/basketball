@@ -1,4 +1,4 @@
-import { COURT, HOOP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
+import { COURT, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, vec, wrapAngle } from './vec.ts';
@@ -29,6 +29,9 @@ export function createPlayer(id: PlayerId): PlayerState {
     shot: null,
     dashX: 0,
     dashZ: 0,
+    cutTime: 0,
+    cutX: 0,
+    cutZ: 0,
     jumpBuffer: 0,
     stealBuffer: 0,
     crossoverBuffer: 0,
@@ -49,8 +52,7 @@ export function topSpeed(p: PlayerState, hasBall: boolean): number {
   let speed = p.sprinting ? MOVE.sprintSpeed : MOVE.runSpeed;
   if (hasBall) speed *= MOVE.withBallFactor;
   if (p.action === 'stumble') speed = MOVE.runSpeed * STUMBLE.speedFactor;
-  else if (p.action === 'steal') speed = MOVE.runSpeed * 0.7;
-  else if (p.action === 'land') speed *= 0.6;
+  else if (p.action === 'land') speed *= p.actionLength > JUMP.landTime ? JUMP.followSpeed : JUMP.landSpeed;
   return speed;
 }
 
