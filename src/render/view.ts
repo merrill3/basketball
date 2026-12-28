@@ -1,6 +1,6 @@
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
-import type { Action, Cross, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import type { Action, Cross, Form, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, STAMINA } from '../config.ts';
 
@@ -46,6 +46,9 @@ export interface PlayerView {
   cross: Cross;
   /** Set from the start of a shot until landing. */
   shotKind: ShotKind | null;
+  shotForm: Form;
+  /** Seconds left of holding on to the ring. */
+  hang: number;
   /** 0 when the shot starts, 1 at the top of the jump, above 1 on the way down. */
   shotProgress: number;
   /** The ball has left the hands in this jump. */
@@ -124,6 +127,8 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   dribblePeriod: DRIBBLE.periodStanding,
   cross: 'front',
   shotKind: null,
+  shotForm: 'jumper',
+  hang: 0,
   shotProgress: 0,
   released: false,
   stamina: 1,
@@ -166,6 +171,7 @@ export class ViewBuffer {
   private to = blankView();
   private readonly out = blankView();
   private readonly lastShot: [ShotKind | null, ShotKind | null] = [null, null];
+  private readonly lastForm: [Form, Form] = ['jumper', 'jumper'];
   private readonly lastApex: [number, number] = [0.4, 0.4];
   private readonly lastBend: [number, number] = [0.1, 0.1];
 
@@ -235,12 +241,15 @@ export class ViewBuffer {
 
       if (p.shot) {
         this.lastShot[p.id] = p.shot.kind;
+        this.lastForm[p.id] = p.shot.form;
         this.lastApex[p.id] = p.shot.apexTime;
         this.lastBend[p.id] = p.shot.bend;
       } else if (p.action !== 'shoot') {
         this.lastShot[p.id] = null;
       }
       o.shotKind = this.lastShot[p.id];
+      o.shotForm = this.lastForm[p.id];
+      o.hang = p.hang;
       o.released = o.shotKind !== null && p.shot === null;
       const bend = this.lastBend[p.id];
       const total = bend + this.lastApex[p.id];

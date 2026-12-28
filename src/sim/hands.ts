@@ -1,7 +1,7 @@
 import { BALL, BLOCK, CROSSOVER, DRIBBLE, FINISH, HOOP, MOVE, SHOT, STEAL } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
 import { speedOf } from './movement.ts';
-import type { BallState, Cross, PlayerState } from './types.ts';
+import type { BallState, Cross, Form, PlayerState } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import {
   clamp,
@@ -69,6 +69,38 @@ const JUMPER = {
   dip: { height: 0.86, forward: 0.33, until: 0.17 },
   set: { height: 1.99, forward: 0.25, from: 0.64, until: 0.72, pressed: 0.94 },
 };
+
+/** Points on the way of the ball in layups and dunks: share of the time to the top of the jump, then meters ahead of the feet, to the side and up. */
+type Way = readonly (readonly [time: number, forward: number, side: number, up: number])[];
+const FINISHES: Record<Exclude<Form, 'jumper'>, Way> = {
+  lay: [[0, 0.34, 0.16, 1.05], [0.2, 0.33, 0.15, 1.2], [0.45, 0.28, 0.13, 1.76], [0.67, 0.24, 0.13, 2.2], [0.88, 0.25, 0.12, 2.4], [1.4, 0.28, 0.1, 2.36]],
+  // From below, on a long arm past the hands of a defender.
+  roll: [[0, 0.36, 0.2, 0.98], [0.2, 0.43, 0.24, 1.12], [0.45, 0.48, 0.22, 1.72], [0.67, 0.4, 0.18, 2.18], [0.88, 0.29, 0.13, 2.4], [1.4, 0.29, 0.1, 2.36]],
+  // Straight up from the chin.
+  power: [[0, 0.32, 0.05, 1.05], [0.22, 0.29, 0.04, 1.2], [0.45, 0.25, 0.05, 1.76], [0.67, 0.22, 0.06, 2.2], [0.88, 0.25, 0.07, 2.4], [1.4, 0.28, 0.07, 2.36]],
+  // Behind the head first, and over the ring from there.
+  one: [[0, 0.33, 0.16, 1.05], [0.18, 0.3, 0.18, 1.3], [0.38, 0.12, 0.2, 1.95], [0.56, -0.08, 0.19, 2.24], [0.72, 0, 0.17, 2.36], [1, 0.2, 0.12, 2.4]],
+  two: [[0, 0.33, 0.04, 1.05], [0.18, 0.3, 0.03, 1.3], [0.38, 0.18, 0.02, 1.95], [0.56, 0.04, 0.01, 2.3], [0.72, 0.06, 0, 2.38], [1, 0.2, 0, 2.4]],
+  // Down past the hip, out and all the way round.
+  mill: [[0, 0.32, 0.2, 0.98], [0.16, 0.18, 0.34, 0.9], [0.3, -0.16, 0.46, 1.02], [0.43, -0.3, 0.54, 1.46], [0.56, -0.2, 0.42, 2.02], [0.7, 0, 0.24, 2.36], [1, 0.2, 0.12, 2.4]],
+};
+
+/** One number of a way at a time in between its points, without corners. */
+function along(way: Way, part: 1 | 2 | 3, time: number): number {
+  let i = 0;
+  while (i + 2 < way.length && time > way[i + 1][0]) i++;
+  const a = way[i];
+  const b = way[i + 1];
+  const length = b[0] - a[0];
+  const t = clamp01((time - a[0]) / length);
+  const slope = (k: number): number =>
+    k <= 0 || k + 1 >= way.length ? 0 : (way[k + 1][part] - way[k - 1][part]) / (way[k + 1][0] - way[k - 1][0]);
+  const rest = 1 - t;
+  return (
+    a[part] * (1 + 2 * t) * rest * rest + slope(i) * length * t * rest * rest +
+    b[part] * t * t * (3 - 2 * t) - slope(i + 1) * length * t * t * rest
+  );
+}
 
 /** The hands never move the ball farther than this in one step, so a bigger change is a new hold. */
 const NEW_HOLD = 0.12;
@@ -264,7 +296,8 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     const { bend } = p.shot;
     const total = bend + p.shot.apexTime;
     const t = (p.action === 'gather' ? p.actionTime : bend + p.actionTime) / total;
-    if (p.shot.kind === 'jumper') {
+    const { form } = p.shot;
+    if (form === 'jumper') {
       // Down with the knees, up in front of the forehead with the push of the legs, and the arm does the rest at the top.
       const { dip, set: rest } = JUMPER;
       const press = smooth((t - rest.until) / (rest.pressed - rest.until));
@@ -272,21 +305,18 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       forward = lerp(lerp(dip.forward, rest.forward, lift), 0.29, press);
       side = 0.07 * p.ballHand;
       up = lerp(lerp(dip.height, rest.height, lift), SHOT.releaseHeight, press);
-    } else if (p.shot.kind === 'layup') {
-      forward = 0.24;
-      side = 0.14 * p.ballHand;
-      up = lerp(1.2, SHOT.releaseHeight + 0.1, smooth((t - 0.1) / 0.75));
     } else {
-      forward = 0.2;
-      side = 0.16 * p.ballHand;
-      // As high as an arm gets it, and over the ring from there.
-      up = lerp(1.25, 2.4, smooth((t - 0.05) / 0.6));
+      const way = FINISHES[form];
+      forward = along(way, 1, t);
+      side = along(way, 2, t) * p.ballHand;
+      up = along(way, 3, t);
     }
   } else if (!isDribbling(p)) {
     // In both hands: pulled down in front of the belly after a catch, or waiting for play to start.
-    forward = p.airborne ? 0.3 : 0.37;
+    // A rebound is caught high and ripped down to the chin on the way to the ground.
+    forward = p.airborne ? lerp(0.37, 0.3, clamp01(p.pos.y / 0.7)) : 0.37;
     side = 0;
-    up = p.airborne ? 1.95 : 1.1;
+    up = p.airborne ? lerp(1.1, 1.95, clamp01(p.pos.y / 0.7)) : 1.1;
   } else {
     const s = exposure(p);
     const speed = clamp01(speedOf(p) / MOVE.sprintSpeed);

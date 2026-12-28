@@ -65,6 +65,7 @@ import type {
   Action,
   BallState,
   Cross,
+  Form,
   GameEvent,
   Phase,
   PlayerId,
@@ -81,6 +82,7 @@ import { emptyStats, idleInput, other } from './types.ts';
 import {
   clamp,
   clamp01,
+  lerp,
   copy,
   distance,
   flatDistance,
@@ -438,6 +440,8 @@ export class Game {
     }
 
     const landing = integrate(p, STEP);
+    if (p.airborne) this.hangOn(p);
+    else p.hang = 0;
     if (landing > 0) {
       const { shot } = this.ball;
       const own = p.action === 'shoot' && shot?.shooter === p.id;
@@ -640,6 +644,7 @@ export class Game {
     this.setAction(p, 'gather', bend);
     p.shot = {
       kind,
+      form: this.formOf(p, kind, Math.max(0, toward)),
       outside: false,
       jumpSpeed,
       apexTime: apexTimeOf(jumpSpeed),
@@ -650,6 +655,29 @@ export class Game {
       run: Math.max(0, toward),
     };
     beginCarry(this.ball, p, bend + 0.1);
+  }
+
+  /** The same finish for the same situation, whoever is playing. Where more than one fits they take turns. */
+  private formOf(p: PlayerState, kind: ShotKind, toward: number): Form {
+    if (kind === 'jumper') return 'jumper';
+    p.finishes++;
+    const away = flatDistance(p.pos, this.players[other(p.id)].pos);
+    if (kind === 'dunk') {
+      if (away < FINISH.closeRange) return 'two';
+      if (away > FINISH.freeRange && toward > FINISH.showSpeed && p.finishes % 2 === 0) return 'mill';
+      return p.finishes % 3 === 0 ? 'two' : 'one';
+    }
+    if (toward < FINISH.offBothFeet) return 'power';
+    return away < FINISH.closeRange || p.finishes % 3 === 0 ? 'roll' : 'lay';
+  }
+
+  /** After a dunk that counts: hands on the ring, the body swings under it. */
+  private hangOn(p: PlayerState): void {
+    if (p.hang <= 0 || p.pos.y > FINISH.hangHeight || p.vel.y > 0) return;
+    p.hang = Math.max(0, p.hang - STEP);
+    p.pos.y = FINISH.hangHeight;
+    p.vel.y = 0;
+    coast(p, STEP, FINISH.hangBrake);
   }
 
   /** A defender on their feet who is ahead, and so near the way to the ring that the bodies would meet. */
@@ -815,6 +843,7 @@ export class Game {
       if (shot.letGo && t < undecided) {
         if (!this.shedSpeed(p, shot.apexTime - t) && t + STEP < undecided) return;
         shot.kind = 'layup';
+        shot.form = 'lay';
         beginCarry(this.ball, p, 0.08);
       } else {
         // Whatever the defender does until the ball goes down counts.
@@ -855,6 +884,7 @@ export class Game {
       contest,
       pressure: pressureOf(contest),
       distance: d,
+      run: shot.run,
       legal: !this.needsClear,
       touchedRim: false,
       touchedBoard: false,
@@ -1125,7 +1155,11 @@ export class Game {
     stats.points += points;
     if (outside) stats.outsideMade++;
     else stats.insideMade++;
-    if (shot.kind === 'dunk') stats.dunks++;
+    if (shot.kind === 'dunk') {
+      stats.dunks++;
+      const p = this.players[shooter];
+      if (p.pos.y > FINISH.hangHeight) p.hang = lerp(...FINISH.hangTime, clamp01((shot.run - FINISH.dunkSpeed) / (MOVE.sprintSpeed - FINISH.dunkSpeed)));
+    }
     this.events.push({
       type: 'score',
       player: shooter,

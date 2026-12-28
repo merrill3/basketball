@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { FINISH, JUMP, MOVE, SHOT, SIM } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
+import type { Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
 import type { Moment } from './moment.ts';
 import { Moment as Seen } from './moment.ts';
@@ -89,17 +90,57 @@ const LAYUP: Track = [
   [1.3, STANCES.laidUp],
   [1.65, STANCES.drop],
 ];
-const DUNK: Track = [
-  [0.13, STANCES.gather],
-  [0.5, STANCES.soar],
-  [0.78, STANCES.soar],
-  [1.02, STANCES.slam],
+const ROLL: Track = [
+  [0.14, STANCES.gather],
+  [0.5, STANCES.roll],
+  [0.95, STANCES.layup],
+  [1.05, STANCES.layup],
+  [1.35, STANCES.laidUp],
+  [1.65, STANCES.drop],
 ];
+const POWER: Track = [
+  [0.16, STANCES.dip],
+  [0.5, STANCES.power],
+  [1, STANCES.power],
+  [1.3, STANCES.laidUp],
+  [1.65, STANCES.drop],
+];
+const ONE: Track = [
+  [0.13, STANCES.gather],
+  [0.42, STANCES.soar],
+  [0.68, STANCES.soar],
+  [0.98, STANCES.slam],
+];
+const TWO: Track = [
+  [0.13, STANCES.gather],
+  [0.42, STANCES.soarTwo],
+  [0.68, STANCES.soarTwo],
+  [0.98, STANCES.slamTwo],
+];
+const MILL: Track = [
+  [0.1, STANCES.gather],
+  [0.36, STANCES.wind],
+  [0.52, STANCES.wind],
+  [0.7, STANCES.soar],
+  [0.98, STANCES.slam],
+];
+const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, one: ONE, two: TWO, mill: MILL };
+/**
+ * Holding on to the ring: speed in m/s from which the swing grows, how far the body swings in radians, seconds for once
+ * there and back, the legs a moment later and farther, and how long it goes on without holding on.
+ */
+const SWING = { from: 1.5, least: 0.2, most: 0.95, period: 2.2, late: 0.08, legs: 1.3, after: 0.3 };
 /** After a dunk: hanging on the ring, then arms down for the landing. */
 const DUNKED: Track = [
   [1, STANCES.slam],
   [1.15, STANCES.hang],
   [1.6, STANCES.hang],
+  [1.85, STANCES.drop],
+];
+const DUNKED_TWO: Track = [
+  [1, STANCES.slamTwo],
+  [1.15, STANCES.hangTwo],
+  [1.6, STANCES.hangTwo],
   [1.85, STANCES.drop],
 ];
 /** Jumps without the ball, by seconds since the feet left the ground. */
@@ -157,6 +198,12 @@ export class Posture {
   private runX = 0;
   private runZ = 0;
 
+  /** This jump goes off one foot. */
+  offOne = false;
+  /** Speed at the start of a dunk, 0..1. */
+  private arrival = 0;
+  private sinceDunk = 0;
+
   private readonly style: Style;
   private readonly aim: Pose = this.pose.slice();
   private readonly speeds: Pose = new Float64Array(this.pose.length);
@@ -193,13 +240,15 @@ export class Posture {
     const near = m.view.phase === 'live' ? 1 - smooth((Seen.flat(m.foeAt) - ALERT.full) / (ALERT.none - ALERT.full)) : 0;
     this.alert += (near - this.alert) * (1 - Math.exp(-m.dt * 6));
     this.stays = me.action === 'crossover' ? 1 : Math.max(0, this.stays - m.dt / STAY_LOW.time);
+    this.sinceDunk = me.shotKind === 'dunk' && me.released ? this.sinceDunk + m.dt : 0;
+    if (me.shotKind === 'dunk' && !me.airborne) this.arrival = clamp01((me.speed - SWING.from) / (MOVE.sprintSpeed - SWING.from));
     this.sinceShot = me.shotKind !== null && !me.released ? 0 : this.sinceShot + m.dt;
     const hand: Side = me.ballHand > 0 ? 1 : 0;
     let rate = RATE.move;
     if (me.action !== 'stumble') this.falling = false;
 
     if (me.action === 'gather' || me.airborne) {
-      this.jump(m, hand);
+      this.jump(m, hand, stride.knee);
       rate = RATE.jump;
     } else if (me.action === 'steal') {
       aim.set(STANCES.reach[m.near]);
@@ -381,7 +430,7 @@ export class Posture {
     aim[P.hipPitch] = lerp(aim[P.hipPitch], Math.max(upright, aim[P.hipPitch]) * clamp(ahead, 0.2, 1), share);
   }
 
-  private jump(m: Moment, hand: Side): void {
+  private jump(m: Moment, hand: Side, knee: Side): void {
     const { aim } = this;
     const { me, view, foe } = m;
     if (me.shotKind) {
@@ -389,24 +438,63 @@ export class Posture {
         if (me.shotKind === 'jumper') {
           follow(aim, RELEASED, this.sinceShot, hand);
           this.shapeShot(m, hand);
-        } else if (me.shotKind === 'dunk') follow(aim, DUNKED, me.shotProgress, hand);
-        else follow(aim, LAYUP, Math.max(1, me.shotProgress), hand);
+        } else {
+          const form = FINISHES[me.shotForm === 'jumper' ? 'lay' : me.shotForm];
+          const time = me.shotKind === 'layup' ? Math.max(1, me.shotProgress) : me.hang > 0 ? 1.4 : me.shotProgress;
+          this.finish(me.shotKind === 'dunk' ? (me.shotForm === 'two' ? DUNKED_TWO : DUNKED) : form, time, hand, knee);
+          if (me.shotKind === 'dunk') this.swingOnRing(m);
+        }
         return;
       }
-      const track = me.shotKind === 'jumper' ? JUMPER : me.shotKind === 'layup' ? LAYUP : DUNK;
       // Progress runs from the first bend of the knees to the top of the jump.
       const length = (me.shotKind === 'jumper' ? SHOT.windUp : FINISH.lastStep) + (me.shotKind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed) / SIM.gravity;
-      follow(aim, track, me.shotProgress + JUMP_LEAD / length, hand);
-      if (me.shotKind === 'jumper') this.shapeShot(m, hand);
+      const time = me.shotProgress + JUMP_LEAD / length;
+      if (me.shotKind === 'jumper') {
+        follow(aim, JUMPER, time, hand);
+        this.shapeShot(m, hand);
+      } else this.finish(FINISHES[me.shotForm === 'jumper' ? 'lay' : me.shotForm], time, hand, knee);
       return;
     }
     if (me.hasBall) {
-      aim.set(STANCES.secure[hand]);
+      aim.set(STANCES.landed[hand]);
       return;
     }
     const time = (me.action === 'gather' ? me.actionTime - me.actionLength : m.inAir) + JUMP_LEAD;
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-    follow(aim, contest ? BLOCK : REBOUND, time, m.near);
+    this.finish(contest ? BLOCK : REBOUND, time, m.near, knee);
+  }
+
+  /** One foot throws the body up and the other knee goes with it, whichever hand has the ball. Off both feet the legs stay together. */
+  private finish(track: Track, time: number, hand: Side, knee: Side): void {
+    const { aim } = this;
+    follow(aim, track, time, hand);
+    if (this.offOne && knee === hand) return;
+    follow(low, track, time, knee);
+    const l = legAt(0);
+    for (let i = l; i < POSE_SIZE; i++) aim[i] = low[i];
+    if (this.offOne) return;
+    const air = smooth((time - 0.2) / 0.4);
+    for (let i = 0; i < 4; i++) {
+      const mean = (aim[legAt(0) + i] + aim[legAt(1) + i]) / 2;
+      for (const side of [0, 1] as const) aim[legAt(side) + i] = lerp(aim[legAt(side) + i], mean, 0.75 * air);
+    }
+  }
+
+  /** The hands stop at the ring, the rest of the body does not: it swings on under it, the legs last. */
+  private swingOnRing(m: Moment): void {
+    const { aim } = this;
+    const share = m.me.hang > 0 || this.sinceDunk < SWING.after ? smooth(this.sinceDunk / 0.1) : 0;
+    const way = lerp(SWING.least, SWING.most, this.arrival) * share;
+    const turn = (Math.PI * 2) / SWING.period;
+    const body = Math.sin(this.sinceDunk * turn) * way;
+    const legs = Math.sin(Math.max(0, this.sinceDunk - SWING.late) * turn) * way * SWING.legs;
+    aim[P.hipPitch] -= body;
+    aim[P.chestPitch] -= body * 0.6;
+    aim[P.shiftZ] -= Math.sin(body) * 0.45;
+    for (const side of [0, 1] as const) {
+      aim[legAt(side) + L.forward] += Math.sin(legs) * 0.6;
+      aim[legAt(side) + L.down] -= (1 - Math.cos(legs)) * 0.6;
+    }
   }
 
   /** Set shot, pull-up or fadeaway: what the run before it and a defender in the way do to a jump shot. */

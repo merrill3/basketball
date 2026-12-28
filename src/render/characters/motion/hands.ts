@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { BALL, BLOCK, HOOP, JUMP, MOVE } from '../../../config.ts';
 import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
+import type { Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
 import { LENGTH, SIDES, signOf } from '../bones.ts';
 import type { Body } from './body.ts';
@@ -25,7 +26,11 @@ const TWO_HANDS = 0.2;
 /** A hand does not cross the body for a ball that is this far over on the other side. */
 const ACROSS = 0.24;
 /** Seconds that a dunker may hang on to the ring. */
-const LONGEST_HANG = 0.42;
+const LONGEST_HANG = 0.3;
+/** The hand that only helps leaves the ball at this part of a shot. */
+const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, one: 0.34, two: 9, mill: 0.18 };
+/** With both hands on it they are this far apart around the ring, in radians from the middle. */
+const TWO_ON_RING = 0.6;
 /** Distance from the palm to the ring in a hooked hand. */
 const HOOK = 0.05;
 /** How fast hands change jobs, in 1/seconds: by surprise, and once they are busy with the ball. */
@@ -297,11 +302,10 @@ export class Hands {
       }
       if (main) return 'ball';
       // The other hand lets go early in a layup and in a dunk.
-      const letGo = me.shotKind === 'jumper' ? 9 : me.shotKind === 'layup' ? 0.62 : 0.4;
-      return me.shotProgress < letGo ? 'ball' : 'free';
+      return me.shotProgress < LET_GO[me.shotForm] ? 'ball' : 'free';
     }
-    if (main && this.sinceDunk > 0 && this.sinceDunk < LONGEST_HANG && me.airborne) {
-      this.hookPoint(m, turned);
+    if ((main || me.shotForm === 'two') && this.sinceDunk > 0 && (this.sinceDunk < LONGEST_HANG || me.hang > 0) && me.airborne) {
+      this.hookPoint(m, side, turned);
       if (turned.distanceTo(shoulder) < 0.74) return 'ring';
     }
     if (me.action === 'steal') return side === m.near ? 'poke' : 'free';
@@ -354,7 +358,7 @@ export class Hands {
       }
 
       case 'ring': {
-        this.hookPoint(m, goal);
+        this.hookPoint(m, side, goal);
         const x = m.ring.x - goal.x;
         const z = m.ring.z - goal.z;
         const d = Math.hypot(x, z) || 1;
@@ -472,11 +476,12 @@ export class Hands {
   }
 
   /** The point of the ring closest to the player, a little below the metal where the palm goes. */
-  private hookPoint(m: Moment, out: Vector3): Vector3 {
-    const d = Math.hypot(m.ring.x, m.ring.z) || 1;
+  private hookPoint(m: Moment, side: Side, out: Vector3): Vector3 {
+    // Two hands go beside each other.
+    const way = Math.atan2(-m.ring.x, -m.ring.z) + (m.me.shotForm === 'two' ? signOf(side) * TWO_ON_RING : 0);
     out.copy(m.ring);
-    out.x -= (m.ring.x / d) * HOOP.rimRadius;
-    out.z -= (m.ring.z / d) * HOOP.rimRadius;
+    out.x += Math.sin(way) * HOOP.rimRadius;
+    out.z += Math.cos(way) * HOOP.rimRadius;
     out.y -= HOOK;
     return out;
   }

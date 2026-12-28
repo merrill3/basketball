@@ -56,6 +56,7 @@ export const flight = (shooter: PlayerId, changes: Partial<ShotFlight> = {}): Sh
   timing: 'perfect',
   timingError: 0,
   contest: 0,
+  run: 0,
   pressure: 'open',
   distance: 4,
   legal: true,

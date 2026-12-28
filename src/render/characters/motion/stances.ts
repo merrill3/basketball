@@ -248,37 +248,116 @@ export const STANCES = {
     leftLeg: { foot: [0.02, 0.76, 0.1], point: 0.7 },
   }, stand),
 
-  /** Winding up for a dunk: long, arched, the ball high behind the head. */
+  /** Rolling it in from below: the ball far out in front on one hand, the other arm holds the defender off. */
+  roll: stance({
+    crouch: -0.03,
+    shift: [0, 0.02],
+    hips: [0.06, 0.1, 0.04],
+    chest: [0.28, 0.2, -0.1],
+    right: { hand: [0.04, 0.22, 0.5], elbow: [0.5, -0.8, 0], twist: 1.4, bend: 0.1, curl: 0.2 },
+    left: { hand: [0.26, -0.06, 0.32], elbow: [0.9, -0.4, 0.1], twist: 0.9, curl: 0.35 },
+    rightLeg: { foot: [0.03, 0.43, 0.2], point: 0.3 },
+    leftLeg: { foot: [-0.01, 0.85, -0.2], point: 1.15 },
+  }, stand),
+
+  /** Off both feet, the ball in both hands and the shoulders square, through whoever stands there. */
+  power: stance({
+    crouch: -0.04,
+    hips: [0, 0.06, 0],
+    chest: [0.06, 0.03, 0],
+    feet: [0.2, 0, 0.16],
+    right: { hand: [-0.06, 0.48, 0.24], elbow: [0.5, -0.3, 1], twist: 1.4, bend: 0.3, curl: 0.2 },
+    left: { hand: [-0.03, 0.4, 0.27], elbow: [0.95, -0.3, 0.5], twist: 0, curl: 0.12 },
+    rightLeg: { foot: [0.08, 0.7, -0.14], point: 0.9 },
+    leftLeg: { foot: [0.08, 0.76, -0.05], point: 0.9 },
+  }, stand),
+
+  /** The start of a windmill: the arm goes down and back past the hip, the legs run on in the air. */
+  wind: stance({
+    crouch: -0.05,
+    hips: [-0.1, 0.02, 0],
+    chest: [-0.55, 0.08, 0.1],
+    right: { hand: [0.32, -0.1, -0.25], elbow: [0.9, 0.2, -0.6], twist: 0.8, bend: 0, curl: 0.3 },
+    left: { hand: [0.3, 0.12, 0.3], elbow: [0.8, -0.6, 0], twist: 0.8, curl: 0.15 },
+    rightLeg: { foot: [0.03, 0.5, 0.2], point: 0.4 },
+    leftLeg: { foot: [0.02, 0.7, -0.38], point: 1.2 },
+  }, stand),
+
+  /** Winding up with both hands: the whole front of the body one long bow. */
+  soarTwo: stance({
+    crouch: -0.07,
+    shift: [0, -0.03],
+    hips: [0, -0.12, 0],
+    chest: [0, -0.2, 0],
+    right: { hand: [-0.06, 0.52, 0.02], elbow: [0.9, 0.1, 0.5], twist: 1.4, bend: -0.2, curl: 0.2 },
+    left: { hand: [-0.04, 0.5, 0.04], elbow: [0.9, 0.1, 0.5], twist: 0, bend: 0, curl: 0.15 },
+    rightLeg: { foot: [0.09, 0.56, -0.3], point: 1.1 },
+    leftLeg: { foot: [0.09, 0.64, -0.3], point: 1.1 },
+  }, stand),
+
+  slamTwo: stance({
+    crouch: -0.05,
+    hips: [0, 0.16, 0],
+    chest: [0, 0.46, 0],
+    right: { hand: [-0.08, 0.44, 0.34], elbow: [1, 0.1, 0.3], twist: 1.4, bend: 0.5, curl: 0.3 },
+    left: { hand: [-0.06, 0.42, 0.34], elbow: [1, 0.1, 0.3], twist: 0.2, bend: 0.3, curl: 0.2 },
+    rightLeg: { foot: [0.1, 0.68, 0.2], point: 0.6 },
+    leftLeg: { foot: [0.1, 0.72, 0.12], point: 0.7 },
+  }, stand),
+
+  hangTwo: stance({
+    crouch: -0.05,
+    hips: [0, -0.06, 0],
+    chest: [0, 0.05, 0],
+    right: { hand: [-0.02, 0.55, 0.12], elbow: [0.9, 0, 0.4], twist: 1.4, bend: 0.3, curl: 0.9 },
+    left: { hand: [-0.02, 0.55, 0.12], elbow: [0.9, 0, 0.4], twist: 1.4, bend: 0.3, curl: 0.9 },
+    rightLeg: { foot: [0.08, 0.62, 0.05], point: 0.7 },
+    leftLeg: { foot: [0.07, 0.72, -0.02], point: 0.8 },
+  }, stand),
+
+  /** Coming down with a rebound: elbows wide, the ball ripped down in front of the chin, feet far apart. */
+  landed: stance({
+    crouch: 0.06,
+    shift: [0, 0.05],
+    hips: [0, 0.18, 0],
+    chest: [0, 0.24, 0],
+    feet: [0.33, 0.08, 0.3],
+    arms: { hand: [-0.04, -0.02, 0.3], elbow: [1, 0.15, -0.05], twist: 0.2, curl: 0.15 },
+    legs: { foot: [0.17, 0.72, 0], point: 0.6 },
+  }, stand),
+
+  /** Winding up for a dunk: long, one bow from the back foot to the hand, the ball behind the head. */
   soar: stance({
     crouch: -0.07,
-    hips: [0.05, 0.05, 0],
-    chest: [-0.12, -0.12, -0.06],
+    shift: [0, -0.03],
+    hips: [-0.05, -0.08, 0],
+    chest: [-0.4, -0.2, -0.06],
     right: { hand: [0.02, 0.52, 0.08], elbow: [0.6, 0, 0.8], twist: 1.4, bend: -0.3, curl: 0.25 },
-    left: { hand: [0.26, 0.05, 0.28], elbow: [0.8, -0.6, -0.1], twist: 0.8, curl: 0.15 },
-    rightLeg: { foot: [0.03, 0.52, 0.02], point: 0.7 },
-    leftLeg: { foot: [0.02, 0.76, -0.27], point: 1.1 },
+    left: { hand: [0.24, 0.12, 0.34], elbow: [0.8, -0.6, -0.1], twist: 0.8, curl: 0.15 },
+    rightLeg: { foot: [0.03, 0.48, 0.12], point: 0.5 },
+    leftLeg: { foot: [0.02, 0.72, -0.36], point: 1.2 },
   }, stand),
 
   /** The ball goes down through the ring, the whole body folds behind it. */
   slam: stance({
     crouch: -0.05,
-    hips: [0.05, 0.1, 0],
-    chest: [0.14, 0.3, -0.1],
+    hips: [0.08, 0.16, 0],
+    chest: [0.3, 0.45, -0.1],
     right: { hand: [-0.08, 0.46, 0.34], elbow: [0.7, 0.1, 0.5], twist: 1.4, bend: 0.5, curl: 0.3 },
-    left: { hand: [0.3, -0.12, 0.2], elbow: [0.9, -0.2, -0.4], twist: 0.7, curl: 0.2 },
-    rightLeg: { foot: [0.04, 0.64, 0.12], point: 0.7 },
+    left: { hand: [0.3, -0.22, 0.02], elbow: [0.8, 0.1, -0.8], twist: 0.7, curl: 0.4 },
+    rightLeg: { foot: [0.04, 0.62, 0.2], point: 0.6 },
     leftLeg: { foot: [0.04, 0.76, -0.12], point: 0.9 },
   }, stand),
 
   /** Holding on to the ring with the legs swinging under it. */
   hang: stance({
     crouch: -0.05,
-    hips: [0.05, -0.28, 0],
-    chest: [0.12, 0.12, -0.12],
+    hips: [0.05, -0.06, 0],
+    chest: [0.12, 0.08, -0.12],
     right: { hand: [-0.06, 0.55, 0.12], elbow: [0.7, 0, 0.6], twist: 1.4, bend: 0.3, curl: 0.9 },
     left: { hand: [0.3, -0.18, 0.12], elbow: [0.9, 0.2, -0.6], twist: 0.6, curl: 0.4 },
-    rightLeg: { foot: [0.05, 0.68, 0.3], point: 0.5 },
-    leftLeg: { foot: [0.05, 0.75, 0.2], point: 0.6 },
+    rightLeg: { foot: [0.05, 0.6, 0.08], point: 0.6 },
+    leftLeg: { foot: [0.05, 0.74, -0.04], point: 0.8 },
   }, stand),
 
   /** A block: one arm at full stretch, the other thrown back for balance. */
@@ -289,8 +368,8 @@ export const STANCES = {
     chest: [0.3, 0.16, -0.16],
     right: { hand: [-0.1, 0.52, 0.24], elbow: [0.5, -0.2, 1], twist: 1.5, bend: -0.1, curl: 0.05 },
     left: { hand: [0.22, -0.32, 0.08], elbow: [0.6, -0.1, -1], twist: 0.6, curl: 0.25 },
-    rightLeg: { foot: [0.02, 0.79, -0.17], point: 1 },
-    leftLeg: { foot: [0.03, 0.85, -0.06], point: 1 },
+    rightLeg: { foot: [0.03, 0.58, 0.08], point: 0.6 },
+    leftLeg: { foot: [0.04, 0.82, -0.2], point: 1.1 },
   }, stand),
 
   /** Going up for a rebound with both hands. */

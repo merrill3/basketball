@@ -420,6 +420,20 @@ export const FINISH = {
   dunkCommit: 0.55,
   /** Knee bend of the last step before a layup or a dunk. */
   lastStep: 0.14,
+  /**
+   * The finish looks like the way there, for both players. Slower than this it goes up off both feet, with both hands.
+   * Next to a defender this near a layup is rolled in past their arms and a dunk needs both hands. With nobody this
+   * near and this much speed there is time for a windmill.
+   */
+  offBothFeet: 2.4,
+  closeRange: 1.5,
+  freeRange: 2.6,
+  showSpeed: 5.3,
+  /** After a basket the dunker holds on to the ring: feet this high, at least and at most this long, longer with more speed. */
+  hangHeight: 0.8,
+  hangTime: [0.12, 0.42] as [number, number],
+  /** And the ring stops the flight this hard, in m/s per second. */
+  hangBrake: 22,
 };
 
 /* ------------------------------------------------------------------ */

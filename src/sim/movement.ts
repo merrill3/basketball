@@ -32,6 +32,8 @@ export function createPlayer(id: PlayerId): PlayerState {
     backTurned: false,
     awayRun: 0,
     shot: null,
+    finishes: 0,
+    hang: 0,
     wantX: 0,
     wantZ: 0,
     dashX: 0,

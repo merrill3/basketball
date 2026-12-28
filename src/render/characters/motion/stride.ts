@@ -72,6 +72,11 @@ const RESET = { far: 0.1, every: [0.38, 0.8] };
 const JAB = { far: 0.24, time: 0.27, every: [1.2, 3] };
 /** A foot that must not touch a line comes down this far in front of it. */
 const SHOE = 0.14;
+/**
+ * The last step before a jump: the foot that throws the body up comes down after this share of the time that is left,
+ * a standing one does if the hip gets no farther past it than this, in meters. The other foot stays in the air at least this long, in seconds.
+ */
+const LAST_STEP = { down: 0.6, past: 0.5, up: 0.2 };
 /** Heel of the foot without weight, in radians. */
 const LIGHT = 0.32;
 /** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. */
@@ -101,6 +106,13 @@ export interface Ground {
   /** Where the dribble wants the count of steps to be, and the meters covered in one bounce. 0 meters: no dribble. */
   beat: number;
   beatLength: number;
+  /**
+   * About to jump off one foot (1) or both (2), in this many seconds, and the side whose knee goes up if there is a choice.
+   * 0: not about to jump.
+   */
+  takeOff: 0 | 1 | 2;
+  takeOffIn: number;
+  kneeSide: Side;
   /** Has the ball and does not mean to run over a sideline, or over the baseline or the far line: nobody steps on those then. */
   insideX: boolean;
   insideZ: boolean;
@@ -176,6 +188,9 @@ export class Stride {
   private late = 0;
   /** The run has begun, but not with a step yet. */
   private due = false;
+  /** Which knee goes up in a jump off one foot. */
+  knee: Side = 1;
+  private plan: 0 | 1 | 2 = 0;
   /** The feet have just come down from a jump. */
   private landed = false;
   private readonly gait: Gait = { ...WALK };
@@ -236,7 +251,8 @@ export class Stride {
     this.flow += ((going ? 1 : 0) - this.flow) * near;
     if (going !== this.going) this.due = going;
     this.going = going;
-    if (this.due) this.firstStep(g);
+    this.planJump(g, speed);
+    if (this.due && this.plan === 0) this.firstStep(g);
     this.landed = false;
     this.fidget(g, dt);
 
@@ -260,6 +276,22 @@ export class Stride {
       const h = this.homeOf(side, g);
       this.feet[side].plant(h.x + aheadX, h.z + aheadZ, h.yaw);
     }
+  }
+
+  /** The knee on the side of the ball should go up, so the other foot has to be the last one down. If it is too far behind, the feet change roles. */
+  private planJump(g: Ground, speed: number): void {
+    if (this.plan === g.takeOff) return;
+    this.plan = g.takeOff;
+    if (g.takeOff === 0) return;
+    const good = g.kneeSide === 1 ? 0 : 1;
+    const able = (side: Side): boolean => {
+      const f = this.feet[side];
+      if (!f.planted) return true;
+      const past = (g.x - f.x) * this.dirX + (g.z - f.z) * this.dirZ + speed * g.takeOffIn;
+      return past < LAST_STEP.past;
+    };
+    this.knee = able(good) || !able(g.kneeSide) ? g.kneeSide : good;
+    for (const f of this.feet) if (!f.planted) f.left = speed * g.takeOffIn * LAST_STEP.down;
   }
 
   /** The small steps of someone who guards and is ready to go. */
@@ -299,6 +331,7 @@ export class Stride {
   land(): void {
     this.going = false;
     this.landed = true;
+    this.plan = 0;
   }
 
   private chooseGait(g: Ground): void {
@@ -413,7 +446,10 @@ export class Stride {
     if (Math.abs(turn) > PIVOT) foot.yaw = home.yaw - Math.sign(turn) * PIVOT;
 
     let pitch = 0;
-    if (this.going) {
+    if (this.plan !== 0) {
+      const raised = this.plan === 1 && side === this.knee;
+      if ((raised && other.planted) || off > FARTHEST * 1.3) foot.lift(raised ? 1 : speedOf(g) * g.takeOffIn * LAST_STEP.down);
+    } else if (this.going) {
       // The heel comes up as the body passes over the foot.
       const behind = dx * this.dirX + dz * this.dirZ;
       pitch = gait.push * lerp(0.35, 1, clamp01(this.along)) * smooth((behind - 0.04) / 0.34);
@@ -448,6 +484,8 @@ export class Stride {
       ? clamp(((1 - foot.swing) * speed) / Math.max(0.01, foot.left), 1 / latest, 1 / SWING.least)
       : 1 / SMALL_STEP;
     let time = (1 - foot.swing) / pace;
+    const raised = this.plan === 1 && side === this.knee;
+    if (this.plan !== 0 && !raised) time = Math.min(time, Math.max(0.03, g.takeOffIn * LAST_STEP.down));
     if (going) {
       const full = smooth((speed - STANDING * 0.6) / 1.2);
       const lead = Math.max(0, Math.min(foot.left, speed * time)) * full;
@@ -459,7 +497,7 @@ export class Stride {
     const strike = going ? -(STRIKE.run + STRIKE.stop * this.braking) * clamp01(this.along) * (1 - g.slide) : 0;
     const gapX = home.x - foot.x;
     const gapZ = home.z - foot.z;
-    time = Math.max(time, Math.hypot(gapX, gapZ) / (CHASE.standing + CHASE.running * speed));
+    time = Math.max(time, Math.hypot(gapX, gapZ) / (CHASE.standing + CHASE.running * speed), raised ? LAST_STEP.up : 0);
     if (time <= dt) {
       foot.plant(home.x, home.z, home.yaw, strike);
       if (going) this.falls.push({ x: home.x, z: home.z, vx: g.vx, vz: g.vz, strain: this.strainOf(g) });
@@ -512,6 +550,8 @@ export class Stride {
     this.cycle = (next + clamp(off * (1 - Math.exp(-dt * KEEP.rate)), -most, most) + 2) % 1;
   }
 }
+
+const speedOf = (g: Ground): number => Math.hypot(g.vx, g.vz);
 
 /** Moves a place for a foot off the lines that nobody means to step on. */
 function keepInside(at: { x: number; z: number }, g: Ground): void {

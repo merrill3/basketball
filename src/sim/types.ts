@@ -49,6 +49,8 @@ export type Pressure = 'open' | 'contested' | 'smothered';
 /** A shot that has started but has not left the hands. */
 export interface ShotAttempt {
   kind: ShotKind;
+  /** How the ball gets up there. Changes the picture, not the aim. */
+  form: Form;
   /** Taken from outside the arc. */
   outside: boolean;
   /** Take-off speed, and seconds from take-off to the top of the jump. */
@@ -65,6 +67,12 @@ export interface ShotAttempt {
   /** Speed toward the hoop when it began. */
   run: number;
 }
+
+/**
+ * Ways to finish: a jump shot, an overhand layup, a finger roll, off both feet with both hands;
+ * a dunk with one hand, with two, and a windmill.
+ */
+export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'one' | 'two' | 'mill';
 
 /** Ways to bring the ball to the other hand. */
 export type Cross = 'front' | 'between' | 'behind';
@@ -108,6 +116,10 @@ export interface PlayerState {
   backTurned: boolean;
   awayRun: number;
   shot: ShotAttempt | null;
+  /** Layups and dunks so far. With room they take turns, too. */
+  finishes: number;
+  /** Seconds left of holding on to the ring after a dunk. */
+  hang: number;
   /** Speed the feet are working toward, along the ground. What the body does with it takes a moment. */
   wantX: number;
   wantZ: number;
@@ -148,6 +160,8 @@ export interface ShotFlight {
   timingError: number;
   /** 0 open .. 1 smothered. */
   contest: number;
+  /** Speed toward the hoop when it began. */
+  run: number;
   pressure: Pressure;
   distance: number;
   /** The shooter had taken the ball back past the arc when needed. */

@@ -35,6 +35,8 @@ const PUSH_ON = 0.7;
 /** Heel up at the end of the push, in radians. */
 const TIPTOE = 0.85;
 const TOUCH_DOWN = 0.15;
+/** Slower than this a jump goes off both feet, in m/s: layups and dunks, and jumps without the ball. */
+const BOTH_FEET = { finish: 2.9, jump: 2.4 };
 /** Up and down, side to side, ahead and back, and turning of the hips while running. */
 const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.09, chestTurn: 0.31 };
 /**
@@ -91,7 +93,7 @@ export class Mover {
   private readonly shown: Pose;
   private readonly ground: Ground = {
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
-    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, insideX: false, insideZ: false,
+    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
   private landing = 0;
@@ -123,6 +125,8 @@ export class Mover {
   /** How far the body is stretched toward a ball it wants to block: right, up and back. */
   private readonly long = [new Spring(), new Spring(), new Spring()] as const;
   private readonly longTo = new Vector3();
+  /** The last jump went off one foot. */
+  private offOne = false;
   /** 1 on leaving the ground, 0 at the top of a jump, -1 before landing. */
   private rise = 0;
   private lastTime = -1;
@@ -158,6 +162,7 @@ export class Mover {
     stride.falls.length = 0;
     if (!me.airborne) stride.update(this.ground, dt);
     else if (me.vy < 0) stride.hover(this.ground, me.vx * m.toLanding, me.vz * m.toLanding);
+    posture.offOne = this.offOne;
     posture.held = this.holdsFollowThrough(m) ? 1 : 0;
     posture.update(m, stride, mood);
 
@@ -227,6 +232,15 @@ export class Mover {
     g.leanX = m.leanX;
     g.leanZ = m.leanZ;
     g.weight = this.rock;
+    if (me.action !== 'gather' || me.shotKind === 'jumper') g.takeOff = 0;
+    else if (g.takeOff === 0) {
+      // Off both feet from a stand, off one from a run.
+      const both = me.shotForm === 'power' || me.speed < (me.shotKind ? BOTH_FEET.finish : BOTH_FEET.jump);
+      g.takeOff = both ? 2 : 1;
+      this.offOne = !both;
+    }
+    g.takeOffIn = Math.max(0, me.actionLength - me.actionTime);
+    g.kneeSide = me.hasBall ? (me.ballHand > 0 ? 1 : 0) : m.near;
     const plays = me.hasBall && m.view.phase === 'live';
     g.insideX = plays && me.wantX * Math.sign(me.x) < OVER;
     g.insideZ = plays && me.wantZ * Math.sign(me.z - (COURT.baselineZ + COURT.topZ) / 2) < OVER;
