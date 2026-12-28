@@ -15,7 +15,8 @@ const SHOWN_AS: Record<Exclude<Feeling, 'none'>, Stances> = {
 /** Seconds between the basket and the reaction, and until it is over. */
 const DELAY = 0.12;
 const LENGTH = 1.5;
-/** Hops of the winner per second, and their height. */
+/** Hops of the winner: seconds until the first one, how many per second, and their height. */
+const FIRST_HOP = 0.35;
 const HOPS = 1.55;
 const HOP_HEIGHT = 0.13;
 
@@ -52,8 +53,8 @@ export class Mood {
     this.time += dt;
     const won = view.phase === 'over' && view.winner === me.id;
     this.turned += ((won ? 1 : 0) - this.turned) * (1 - Math.exp(-dt * 7));
-    const beat = (this.time * HOPS) % 1;
-    this.hop = won && this.time > 0.35 ? HOP_HEIGHT * Math.max(0, Math.sin(beat * Math.PI * 1.45)) : 0;
+    const beat = ((this.time - FIRST_HOP) * HOPS) % 1;
+    this.hop = won && this.time > FIRST_HOP ? HOP_HEIGHT * Math.max(0, Math.sin(beat * Math.PI * 1.45)) : 0;
   }
 
   /** Changes a standing pose. Returns false when there is nothing to show. */
@@ -64,7 +65,7 @@ export class Mood {
       blend(pose, (won ? STANCES.cheer : STANCES.slump)[1], 1);
       if (won) {
         // Arms pump against the hops.
-        const beat = Math.sin(this.time * HOPS * Math.PI * 2);
+        const beat = Math.sin((this.time - FIRST_HOP) * HOPS * Math.PI * 2);
         for (const side of [0, 1] as const) pose[armAt(side) + A.up] += beat * 0.05;
         pose[P.crouch] += this.hop > 0.02 ? -0.02 : 0.09;
       }

@@ -49,6 +49,18 @@ are in [`src/config.ts`](src/config.ts).
 
 ## Movement and contact
 
+- The first step answers at once. Full speed, a stop and a turn each take a moment
+  more, so bodies have weight. The same goes for both players.
+- Nobody steers in the air. A body mostly keeps the turn it took along from the
+  ground, and after a layup it flies on past the hoop.
+- The last step before a layup or a dunk bends toward the rim. A dunker brakes into
+  the ring and hangs there for a moment.
+- A short pull away from the hoop is a step back, and you keep facing the rim. Run
+  away from it for longer than 0.2 s and you turn your back to it.
+- Turning around is braked harder than letting go of the stick, so a change of mind
+  costs less time than a stop.
+- Bodies give a little before they stop each other. So does the fence. A defender who
+  stands still holds the spot against someone who runs into them.
 - Someone standing still holds their ground. Running into a defender costs you
   your stride for a moment.
 - Running into someone who has the ball in the air does not move them.
@@ -59,6 +71,11 @@ are in [`src/config.ts`](src/config.ts).
   hands without a key.
 - When play starts, the ball is safe in both hands until your first step, for at
   most 1.2 s.
+- A pass or a loose ball is carried around the body, never through it. After the
+  whistle the ball bounces off players. During play the hands decide who gets it.
+- The game itself moves bodies, not feet. Feet, leans and swinging arms are drawn on
+  top of that. A foot stays where it was planted, and footsteps, squeaks and dust
+  come from the feet you see.
 
 ## Keys
 
@@ -80,6 +97,10 @@ are in [`src/config.ts`](src/config.ts).
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
   tiny and stay above the thumbs. The stamina hangs below your score.
+- The small button rests for 0.3 s when the ball changes hands, so a second tap on
+  Steal does not turn into a crossover.
+- A palm that rests on the left half does not hold the stick: the next finger takes
+  it. Close to the edge of the screen a shorter pull is enough to sprint.
 - After the last basket the results ignore the thumbs for 0.9 s, so a late jump
   does not start a rematch.
 - A tablet with a keyboard shows the controls for whatever you used last.
@@ -92,4 +113,7 @@ are in [`src/config.ts`](src/config.ts).
 - A player or a ball hidden behind a body shows through it.
 - After the game the winner walks to the middle, in front of their lit block.
 - A slow computer draws fewer pixels, and gets them back when it can.
+- When the ball changes hands the camera swings over gently instead of at once.
+- The pause screen shows how many pictures per second the last stretch of play had,
+  and how far the sharpness was lowered to get there.
 - If your system asks for less motion, the camera does not kick or drift.

@@ -12,6 +12,7 @@ const SHIRT = { rate: 13, most: 0.12 };
 /** Falling fills the shirt with air: it rises and widens by up to this much. */
 const BILLOW = { rise: 0.045, widen: 0.1 };
 
+/** The longest step of time the braid moves in, in seconds. */
 const BRAID_STEP = 1 / 120;
 /** A braid is heavy: it falls a little faster than it should, and does not float. */
 const GRAVITY = 14;
@@ -45,7 +46,8 @@ export class Cloth {
   private readonly root: Readonly<Vector3>;
   /** Direction of the spine in the world. */
   private readonly along = new Vector3();
-  private owed = 0;
+  /** Length of the braid's last step of time: `now` and `before` are this far apart. */
+  private lastStep = BRAID_STEP;
   private fresh = true;
 
   constructor(rig: Rig, hair: readonly Readonly<Vector3>[]) {
@@ -122,12 +124,15 @@ export class Cloth {
     }
     const start = x.copy(now[0]);
     // Swing fades compared to the head, so the braid comes along instead of trailing like a kite.
-    const alongX = m.me.vx * BRAID_STEP;
-    const alongY = m.me.vy * BRAID_STEP;
-    const alongZ = m.me.vz * BRAID_STEP;
-    this.owed = Math.min(this.owed + m.dt, 0.1);
-    const steps = Math.floor(this.owed / BRAID_STEP);
-    this.owed -= steps * BRAID_STEP;
+    // The time of this picture in equal steps, so that it ends where the head is, at any frame rate and in slow motion.
+    const time = Math.min(m.dt, 0.1);
+    const steps = Math.ceil(time / BRAID_STEP - 0.1);
+    const step = steps > 0 ? time / steps : BRAID_STEP;
+    const alongX = m.me.vx * step;
+    const alongY = m.me.vy * step;
+    const alongZ = m.me.vz * step;
+    let stretch = step / this.lastStep;
+    if (steps > 0) this.lastStep = step;
     chest.point(0, 0, 0, spine);
     toWorld(spine);
     const back = z.set(chest.z.x * cos + chest.z.z * sin, chest.z.y, -chest.z.x * sin + chest.z.z * cos);
@@ -136,16 +141,17 @@ export class Cloth {
       now[0].lerpVectors(start, at, s / steps);
       for (let i = 1; i < now.length; i++) {
         const p = now[i];
-        y.copy(p).sub(before[i]);
-        const slow = STIFF * BRAID_STEP;
+        y.copy(p).sub(before[i]).multiplyScalar(stretch);
+        const slow = STIFF * step;
         y.x += (alongX - y.x) * slow;
         y.y += (alongY - y.y) * slow;
         y.z += (alongZ - y.z) * slow;
-        y.multiplyScalar(1 - DRAG * BRAID_STEP);
+        y.multiplyScalar(1 - DRAG * step);
         before[i].copy(p);
         p.add(y);
-        p.y -= GRAVITY * BRAID_STEP * BRAID_STEP;
+        p.y -= GRAVITY * step * step;
       }
+      stretch = 1;
       for (let i = 1; i < now.length; i++) {
         const p = now[i];
         y.copy(p).sub(spine);

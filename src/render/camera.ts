@@ -2,6 +2,7 @@ import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { CAMERA } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { clamp, clamp01, lerp, smooth } from '../sim/vec.ts';
+import { Spring } from './characters/motion/spring.ts';
 import type { Shot } from './stage.ts';
 import type { GameView } from './view.ts';
 import { TOWER } from './world/world.ts';
@@ -37,12 +38,16 @@ export class CameraRig {
   private aspect = 16 / 9;
   /** 0 in wide windows, 1 on an upright phone. */
   private tall = 0;
-  private angle = 0;
-  private back = CAMERA.minHoopDistance;
-  private sideways = 0;
-  private extra = 0;
-  private lookX = 0;
-  private lookZ = 3;
+  // Springs, because the ball can change hands across the whole court: the picture must not set off at full speed.
+  private readonly angle = new Spring();
+  private readonly back = new Spring(CAMERA.minHoopDistance);
+  private readonly sideways = new Spring();
+  private readonly lookX = new Spring();
+  private readonly lookZ = new Spring(3);
+  private readonly extra = new Spring();
+  /** Whom it follows, and for how many seconds. */
+  private leader = 0;
+  private sinceSwap = 1;
   private kick = 0;
   private started = false;
 
@@ -159,15 +164,22 @@ export class CameraRig {
       CAMERA.maxTurn,
     );
     const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind);
-    const time = this.started ? CAMERA.smoothTime : 0;
-    this.angle = ease(this.angle, wantAngle, time * 1.5, dt);
-    this.back = ease(this.back, wantBack, time * 1.2, dt);
-    this.sideways = ease(this.sideways, lead.x * CAMERA.followSide, time, dt);
-
     const nearHoop = clamp01(1 - reach / 7);
     const share = lerp(CAMERA.lookAhead, CAMERA.lookAheadNear, nearHoop);
-    this.lookX = ease(this.lookX, lead.x * (1 - share), time, dt);
-    this.lookZ = ease(this.lookZ, lead.z * (1 - share), time, dt);
+    if (view.offense !== this.leader) this.sinceSwap = 0;
+    this.leader = view.offense;
+    this.sinceSwap += dt;
+    const { start, time } = CAMERA.swap;
+    const rate = (7 / CAMERA.smoothTime) * lerp(start, 1, smooth(this.sinceSwap / time));
+    const go = (spring: Spring, to: number, slower = 1): void => {
+      if (this.started) spring.update(to, rate / slower, dt);
+      else spring.reset(to);
+    };
+    go(this.angle, wantAngle, 1.5);
+    go(this.back, wantBack, 1.2);
+    go(this.sideways, lead.x * CAMERA.followSide);
+    go(this.lookX, lead.x * (1 - share));
+    go(this.lookZ, lead.z * (1 - share));
     this.started = true;
 
     this.camera.fov = this.lens(CAMERA.fov, lerp(CAMERA.sideFov, CAMERA.tall.sideFov, this.tall));
@@ -175,25 +187,22 @@ export class CameraRig {
     this.place();
     // Back up while anything that matters is outside the safe part of the picture.
     const need = this.overflow(view);
-    if (need > 0) {
-      this.extra = ease(this.extra, Math.min(CAMERA.maxExtra, this.extra + need * 7), 0.35, dt);
-    } else {
-      this.extra = Math.max(0, this.extra - 0.6 * dt);
-    }
+    if (need > 0) this.extra.update(Math.min(CAMERA.maxExtra, this.extra.value + need * 10), 22, dt);
+    else this.extra.update(Math.max(0, this.extra.value - 0.12), 10, dt);
     this.kick *= Math.exp(-9 * dt);
     this.place();
   }
 
   private place(): void {
     const { camera } = this;
-    const d = this.back + this.extra;
-    const x = Math.sin(this.angle) * d + this.sideways;
-    const z = Math.cos(this.angle) * d;
-    camera.position.set(x, CAMERA.height + this.extra * 0.3 - this.kick * CAMERA.dunkKick, z);
+    const d = this.back.value + this.extra.value;
+    const x = Math.sin(this.angle.value) * d + this.sideways.value;
+    const z = Math.cos(this.angle.value) * d;
+    camera.position.set(x, CAMERA.height + this.extra.value * 0.3 - this.kick * CAMERA.dunkKick, z);
     const height = lerp(CAMERA.lookHeight, CAMERA.tall.lookHeight, this.tall);
-    camera.lookAt(this.lookX, height - this.kick * CAMERA.dunkKick * 0.6, this.lookZ);
+    camera.lookAt(this.lookX.value, height - this.kick * CAMERA.dunkKick * 0.6, this.lookZ.value);
     camera.updateMatrixWorld();
-    this.yaw = Math.atan2(x - this.lookX, z - this.lookZ);
+    this.yaw = Math.atan2(x - this.lookX.value, z - this.lookZ.value);
   }
 
   /** How far the worst point is outside the safe frame, in half-screens. */

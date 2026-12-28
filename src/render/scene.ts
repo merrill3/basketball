@@ -26,7 +26,7 @@ export class Scene implements Stage {
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Difficulty, Character>();
   private foe: Character;
-  private readonly sharpness = new Sharpness();
+  private readonly pixels = new Sharpness();
   private readonly point = new Vector3();
   private width = 1;
   private height = 1;
@@ -89,6 +89,10 @@ export class Scene implements Stage {
     return this.rig.yaw;
   }
 
+  get sharpness(): number {
+    return this.pixels.scale;
+  }
+
   setOpponent(level: Difficulty): void {
     this.three.remove(this.foe.group);
     this.foe = this.neighbor(level);
@@ -105,13 +109,13 @@ export class Scene implements Stage {
     this.width = width;
     this.height = height;
     this.rig.resize(width, height);
-    this.sharpness.reset();
+    this.pixels.reset();
     this.applySize();
   }
 
   private applySize(): void {
     this.density = window.devicePixelRatio;
-    this.renderer.setPixelRatio(Math.min(2, this.density) * this.sharpness.scale);
+    this.renderer.setPixelRatio(Math.min(2, this.density) * this.pixels.scale);
     this.renderer.setSize(this.width, this.height, false);
   }
 
@@ -127,9 +131,9 @@ export class Scene implements Stage {
   render(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
     if (this.density !== window.devicePixelRatio) {
       // Moved to another screen. Not every browser calls that a resize.
-      this.sharpness.reset();
+      this.pixels.reset();
       this.applySize();
-    } else if (this.sharpness.watch(dt)) {
+    } else if (this.pixels.watch(dt)) {
       this.applySize();
     }
     this.update(view, events, dt, gameDt);

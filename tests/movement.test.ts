@@ -4,6 +4,7 @@ import { FENCE } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
 import { createPlayer, speedOf, turnToward } from '../src/sim/movement.ts';
+import { wrapAngle, yawOf } from '../src/sim/vec.ts';
 import { has, liveGame, looseBall, play } from './support/court.ts';
 
 describe('movement', () => {
@@ -70,6 +71,21 @@ describe('movement', () => {
     expect(me.winded || me.stamina < STAMINA.sprintAgainAt + 5).toBe(true);
   });
 
+  it('runs the other way soon after the stick turns around', () => {
+    for (const [sprint, limit] of [[false, 0.34], [true, 0.5]] as const) {
+      const game = liveGame({ offense: 1, me: [6, 9], foe: [6, 0] });
+      const me = game.players[0];
+      play(game, 0.8, () => ({ moveX: -1, sprint }));
+      const top = speedOf(me);
+      let time = 0;
+      play(game, 1, () => ({ moveX: 1, sprint }), undefined, () => {
+        time += STEP;
+        return me.vel.x > top * 0.9;
+      });
+      expect(time).toBeLessThan(limit);
+    }
+  });
+
   it('is slightly slower with the ball', () => {
     const game = liveGame({ me: [-6, 8], foe: [-6, 3], offense: 0 });
     play(game, 0.7, () => ({ moveX: 1 }), () => ({ moveX: 1 }));
@@ -82,8 +98,10 @@ describe('movement', () => {
     const [me, foe] = game.players;
     const gap = Math.hypot(me.pos.x - foe.pos.x, me.pos.z - foe.pos.z);
     expect(gap).toBeGreaterThan(MOVE.bodyRadius * 2 - 0.03);
-    // Half a second of running into them moves them by a hand's width at most.
+    // Running into them moves them by a hand's width at most, and going on with it hardly helps.
     expect(4.5 - foe.pos.z).toBeLessThan(0.15);
+    play(game, 3, () => ({ moveZ: -1 }));
+    expect(4.5 - foe.pos.z).toBeLessThan(0.2);
   });
 
   it('slows a run into someone down instead of cutting it off', () => {
@@ -135,6 +153,42 @@ describe('movement', () => {
     const before = p.facing;
     for (let i = 0; i < 6; i++) turnToward(p, p.facing - 3, STEP);
     expect(p.facing).toBeGreaterThan(before);
+  });
+
+  it('takes a step back without turning away from the hoop, and turns the back to it on a run', () => {
+    /** The farthest the dribbler looks away from the hoop, in degrees. */
+    const pull = (seconds: number): number => {
+      const game = liveGame({ me: [0, 6], foe: [-6, 1] });
+      const me = game.players[0];
+      let most = 0;
+      play(game, seconds + 0.8, (_, i) => ({ moveZ: i * STEP < seconds ? 1 : 0 }), undefined, () => {
+        most = Math.max(most, (Math.abs(wrapAngle(me.facing - yawOf(-me.pos.x, -me.pos.z))) * 180) / Math.PI);
+        return false;
+      });
+      return most;
+    };
+    expect(pull(0.1)).toBeLessThan(15);
+    expect(pull(0.22)).toBeLessThan(15);
+    expect(pull(0.7)).toBeGreaterThan(150);
+  });
+
+  it('goes on turning while the knees bend for a jump, and can still pull out of the run', () => {
+    const game = liveGame({ offense: 1, me: [6, 9], foe: [-6, 5] });
+    const me = game.players[0];
+    play(game, 0.8, () => ({ moveX: -1, sprint: true }));
+    const from = me.pos.x;
+    let last = me.turning;
+    let hardest = 0;
+    play(game, 0.6, (_, i) => ({ moveX: 1, shoot: i === 6 }), undefined, () => {
+      hardest = Math.max(hardest, Math.abs(me.turning - last));
+      last = me.turning;
+      return me.airborne;
+    });
+    expect(me.airborne).toBe(true);
+    // No faster than the feet can turn a body.
+    expect(hardest).toBeLessThan(((MOVE.turnBody.stop * Math.PI) / 180) * STEP + 1e-6);
+    play(game, 1, undefined, undefined, () => !me.airborne);
+    expect(from - me.pos.x).toBeLessThan(3);
   });
 
   it('is caught by the fence, and does not stop dead there', () => {

@@ -224,6 +224,7 @@ export class Game {
       each.holding = each === p;
       each.guarded = 0;
       each.backTurned = false;
+      each.awayRun = 0;
       each.noGrab = 0;
       each.jumpBuffer = 0;
       each.stealBuffer = 0;
@@ -399,6 +400,7 @@ export class Game {
 
       case 'stumble':
         steer(p, input, hasBall, STEP);
+        turnToward(p, p.facing, STEP);
         if (p.actionTime >= p.actionLength) this.setAction(p, 'free');
         break;
 
@@ -481,8 +483,10 @@ export class Game {
     const hoopYaw = yawOf(-p.pos.x, -p.pos.z);
     const turn = speed > 0.3 ? wrapAngle(yawOf(p.vel.x, p.vel.z) - hoopYaw) : 0;
     const wide = Math.abs(turn);
-    // A run away from the hoop turns the back to it. A step back does not.
-    if (wide > 2.5 && speed > 2.8) p.backTurned = true;
+    // A run away from the hoop turns the back to it. A step back does not, so it shows only after a moment.
+    const away = wide > 2.5 && speed > 2.8 && p.wantX * p.pos.x + p.wantZ * p.pos.z > 0;
+    p.awayRun = away ? p.awayRun + STEP : 0;
+    if (p.awayRun > DRIBBLE.stepBack) p.backTurned = true;
     else if (wide < 1.9 || speed < 1.4) p.backTurned = false;
     if (p.backTurned) return hoopYaw + turn;
     const most = Math.min(1.05, wide, (Math.PI - wide) * 0.8);
@@ -515,6 +519,9 @@ export class Game {
       turnToward(p, yawOf(p.vel.x, p.vel.z), STEP);
     } else if (gap > 0.15) {
       turnToward(p, yawOf(watch.x - p.pos.x, watch.z - p.pos.z), STEP);
+    } else {
+      // Right under the ball there is no direction to look in. The turn runs out.
+      turnToward(p, p.facing, STEP);
     }
   }
 
@@ -617,7 +624,10 @@ export class Game {
         this.aimBodyAtRim(p, shot, Math.max(STEP, JUMP.gather + STEP - p.actionTime));
       }
     } else {
-      coast(p, STEP, 9);
+      // The feet are still on the ground, so whoever pulls back can stop the run before the jump.
+      if (input.moveX * p.vel.x + input.moveZ * p.vel.z < 0) steer(p, input, false, STEP);
+      else coast(p, STEP, 9);
+      this.faceNaturally(p, this.ball.owner === p.id);
     }
     if (p.actionTime < JUMP.gather) return;
 
@@ -663,7 +673,7 @@ export class Game {
   /** On the way to a dunk: the reach for the ring slows the flight, so that the body hangs there at the top. */
   private brakeAtRing(p: PlayerState, left: number): void {
     const speed = speedOf(p);
-    if (p.touched > 0 || speed < 0.01) return;
+    if (speed < 0.01) return;
     const to = finishSpot(p.pos, 'dunk', this.spot);
     const way = flatDistance(p.pos, to);
     const wanted = Math.min(speed, (FINISH.dunkEarly * way) / Math.max(STEP, left));
@@ -673,6 +683,17 @@ export class Game {
     const share = Math.min(1, (FINISH.ringGrip * STEP) / Math.max(1e-6, change));
     p.vel.x += (x - p.vel.x) * share;
     p.vel.z += (z - p.vel.z) * share;
+  }
+
+  /** A layup has no ring to hold on to, so a dunk that turns into one loses its extra speed first. Returns true when it has. */
+  private shedSpeed(p: PlayerState, left: number): boolean {
+    const speed = speedOf(p);
+    const steady = flatDistance(p.pos, finishSpot(p.pos, 'dunk', this.spot)) / Math.max(STEP, left) + 0.05;
+    if (speed <= steady) return true;
+    const kept = Math.max(steady, speed - FINISH.ringGrip * STEP) / speed;
+    p.vel.x *= kept;
+    p.vel.z *= kept;
+    return false;
   }
 
   private stepShot(p: PlayerState, input: PlayerInput): void {
@@ -686,7 +707,9 @@ export class Game {
     const t = p.actionTime;
 
     if (shot.kind === 'dunk') {
-      if (shot.letGo && t < shot.apexTime * FINISH.dunkCommit) {
+      const undecided = shot.apexTime * FINISH.dunkCommit;
+      if (shot.letGo && t < undecided) {
+        if (!this.shedSpeed(p, shot.apexTime - t) && t + STEP < undecided) return;
         shot.kind = 'layup';
         beginCarry(this.ball, p, 0.08);
       } else {

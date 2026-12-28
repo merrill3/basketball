@@ -115,6 +115,41 @@ describe('figures', () => {
     expect(Math.abs(at(2.5))).toBeLessThan(0.02);
   });
 
+  it('turn around and cross over without a foot or the shoulders snapping', () => {
+    /** How far the middle one of three moves sticks out from both others. */
+    const snap = (a: Vector3, b: Vector3, c: Vector3): number => {
+      const before = b.clone().sub(a);
+      const after = b.clone().sub(c);
+      return before.dot(after) > 0 ? Math.min(before.length(), after.length()) : 0;
+    };
+    let drop = 0;
+    let twitch = 0;
+    for (const crossover of [false, true]) {
+      for (let k = 0; k < 20; k++) {
+        const turn = 0.7 + k * 0.035;
+        const keys: Keys = (t) => ({ moveX: t < turn ? 1 : -1, crossover: crossover && t >= turn && t < turn + 0.1 });
+        const game = liveGame({ offense: crossover ? 0 : 1, me: [-3, 7.5], foe: [6, 0.8] });
+        const shoulders: Vector3[] = [];
+        const feet: number[][] = [[], []];
+        film(game, 2.2, [keys, nothing], ([me], _, time) => {
+          shoulders.push(me.at(limbBone(0, 'upperArm')).sub(me.at(limbBone(1, 'upperArm'))));
+          for (const side of SIDES) feet[side].push(me.at(limbBone(side, 'foot')).y);
+          if (time < turn) return;
+          const [a, b, c, d] = shoulders.slice(-4);
+          // The move itself swings the shoulders. A turn of the run does not.
+          if (!crossover) twitch = Math.max(twitch, snap(b.clone().sub(a), c.clone().sub(b), d.clone().sub(c)));
+          for (const side of SIDES) {
+            const [y0, y1, y2] = feet[side].slice(-3);
+            // A foot that comes down anyway may do so. A snap comes out of nowhere.
+            drop = Math.max(drop, y1 - y2 - Math.max(0, y0 - y1));
+          }
+        });
+      }
+    }
+    expect(drop).toBeLessThan(0.08);
+    expect(twitch).toBeLessThan(0.025);
+  });
+
   it.each(['medium', 'hard'] as const)('move like one body through a whole game on %s', (level) => {
     const game = new Game({ seed: 3, firstBall: 0 });
     const me = new ScriptedPlayer(0, 5);

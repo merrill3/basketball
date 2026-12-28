@@ -17,6 +17,9 @@ import { Ui } from './ui/ui.ts';
 /** The longest stretch of real time one frame may cover. A slow frame slows play instead of skipping it. */
 const LONGEST_FRAME = 0.1;
 
+/** The frame rate on the pause screen is the average of about this many seconds. */
+const PACE_MEMORY = 6;
+
 /** Sound, as the app sees it. */
 export interface Sound {
   /** Browsers only allow sound after a click or key press. */
@@ -68,6 +71,8 @@ export class App {
   private owed = 0;
   private slowLeft = 0;
   private overFor = 0;
+  /** Seconds from one picture to the next, on average over the last seconds of play. */
+  private pace = 1 / 60;
   /** Seconds until the camera has nearly arrived and the first play may begin. */
   private startIn = 0;
 
@@ -209,6 +214,7 @@ export class App {
     this.slowLeft = 0;
     this.overFor = 0;
     this.owed = 0;
+    this.pace = 1 / 60;
     this.ui.newGame(level);
     this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
     if (this.startIn === 0) this.game.begin();
@@ -216,6 +222,7 @@ export class App {
 
   private pause(): void {
     if (this.screen !== 'playing' || this.game.phase === 'over') return;
+    this.ui.showPace(1 / this.pace, this.stage.sharpness);
     this.setScreen('paused');
   }
 
@@ -258,6 +265,7 @@ export class App {
     requestAnimationFrame((next) => this.frame(next));
     const dt = Math.min(LONGEST_FRAME, Math.max(0, (now - this.last) / 1000));
     this.last = now;
+    if (this.screen === 'playing') this.pace += (dt - this.pace) * (1 - Math.exp(-dt / PACE_MEMORY));
 
     let speed = this.screen === 'paused' ? 0 : 1;
     if (speed > 0 && this.slowLeft > 0) {

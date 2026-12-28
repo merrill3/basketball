@@ -218,7 +218,7 @@ body[data-screen='paused'] :is(#pad, #pause) {
     max-width: 100cqw;
   }
 
-  body[data-controls='touch'] #paused .house > :not(.thumbs) {
+  body[data-controls='touch'] #paused .house > :not(.thumbs, #pace) {
     grid-column: 1;
   }
 
@@ -226,7 +226,15 @@ body[data-screen='paused'] :is(#pad, #pause) {
     grid-column: 2;
     grid-row: 1 / 6;
     align-content: center;
-    padding-left: 18px;
+    padding: 14px 16px 40px 18px;
+  }
+
+  body[data-controls='touch'] #paused #pace {
+    grid-column: 2;
+    grid-row: 5;
+    align-self: end;
+    margin: 0;
+    padding: 0 16px 12px 18px;
   }
 
   body[data-controls='touch'] .shoot {

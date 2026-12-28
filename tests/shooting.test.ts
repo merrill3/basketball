@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINISH, SHOT } from '../src/config.ts';
+import { COURT, FINISH, SHOT } from '../src/config.ts';
 import { hoopDistance } from '../src/sim/court.ts';
 import { percentage } from '../tools/shot-lab.ts';
 import { find, has, liveGame, play, shootWith } from './support/court.ts';
@@ -100,6 +100,41 @@ describe('shooting', () => {
       // The body gets to the rim right at the top of the jump.
       expect(shot.distance, what).toBeLessThan((sprint ? FINISH.dunkGap : FINISH.layupGap) + 0.15);
       expect(hardest, what).toBeLessThan(0.5);
+    }
+  });
+
+  it('keeps the body in front of the ring when a sprint finish is only tapped', () => {
+    for (const [x, z] of [[0, 7], [3, 6], [-5, 4]] as const) {
+      const game = liveGame({ me: [x, z], foe: [-6, 9] });
+      const me = game.players[0];
+      const speed = { x: 0, z: 0 };
+      let taps = 0;
+      let hardest = 0;
+      let nearest = Infinity;
+      const seen = play(
+        game,
+        4,
+        () => {
+          const d = hoopDistance(me.pos);
+          if (d < 2.55 || taps > 0) return { shoot: taps++ < 8 };
+          return { moveX: -me.pos.x / d, moveZ: -me.pos.z / d, sprint: true };
+        },
+        undefined,
+        (_, s) => {
+          if (me.action === 'shoot') {
+            hardest = Math.max(hardest, Math.hypot(me.vel.x - speed.x, me.vel.z - speed.z));
+            if (me.vel.y >= 0) nearest = Math.min(nearest, hoopDistance(me.pos));
+          }
+          speed.x = me.vel.x;
+          speed.z = me.vel.z;
+          return has(s, 'land');
+        },
+      );
+      const what = `from ${x}, ${z}`;
+      expect(find(seen, 'shot')!.shot.kind, what).toBe('layup');
+      expect(nearest, what).toBeGreaterThan(0.4);
+      expect(hardest, what).toBeLessThan(0.5);
+      expect(me.pos.z, what).toBeGreaterThan(COURT.baselineZ);
     }
   });
 

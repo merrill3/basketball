@@ -174,7 +174,9 @@ export class Hands {
       this.passShoulder(body, near);
       h.speed.copy(goal).sub(h.last).divideScalar(dt);
     } else if (dt <= 0) {
+      const near = Math.min(PASS, goal.distanceTo(shoulder));
       goal.add(h.gap);
+      this.passShoulder(body, near);
     } else {
       h.goal.copy(goal);
       h.known = false;

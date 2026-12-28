@@ -26,6 +26,8 @@ const FAST_SLIDE: Gait = { length: 1.75, ground: 0.38, lift: 0.06, push: 0.4, ki
 /** Slower than this the feet stand, and only step to get back under the body. */
 const STANDING = 0.5;
 const WALKING = 1.4;
+/** How fast legs and hips follow when the run turns around or stops, per second. */
+const SOFTLY = 16;
 /** Seconds for one of those small steps, and how far off a foot must be to take it. */
 const SMALL_STEP = 0.2;
 const LOOSE = { distance: 0.1, turn: 0.55 };
@@ -143,12 +145,16 @@ export class Stride {
   pace = 0;
   /** Share of the cycle on the ground, for the gait of the moment. */
   ground = WALK.ground;
-  /** How much the body moves the way the hips point: 1 forward, 0 sideways, -1 backward. */
+  /** How much the body moves the way the hips point: 1 forward, 0 sideways, -1 backward. Follows a moment later. */
   along = 1;
   /** Feet that came down in this frame, while moving. */
   readonly falls: Omit<Footfall, 'player'>[] = [];
 
   private going = false;
+  /** 0..1: follows `going` a moment later, so a foot in the air does not drop when a turn passes through a standstill. */
+  private flow = 0;
+  /** How far the steps are behind the bounce of the ball, as a share of the stride. */
+  private late = 0;
   /** The run has begun, but not with a step yet. */
   private due = false;
   private readonly gait: Gait = { ...WALK };
@@ -166,6 +172,9 @@ export class Stride {
     this.hover(g, 0, 0);
     this.pace = 0;
     this.going = false;
+    this.flow = 0;
+    this.late = 0;
+    this.along = 1;
   }
 
   update(g: Ground, dt: number): void {
@@ -178,7 +187,10 @@ export class Stride {
     this.dirZ = going ? g.vz / speed : 0;
     this.urgent = clamp01(Math.hypot(g.leanX, g.leanZ) / 0.25);
     this.braking = clamp01(-(g.leanX * this.dirX + g.leanZ * this.dirZ) / 0.25);
-    this.along = going ? this.dirX * forwardX(g.yaw) + this.dirZ * forwardZ(g.yaw) : 1;
+    const along = going ? this.dirX * forwardX(g.yaw) + this.dirZ * forwardZ(g.yaw) : 1;
+    const near = 1 - Math.exp(-dt * SOFTLY);
+    this.along += (along - this.along) * near;
+    this.flow += ((going ? 1 : 0) - this.flow) * near;
     if (going !== this.going) this.due = going;
     this.going = going;
     if (this.due) this.firstStep(g);
@@ -222,7 +234,10 @@ export class Stride {
     this.ground = this.gait.ground;
     if (g.beatLength > 0) {
       // One bounce goes with one left and one right step. Late steps get shorter until they are back in time.
-      const late = g.beat - this.cycle - Math.round(g.beat - this.cycle);
+      let late = g.beat - this.cycle - Math.round(g.beat - this.cycle);
+      // Half a stride off, both ways are equally long. Then it stays with the one it chose.
+      if (Math.abs(late) > 0.35 && late * this.late < 0) late -= Math.sign(late);
+      this.late = late;
       const { length } = this.gait;
       const kept = clamp(g.beatLength * (1 - late * RHYTHM.pull), length * RHYTHM.least, length * RHYTHM.most);
       this.gait.length = lerp(length, kept, smooth((this.pace - 1.6) / 1.4));
@@ -363,7 +378,7 @@ export class Stride {
     foot.swing += ((1 - foot.swing) * dt) / time;
 
     const s = foot.swing;
-    const kick = going ? gait.kick * lerp(0.3, 1, clamp01(this.along)) : 0.3;
+    const kick = lerp(0.3, gait.kick * lerp(0.3, 1, clamp01(this.along)), this.flow);
     // Normally an arc. A foot that still has a way to go at the end stays off the ground until it is there.
     const clear = Math.min(0.06, Math.hypot(foot.vx, foot.vz) * SKIM);
     foot.tip(
@@ -371,7 +386,7 @@ export class Stride {
         ? lerp(foot.liftedPitch, kick, smooth(s / 0.4))
         : lerp(kick, strike, smooth((s - 0.4) / 0.55)),
     );
-    foot.y = Math.max(foot.y, clear, (going ? gait.lift : 0.045) * Math.sin(Math.PI * s ** 0.8));
+    foot.y = Math.max(foot.y, clear, lerp(0.045, gait.lift, this.flow) * Math.sin(Math.PI * s ** 0.8));
   }
 
   /** Hips and arms follow this count. It runs with the distance and is pulled into step with the feet. */

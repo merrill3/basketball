@@ -137,8 +137,9 @@ export const MOVE = {
   accel: 34,
   /** Building from a run to a sprint. Lower, so a sprint has weight. */
   sprintAccel: 13,
-  /** Stopping. */
+  /** Stopping, and braking to run the opposite way: that is what a defender does all the time. */
   brake: 26,
+  brakeBack: 30,
   /** Changing direction at a run and at a full sprint. */
   turn: 28,
   sprintTurn: 15,
@@ -147,7 +148,7 @@ export const MOVE = {
    * the speed that is still missing. Lower glides into a run and out of it, higher starts and stops
    * like a machine.
    */
-  ease: 12,
+  ease: 16,
   /** The weakest push, so that every stop comes to an end. */
   leastPush: 2,
   /** Between plays nobody is in a hurry to get going. */
@@ -211,6 +212,8 @@ export const DRIBBLE = {
   forwardGuarded: -0.06,
   /** Seconds the dribbler's body takes to follow a change of direction. */
   turnTime: 0.07,
+  /** Whoever runs away from the hoop for longer than this turns their back to it. Anything shorter is a step back. */
+  stepBack: 0.2,
   /** Height of the hand in a crossover. The normal dribble reaches the hip. */
   lowHeight: 0.62,
   /** Seconds per bounce, standing and at full sprint. On the run one bounce goes with one left and one right step. */
@@ -403,8 +406,8 @@ export const STEAL = {
 };
 
 export const CROSSOVER = {
-  /** Length of the move and its sideways speed. */
-  time: 0.26,
+  /** Length of the move, which ignores the stick, and its sideways speed. */
+  time: 0.22,
   speed: 6.1,
   /** How hard the outside foot pushes off, and how the push fades out near the full speed, per second. */
   push: 90,
@@ -632,6 +635,8 @@ export const CAMERA = {
   tall: { from: 0.83, to: 0.65, sideFov: 44, lookHeight: 1.4 },
   /** Seconds to catch up with play. Higher is smoother and lazier. */
   smoothTime: 0.55,
+  /** When the ball changes hands it swings over gently: at this share of its pace first, at full pace after this many seconds. */
+  swap: { start: 0.35, time: 0.9 },
   /** Everything important stays inside this share of the picture. */
   safeX: 0.86,
   safeTop: 0.86,

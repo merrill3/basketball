@@ -254,7 +254,8 @@ export class Posture {
     const left = me.actionLength - me.actionTime;
     // Arms go round while the feet look for the ground.
     const wheel = Math.sin(me.actionTime * 17);
-    const fall = deep * smooth(left / 0.12 + 0.35);
+    // They come up again while they stumble, not all at once at the end.
+    const fall = deep * smooth(left / (me.actionLength * 0.7));
     aim.set(STANCES.topple[x > 0 ? 1 : 0]);
     aim[P.chestRoll] += x * FALL.lean * fall;
     aim[P.chestPitch] += clamp(-z, -0.35, 1) * FALL.lean * fall;

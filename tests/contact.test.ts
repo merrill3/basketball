@@ -180,6 +180,8 @@ describe('whole games', () => {
     let inChest = 0;
     let nearestDead = Infinity;
     let hardestChange = 0;
+    let dunks = 0;
+    let nearestDunk = Infinity;
     for (let seed = 1; seed <= 6; seed++) {
       const game = new Game({ seed, firstBall: (seed % 2) as 0 | 1 });
       const me = new ScriptedPlayer(0, seed * 7 + 1);
@@ -197,6 +199,11 @@ describe('whole games', () => {
         const alone = game.players.map((p) => p.touched === 0);
         game.step([me.update(game), foe.update(game)]);
         const { ball, players } = game;
+        for (const e of game.events) {
+          if (e.type !== 'shot' || e.shot.kind !== 'dunk' || e.shot.blocked) continue;
+          dunks++;
+          nearestDunk = Math.min(nearestDunk, e.shot.distance);
+        }
         if (owner !== null && ball.owner === owner) {
           fastestHold = Math.max(fastestHold, distance(ball.pos, before) / STEP);
         }
@@ -232,6 +239,9 @@ describe('whole games', () => {
     // A ball that is handed around the body may brush it. It is never carried through.
     expect(inChest / held).toBeLessThan(0.002);
     expect(nearestDead).toBeGreaterThan(0.29);
+    // Whoever hangs on to them on the way, a dunker ends in front of the ring, not under it.
+    expect(dunks).toBeGreaterThan(10);
+    expect(nearestDunk).toBeGreaterThan(0.4);
     // Without someone to run into, every change of speed takes more than one step.
     expect(hardestChange).toBeLessThan(1.2);
   });

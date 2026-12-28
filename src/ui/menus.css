@@ -30,6 +30,14 @@
   padding: calc(18 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u)) var(--edge);
 }
 
+/* The quiet last line of the help. */
+#pace {
+  margin-top: calc(-1 * var(--gap));
+  padding: 0 calc(20 * var(--u)) calc(18 * var(--u)) var(--edge);
+  background: var(--umber);
+  color: color-mix(in srgb, var(--chalk) 65%, var(--umber));
+}
+
 /* Results */
 #results .house {
   /* The gap between the two blocks holds the names of the numbers below. The blocks share the rest. */

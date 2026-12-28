@@ -44,7 +44,8 @@ Hold it upright or sideways. The controls appear by themselves.
 | Big button | **Shoot:** hold to jump, let go to shoot | **Jump** to block or rebound |
 | Small button | **Cross:** crossover | **Steal:** reach for the ball |
 
-The two bars below the other score pause the game.
+The two bars below the other score pause the game. The pause screen also shows how
+many pictures per second the game reaches on your device.
 
 ### On both
 
@@ -95,9 +96,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 97% | 11.4 : 7.2 | 2.3 |
-| Medium | 63% | 11.3 : 10.4 | 2.6 |
-| Hard | 27% | 9.3 : 11.2 | 2.5 |
+| Easy | 96% | 11.2 : 6.8 | 2.3 |
+| Medium | 70% | 11.7 : 10.4 | 2.5 |
+| Hard | 26% | 9.6 : 11.4 | 2.5 |
 
 All 1200 games finished.
 
@@ -108,7 +109,7 @@ quickly it notices, how well it decides and how exactly it times a shot.
 ## Tests
 
 ```sh
-npm test               # rules, physics, shooting, opponent and 480 full games
+npm test               # rules, physics, movement, shooting, opponent, camera, figures and 480 full games
 npm run typecheck
 ```
 

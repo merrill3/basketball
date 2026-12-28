@@ -225,6 +225,12 @@ export class Ui {
     this.pad.update(touch, view.ball.owner === 0, view.players[0].winded);
   }
 
+  /** Pictures per second, and the share of the full resolution they were drawn at. */
+  showPace(pictures: number, sharpness: number): void {
+    const cut = sharpness < 1 ? ` at ${Math.round(sharpness * 100)}% sharpness` : '';
+    setText(byId('pace'), `${Math.round(pictures)} frames per second${cut}`);
+  }
+
   showResults(r: Results): void {
     fillResults(r);
   }

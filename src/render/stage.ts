@@ -12,6 +12,8 @@ export type Shot = 'title' | 'play' | 'results';
 export interface Stage {
   /** Direction the camera looks along the ground, so W always means up the screen. */
   readonly cameraYaw: number;
+  /** Share of the full resolution it draws at. Below 1 on devices that need it to keep up. */
+  readonly sharpness: number;
   /** Feet that came down in the last frame drawn. */
   readonly steps: readonly Footfall[];
   resize(width: number, height: number): void;

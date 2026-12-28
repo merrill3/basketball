@@ -27,6 +27,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     holding: false,
     guarded: 0,
     backTurned: false,
+    awayRun: 0,
     shot: null,
     wantX: 0,
     wantZ: 0,
@@ -103,7 +104,11 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     const grip = p.action === 'stumble' ? STUMBLE.grip : 1;
     const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
     const start = lerp(MOVE.accel, MOVE.sprintAccel, smooth((speed / running - 0.7) / 0.3)) * legsOf(p);
-    const alongStep = push(along, along < 0 ? MOVE.brake * grip : start, dt);
+    const back = clamp01(-(wx * ux + wz * uz));
+    const brake = lerp(MOVE.brake, MOVE.brakeBack, back) * grip;
+    // Feet that stand still while a body leans on them hold with all they have, however slowly they slide.
+    const digsIn = p.touched > 0 && length < 0.1;
+    const alongStep = digsIn ? clamp(along, -brake * dt, 0) : push(along, along < 0 ? brake : start, dt);
     const sprintShare = clamp01((speed - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
     const sideStep = push(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip, dt);
     p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
