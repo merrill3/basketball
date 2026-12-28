@@ -7,6 +7,8 @@ floor of your block, and the first block that is lit to the top wins.
 TypeScript, Vite and Three.js. Characters, court and sounds are all made in code.
 There is no backend and no account.
 
+**Play it:** https://merrill3.github.io/basketball/ (every push to `main` updates it)
+
 ## Run it
 
 You need Node 22.12 or a later 22, Node 24, or Node 26 and up.
