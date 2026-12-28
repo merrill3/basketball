@@ -46,10 +46,13 @@ are in [`src/config.ts`](src/config.ts).
   layup, and a dunker who is kept too far away hits the ring.
 - A hand in the face counts more the closer it is, and less with your feet on the
   ground. Chasing from behind bothers a layup a little and a jump shot hardly.
-- The ring under you and the Jump button show when a jump would smother the shot. They
-  say nothing about steals, which are over before anybody could react to a light.
+- The ring under you is filled where a jump would smother a shot. It and the Jump button
+  turn white when they go up and a jump would still reach the ball, also when you are
+  running at them, and go dark once it is too late. They say nothing about steals, which
+  are over before anybody could react to a light.
 - Guarding help is on at the start. It does nothing while your thumb rests, once you
-  are beaten, or for a loose ball, and it leaves reading a crossover to you.
+  are beaten, or for a loose ball, and it leaves reading a crossover to you. Push hard
+  against their run for a moment and it lets go.
 - A steal depends on reach, angle and how exposed the ball is. Six of ten are
   clean, the others knock the ball loose for both.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
@@ -77,9 +80,9 @@ are in [`src/config.ts`](src/config.ts).
   stands still holds their ground, and running into them costs you your stride for a
   moment. Two who push at each other are stuck until one of them goes around.
 - Running into someone who has the ball in the air does not move them.
-- Nobody can be shoved over a line. With the ball, your feet stop at a line unless
-  you keep running at it, and a crossover ends in front of it too. Whoever catches
-  the ball in the air above the court lands on it.
+- Nobody can be shoved over a line. With the ball you stop a step in front of a line
+  unless you keep running at it, and so do a crossover and the run into a jump shot.
+  Whoever catches the ball in the air above the court lands on it.
 - After the whistle nobody stops on the spot. The legs run out over the line, then the
   player turns and strolls back.
 - The dribbler turns their body between the ball and a close defender, and changes

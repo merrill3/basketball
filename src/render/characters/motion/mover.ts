@@ -114,7 +114,7 @@ export class Mover {
   /** 0..1: on the toes after a stop, about to fall over them. */
   private teeter = 0;
   /** 0..1: busy with a shot or a jump. */
-  private rises = 0;
+  private readonly rises = new Spring();
   /** How far the body is stretched toward a ball it wants to block: right, up and back. */
   private readonly long = [new Spring(), new Spring(), new Spring()] as const;
   private readonly longTo = new Vector3();
@@ -179,7 +179,7 @@ export class Mover {
     this.hands.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
-    for (const s of [this.drop, this.sink, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
+    for (const s of [this.rises, this.drop, this.sink, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
     this.lastYaw = this.moment.yaw;
     this.running = 0;
     this.weight = 1;
@@ -345,9 +345,8 @@ export class Mover {
     pose[P.chestPitch] += forward * LEAN.chest;
     // The chest goes on over feet that have stopped, and pulls the heels off the ground.
     // Not with a shot on the way: the ball goes up right in front of it.
-    const rises = m.me.shotKind !== null || m.me.airborne ? 1 : 0;
-    this.rises += (rises - this.rises) * (1 - Math.exp(-dt * 14));
-    const own = (1 - this.posture.guard * 0.6) * (1 - this.rises);
+    const rises = this.rises.update(m.me.shotKind !== null || m.me.airborne ? 1 : 0, 26, dt);
+    const own = (1 - this.posture.guard * 0.6) * (1 - rises);
     pose[P.chestRoll] += m.onward.x * own;
     pose[P.chestPitch] -= m.onward.z * own;
     pose[P.hipPitch] -= m.onward.z * own * 0.3;

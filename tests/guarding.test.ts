@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
+import { BLOCK, CALL, CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
 import { Guarding } from '../src/input/guarding.ts';
 import { canReachFor, guardOf, missingFrom } from '../src/render/guard.ts';
 import type { GameView, PlayerView } from '../src/render/view.ts';
@@ -71,6 +71,26 @@ describe('the guarding help', () => {
       return -game.players[0].vel.x;
     };
     expect(speed(0.8)).toBeGreaterThan(MOVE.runSpeed * 0.85);
+  });
+
+  it('starts anew with every push', () => {
+    const game = guarding(0.6);
+    const help = new Guarding(0);
+    const pushed = (moveX: number): number => {
+      // The same scene every time: they run to the right.
+      put(game, 0, 0.6, 5.6);
+      put(game, 1, 0, 7);
+      game.players[1].vel.x = 4;
+      const input = { ...idleInput(), moveX };
+      help.help(game, input);
+      return input.moveX;
+    };
+    const first = pushed(-1);
+    expect(first).toBeGreaterThan(-0.5);
+    for (let i = 0; i < 60; i++) pushed(-1);
+    expect(pushed(-1)).toBeCloseTo(-1, 5);
+    pushed(0);
+    expect(pushed(-1)).toBeCloseTo(first, 1);
   });
 
   it('ends a run to the side in front of them, where a thumb alone runs past', () => {
@@ -151,6 +171,16 @@ describe('holding your ground', () => {
     };
     expect(finish(5, 1.1)).toBe('dunk');
     expect(finish(0, 1.1)).toBe('layup');
+    // A shoulder in the way is enough, next to the way is not.
+    expect(finish(0.6, 1.1)).toBe('layup');
+    expect(finish(0.9, 1.1)).toBe('dunk');
+    // Somebody who runs along, shoulder to shoulder and a little ahead.
+    const game = liveGame({ offense: 0, me: [0, 8.5], foe: [0.66, 8.4] });
+    put(game, 0, 0, 2.3);
+    put(game, 1, 0.66, 2.15);
+    for (const p of game.players) p.vel.z = -6;
+    const seen = play(game, 1, () => ({ moveZ: -1, sprint: true, shoot: true }), () => ({ moveZ: -1, sprint: true }), (_, s) => has(s, 'shot'));
+    expect(find(seen, 'shot')?.shot.kind).toBe('layup');
     // Right under the ring, too, but not behind it.
     expect(finish(0, 0)).toBe('layup');
     expect(finish(0, -0.6)).toBe('dunk');
@@ -174,6 +204,8 @@ describe('holding your ground', () => {
 });
 
 describe('what you see on defense', () => {
+  let signs = { covered: false, goesUp: false };
+
   it('shows a steal as possible only near a dribble', () => {
     const possible = (gap: number, held: boolean): boolean => {
       const game = liveGame({ offense: 1, me: [0, 7 - gap], foe: [0, 7] });
@@ -189,18 +221,21 @@ describe('what you see on defense', () => {
     expect(possible(3, false)).toBe(false);
   });
 
-  /** The neighbor starts a jump shot at the top with you `gap` meters in front of them. Every picture until it is gone. */
+  /** The neighbor starts a jump shot at the top with you `gap` meters in front of them, or behind. Every picture until it is gone. */
   const shotFrom = (gap: number, each: (view: GameView, seconds: number) => void): void => {
     const game = liveGame({ offense: 1, me: [0, 7 - gap], foe: [0, 7] });
     play(game, 0.3);
     put(game, 0, 0, 7 - gap);
     put(game, 1, 0, 7);
+    let goesUp = false;
     const views = new ViewBuffer(game);
     let start = Infinity;
     play(game, 1.2, undefined, (g, i) => ({ shoot: i > 12 && (!g.players[1].shot || g.players[1].actionTime < 0.33) }), (g) => {
       views.capture(g);
       const view = views.sample(1);
       if (view.players[1].shotKind && start === Infinity) start = g.time;
+      signs = guardOf(view, goesUp);
+      ({ goesUp } = signs);
       each(view, g.time - start);
       return g.ball.owner === null;
     });
@@ -209,14 +244,39 @@ describe('what you see on defense', () => {
   it('calls for the jump from the start of a shot, while it still helps and not from far away', () => {
     for (const gap of [0.9, 1.5, 2]) {
       const white: number[] = [];
-      shotFrom(gap, (view, seconds) => {
-        if (guardOf(view).goesUp) white.push(seconds);
+      shotFrom(gap, (_, seconds) => {
+        const { covered, goesUp } = signs;
+        if (goesUp) white.push(seconds);
+        // Once it is too late the ring does not go back to promising something.
+        if (seconds > 0 && !goesUp) expect(covered).toBe(false);
       });
       expect(Math.min(...white), `${gap} m`).toBeCloseTo(0, 2);
       expect(Math.max(...white), `${gap} m`).toBeGreaterThan(0.15);
       expect(Math.max(...white), `${gap} m`).toBeLessThan(0.3);
     }
-    shotFrom(BLOCK.leapRange + 0.5, (view) => expect(guardOf(view).goesUp).toBe(false));
+    shotFrom(BLOCK.leapRange + 0.5, () => expect(signs.goesUp).toBe(false));
+  });
+
+  it('never calls for a jump from behind a jump shooter, nor one that would come too late', () => {
+    for (const gap of [0.9, 1.4, 2]) shotFrom(-gap, () => expect(signs.goesUp).toBe(false));
+    let called = 0;
+    shotFrom(1.4, (view) => {
+      const { shotProgress } = view.players[1];
+      // Somebody who gets there only now.
+      if (!guardOf(view).goesUp) return;
+      called++;
+      expect(shotProgress).toBeLessThan(CALL.from);
+    });
+    expect(called).toBeGreaterThan(10);
+  });
+
+  it('keeps calling for a while once it has begun, so that it is no flash', () => {
+    let last = 0;
+    shotFrom(1.4, (view) => {
+      if (signs.goesUp) last = view.players[1].shotProgress;
+    });
+    expect(last).toBeGreaterThan(CALL.from + 0.05);
+    expect(last).toBeLessThan(CALL.until);
   });
 
   it('calls a runner who will be there in time, and nobody who is off balance or in the air', () => {

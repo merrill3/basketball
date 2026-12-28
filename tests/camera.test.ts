@@ -89,6 +89,7 @@ describe('camera', () => {
     };
     const across = ((head(0).x - head(1).x) * width) / 2;
     const up = ((head(0).y - head(1).y) * height) / 2;
+    expect(Math.abs(across)).toBeGreaterThan(10);
     expect(Math.hypot(across, up)).toBeGreaterThan(22);
   });
 

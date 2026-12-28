@@ -70,6 +70,8 @@ export class Ui {
   };
   private readonly hud = new Hud();
   private readonly pad = new PadView();
+  /** The Jump button calls for a jump. */
+  private goesUp = false;
   private readonly labels = Object.fromEntries(
     LEVELS.map((level) => [level, document.querySelector<HTMLElement>(`label[data-level=${level}]`)!]),
   ) as Record<Difficulty, HTMLElement>;
@@ -232,7 +234,8 @@ export class Ui {
   update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch): void {
     this.hud.update(view, events, dt);
     const hasBall = view.ball.owner === 0;
-    this.pad.update(touch, hasBall, view.players[0].winded, guardOf(view).goesUp, hasBall || canReachFor(view));
+    this.goesUp = guardOf(view, this.goesUp).goesUp;
+    this.pad.update(touch, hasBall, view.players[0].winded, this.goesUp, hasBall || canReachFor(view));
   }
 
   /** Pictures per second, and the share of the full resolution they were drawn at. */

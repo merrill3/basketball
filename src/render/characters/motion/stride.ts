@@ -374,6 +374,7 @@ export class Stride {
     home.x = g.x + rightX(g.yaw) * out + forwardX(g.yaw) * ahead;
     home.z = g.z + rightZ(g.yaw) * out + forwardZ(g.yaw) * ahead;
     home.yaw = g.yaw - signOf(side) * g.toeOut;
+    keepInside(home, g);
     return home;
   }
 
@@ -441,24 +442,21 @@ export class Stride {
       ? clamp(((1 - foot.swing) * speed) / Math.max(0.01, foot.left), 1 / latest, 1 / SWING.least)
       : 1 / SMALL_STEP;
     let time = (1 - foot.swing) / pace;
-    let toX = home.x;
-    let toZ = home.z;
     if (going) {
       const full = smooth((speed - STANDING * 0.6) / 1.2);
       const lead = Math.max(0, Math.min(foot.left, speed * time)) * full;
       const off = this.landing(side, g, this.lands(side) * full);
-      toX += this.dirX * lead + off.x;
-      toZ += this.dirZ * lead + off.z;
+      home.x += this.dirX * lead + off.x;
+      home.z += this.dirZ * lead + off.z;
+      keepInside(home, g);
     }
-    if (g.insideX && Math.abs(g.x) < COURT.halfWidth) toX = clamp(toX, SHOE - COURT.halfWidth, COURT.halfWidth - SHOE);
-    if (g.insideZ && g.z > COURT.baselineZ && g.z < COURT.topZ) toZ = clamp(toZ, COURT.baselineZ + SHOE, COURT.topZ - SHOE);
     const strike = going ? -(STRIKE.run + STRIKE.stop * this.braking) * clamp01(this.along) * (1 - g.slide) : 0;
-    const gapX = toX - foot.x;
-    const gapZ = toZ - foot.z;
+    const gapX = home.x - foot.x;
+    const gapZ = home.z - foot.z;
     time = Math.max(time, Math.hypot(gapX, gapZ) / (CHASE.standing + CHASE.running * speed));
     if (time <= dt) {
-      foot.plant(toX, toZ, home.yaw, strike);
-      if (going) this.falls.push({ x: toX, z: toZ, vx: g.vx, vz: g.vz, strain: this.strainOf(g) });
+      foot.plant(home.x, home.z, home.yaw, strike);
+      if (going) this.falls.push({ x: home.x, z: home.z, vx: g.vx, vz: g.vz, strain: this.strainOf(g) });
       return;
     }
 
@@ -507,4 +505,10 @@ export class Stride {
     const most = lerp(1, (moved / length) * KEEP.most + dt * 0.3, clamp01(this.pace / 2.5));
     this.cycle = (next + clamp(off * (1 - Math.exp(-dt * KEEP.rate)), -most, most) + 2) % 1;
   }
+}
+
+/** Moves a place for a foot off the lines that nobody means to step on. */
+function keepInside(at: { x: number; z: number }, g: Ground): void {
+  if (g.insideX && Math.abs(g.x) < COURT.halfWidth) at.x = clamp(at.x, SHOE - COURT.halfWidth, COURT.halfWidth - SHOE);
+  if (g.insideZ && g.z > COURT.baselineZ && g.z < COURT.topZ) at.z = clamp(at.z, COURT.baselineZ + SHOE, COURT.topZ - SHOE);
 }

@@ -350,6 +350,23 @@ describe('lines', () => {
     }
   });
 
+  it('let a dribbler run out next to a defender who leans on them', () => {
+    const game = liveGame({ offense: 0, me: [3, 5], foe: [3, 5.75] });
+    const me = game.players[0];
+    let touched = 0;
+    let out = 0;
+    const run = { moveX: 1, sprint: true };
+    const seen = play(game, 2.5, (g) => (g.phase === 'live' ? run : {}), () => ({ ...run, moveZ: -0.2 }), (g) => {
+      if (g.phase !== 'dead') return false;
+      if (me.touched > 0) touched++;
+      out = Math.max(out, me.pos.x - COURT.halfWidth);
+      return false;
+    });
+    expect(has(seen, 'violation')).toBe(true);
+    expect(touched).toBeGreaterThan(5);
+    expect(out).toBeGreaterThan(0.6);
+  });
+
   it('stop a ball that rolls out, not only one that bounces', () => {
     const game = liveGame({ offense: 0, me: [-6, 9], foe: [-6, 2] });
     looseBall(game, [COURT.halfWidth - 0.3, BALL.radius, 5], [1.6, 0, 0], 1);

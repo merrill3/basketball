@@ -31,6 +31,8 @@ export class Guarding {
     if (this.runs.length > GUARD_HELP.late / STEP) this.runs.shift();
     this.sinceCross = foe.action === 'crossover' ? foe.actionTime : this.sinceCross + STEP;
 
+    const insisted = this.insists;
+    this.insists = 0;
     const d = Math.hypot(foe.pos.x, foe.pos.z);
     const pushed = Math.min(1, Math.hypot(input.moveX, input.moveZ));
     const canRun = !me.airborne && (me.action === 'free' || me.action === 'land');
@@ -50,14 +52,16 @@ export class Guarding {
     if (this.sinceCross < CROSSOVER.readTime) strength *= GUARD_HELP.crossover;
     if (strength === 0) return;
 
-    const top = input.sprint ? MOVE.sprintSpeed : MOVE.runSpeed;
     const run = this.runs[0];
     const pace = Math.hypot(run.x, run.z);
     const against = pushed > 0.7 && input.moveX * run.x + input.moveZ * run.z < -0.7 * pushed * pace;
-    this.insists = against ? this.insists + STEP : 0;
+    if (against) this.insists = insisted + STEP;
     const [from, to] = GUARD_HELP.insist;
-    const fades = 1 - clamp01((this.insists - from) / (to - from));
-    const share = (strength * fades * GUARD_HELP.along) / Math.max(1, pace / top);
+    strength *= 1 - clamp01((this.insists - from) / (to - from));
+    if (strength === 0) return;
+
+    const top = input.sprint ? MOVE.sprintSpeed : MOVE.runSpeed;
+    const share = (strength * GUARD_HELP.along) / Math.max(1, pace / top);
     const runAcross = (run.x * sx + run.z * sz) * share;
     const runAlong = (run.x * ax + run.z * az) * share;
     // A run to the side ends in front of them, and one at them at arm's length.

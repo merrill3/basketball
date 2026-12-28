@@ -1,4 +1,4 @@
-import { BLOCK, CONTEST, STEAL } from '../config.ts';
+import { BLOCK, CALL, CONTEST, JUMP, STEAL } from '../config.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
@@ -13,24 +13,23 @@ const LEAP = 0.4;
 /** Height at which a raised hand counts in full: see contestLevel in src/sim/shooting.ts. */
 const HAND_COUNTS = 0.4;
 
-/** Seconds that a quick thumb and the knees need, and the share of the way up from which on they come too late. */
-const SOON = 0.23;
-const TOO_LATE = 0.5;
-
-/** What you should see at a glance while the neighbor has the ball. */
-export function guardOf(view: GameView): { covered: boolean; goesUp: boolean } {
+/** What you should see at a glance while the neighbor has the ball. `went` says whether the call to go up was already on. */
+export function guardOf(view: GameView, went = false): { covered: boolean; goesUp: boolean } {
   const [you, foe] = view.players;
   if (view.phase !== 'live' || view.ball.owner !== 1) return { covered: false, goesUp: false };
   const gap = Math.hypot(you.x - foe.x, you.z - foe.z);
   const left = gap < BLOCK.leapRange ? Math.min(1, Math.max(BLOCK.leapGap, gap - LEAP) / Math.max(0.01, gap)) : 1;
   const { near, front } = coverOf(foe.x, foe.z, lerp(foe.x, you.x, left), lerp(foe.z, you.z, left));
-  // From here a jump would smother the shot. Off balance or reaching, it would not.
-  const ready = you.action !== 'stumble' && you.action !== 'steal';
+  const shoots = foe.shotKind !== null && !foe.released;
+  // Off balance, reaching, or with your feet still on the ground too late, a jump does nothing.
+  const late = shoots && !you.airborne && foe.shotProgress >= (went ? CALL.until : CALL.from);
+  const ready = you.action !== 'stumble' && you.action !== 'steal' && !late;
   const covered = ready && near * front >= CONTEST.smotheredAt;
-  // Go now: by the time your feet leave the ground a jump would carry you to the ball, and it is not too late yet.
-  const then = Math.hypot(you.x - foe.x + (you.vx - foe.vx) * SOON, you.z - foe.z + (you.vz - foe.vz) * SOON);
-  const rising = foe.shotKind !== null && !foe.released && foe.shotProgress < TOO_LATE;
-  return { covered, goesUp: ready && !you.airborne && rising && then < BLOCK.leapRange };
+  // Go now: by the time your feet leave the ground, a jump would carry you to the ball.
+  const soon = CALL.thumb + JUMP.gather;
+  const then = Math.hypot(you.x - foe.x + (you.vx - foe.vx) * soon, you.z - foe.z + (you.vz - foe.vz) * soon);
+  const reaches = then < BLOCK.leapRange && (foe.shotKind !== 'jumper' || front >= CALL.front);
+  return { covered, goesUp: ready && !you.airborne && shoots && reaches };
 }
 
 /** There is a dribble close enough to reach for. A ball in both hands or in a shot cannot be stolen. */

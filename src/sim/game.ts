@@ -645,7 +645,7 @@ export class Game {
     beginCarry(this.ball, p, bend + 0.1);
   }
 
-  /** A defender on their feet on the way to the ring. */
+  /** A defender on their feet who is ahead, and so near the way to the ring that the bodies would meet. */
   private wallAhead(p: PlayerState): boolean {
     const foe = this.players[other(p.id)];
     if (foe.airborne || foe.action === 'stumble') return false;
@@ -657,7 +657,8 @@ export class Game {
     const x = foe.pos.x - p.pos.x;
     const z = foe.pos.z - p.pos.z;
     const ahead = (x * wx + z * wz) / way;
-    return ahead > 0.2 && ahead < way + 2 * MOVE.bodyRadius && Math.abs(x * wz - z * wx) / way < FINISH.dunkLane;
+    const solid = 2 * MOVE.bodyRadius;
+    return ahead > 0 && ahead < way + solid && Math.abs(x * wz - z * wx) / way < solid;
   }
 
   /**

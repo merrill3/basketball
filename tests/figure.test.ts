@@ -70,6 +70,15 @@ function film(
   }
 }
 
+/** Runs that end with the toes at a line: where they start, which way in degrees, and when they let go. */
+const TO_THE_LINE = [
+  [3, 1.5, 96, 0.8],
+  [3, 1.5, 120, 0.9],
+  [-2, 4, 0, 1.2],
+  [-2, 4, 240, 1.1],
+  [0, 9, 72, 1.1],
+] as const;
+
 /** Runs to the left, cuts up the court, sprints back down, stops, and stands. */
 const ERRAND: Keys = (t) =>
   t < 0.9 ? { moveX: -1 } : t < 1.6 ? { moveZ: -1 } : t < 2.3 ? { moveZ: 1, sprint: true } : {};
@@ -176,6 +185,25 @@ describe('figures', () => {
     expect(blocks).toBeGreaterThan(8);
   });
 
+  it('reach past the head of a shooter, not through it', () => {
+    let nearest = Infinity;
+    for (const gap of [1.1, 1.3]) {
+      const game = liveGame({ offense: 1, me: [0, 7 - gap], foe: [0, 7] });
+      const keys: Keys = (t) => ({ shoot: t > 0.45 && t < 0.55, moveZ: t > 0.45 && t < 0.65 ? 0.5 : 0 });
+      film(game, 1.3, [keys, (t) => ({ shoot: t > 0.3 && t < 0.8 })], ([me, foe], view) => {
+        if (!view.players[0].airborne) return;
+        const head = foe.at(BONE.head, -0.1);
+        for (const side of SIDES) {
+          for (const along of [0.05, 0.12, 0.2, LENGTH.forearm]) {
+            nearest = Math.min(nearest, me.at(limbBone(side, 'forearm'), along).distanceTo(head));
+          }
+          nearest = Math.min(nearest, me.palm(side).distanceTo(head));
+        }
+      });
+    }
+    expect(nearest).toBeGreaterThan(0.2);
+  });
+
   it('keep their feet inside when a dribbler stops at a line', () => {
     for (const stop of [0.72, 0.8, 0.81]) {
       for (const next of [{}, { moveX: -1, sprint: true }, { moveZ: -1, sprint: true }]) {
@@ -191,6 +219,25 @@ describe('figures', () => {
         expect(farthest).toBeGreaterThan(6.9);
         expect(farthest).toBeLessThan(COURT.halfWidth - 0.05);
       }
+    }
+  });
+
+  it('stand still where they have stopped, also with their toes at a line', () => {
+    for (const [x, z, degrees, letGo] of TO_THE_LINE) {
+      const game = liveGame({ me: [x, z], foe: [-6, 9] });
+      const turn = (degrees * Math.PI) / 180;
+      const keys: Keys = (t) => (t < letGo ? { moveX: Math.sin(turn), moveZ: Math.cos(turn), sprint: true } : {});
+      let steps = 0;
+      const up = [false, false];
+      film(game, letGo + 5, [keys, nothing], ([me], _, time) => {
+        for (const side of SIDES) {
+          const { y } = me.at(limbBone(side, 'toes'));
+          if (up[side] && y < 0.01 && time > letGo + 2) steps++;
+          up[side] = y >= 0.01;
+        }
+      });
+      expect(game.phase).toBe('live');
+      expect(steps).toBeLessThan(4);
     }
   });
 

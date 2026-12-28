@@ -21,6 +21,11 @@ const CALM = 0.6;
 const GO_ON = { share: 2.3, rate: 8, loose: 0.42, most: 0.8 };
 /** Chest to chest nobody can lean any farther into the other one than this. */
 const LEAN_ON = 0.12;
+/**
+ * A body that still swings sees the other one coming this many seconds before and holds back this fast, in 1/seconds.
+ * In the meantime it may lean this much too far, in radians.
+ */
+const HOLD_BACK = { ahead: 0.12, rate: 40, slack: 0.2 };
 /** The ball has to be this far over on the other side before the other hand is the nearer one. */
 const OVER = 0.12;
 
@@ -64,6 +69,7 @@ export class Moment {
   private readonly tiltZ = new Spring();
   private readonly onwardX = new Spring();
   private readonly onwardZ = new Spring();
+  private readonly heldBack = new Spring();
   private lastVx = 0;
   private lastVz = 0;
 
@@ -108,7 +114,7 @@ export class Moment {
       z *= far / wanted;
     }
     // Someone in the way is leaned on, not walked through.
-    const less = this.intoFoe(x, z, LEAN_ON, LEAN.most);
+    const less = this.intoFoe(x, z, LEAN_ON, LEAN.most, 0);
     x -= (this.foe.x - me.x) * less;
     z -= (this.foe.z - me.z) * less;
     if (dt > 0) {
@@ -125,13 +131,19 @@ export class Moment {
     this.turnToMe(this.leanX, this.leanZ, this.lean);
   }
 
-  /** The share of the way to the other one that has to come off a lean, so that nobody leans into a body. Allowed is `least` at arm's length and `most` a step away. */
-  private intoFoe(x: number, z: number, least: number, most: number): number {
+  /**
+   * The share of the way to the other one that has to come off a lean, so that nobody leans into a body. Allowed is
+   * `least` at arm's length and `most` a step away, by where both will be `ahead` seconds from now.
+   */
+  private intoFoe(x: number, z: number, least: number, most: number, ahead: number): number {
     const toFoeX = this.foe.x - this.me.x;
     const toFoeZ = this.foe.z - this.me.z;
     const gap = Math.hypot(toFoeX, toFoeZ);
-    if (gap < 1e-3 || gap > 1.4) return 0;
-    const allowed = lerp(least, most, clamp01((gap - MOVE.bodyRadius * 2.2) / 0.6));
+    if (gap < 1e-3) return 0;
+    const closing = ((this.me.vx - this.foe.vx) * toFoeX + (this.me.vz - this.foe.vz) * toFoeZ) / gap;
+    const then = gap - Math.max(0, closing) * ahead;
+    if (then > 1.4) return 0;
+    const allowed = lerp(least, most, clamp01((then - MOVE.bodyRadius * 2.2) / 0.6));
     return Math.max(0, (x * toFoeX + z * toFoeZ) / gap - allowed) / gap;
   }
 
@@ -145,7 +157,8 @@ export class Moment {
     this.onwardZ.sway(0, GO_ON.rate, GO_ON.loose, dt);
     const { value: x } = this.onwardX;
     const { value: z } = this.onwardZ;
-    const less = this.intoFoe(x, z, LEAN_ON / 2, GO_ON.most);
+    const held = this.heldBack.update(this.intoFoe(x, z, LEAN_ON / 2, GO_ON.most, HOLD_BACK.ahead), HOLD_BACK.rate, dt);
+    const less = Math.max(held, this.intoFoe(x, z, LEAN_ON / 2 + HOLD_BACK.slack, GO_ON.most, 0));
     this.turnToMe(x - (this.foe.x - this.me.x) * less, z - (this.foe.z - this.me.z) * less, this.onward);
     this.onward.multiplyScalar(GO_ON.most / (GO_ON.most + this.onward.length()));
   }
@@ -158,6 +171,7 @@ export class Moment {
     this.tiltZ.reset();
     this.onwardX.reset();
     this.onwardZ.reset();
+    this.heldBack.reset();
     this.onward.set(0, 0, 0);
     this.leanX = 0;
     this.leanZ = 0;

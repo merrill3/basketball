@@ -88,14 +88,14 @@ describe('a block', () => {
     expect(baskets).toBeLessThan(28);
   });
 
-  it('comes to nothing for whoever jumps long before the shooter, though not for one who jumps a little early', () => {
+  it('needs a jump with the shooter or right after them, not before', () => {
     const blocks = (late: number): number => {
       let n = 0;
-      for (let seed = 1; seed <= 20; seed++) n += has(jumpedAt(seed, late), 'block') ? 1 : 0;
+      for (let seed = 1; seed <= 6; seed++) n += has(jumpedAt(seed, late), 'block') ? 1 : 0;
       return n;
     };
-    expect(blocks(-0.3)).toBe(0);
-    expect(blocks(0.1)).toBeGreaterThan(8);
+    for (const early of [-0.3, -0.15]) expect(blocks(early), `${early}`).toBe(0);
+    for (const along of [0, 0.12, 0.25]) expect(blocks(along), `${along}`).toBe(6);
   });
 
   it('knocks the ball loose instead of sending it on to the hoop', () => {

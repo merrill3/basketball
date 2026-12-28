@@ -49,21 +49,22 @@ many pictures per second the game reaches on your device.
 
 ### On both
 
-**Shooting:** let go at the very top of the jump. After every shot the game shows
-whether you were early, perfect or late, and how closely you were guarded.
+**Shooting:** let go at the very top of the jump. After a jump shot or a layup the
+game shows whether you were early, perfect or late, and how closely you were guarded.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
 with some stamina left and it becomes a dunk, unless somebody stands in the way.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
-does the Jump button: that is the moment to jump. After every shot the game says what
-was missing.
+does the Jump button: that is the moment to jump. After a jump shot or a layup the game
+says what was missing.
 
 **Guarding help:** near the ball handler your push works from where they are, so you
-run along with them instead of past them. It only bends what you push, by at most 35
-degrees, and never moves you by itself. The opponent has nothing like it. The pause
-menu switches it off.
+run along with them instead of past them. A light push is enough to keep up, a run at them
+ends at arm's length, and your direction bends by at most 35 degrees. With no push it does
+nothing, and a hard push against their run switches it off for as long as you keep at it.
+The opponent has nothing like it. The pause menu turns it off.
 
 ## Rules
 
@@ -107,8 +108,8 @@ The arc is 6.75 m from the hoop.
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
 | Easy | 99% | 11.1 : 6.2 | 2.4 |
-| Medium | 60% | 11.0 : 10.4 | 2.9 |
-| Hard | 15% | 8.4 : 11.2 | 2.7 |
+| Medium | 59% | 11.1 : 10.4 | 2.9 |
+| Hard | 16% | 8.4 : 11.2 | 2.7 |
 
 All 1200 games finished.
 

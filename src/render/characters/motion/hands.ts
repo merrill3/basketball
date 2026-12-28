@@ -28,13 +28,15 @@ const ACROSS = 0.24;
 const LONGEST_HANG = 0.42;
 /** Distance from the palm to the ring in a hooked hand. */
 const HOOK = 0.05;
-/** How fast hands change jobs, in 1/seconds. Quicker to a ball that is already theirs. */
+/** How fast hands change jobs, in 1/seconds: by surprise, and once they are busy with the ball. */
 const REACT = 24;
 const GRAB = 42;
 /** From the shoulder to the middle of the palm of a stretched arm. */
 const REACH = LENGTH.upperArm + LENGTH.forearm + LENGTH.palm - 0.01;
 /** And this much farther with the shoulder pushed up. */
 const SHRUG = 0.1;
+/** Middle of a head above the feet, and the room an arm leaves around it, in meters. */
+const HEAD = { height: 1.7, room: 0.3 };
 /** A hand that has met the ball goes on, down and forward, over this many seconds, in meters. */
 const THROUGH = { time: 0.14, down: 0.32, forward: 0.12 };
 /** An arm that was up against a shot comes down like this, for this many seconds. */
@@ -186,7 +188,7 @@ export class Hands {
     const job = this.jobOf(side, m);
     const changed = job !== h.job;
     h.sinks = changed ? (h.job === 'swat' && job === 'free' ? SINK.time : 0) : Math.max(0, h.sinks - dt);
-    const react = h.sinks > 0 ? SINK.rate : job === 'swat' ? GRAB : REACT;
+    const react = h.sinks > 0 ? SINK.rate : job === 'ball' || job === 'swat' ? lerp(REACT, GRAB, h.busy.value) : REACT;
     h.job = job;
     goal.copy(free);
     if (job !== 'free') {
@@ -213,8 +215,7 @@ export class Hands {
         h.goalSpeed.copy(palm);
         h.known = true;
       }
-      // A hand that was already busy with the ball is faster than one that is taken by surprise.
-      closeGap(h.gap, h.gapSpeed, job === 'ball' ? lerp(REACT, GRAB, h.busy.value) : react, dt);
+      closeGap(h.gap, h.gapSpeed, react, dt);
       const near = Math.min(PASS, goal.distanceTo(shoulder));
       h.goal.copy(goal);
       goal.add(h.gap);
@@ -308,8 +309,8 @@ export class Hands {
       const side01 = s * m.velocity.x > 0.15 * Math.abs(m.velocity.z);
       return me.actionLength > 0.42 && side01 && me.actionLength - me.actionTime > 0.24 && me.actionTime > 0.05 ? 'floor' : 'free';
     }
-    if (me.action === 'jump' || (me.action === 'gather' && !me.shotKind)) {
-      const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
+    const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
+    if (me.action === 'jump' || (me.action === 'gather' && contest)) {
       // Up as long as the arm counts: see armOut in src/sim/hands.ts.
       const up = me.action === 'gather' || m.inAir < BLOCK.armUp[1] + BLOCK.armDown / 2;
       if (contest) return side === m.near && up && this.sinceSwat < 0.2 && !outOfReach(m) ? 'swat' : 'free';
@@ -372,9 +373,11 @@ export class Hands {
           this.swatAt.setLength(Math.min(this.swatAt.length() - BALL.radius, REACH + SHRUG));
         }
         const through = Math.min(1, this.sinceSwat / THROUGH.time);
-        goal.copy(shoulder).add(this.swatAt);
+        goal.copy(this.swatAt);
         goal.y -= THROUGH.down * through;
         goal.z -= THROUGH.forward * through;
+        passHead(goal, m);
+        goal.add(shoulder);
         // A stretched hand goes on where the arm ends, with the palm to the front.
         toBall.copy(this.swatAt).normalize();
         hold.fingers.set(-s * 0.1, 1, -0.15).lerp(toBall, 0.7).normalize();
@@ -477,6 +480,19 @@ export class Hands {
     out.y -= HOOK;
     return out;
   }
+}
+
+/** An arm that reaches from the shoulder to `to` goes past the head of the other one, not through it. */
+function passHead(to: Vector3, m: Moment): void {
+  elbow.copy(m.foeAt).sub(shoulder);
+  elbow.y += HEAD.height;
+  const along = clamp01(elbow.dot(to) / to.lengthSq());
+  elbow.multiplyScalar(-1).addScaledVector(to, along);
+  const far = elbow.length();
+  if (along < 0.2 || far >= HEAD.room) return;
+  // Over it rather than around it.
+  elbow.divideScalar(Math.max(0.01, far)).setY(elbow.y + 0.6).normalize();
+  to.addScaledVector(elbow, (HEAD.room - far) / along).clampLength(0, REACH + SHRUG);
 }
 
 const stillStanding = (m: Moment): boolean => Math.hypot(m.velocity.x, m.velocity.z) < 0.5;

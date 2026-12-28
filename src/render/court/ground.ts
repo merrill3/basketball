@@ -64,6 +64,8 @@ const spotless = (): Vector4 => new Vector4(0, 0, 1, 0);
 
 export class Ground {
   readonly mesh: Mesh;
+  /** The ring under you calls for a jump. */
+  private goesUp = false;
   private readonly uniforms = {
     wearMap: { value: wearMap() },
     wearArea: { value: new Vector4(AREA.x0, AREA.y0, 1 / (AREA.x1 - AREA.x0), 1 / (AREA.y1 - AREA.y0)) },
@@ -125,7 +127,8 @@ export class Ground {
     const beat = 0.5 + 0.5 * Math.sin(this.clock * PULSE * Math.PI * 2);
     const tired = you.winded ? 1 : clamp01(1 - ring.z / TIRED);
     this.uniforms.staminaColor.value.lerpColors(TEAM[0], TEAM[1], tired).multiplyScalar(you.winded ? 0.8 + 0.5 * beat : 1);
-    const guard = guardOf(view);
+    const guard = guardOf(view, this.goesUp);
+    this.goesUp = guard.goesUp;
     const { covering, staminaColor } = this.uniforms;
     covering.value = ease(covering.value, guard.covered ? COVERED : 0, 0.07, dt);
     if (guard.goesUp) staminaColor.value.copy(ACT_NOW).multiplyScalar(1.5);

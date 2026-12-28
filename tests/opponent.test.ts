@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP, MOVE, OPPONENT } from '../src/config.ts';
+import { JUMP, MOVE, OPPONENT, TACTICS } from '../src/config.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { idleInput } from '../src/sim/types.ts';
@@ -88,6 +88,8 @@ describe('the opponent plays basketball', () => {
         let start = Infinity;
         const seen = play(game, 1, shootWith(0), (g) => {
           if (g.players[0].shot) start = Math.min(start, g.time);
+          // Every level sees it from the same place, however far it likes to stand off.
+          if (!(g.time - start > OPPONENT[level].reaction)) put(g, 1, 0, 5.5 - TACTICS.jumpAtShot * 0.7);
           const input = { ...foe.update(g) };
           if (input.shoot) expect(g.time - start).toBeGreaterThanOrEqual(OPPONENT[level].reaction);
           return input;
@@ -97,8 +99,10 @@ describe('the opponent plays basketball', () => {
       return n;
     };
     const hard = jumps('hard');
+    const easy = jumps('easy');
     expect(hard).toBeGreaterThan(24);
-    expect(jumps('easy')).toBeLessThan(hard - 6);
+    expect(easy).toBeGreaterThan(4);
+    expect(easy).toBeLessThan(hard - 6);
   });
 
   it('decides anew whether to jump at every shot', () => {
@@ -115,6 +119,26 @@ describe('the opponent plays basketball', () => {
       if (seen.some((e) => e.type === 'jump' && e.player === 1)) fooled++;
     }
     expect(fooled).toBe(0);
+  });
+
+  it('trusts nobody to run on, not even the best one', () => {
+    let past = 0;
+    for (let seed = 0; seed < 30; seed++) {
+      const game = liveGame({ seed, me: [-3, 7.2], foe: [-2.4, 5.8] });
+      const foe = new Opponent(1, 'hard', seed);
+      let most = 0;
+      play(
+        game,
+        1.9,
+        (_, i) => ({ moveX: i * STEP < 1.1 ? 1 : -1, sprint: true }),
+        (g) => {
+          most = Math.max(most, g.players[1].pos.x - g.players[0].pos.x);
+          return { ...foe.update(g) };
+        },
+      );
+      past += most / 30;
+    }
+    expect(past).toBeLessThan(1.85);
   });
 
   it('stays between the ball and the hoop', () => {

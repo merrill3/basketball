@@ -110,7 +110,8 @@ export const CONTROLS = {
 
 /**
  * Guarding help: near the ball handler your push works from where they are, and you run along with them.
- * It bends what a person pushes and nothing else, and the pause menu switches it off.
+ * It changes only what a person pushes: the way, by a limited turn, and how hard. A light push keeps up
+ * with their run, and a full one at them ends at arm's length. The pause menu switches it off.
  */
 export const GUARD_HELP = {
   /** Full help up to the first distance from the ball handler, none past the second. */
@@ -396,8 +397,6 @@ export const FINISH = {
   dunkContestError: 0.135,
   /** Let go before this share of the way up and a dunk turns into a layup. */
   dunkCommit: 0.55,
-  /** Nobody dunks through somebody: with a defender on their feet this close to the way to the ring it becomes a layup. */
-  dunkLane: 0.5,
   /** Knee bend of the last step before a layup or a dunk. */
   lastStep: 0.14,
 };
@@ -453,6 +452,17 @@ export const BLOCK = {
   /** Seconds until the shooter can go for the ball again, and until the blocker can: a block is no catch. */
   recover: 0.6,
   follow: 0.4,
+};
+
+/** The ring under you and the Jump button turn white when a jump at their shot would get there. */
+export const CALL = {
+  /** Seconds that a quick thumb needs. The bend of the knees comes on top of it: see JUMP.gather. */
+  thumb: 0.16,
+  /** Share of the way up of a shot after which it does not turn white any more, and after which it goes dark. */
+  from: 0.35,
+  until: 0.5,
+  /** Next to a jump shooter or behind them a hand gets nowhere: least share of the pressure that has to be left there. */
+  front: 0.4,
 };
 
 export const STEAL = {
