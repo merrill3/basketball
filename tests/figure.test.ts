@@ -263,7 +263,7 @@ describe('figures', () => {
   it('step apart for a ball that goes through their legs', () => {
     const start = 0.7;
     for (const [moveX, moveZ] of [[0, 0], [0, -1], [1, 0], [-1, 0]]) {
-      const game = liveGame({ me: [0, 6], foe: [0, 4.6] });
+      const game = liveGame({ me: [0, 6], foe: [0, 4.9] });
       let nearest = Infinity;
       let through = false;
       const keys = (t: number): Partial<PlayerInput> => ({

@@ -36,8 +36,11 @@ export class PadView {
     const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot) : view.upForGrabs ? 'rebound' : 'jump';
     this.show('shoot', big);
     this.show('hand', you.hasBall ? 'cross' : 'steal');
+    // Nothing counts before the ball has been back past the arc, so the button waits as well.
+    const early = you.hasBall && view.needsClear && view.phase === 'live';
+    this.buttons.shoot.classList.toggle('idle', early);
     // Brick red, so that you see it on the run: one tap now, and it goes down.
-    this.buttons.shoot.classList.toggle('hot', big === 'dunk');
+    this.buttons.shoot.classList.toggle('hot', big === 'dunk' && !early);
     this.buttons.shoot.classList.toggle('held', touch.held.shoot || going);
     this.buttons.shoot.classList.toggle('now', jumpNow || big === 'rebound');
     this.buttons.hand.classList.toggle('held', touch.held.hand);

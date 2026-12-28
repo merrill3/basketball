@@ -89,11 +89,8 @@ export class Rebounding {
       this.going = false;
       return;
     }
-    if (wait === null && ball.lastTouch === other(this.me)) {
-      // It goes out off them, and then it is yours: hands off.
-      input.moveX = input.moveZ = 0;
-      return;
-    }
+    // It goes out off them, and then it is yours: no need to run. Your own push still counts.
+    if (wait === null && ball.lastTouch === other(this.me)) return;
     this.runTo(me, input, this.spot.x, this.spot.z, wait ?? 0);
     const rise = riseTime(this.spot.y - REBOUND_HELP.hands);
     if (wait !== null && rise !== null && rise > 0 && wait <= rise + JUMP.gather + STEP) input.shoot = true;

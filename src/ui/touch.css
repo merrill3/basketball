@@ -81,6 +81,7 @@ body[data-controls='touch'] {
 }
 
 /* Nothing to reach for: too far away, or the ball is in both of their hands. */
+#pad-shoot.idle:not(.held),
 #pad-hand.idle:not(.held) {
   border-color: rgb(234 223 200 / 35%);
   color: rgb(234 223 200 / 45%);

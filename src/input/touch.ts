@@ -19,6 +19,8 @@ export interface Stick {
 export interface Pad {
   addEventListener(type: string, listener: (e: PointerEvent) => void): void;
   getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+  /** From now on the pad hears what this finger does, wherever it goes and whatever changes under it. */
+  setPointerCapture?(finger: number): void;
 }
 
 type Change =
@@ -45,6 +47,8 @@ export class Touch {
   private readonly fingers = new Map<number, TouchButton | 'stick'>();
   private readonly down = { shoot: false, hand: false };
   private readonly pressed = { shoot: false, hand: false };
+  /** What the game heard in the last step. */
+  private readonly told = { shoot: false, hand: false };
   /** The small button changes hands with the ball, or reaches for it. Decided when the finger lands. */
   private handDoes: 'crossover' | 'steal' | null = null;
   private hadBall = false;
@@ -74,21 +78,37 @@ export class Touch {
     this.stick = null;
     this.right = this.up = 0;
     this.sprint = false;
-    for (const b of ['shoot', 'hand'] as const) this.held[b] = this.down[b] = this.pressed[b] = false;
+    for (const b of ['shoot', 'hand'] as const) this.held[b] = this.down[b] = this.pressed[b] = this.told[b] = false;
   }
 
   private onDown(e: PointerEvent): void {
     if (!this.enabled || e.pointerType === 'mouse') return;
+    this.capture(e.pointerId);
     const box = this.pad.getBoundingClientRect();
     if (e.clientX - box.left < box.width / 2) {
       this.takeStick(e.pointerId, e.clientX - box.left, e.clientY - box.top);
       return;
     }
     const button = this.nearest(e);
-    if (this.held[button]) return;
+    // The browser can lose a finger that went up. A new press always counts, or the button would stay stuck.
+    if (this.held[button]) this.letGo(button, whenItHappened(e));
     this.fingers.set(e.pointerId, button);
     this.held[button] = true;
     this.queue.push({ time: whenItHappened(e), button, down: true });
+  }
+
+  private capture(finger: number): void {
+    try {
+      this.pad.setPointerCapture?.(finger);
+    } catch {
+      // Already up again.
+    }
+  }
+
+  private letGo(button: TouchButton, time: number): void {
+    for (const [id, what] of this.fingers) if (what === button) this.fingers.delete(id);
+    this.held[button] = false;
+    this.queue.push({ time, button, down: false });
   }
 
   /** A thumb that steers keeps the stick. From a palm that only rests there, the next finger takes it. */
@@ -147,13 +167,12 @@ export class Touch {
   private onUp(e: PointerEvent): void {
     const what = this.fingers.get(e.pointerId);
     if (!what) return;
-    this.fingers.delete(e.pointerId);
     if (what === 'stick') {
+      this.fingers.delete(e.pointerId);
       this.stick = null;
       this.steer(whenItHappened(e), 0, 0, false);
     } else {
-      this.held[what] = false;
-      this.queue.push({ time: whenItHappened(e), button: what, down: false });
+      this.letGo(what, whenItHappened(e));
     }
   }
 
@@ -192,9 +211,16 @@ export class Touch {
       pointOnCourt(this.right, this.up, cameraYaw, out);
       out.sprint = this.sprint;
     }
-    const hand = this.down.hand || this.pressed.hand;
-    if (this.down.shoot || this.pressed.shoot) out.shoot = true;
-    if (hand && this.handDoes) out[this.handDoes] = true;
-    this.pressed.shoot = this.pressed.hand = false;
+    if (this.tell('shoot')) out.shoot = true;
+    if (this.tell('hand') && this.handDoes) out[this.handDoes] = true;
+  }
+
+  /** What the game hears of a button in this step. */
+  private tell(button: TouchButton): boolean {
+    // Let go and pressed again since the last step: the game has to see the gap, or it takes both for one long press.
+    const gap = this.pressed[button] && this.told[button];
+    this.told[button] = !gap && (this.down[button] || this.pressed[button]);
+    if (!gap) this.pressed[button] = false;
+    return this.told[button];
   }
 }

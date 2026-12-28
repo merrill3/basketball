@@ -76,6 +76,8 @@ export class Opponent {
   private triedCrossover = false;
   private slowTime = 0;
   private seesBlocker = false;
+  /** This drive ends in a layup, not in a dunk. */
+  private laysUp = false;
   private sawSlip = false;
   private openUntil = 0;
   private stickX = 0;
@@ -422,7 +424,12 @@ export class Opponent {
     const { rng, tuning, out } = this;
     if (this.clock >= this.legEnds) {
       this.legEnds = this.clock + rng.range(0.45, 1);
+      const was = this.side;
       this.side = me.pos.x > 3.6 ? -1 : me.pos.x < -3.6 ? 1 : rng.chance(0.6) ? (-this.side as 1 | -1) : this.side;
+      // Turning back anyway: every now and then with a crossover, to see whether you go for it.
+      if (this.side !== was && me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina && rng.chance(tuning.showChance)) {
+        out.crossover = true;
+      }
       this.triedCrossover = false;
     }
     const lane = this.lane(me, foe);
@@ -458,8 +465,9 @@ export class Opponent {
     const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
     // Someone close enough to meet a dunk at the rim: lay it up early instead.
     const guarded = lane.ahead > -0.9 && lane.ahead < d + 0.3 && Math.abs(lane.off) < 0.9;
-    const from = guarded && this.seesBlocker ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
-    if (d < from && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
+    const layup = this.laysUp || (guarded && this.seesBlocker);
+    const from = layup ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
+    if (d < from && !(layup && toward >= FINISH.dunkSpeed) && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
       this.press();
       return;
     }
@@ -481,7 +489,8 @@ export class Opponent {
     const length = Math.max(0.01, Math.hypot(dx, dz));
     out.moveX = dx / length;
     out.moveZ = dz / length;
-    out.sprint = me.stamina > 8;
+    // Nobody lays it up at a full sprint: the last steps are measured.
+    out.sprint = me.stamina > 8 && !(layup && d < TACTICS.measuredFrom);
   }
 
   /** Goes up for a shot and picks when to let go. */
@@ -489,6 +498,7 @@ export class Opponent {
     this.out.shoot = true;
     this.pressUntil = this.clock + 0.3;
     this.seesBlocker = this.rng.chance(this.tuning.finishRead);
+    this.laysUp = this.rng.chance(this.tuning.layupShare);
     if (this.shotOffset === null) {
       this.shotOffset = clamp(this.rng.gauss() * this.tuning.timingSpread, -0.28, 0.3);
     }

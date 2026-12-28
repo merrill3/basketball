@@ -77,6 +77,14 @@ describe('the rebound button', () => {
     expect(find(events, 'violation')?.player).toBe(1);
   });
 
+  it('leaves you your legs while such a ball flies out', () => {
+    const game = liveGame({ offense: 1, me: [3, 6], foe: [-6, 10] });
+    looseBall(game, [6.4, 0.5, 5], [5, 1, 0], 1);
+    const before = game.players[0].pos.z;
+    play(game, 0.6, withHelp((_, i) => ({ shoot: i < 8, moveZ: -1 })), undefined, (_, e) => has(e, 'violation'));
+    expect(before - game.players[0].pos.z).toBeGreaterThan(0.4);
+  });
+
   it('still blocks shots: the press is a jump as long as there is something to block', () => {
     const game = liveGame({ offense: 1, me: [0, 3.9], foe: [0, 5] });
     const me = game.players[0];

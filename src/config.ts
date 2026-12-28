@@ -584,8 +584,8 @@ export const CROSSOVER = {
    * Closer than this, the ball never crosses in front of the defender's hands: it goes through the legs,
    * or behind the back from this speed on. With more room the three ways take turns.
    */
-  closeRange: 1.9,
-  behindSpeed: 2.6,
+  closeRange: 1.25,
+  behindSpeed: 3,
   /** Seconds they have to stop pushing the old way. Whoever still does after that loses their balance. */
   readTime: 0.4,
   /** Speed the wrong way at which that starts to matter. */
@@ -673,6 +673,10 @@ export interface OpponentTuning {
   stealPatience: number;
   /** Chance that it uses a crossover when it sees you leaning. */
   crossoverChance: number;
+  /** Chance to change direction with a crossover while it looks for a way in, where you can see it coming. */
+  showChance: number;
+  /** Share of drives that end in a layup, although there would be the speed for a dunk. */
+  layupShare: number;
   /** Chance that it goes at once when it sees you miss a steal or lose your balance. */
   openingRead: number;
   /** Chance that it notices you waiting at the rim and lays the ball up early instead of dunking into you. */
@@ -724,6 +728,10 @@ export const TACTICS = {
   firstStep: [0.05, 0.95] as [number, number],
   /** Shortest and longest time it stands and watches after misreading a rebound. */
   watchTime: [0.35, 0.8] as [number, number],
+  /** On the way to a layup it stops sprinting this far from the hoop. */
+  measuredFrom: 4.4,
+  /** It only shows off a crossover with more stamina than this. */
+  showStamina: 40,
   /** Time it takes to swing the stick around to a new direction. */
   stickTime: 0.045,
 };
@@ -742,6 +750,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.08,
     stealPatience: 0.2,
     crossoverChance: 0.25,
+    showChance: 0.3,
+    layupShare: 0.7,
     openingRead: 0.35,
     finishRead: 0.15,
     sag: 0.65,
@@ -761,6 +771,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.13,
     stealPatience: 0.6,
     crossoverChance: 0.5,
+    showChance: 0.4,
+    layupShare: 0.55,
     openingRead: 0.7,
     finishRead: 0.5,
     sag: 0.5,
@@ -780,6 +792,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealRate: 0.18,
     stealPatience: 0.92,
     crossoverChance: 0.65,
+    showChance: 0.45,
+    layupShare: 0.15,
     openingRead: 0.95,
     finishRead: 0.9,
     sag: 0.08,

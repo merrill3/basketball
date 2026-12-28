@@ -123,6 +123,7 @@ describe('touch', () => {
     // The ball is gone while the thumb is still down. That is no reach for it yet.
     expect(read(later + 1, { hasBall: false })).toMatchObject({ crossover: true, steal: false });
     up(2, later + 2);
+    expect(anything(read(later + 3, { hasBall: false }))).toBe(false);
     const last = later + 1 + TOUCH.handPause * 1000;
     vi.spyOn(performance, 'now').mockReturnValue(last);
     down(3, HAND, last);
@@ -207,14 +208,34 @@ describe('touch', () => {
     }
   });
 
-  it('keeps to the first finger on a button', () => {
-    const { down, up, read } = setup();
+  it('gives a button to the newest finger, so that one the browser lost never blocks it', () => {
+    const { down, up, read, touch } = setup();
+    // This finger goes up, but nobody hears of it.
     down(3, SHOOT, 5);
-    down(4, { x: 340, y: 600 }, 6);
-    up(4, 7);
-    expect(read(8).shoot).toBe(true);
-    up(3, 9);
-    expect(anything(read(10))).toBe(false);
+    expect(read(6).shoot).toBe(true);
+    // The next press is a new one: up for a moment, then down again.
+    down(4, { x: 340, y: 600 }, 20);
+    expect(touch.held.shoot).toBe(true);
+    expect(read(21).shoot).toBe(false);
+    expect(read(22).shoot).toBe(true);
+    expect(read(23).shoot).toBe(true);
+    up(4, 30);
+    expect(anything(read(31))).toBe(false);
+    expect(touch.held.shoot).toBe(false);
+    // Whatever the first one still does means nothing any more.
+    up(3, 32);
+    down(5, SHOOT, 33);
+    expect(read(34).shoot).toBe(true);
+  });
+
+  it('lets the game see two taps as two, even within one step', () => {
+    const { down, up, read } = setup();
+    down(1, SHOOT, 1);
+    expect(read(2).shoot).toBe(true);
+    up(1, 3);
+    down(2, SHOOT, 4);
+    up(2, 5);
+    expect([read(6).shoot, read(7).shoot, read(8).shoot]).toEqual([false, true, false]);
   });
 
   it('lets go when the phone takes the touch away', () => {
