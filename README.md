@@ -42,7 +42,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | --- | --- | --- |
 | Left, anywhere on the left half | Move. Past the ring you sprint | The same |
 | Big button | **Shoot:** hold to jump, let go to shoot | **Jump** to block or rebound |
-| Small button | **Cross:** crossover | **Steal:** reach for the ball |
+| Small button | **Cross:** crossover | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
 The two bars below the other score pause the game. The pause screen also shows how
 many pictures per second the game reaches on your device.
@@ -53,7 +53,17 @@ many pictures per second the game reaches on your device.
 whether you were early, perfect or late, and how closely you were guarded.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
-with some stamina left and it becomes a dunk.
+with some stamina left and it becomes a dunk, unless somebody stands in the way.
+
+**On defense:** stay between them and the hoop. The ring under you fills when a jump
+from where you are would smother their shot. When they go up it turns white, and so
+does the Jump button: that is the moment to jump. After every shot the game says what
+was missing.
+
+**Guarding help:** near the ball handler your push works from where they are, so you
+run along with them instead of past them. It only bends what you push, by at most 35
+degrees, and never moves you by itself. The opponent has nothing like it. The pause
+menu switches it off.
 
 ## Rules
 
@@ -96,9 +106,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 96% | 11.2 : 6.8 | 2.3 |
-| Medium | 70% | 11.7 : 10.4 | 2.5 |
-| Hard | 26% | 9.6 : 11.4 | 2.5 |
+| Easy | 99% | 11.1 : 6.2 | 2.4 |
+| Medium | 60% | 11.0 : 10.4 | 2.9 |
+| Hard | 15% | 8.4 : 11.2 | 2.7 |
 
 All 1200 games finished.
 

@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { GameEvent } from '../../../sim/types.ts';
 import { clamp, clamp01, lerp, smooth, wrapAngle } from '../../../sim/vec.ts';
-import { JUMP, MOVE } from '../../../config.ts';
+import { BLOCK, COURT, JUMP, MOVE } from '../../../config.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
 import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
@@ -57,6 +57,13 @@ const WIND = { chest: 0.045, most: 0.3 };
  * the trunk arches and then folds, in radians, and free arms float up, in meters. The top of the jump is as the stance says.
  */
 const FLY = { legs: 0.13, standing: 0.35, hips: 0.12, chest: 0.09, arms: 0.05 };
+/**
+ * A blocker stretches toward a ball that is farther than this from the shoulder: hips and chest get this much
+ * nearer at most, in meters, the chest leans after it, in radians per meter, and it takes a moment, in 1/seconds.
+ */
+const STRETCH = { from: 0.76, most: 0.14, lean: 1.2, rate: 25 };
+/** Whoever wants to go toward a line this fast, in m/s, means to run over it. */
+const OVER = 0.6;
 /** Breaths per second and how far the chest moves, resting and out of breath. */
 const BREATH = { calm: [0.3, 0.012], hard: [0.95, 0.05] };
 /** How fast the head follows the ball, and how far it turns from the chest. */
@@ -81,7 +88,7 @@ export class Mover {
   private readonly shown: Pose;
   private readonly ground: Ground = {
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
-    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0,
+    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
   private landing = 0;
@@ -106,6 +113,11 @@ export class Mover {
   private weight = 1;
   /** 0..1: on the toes after a stop, about to fall over them. */
   private teeter = 0;
+  /** 0..1: busy with a shot or a jump. */
+  private rises = 0;
+  /** How far the body is stretched toward a ball it wants to block: right, up and back. */
+  private readonly long = [new Spring(), new Spring(), new Spring()] as const;
+  private readonly longTo = new Vector3();
   /** 1 on leaving the ground, 0 at the top of a jump, -1 before landing. */
   private rise = 0;
   private lastTime = -1;
@@ -167,7 +179,7 @@ export class Mover {
     this.hands.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
-    for (const s of [this.drop, this.sink, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch]) s.reset();
+    for (const s of [this.drop, this.sink, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
     this.lastYaw = this.moment.yaw;
     this.running = 0;
     this.weight = 1;
@@ -208,6 +220,9 @@ export class Mover {
     g.leanX = m.leanX;
     g.leanZ = m.leanZ;
     g.weight = this.rock;
+    const plays = me.hasBall && m.view.phase === 'live';
+    g.insideX = plays && me.wantX * Math.sign(me.x) < OVER;
+    g.insideZ = plays && me.wantZ * Math.sign(me.z - (COURT.baselineZ + COURT.topZ) / 2) < OVER;
     // The left foot lands while the right hand pushes the ball down, and the other way round.
     g.beat = me.dribblePhase + (me.ballHand > 0 ? 0 : 0.5);
     g.beatLength = me.dribbling && me.action === 'free' ? me.speed * dribblePeriod(me.speed) : 0;
@@ -263,6 +278,7 @@ export class Mover {
     pose[P.shiftZ] += (m.velocity.z / speed) * surge;
     this.leanInto(m, pose);
     this.fly(m, pose);
+    this.stretch(m, pose);
 
     const tired = me.winded ? 1 : clamp01((0.45 - me.stamina) / 0.45) * 0.6;
     this.effort += (tired - this.effort) * (1 - Math.exp(-dt * 1.6));
@@ -328,7 +344,10 @@ export class Mover {
     pose[P.chestRoll] += right * LEAN.chest;
     pose[P.chestPitch] += forward * LEAN.chest;
     // The chest goes on over feet that have stopped, and pulls the heels off the ground.
-    const own = 1 - this.posture.guard * 0.6;
+    // Not with a shot on the way: the ball goes up right in front of it.
+    const rises = m.me.shotKind !== null || m.me.airborne ? 1 : 0;
+    this.rises += (rises - this.rises) * (1 - Math.exp(-dt * 14));
+    const own = (1 - this.posture.guard * 0.6) * (1 - this.rises);
     pose[P.chestRoll] += m.onward.x * own;
     pose[P.chestPitch] -= m.onward.z * own;
     pose[P.hipPitch] -= m.onward.z * own * 0.3;
@@ -366,6 +385,26 @@ export class Mover {
     }
     pose[P.hipPitch] -= FLY.hips * share;
     pose[P.chestPitch] -= FLY.chest * share;
+  }
+
+  /** A blocker makes the whole body long toward a ball that the arm alone does not get to. */
+  private stretch(m: Moment, pose: Pose): void {
+    const { hands, long } = this;
+    if (!hands.blocking) goal.set(0, 0, 0);
+    else if (hands.sinceSwat === 0) {
+      goal.copy(m.ball).sub(airGoal.set(signOf(m.near) * JOINT.shoulder.x, BLOCK.shoulder, 0));
+      const far = goal.length();
+      goal.multiplyScalar(clamp(far - STRETCH.from, 0, STRETCH.most) / far);
+    } else goal.copy(this.longTo);
+    this.longTo.copy(goal);
+    const x = long[0].update(goal.x, STRETCH.rate, m.dt);
+    const y = long[1].update(goal.y, STRETCH.rate, m.dt);
+    const z = long[2].update(goal.z, STRETCH.rate, m.dt);
+    pose[P.shiftX] += x;
+    pose[P.crouch] -= y;
+    pose[P.shiftZ] += z;
+    pose[P.chestRoll] += x * STRETCH.lean;
+    pose[P.chestPitch] -= z * STRETCH.lean;
   }
 
   /** Lowers the hips when a planted foot is too far away to stay on the ground. */

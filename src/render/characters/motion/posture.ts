@@ -48,6 +48,8 @@ const OPEN = { from: 3.5, stay: 2.7, after: 0.24, rate: 11, trunk: 0.62, arms: 0
 const INTO = { hips: 0.05, chest: 0.08, hand: 0.12, pace: 2.6 };
 /** One arm goes up in front of a shooter this close, this fast, and stays up this long after the ball has left. Meters, 1/seconds, seconds. */
 const RAISE = { from: 2.3, to: 3, rate: 13, after: 0.4 };
+/** This close to a shooter the arm goes up beside the own head, seen from the shoulder in meters, and this share of the chest's lean is gone. */
+const CLOSE = { from: 0.7, to: 1.3, forward: 0.02, up: 0.56, upright: 0.7 };
 
 type Track = readonly (readonly [time: number, stance: Stances])[];
 /** Jumps, by shotProgress: 1 is the top. The body is longest exactly there. */
@@ -258,6 +260,12 @@ export class Posture {
       aim[i] = lerp(aim[i], low[i], guard * (1 - this.open * runs));
     }
     blend(aim, STANCES.contest[m.near], this.raised * (1 - rush));
+    // Right in front of a chest there is only room for a trunk and an arm that go straight up.
+    const close = this.raised * (1 - rush) * (1 - smooth((Seen.flat(m.foeAt) - CLOSE.from) / (CLOSE.to - CLOSE.from)));
+    const arm = armAt(m.near);
+    aim[arm + A.forward] = lerp(aim[arm + A.forward], CLOSE.forward, close);
+    aim[arm + A.up] = lerp(aim[arm + A.up], CLOSE.up, close);
+    aim[P.chestPitch] *= 1 - CLOSE.upright * close;
     if (me.winded) blend(aim, STANCES.winded[hand], stand * (1 - guard) * (me.hasBall ? 0 : 1));
 
     this.turnHips(m, pace, hips);

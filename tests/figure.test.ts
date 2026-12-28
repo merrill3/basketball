@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BONE, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
+import { COURT } from '../src/config.ts';
+import type { Side } from '../src/render/characters/bones.ts';
+import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
 import { hairJoints } from '../src/render/characters/shape/hair.ts';
 import { OUTFITS } from '../src/render/characters/shape/outfits.ts';
@@ -30,9 +32,14 @@ class Figure {
     this.mover.update(this.me, view.players[id === 0 ? 1 : 0], view, events, 1 / FPS);
   }
 
-  /** Where a joint is on the court. */
-  at(bone: number): Vector3 {
-    const joint = new Vector3().setFromMatrixPosition(this.rig.skeleton.bones[bone].matrixWorld);
+  /** Where the middle of a palm is on the court. */
+  palm(side: Side): Vector3 {
+    return this.at(limbBone(side, 'hand'), LENGTH.palm);
+  }
+
+  /** Where a joint is on the court, or a point this far along its bone. */
+  at(bone: number, along = 0): Vector3 {
+    const joint = new Vector3(0, -along, 0).applyMatrix4(this.rig.skeleton.bones[bone].matrixWorld);
     joint.applyAxisAngle(UP, this.mover.moment.yaw);
     return joint.add(new Vector3(this.me.x, this.me.y, this.me.z));
   }
@@ -45,7 +52,7 @@ function film(
   game: Game,
   seconds: number,
   keys: readonly [Keys, Keys],
-  show: (figures: readonly [Figure, Figure], view: GameView, time: number) => void,
+  show: (figures: readonly [Figure, Figure], view: GameView, time: number, events: readonly GameEvent[]) => void,
 ): void {
   const views = new ViewBuffer(game);
   const figures = [new Figure(), new Figure()] as const;
@@ -59,7 +66,7 @@ function film(
     }
     const view = views.sample(1);
     figures.forEach((f, id) => f.update(view, id as PlayerId, events));
-    show(figures, view, i / FPS);
+    show(figures, view, i / FPS, events);
   }
 }
 
@@ -148,6 +155,69 @@ describe('figures', () => {
     }
     expect(drop).toBeLessThan(0.08);
     expect(twitch).toBeLessThan(0.025);
+  });
+
+  it('put a hand on the ball they block', () => {
+    let blocks = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      for (const gap of [0.9, 1.4]) {
+        const game = liveGame({ seed, offense: 1, me: [0, 6.1 - gap], foe: [0, 6.1] });
+        const shoots: Keys = (t) => ({ shoot: t > 0.4 && t < 0.9 });
+        const jumps: Keys = (t) => ({ shoot: t > 0.62 && t < 0.8 });
+        film(game, 1.3, [jumps, shoots], ([me], view, _, events) => {
+          if (!events.some((e) => e.type === 'block')) return;
+          blocks++;
+          const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+          const near = Math.min(...SIDES.map((side) => me.palm(side).distanceTo(ball)));
+          expect(near, `seed ${seed}, ${gap} m`).toBeLessThan(0.24);
+        });
+      }
+    }
+    expect(blocks).toBeGreaterThan(8);
+  });
+
+  it('keep their feet inside when a dribbler stops at a line', () => {
+    for (const stop of [0.72, 0.8, 0.81]) {
+      for (const next of [{}, { moveX: -1, sprint: true }, { moveZ: -1, sprint: true }]) {
+        let farthest = 0;
+        const game = liveGame({ me: [3, 6], foe: [-6, 1] });
+        film(game, 1.8, [(t) => (t < stop ? { moveX: 1, sprint: true } : next), nothing], ([me], view) => {
+          if (view.phase !== 'live') return;
+          for (const side of SIDES) {
+            const toes = me.at(limbBone(side, 'toes'));
+            if (toes.y < 0.004) farthest = Math.max(farthest, toes.x);
+          }
+        });
+        expect(farthest).toBeGreaterThan(6.9);
+        expect(farthest).toBeLessThan(COURT.halfWidth - 0.05);
+      }
+    }
+  });
+
+  it('do not put their heads together when one runs into the other', () => {
+    let nearest = Infinity;
+    for (const x of [0, 0.15, 0.3]) {
+      const game = liveGame({ offense: 0, me: [x, 8], foe: [0, 5] });
+      film(game, 1.6, [(t) => (t > 0.2 ? { moveZ: -1, sprint: true } : {}), nothing], ([me, foe]) => {
+        nearest = Math.min(nearest, me.at(BONE.head).distanceTo(foe.at(BONE.head)));
+      });
+    }
+    expect(nearest).toBeGreaterThan(0.24);
+  });
+
+  it('bring the ball up in front of the body, also out of a run', () => {
+    let nearest = Infinity;
+    for (const [moveX, moveZ] of [[1, 0], [0, -1], [-0.7, 0.7]]) {
+      const game = liveGame({ me: [0, 6], foe: [-6, 1] });
+      const keys: Keys = (t) => (t < 0.6 ? { moveX, moveZ } : { shoot: t < 1.05 });
+      film(game, 1.3, [keys, nothing], ([me], view) => {
+        const { hasBall, shotKind } = view.players[0];
+        if (!hasBall || !shotKind) return;
+        const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+        for (const bone of [BONE.chest, BONE.neck, BONE.head]) nearest = Math.min(nearest, me.at(bone).distanceTo(ball));
+      });
+    }
+    expect(nearest).toBeGreaterThan(0.2);
   });
 
   it.each(['medium', 'hard'] as const)('move like one body through a whole game on %s', (level) => {

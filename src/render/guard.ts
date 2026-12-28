@@ -13,6 +13,10 @@ const LEAP = 0.4;
 /** Height at which a raised hand counts in full: see contestLevel in src/sim/shooting.ts. */
 const HAND_COUNTS = 0.4;
 
+/** Seconds that a quick thumb and the knees need, and the share of the way up from which on they come too late. */
+const SOON = 0.23;
+const TOO_LATE = 0.5;
+
 /** What you should see at a glance while the neighbor has the ball. */
 export function guardOf(view: GameView): { covered: boolean; goesUp: boolean } {
   const [you, foe] = view.players;
@@ -23,7 +27,10 @@ export function guardOf(view: GameView): { covered: boolean; goesUp: boolean } {
   // From here a jump would smother the shot. Off balance or reaching, it would not.
   const ready = you.action !== 'stumble' && you.action !== 'steal';
   const covered = ready && near * front >= CONTEST.smotheredAt;
-  return { covered, goesUp: covered && foe.shotKind !== null && !foe.released && !you.airborne };
+  // Go now: by the time your feet leave the ground a jump would carry you to the ball, and it is not too late yet.
+  const then = Math.hypot(you.x - foe.x + (you.vx - foe.vx) * SOON, you.z - foe.z + (you.vz - foe.vz) * SOON);
+  const rising = foe.shotKind !== null && !foe.released && foe.shotProgress < TOO_LATE;
+  return { covered, goesUp: ready && !you.airborne && rising && then < BLOCK.leapRange };
 }
 
 /** There is a dribble close enough to reach for. A ball in both hands or in a shot cannot be stolen. */
@@ -42,6 +49,7 @@ export function missingFrom(view: GameView): string {
   const hands = lerp(CONTEST.standing, 1, you.airborne ? clamp01(you.y / HAND_COUNTS) : 0);
   if (Math.min(near, hands) >= front) return BEHIND;
   if (near <= hands) return 'Too far away';
+  if (you.action === 'gather') return 'Jumped too late';
   if (!you.airborne) return you.action === 'land' ? 'Jumped too early' : 'No hand up';
   return you.vy > 0 ? 'Jumped too late' : 'Jumped too early';
 }

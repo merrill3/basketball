@@ -8,6 +8,7 @@ import { Game } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import type { GameEvent } from '../src/sim/types.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
+import { liveGame, put } from './support/court.ts';
 
 /** Pictures per second, and game steps in each of them. */
 const FPS = 60;
@@ -69,6 +70,26 @@ describe('camera', () => {
       });
     }
     expect(missing / pictures).toBeLessThan(0.002);
+  });
+
+  it('steps aside while the neighbor has the ball at the top, so that they do not cover you', () => {
+    const [width, height] = SCREENS[0];
+    const game = liveGame({ offense: 1, me: [0, 6.2], foe: [0, 7.4] });
+    put(game, 0, 0, 6.2);
+    put(game, 1, 0, 7.4);
+    const views = new ViewBuffer(game);
+    views.capture(game);
+    const rig = new CameraRig();
+    rig.calm = true;
+    rig.resize(width, height);
+    for (let i = 0; i < 180; i++) rig.update(views.sample(1), 1 / FPS);
+    const head = (id: 0 | 1): Vector3 => {
+      const { x, z } = game.players[id].pos;
+      return new Vector3(x, 1.8, z).project(rig.camera);
+    };
+    const across = ((head(0).x - head(1).x) * width) / 2;
+    const up = ((head(0).y - head(1).y) * height) / 2;
+    expect(Math.hypot(across, up)).toBeGreaterThan(22);
   });
 
   it('does not start or stop with a jerk, not even when the ball changes hands', () => {

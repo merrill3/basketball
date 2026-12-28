@@ -56,7 +56,7 @@ export interface ShotAttempt {
   apexTime: number;
   /** The shoot key came up. The ball leaves as soon as it can. */
   letGo: boolean;
-  /** Where the ball comes down on a dunk, aim error included. Chosen on the way up. */
+  /** Where the ball comes down on a dunk, aim error included. Worked out anew on the way up, until it goes down. */
   slam: Vec3 | null;
   /** Seconds from the press until the feet leave the ground. */
   bend: number;

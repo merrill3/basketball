@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
+import { BLOCK, CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
 import { Guarding } from '../src/input/guarding.ts';
-import { canReachFor, guardOf } from '../src/render/guard.ts';
+import { canReachFor, guardOf, missingFrom } from '../src/render/guard.ts';
+import type { GameView, PlayerView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import type { Game } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
@@ -61,6 +62,15 @@ describe('the guarding help', () => {
     };
     // Still mostly the old way, though the ball handler has gone the other way: it does not stop for you.
     expect(steady(true)).toBeGreaterThan(0.5);
+  });
+
+  it('gives in to a push against their run that goes on', () => {
+    const speed = (seconds: number): number => {
+      const game = guarding(0.6);
+      defend(game, true, seconds, { moveX: -1 }, { moveX: 0.8 });
+      return -game.players[0].vel.x;
+    };
+    expect(speed(0.8)).toBeGreaterThan(MOVE.runSpeed * 0.85);
   });
 
   it('ends a run to the side in front of them, where a thumb alone runs past', () => {
@@ -128,8 +138,8 @@ describe('holding your ground', () => {
   });
 
   it('turns a dunk into a layup when somebody stands in the way', () => {
-    const finish = (x: number): string | undefined => {
-      const game = liveGame({ offense: 0, me: [0, 8.5], foe: [x, 1.1] });
+    const finish = (x: number, z: number): string | undefined => {
+      const game = liveGame({ offense: 0, me: [0, 8.5], foe: [x, z] });
       const seen = play(
         game,
         2.5,
@@ -139,8 +149,11 @@ describe('holding your ground', () => {
       );
       return find(seen, 'shot')?.shot.kind;
     };
-    expect(finish(5)).toBe('dunk');
-    expect(finish(0)).toBe('layup');
+    expect(finish(5, 1.1)).toBe('dunk');
+    expect(finish(0, 1.1)).toBe('layup');
+    // Right under the ring, too, but not behind it.
+    expect(finish(0, 0)).toBe('layup');
+    expect(finish(0, -0.6)).toBe('dunk');
   });
 
   it('leaves nobody faster than a sprint, in a curve or after a jump at a shot', () => {
@@ -174,6 +187,68 @@ describe('what you see on defense', () => {
     expect(possible(1.2, false)).toBe(true);
     expect(possible(1.2, true)).toBe(false);
     expect(possible(3, false)).toBe(false);
+  });
+
+  /** The neighbor starts a jump shot at the top with you `gap` meters in front of them. Every picture until it is gone. */
+  const shotFrom = (gap: number, each: (view: GameView, seconds: number) => void): void => {
+    const game = liveGame({ offense: 1, me: [0, 7 - gap], foe: [0, 7] });
+    play(game, 0.3);
+    put(game, 0, 0, 7 - gap);
+    put(game, 1, 0, 7);
+    const views = new ViewBuffer(game);
+    let start = Infinity;
+    play(game, 1.2, undefined, (g, i) => ({ shoot: i > 12 && (!g.players[1].shot || g.players[1].actionTime < 0.33) }), (g) => {
+      views.capture(g);
+      const view = views.sample(1);
+      if (view.players[1].shotKind && start === Infinity) start = g.time;
+      each(view, g.time - start);
+      return g.ball.owner === null;
+    });
+  };
+
+  it('calls for the jump from the start of a shot, while it still helps and not from far away', () => {
+    for (const gap of [0.9, 1.5, 2]) {
+      const white: number[] = [];
+      shotFrom(gap, (view, seconds) => {
+        if (guardOf(view).goesUp) white.push(seconds);
+      });
+      expect(Math.min(...white), `${gap} m`).toBeCloseTo(0, 2);
+      expect(Math.max(...white), `${gap} m`).toBeGreaterThan(0.15);
+      expect(Math.max(...white), `${gap} m`).toBeLessThan(0.3);
+    }
+    shotFrom(BLOCK.leapRange + 0.5, (view) => expect(guardOf(view).goesUp).toBe(false));
+  });
+
+  it('calls a runner who will be there in time, and nobody who is off balance or in the air', () => {
+    shotFrom(BLOCK.leapRange + 0.4, (view, seconds) => {
+      if (seconds !== 0) return;
+      const [you] = view.players;
+      you.vz = 4;
+      expect(guardOf(view).goesUp).toBe(true);
+      you.action = 'stumble';
+      expect(guardOf(view).goesUp).toBe(false);
+      you.action = 'jump';
+      you.airborne = true;
+      expect(guardOf(view).goesUp).toBe(false);
+    });
+  });
+
+  it('names the one thing that was missing when the ball left their hands', () => {
+    const said = (z: number, you: Partial<PlayerView>): string => {
+      const views = new ViewBuffer(guarding());
+      const view = views.sample(1);
+      Object.assign(view.players[1], { x: 0, z: 7, shotKind: 'jumper' });
+      Object.assign(view.players[0], { x: 0, y: 0, z, action: 'free', airborne: false, ...you });
+      return missingFrom(view);
+    };
+    expect(said(6, {})).toBe('No hand up');
+    expect(said(6, { action: 'gather' })).toBe('Jumped too late');
+    expect(said(6, { action: 'jump', airborne: true, y: 0.1, vy: 2 })).toBe('Jumped too late');
+    expect(said(6, { action: 'jump', airborne: true, y: 0.1, vy: -2 })).toBe('Jumped too early');
+    expect(said(6, { action: 'land' })).toBe('Jumped too early');
+    expect(said(6, { action: 'stumble' })).toBe('Off balance');
+    expect(said(4.2, {})).toBe('Too far away');
+    expect(said(8, {})).toBe('You were behind them');
   });
 
   it('marks a spot from which a jump really smothers the shot, and nothing else', () => {

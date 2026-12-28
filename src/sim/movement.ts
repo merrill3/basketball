@@ -121,7 +121,11 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     }
   }
 
-  if (!hasBall) return;
+  if (hasBall) stopAtLines(p, wx, wz, dt);
+}
+
+/** Whoever has the ball comes to rest in front of a line, unless the push (`wx`, `wz`) goes over it. */
+export function stopAtLines(p: PlayerState, wx: number, wz: number, dt: number): void {
   const x = p.pos.x < 0 ? -1 : 1;
   p.vel.x -= x * overrun(p, COURT.halfWidth - x * p.pos.x, x * p.vel.x, x * wx, dt);
   p.vel.z += overrun(p, p.pos.z - COURT.baselineZ, -p.vel.z, -wz, dt);
@@ -135,7 +139,7 @@ function overrun(p: PlayerState, room: number, speed: number, wanted: number, dt
 }
 
 /** The highest speed from which the feet still stop `room` meters on, in front of a line. */
-const safeToward = (room: number): number => Math.sqrt(2 * MOVE.brake * Math.max(0, room - 0.1));
+const safeToward = (room: number): number => Math.sqrt(2 * MOVE.brake * Math.max(0, room - MOVE.lineRoom));
 
 /** Sets the speed of a crossover that ends in front of the lines, unless the stick pushes over one. */
 export function crossInside(p: PlayerState, input: PlayerInput): void {

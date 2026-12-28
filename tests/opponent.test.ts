@@ -5,7 +5,7 @@ import { Opponent } from '../src/sim/opponent.ts';
 import { idleInput } from '../src/sim/types.ts';
 import { flatDistance } from '../src/sim/vec.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
-import { find, flight, has, liveGame, play, put } from './support/court.ts';
+import { find, flight, has, liveGame, play, put, shootWith } from './support/court.ts';
 
 describe('the opponent plays fair', () => {
   it('only presses keys: it never changes the game itself', () => {
@@ -78,6 +78,45 @@ describe('the opponent plays fair', () => {
 });
 
 describe('the opponent plays basketball', () => {
+  it('jumps at shots right in front of it, a good one more often, and never before it can have seen them', () => {
+    const jumps = (level: 'easy' | 'hard'): number => {
+      let n = 0;
+      for (let seed = 0; seed < 40; seed++) {
+        const game = liveGame({ seed, me: [0, 5.5], foe: [0, 4.4] });
+        const foe = new Opponent(1, level, seed);
+        play(game, 0.6, undefined, (g) => ({ ...foe.update(g) }));
+        let start = Infinity;
+        const seen = play(game, 1, shootWith(0), (g) => {
+          if (g.players[0].shot) start = Math.min(start, g.time);
+          const input = { ...foe.update(g) };
+          if (input.shoot) expect(g.time - start).toBeGreaterThanOrEqual(OPPONENT[level].reaction);
+          return input;
+        });
+        if (seen.some((e) => e.type === 'jump' && e.player === 1)) n++;
+      }
+      return n;
+    };
+    const hard = jumps('hard');
+    expect(hard).toBeGreaterThan(24);
+    expect(jumps('easy')).toBeLessThan(hard - 6);
+  });
+
+  it('decides anew whether to jump at every shot', () => {
+    let fooled = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const game = liveGame({ seed, me: [0, 5.5], foe: [0, 4.4] });
+      const foe = new Opponent(1, 'hard', seed);
+      play(game, 0.6, undefined, (g) => ({ ...foe.update(g) }));
+      // A quick shot from close by, and as soon as it is gone one from far away.
+      play(game, 0.45, (_, i) => ({ shoot: i < 6 }), (g) => ({ ...foe.update(g) }));
+      const far = liveGame({ seed, me: [0, 9.8], foe: [0, 2] });
+      play(far, 0.5, undefined, (g) => ({ ...foe.update(g) }), (g) => g.players[1].airborne);
+      const seen = play(far, 0.7, shootWith(0), (g) => ({ ...foe.update(g) }));
+      if (seen.some((e) => e.type === 'jump' && e.player === 1)) fooled++;
+    }
+    expect(fooled).toBe(0);
+  });
+
   it('stays between the ball and the hoop', () => {
     const game = liveGame({ me: [0, 7.4], foe: [2, 7] });
     const foe = new Opponent(1, 'medium', 3);

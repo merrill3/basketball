@@ -45,6 +45,7 @@ import {
   spendStamina,
   stayInYard,
   steer,
+  stopAtLines,
   turnToward,
   updateStamina,
   walkTo,
@@ -458,7 +459,7 @@ export class Game {
       if (p.action === 'jump') landInside(p);
       return;
     }
-    if (p.touched > 0) this.holdLine(p, inputs[owner]);
+    if (p.touched > 0 && this.phase === 'live') this.holdLine(p, inputs[owner]);
     if (hit < MOVE.bumpSpeed || p.bumped > 0) return;
     p.bumped = MOVE.bumpTime;
     this.events.push({ type: 'bump', player: owner, speed: hit });
@@ -656,7 +657,7 @@ export class Game {
     const x = foe.pos.x - p.pos.x;
     const z = foe.pos.z - p.pos.z;
     const ahead = (x * wx + z * wz) / way;
-    return ahead > 0.2 && ahead < way + 0.45 && Math.abs(x * wz - z * wx) / way < FINISH.dunkLane;
+    return ahead > 0.2 && ahead < way + 2 * MOVE.bodyRadius && Math.abs(x * wz - z * wx) / way < FINISH.dunkLane;
   }
 
   /**
@@ -711,6 +712,8 @@ export class Game {
         const keep = SHOT.carrySpeed ** (STEP / shot.bend);
         p.vel.x *= keep;
         p.vel.z *= keep;
+        // The stick no longer steers, so it cannot mean to go over a line either.
+        stopAtLines(p, 0, 0, STEP);
       } else {
         this.aimBodyAtRim(p, shot, Math.max(STEP, shot.bend + STEP - p.actionTime));
       }

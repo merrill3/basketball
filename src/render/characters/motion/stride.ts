@@ -1,4 +1,4 @@
-import { MOVE } from '../../../config.ts';
+import { COURT, MOVE } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
 import type { Footfall } from '../../view.ts';
 import { SIDES, signOf } from '../bones.ts';
@@ -68,6 +68,8 @@ const STRIKE = { run: 0.14, stop: 0.3 };
 const RESET = { far: 0.1, every: [0.38, 0.8] };
 /** And now and then the front foot jabs at the ball handler: this far, for this long, and this many seconds apart. */
 const JAB = { far: 0.24, time: 0.27, every: [1.2, 3] };
+/** A foot that must not touch a line comes down this far in front of it. */
+const SHOE = 0.14;
 /** Heel of the foot without weight, in radians. */
 const LIGHT = 0.32;
 /** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. */
@@ -97,6 +99,9 @@ export interface Ground {
   /** Where the dribble wants the count of steps to be, and the meters covered in one bounce. 0 meters: no dribble. */
   beat: number;
   beatLength: number;
+  /** Has the ball and does not mean to run over a sideline, or over the baseline or the far line: nobody steps on those then. */
+  insideX: boolean;
+  insideZ: boolean;
 }
 
 export class Foot {
@@ -169,6 +174,8 @@ export class Stride {
   private late = 0;
   /** The run has begun, but not with a step yet. */
   private due = false;
+  /** The feet have just come down from a jump. */
+  private landed = false;
   private readonly gait: Gait = { ...WALK };
   private readonly home = { x: 0, z: 0, yaw: 0 };
   private readonly off = { x: 0, z: 0 };
@@ -225,6 +232,7 @@ export class Stride {
     if (going !== this.going) this.due = going;
     this.going = going;
     if (this.due) this.firstStep(g);
+    this.landed = false;
     this.fidget(g, dt);
 
     const moved = going ? speed * dt : 0;
@@ -285,6 +293,7 @@ export class Stride {
   /** Starts the steps anew after a jump. */
   land(): void {
     this.going = false;
+    this.landed = true;
   }
 
   private chooseGait(g: Ground): void {
@@ -368,14 +377,14 @@ export class Stride {
     return home;
   }
 
-  /** Starts with the foot that was left behind, or in a slide with the one that leads. */
+  /** Starts with the foot that was left behind. In a slide, and out of a landing, with the one that leads: it has to catch the body. */
   private firstStep(g: Ground): void {
     const [left, right] = this.feet;
     const length = this.gait.length * FIRST_STEP;
     if (left.planted && right.planted) {
       const ahead = (f: Foot): number => (f.x - g.x) * this.dirX + (f.z - g.z) * this.dirZ;
       const leftAhead = ahead(left) > ahead(right);
-      this.feet[leftAhead === g.slide > 0.5 ? 0 : 1].lift(length);
+      this.feet[leftAhead === (this.landed || g.slide > 0.5) ? 0 : 1].lift(length);
       this.due = false;
       return;
     }
@@ -441,6 +450,8 @@ export class Stride {
       toX += this.dirX * lead + off.x;
       toZ += this.dirZ * lead + off.z;
     }
+    if (g.insideX && Math.abs(g.x) < COURT.halfWidth) toX = clamp(toX, SHOE - COURT.halfWidth, COURT.halfWidth - SHOE);
+    if (g.insideZ && g.z > COURT.baselineZ && g.z < COURT.topZ) toZ = clamp(toZ, COURT.baselineZ + SHOE, COURT.topZ - SHOE);
     const strike = going ? -(STRIKE.run + STRIKE.stop * this.braking) * clamp01(this.along) * (1 - g.slide) : 0;
     const gapX = toX - foot.x;
     const gapZ = toZ - foot.z;

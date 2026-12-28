@@ -108,16 +108,9 @@ export class Moment {
       z *= far / wanted;
     }
     // Someone in the way is leaned on, not walked through.
-    const toFoeX = this.foe.x - me.x;
-    const toFoeZ = this.foe.z - me.z;
-    const gap = Math.hypot(toFoeX, toFoeZ);
-    if (gap > 1e-3 && gap < 1.4) {
-      const into = (x * toFoeX + z * toFoeZ) / gap;
-      const most = lerp(LEAN_ON, LEAN.most, clamp01((gap - MOVE.bodyRadius * 2.2) / 0.6));
-      const less = Math.max(0, into - most) / gap;
-      x -= toFoeX * less;
-      z -= toFoeZ * less;
-    }
+    const less = this.intoFoe(x, z, LEAN_ON, LEAN.most);
+    x -= (this.foe.x - me.x) * less;
+    z -= (this.foe.z - me.z) * less;
     if (dt > 0) {
       const now = Math.hypot(this.tiltX.value, this.tiltZ.value);
       const fresh = clamp01((Math.hypot(x, z) / Math.max(0.05, now) - 0.25) / 0.6);
@@ -132,6 +125,16 @@ export class Moment {
     this.turnToMe(this.leanX, this.leanZ, this.lean);
   }
 
+  /** The share of the way to the other one that has to come off a lean, so that nobody leans into a body. Allowed is `least` at arm's length and `most` a step away. */
+  private intoFoe(x: number, z: number, least: number, most: number): number {
+    const toFoeX = this.foe.x - this.me.x;
+    const toFoeZ = this.foe.z - this.me.z;
+    const gap = Math.hypot(toFoeX, toFoeZ);
+    if (gap < 1e-3 || gap > 1.4) return 0;
+    const allowed = lerp(least, most, clamp01((gap - MOVE.bodyRadius * 2.2) / 0.6));
+    return Math.max(0, (x * toFoeX + z * toFoeZ) / gap - allowed) / gap;
+  }
+
   private goOn(changeX: number, changeZ: number, dt: number): void {
     const speed = Math.hypot(this.lastVx, this.lastVz);
     const lost = speed > 0.05 && !this.me.airborne ? Math.max(0, -(changeX * this.lastVx + changeZ * this.lastVz) / speed) : 0;
@@ -140,7 +143,10 @@ export class Moment {
     this.onwardZ.speed += this.lastVz * kick;
     this.onwardX.sway(0, GO_ON.rate, GO_ON.loose, dt);
     this.onwardZ.sway(0, GO_ON.rate, GO_ON.loose, dt);
-    this.turnToMe(this.onwardX.value, this.onwardZ.value, this.onward);
+    const { value: x } = this.onwardX;
+    const { value: z } = this.onwardZ;
+    const less = this.intoFoe(x, z, LEAN_ON / 2, GO_ON.most);
+    this.turnToMe(x - (this.foe.x - this.me.x) * less, z - (this.foe.z - this.me.z) * less, this.onward);
     this.onward.multiplyScalar(GO_ON.most / (GO_ON.most + this.onward.length()));
   }
 

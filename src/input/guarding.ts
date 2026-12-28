@@ -16,6 +16,8 @@ export class Guarding {
   /** How the ball handler ran a moment ago: the help is no quicker than eyes are. */
   private readonly runs: { x: number; z: number }[] = [];
   private sinceCross = Infinity;
+  /** Seconds that a full push against their run has gone on. */
+  private insists = 0;
 
   constructor(me: PlayerId) {
     this.me = me;
@@ -50,7 +52,12 @@ export class Guarding {
 
     const top = input.sprint ? MOVE.sprintSpeed : MOVE.runSpeed;
     const run = this.runs[0];
-    const share = (strength * GUARD_HELP.along) / Math.max(1, Math.hypot(run.x, run.z) / top);
+    const pace = Math.hypot(run.x, run.z);
+    const against = pushed > 0.7 && input.moveX * run.x + input.moveZ * run.z < -0.7 * pushed * pace;
+    this.insists = against ? this.insists + STEP : 0;
+    const [from, to] = GUARD_HELP.insist;
+    const fades = 1 - clamp01((this.insists - from) / (to - from));
+    const share = (strength * fades * GUARD_HELP.along) / Math.max(1, pace / top);
     const runAcross = (run.x * sx + run.z * sz) * share;
     const runAlong = (run.x * ax + run.z * az) * share;
     // A run to the side ends in front of them, and one at them at arm's length.
@@ -68,7 +75,7 @@ export class Guarding {
 
 /** Puts a push of your own and the run along with them together, in one direction. `stop` is the speed that ends at the right spot. */
 function join(own: number, run: number, stop: number, strength: number): number {
-  // Against their run it is a decision, and it nearly counts in full.
+  // Against their run it is a decision: it stops you soon, and whoever keeps at it gets there, see `insist`.
   if (own * run < 0) return own * (1 - GUARD_HELP.against * strength) + run;
   const more = Math.abs(own) > Math.abs(run) ? own : run;
   const tooFar = Math.abs(own) > 0.3 && stop * more > 0 && Math.abs(stop) < Math.abs(more);

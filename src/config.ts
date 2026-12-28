@@ -124,6 +124,8 @@ export const GUARD_HELP = {
   /** A push against their run loses this share, and no push is turned by more than this many degrees. */
   against: 0.2,
   mostTurn: 35,
+  /** Whoever keeps pushing against their run for so long, in seconds, means it: from then on the help fades. */
+  insist: [0.25, 0.4] as [number, number],
   /** Seconds it is behind, like eyes are, and the share that is left while there is a crossover to read. */
   late: 0.1,
   crossover: 0.25,
@@ -188,6 +190,8 @@ export const MOVE = {
    * ball does not carry you out.
    */
   lineBrake: 60,
+  /** The feet stay inside too, so the body stops this far in front of a line. */
+  lineRoom: 0.35,
   catchCare: 0.35,
   /** The fence gives: this close to it a body may still move toward it at this many times the distance, per second. */
   fenceCatch: 14,
@@ -294,7 +298,7 @@ export const JUMP = {
   dunkSpeed: 4.65,
   /** Knee bend before leaving the ground. A jump shot takes longer: see SHOT.windUp. */
   gather: 0.07,
-  /** Slowed steps after landing, longer after your own jump shot (the shooter watches the ball) and after a block. */
+  /** Slowed steps after landing, longer after your own jump shot (the shooter watches the ball) and after a shot of yours was blocked. */
   landTime: 0.12,
   followThrough: 0.4,
   /** Share of normal speed during that time. */
@@ -611,8 +615,13 @@ export const TACTICS = {
   settleSpeed: 2.4,
   /** How far ahead it looks for a line that will stop you. */
   lineLook: 0.35,
+  /**
+   * On defense it uses at most this much of its anticipation. One that trusts a run completely runs past the
+   * dribbler at the next turn.
+   */
+  mostTrust: 0.6,
   /** Time it counts on from the decision to shoot until the ball leaves its hands. */
-  releaseTime: 0.45,
+  releaseTime: 0.54,
   /** How long it goes at an opening after you miss a steal or lose your balance. */
   openingTime: 0.5,
   /** Shortest and longest wait at the top before its first step, so nobody can time a steal by the clock. */
@@ -700,7 +709,7 @@ export const CAMERA = {
    * While the neighbor has the ball you stand on the far side of them, and the better you guard, the more
    * they cover you. So the camera takes a step to the side and a little up, and swings less, which also keeps
    * the direction of a held stick steady. Heights and steps in meters, turn, slide and pan as shares;
-   * the look ahead to the side fades out over `fade` meters, and the change takes `slower` times as long.
+   * the look ahead to the side fades out over `fade` meters, and the change of height takes `slower` times as long.
    */
   guarding: { height: 4.9, lookHeight: 2.4, turn: 0.3, slide: 0, side: 2.2, pan: 0.5, fade: 4, slower: 1.6 },
   /** How much the camera swings and slides when the ball moves to one side. */

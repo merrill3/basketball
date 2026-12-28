@@ -247,7 +247,7 @@ export class Opponent {
   /** How well it reads a dribbler who is about to stop and shoot. Better against someone who does little else. */
   private shotSense(): number {
     const { anticipation, learning } = this.tuning;
-    return clamp01(anticipation + learning * Math.max(0, this.outsideHabit) * 0.7);
+    return clamp01(Math.min(TACTICS.mostTrust, anticipation) + learning * Math.max(0, this.outsideHabit) * 0.7);
   }
 
   /* ---------------------------------------------------------------- */
@@ -598,6 +598,7 @@ export class Opponent {
     if (shooting) {
       if (!this.answeredShot) {
         this.answeredShot = true;
+        this.wantsJump = false;
         const reach = seen.shotKind === 'jumper' ? TACTICS.jumpAtShot : TACTICS.jumpAtFinish;
         if (gap < reach && rng.chance(tuning.contestChance)) {
           this.wantsJump = true;
@@ -663,7 +664,7 @@ export class Opponent {
       this.goTo(me, foe.x + ux * lead, foe.z + uz * lead, seen.vx * 0.6, seen.vz * 0.6, me.stamina > 4);
     } else {
       const extra = this.overplay * Math.sign(across);
-      const lead = 0.5 + 0.45 * tuning.anticipation;
+      const lead = 0.5 + 0.45 * Math.min(TACTICS.mostTrust, tuning.anticipation);
       this.goTo(
         me,
         foe.x + ux * mark + -uz * extra,

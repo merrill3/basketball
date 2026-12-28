@@ -159,6 +159,22 @@ describe('protecting the ball', () => {
     expect(steals).toBeGreaterThanOrEqual(18);
   });
 
+  it('costs less balance to reach the ball at the wrong moment than to reach at nothing', () => {
+    const lost = (gap: number): number => {
+      const game = liveGame({ me: [0, 7.4], foe: [0, 7.4 - gap] });
+      play(game, 0.3, (_, i) => ({ moveZ: i < 4 ? 0.3 : 0 }));
+      put(game, 0, 0, 7.4);
+      put(game, 1, 0, 7.4 - gap);
+      // Right in front of a ball that the dribbler's hand still has.
+      play(game, 1, undefined, undefined, (g) => g.players[0].dribblePhase < 0.1);
+      const seen = play(game, 0.6, undefined, (_, i) => ({ steal: i === 0 }), (_, s) => has(s, 'stumble'));
+      const stumble = find(seen, 'stumble');
+      expect(stumble).toMatchObject({ player: 1, cause: 'reach' });
+      return stumble!.length;
+    };
+    expect(lost(1)).toBeLessThan(lost(2.2) - 0.1);
+  });
+
   it('leaves whoever missed off balance long enough to be passed', () => {
     const game = liveGame({ me: [0, 7.4], foe: [0, 6.4] });
     const seen = play(
@@ -394,6 +410,40 @@ describe('lines', () => {
     expect(has(sprintAt([2, 3], { moveZ: -1 }, 0.4), 'violation')).toBe(false);
     expect(has(sprintAt([3, 4], { moveX: 1 }, -1), 'violation')).toBe(true);
     expect(has(sprintAt([2, 3], { moveZ: -1 }, -1), 'violation')).toBe(true);
+  });
+
+  it('hold back a dribbler a step in front of them, whose feet need the room', () => {
+    for (const letGo of [84, 87, 90]) {
+      const game = liveGame({ me: [3, 4], foe: [-6, 9] });
+      const seen = play(game, 2.5, (_, i) => (i < letGo ? { moveX: 1, sprint: true } : {}));
+      const room = COURT.halfWidth - game.players[0].pos.x;
+      expect(has(seen, 'violation')).toBe(false);
+      expect(room).toBeGreaterThan(0.3);
+      expect(room).toBeLessThan(0.45);
+    }
+  });
+
+  it('stop the slide into a jump shot next to them', () => {
+    const shootAt = (sprint: boolean, holds: boolean, room: number): boolean => {
+      const game = liveGame({ me: [3, 1.2], foe: [-6, 9] });
+      const seen = play(
+        game,
+        1.6,
+        (g) => {
+          const { shot, pos } = g.players[0];
+          const near = shot !== null || COURT.halfWidth - pos.x <= room;
+          return { moveX: near && !holds ? 0 : 1, sprint, shoot: near };
+        },
+        undefined,
+        (g, s) => has(s, 'violation') || g.players[0].airborne,
+      );
+      expect(has(seen, 'violation') || has(seen, 'jump')).toBe(true);
+      return has(seen, 'violation');
+    };
+    for (const holds of [false, true]) {
+      expect(shootAt(false, holds, 0.25)).toBe(false);
+      expect(shootAt(true, holds, 0.35)).toBe(false);
+    }
   });
 
   it('stop whoever has just caught the ball, even while they still hold the key', () => {

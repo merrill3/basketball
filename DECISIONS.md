@@ -35,17 +35,31 @@ are in [`src/config.ts`](src/config.ts).
 ## Defense
 
 - A shot can be blocked in the shooter's hands or on its way up, never once it is
-  dropping. While it is still in the hands, it cannot be blocked from behind.
-- A blocked ball can fly off in any direction, but never through the shooter, who
-  needs 0.6 s before going for it. A blocker next to a line tends to keep it in.
+  dropping. The hand goes for the ball by itself, but not through the shooter's body.
+- A jump at a shooter you face carries you toward them, unless you pull away.
+- Shots start with a longer bend of the knees, so there is time to see them coming.
+  Jumping before that is too early.
+- A blocked ball flies off to one side. The shooter lands off balance and needs 0.6 s
+  before going for it, the blocker 0.4 s, so about half of them go to either player.
+  A blocker next to a line tends to keep it in.
+- Nobody dunks through somebody. With a defender on their feet in the way it becomes a
+  layup, and a dunker who is kept too far away hits the ring.
+- A hand in the face counts more the closer it is, and less with your feet on the
+  ground. Chasing from behind bothers a layup a little and a jump shot hardly.
+- The ring under you and the Jump button show when a jump would smother the shot. They
+  say nothing about steals, which are over before anybody could react to a light.
+- Guarding help is on at the start. It does nothing while your thumb rests, once you
+  are beaten, or for a loose ball, and it leaves reading a crossover to you.
 - A steal depends on reach, angle and how exposed the ball is. Six of ten are
   clean, the others knock the ball loose for both.
-- A missed steal leaves you off balance for 0.7 s.
+- A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
+  ball. A ball in both hands cannot be stolen, and reaching for it does nothing.
 - Q cuts back against the way you are going. Standing still, it goes toward your
   free hand. A defender who still runs the old way 0.4 s later loses their balance
   and slides on. This works for you and against you.
 - The opponent slowly learns what you keep doing. It comes closer to a shooter,
-  stays looser on a driver, and is harder to fool with a second crossover.
+  stays looser on a driver, and is harder to fool with a second crossover. It jumps at
+  a shot a moment after it sees it, as people do.
 
 ## Movement and contact
 
@@ -59,14 +73,15 @@ are in [`src/config.ts`](src/config.ts).
   away from it for longer than 0.2 s and you turn your back to it.
 - Turning around is braked harder than letting go of the stick, so a change of mind
   costs less time than a stop.
-- Bodies give a little before they stop each other. So does the fence. A defender who
-  stands still holds the spot against someone who runs into them.
-- Someone standing still holds their ground. Running into a defender costs you
-  your stride for a moment.
+- Bodies give a little before they stop each other. So does the fence. Someone who
+  stands still holds their ground, and running into them costs you your stride for a
+  moment. Two who push at each other are stuck until one of them goes around.
 - Running into someone who has the ball in the air does not move them.
 - Nobody can be shoved over a line. With the ball, your feet stop at a line unless
-  you keep running at it. Whoever catches the ball in the air above the court
-  lands on it.
+  you keep running at it, and a crossover ends in front of it too. Whoever catches
+  the ball in the air above the court lands on it.
+- After the whistle nobody stops on the spot. The legs run out over the line, then the
+  player turns and strolls back.
 - The dribbler turns their body between the ball and a close defender, and changes
   hands without a key.
 - When play starts, the ball is safe in both hands until your first step, for at
@@ -108,12 +123,13 @@ are in [`src/config.ts`](src/config.ts).
 ## Screens
 
 - The game pauses itself when its window loses focus.
-- Difficulty and sound on or off are remembered.
+- Difficulty, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
 - A player or a ball hidden behind a body shows through it.
 - After the game the winner walks to the middle, in front of their lit block.
 - A slow computer draws fewer pixels, and gets them back when it can.
-- When the ball changes hands the camera swings over gently instead of at once.
+- When the ball changes hands the camera swings over gently instead of at once. On
+  defense it stands higher and more to the side, so you do not hide the ball handler.
 - The pause screen shows how many pictures per second the last stretch of play had,
   and how far the sharpness was lowered to get there.
 - If your system asks for less motion, the camera does not kick or drift.

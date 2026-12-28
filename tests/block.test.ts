@@ -33,6 +33,19 @@ function contested(seed: number, late: number, from: Spot = [0, 5], gap = 0.95):
   return { game, seen };
 }
 
+/** Player 0 shoots half a second in, and player 1 jumps `late` seconds after that, or before it. */
+function jumpedAt(seed: number, late: number): GameEvent[] {
+  const game = liveGame({ seed, me: [0, 5], foe: [0, 4.05] });
+  const shoot = shootWith(0);
+  return play(
+    game,
+    2,
+    (g, i) => (i * STEP >= 0.5 ? shoot(g, i) : {}),
+    (_, i) => ({ shoot: i * STEP >= 0.5 + late && i * STEP < 0.7 + late }),
+    (_, s) => has(s, 'block') || has(s, 'shot'),
+  );
+}
+
 /** A shot in the air at the hand of a defender who has jumped. */
 function shotAtHand(rising: boolean): GameEvent[] {
   const game = liveGame({ offense: 0, me: [6, 9], foe: [1, 1.5] });
@@ -73,6 +86,16 @@ describe('a block', () => {
     // Late, but still a hand in the face.
     expect(baskets).toBeGreaterThan(5);
     expect(baskets).toBeLessThan(28);
+  });
+
+  it('comes to nothing for whoever jumps long before the shooter, though not for one who jumps a little early', () => {
+    const blocks = (late: number): number => {
+      let n = 0;
+      for (let seed = 1; seed <= 20; seed++) n += has(jumpedAt(seed, late), 'block') ? 1 : 0;
+      return n;
+    };
+    expect(blocks(-0.3)).toBe(0);
+    expect(blocks(0.1)).toBeGreaterThan(8);
   });
 
   it('knocks the ball loose instead of sending it on to the hoop', () => {
