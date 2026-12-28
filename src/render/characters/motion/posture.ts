@@ -258,6 +258,10 @@ export class Posture {
       rate = RATE.quick;
     } else {
       this.move(m, stride, hand);
+      const { style } = this;
+      aim[P.crouch] += style.low * clamp01(aim[P.crouch] / 0.1);
+      aim[P.chestPitch] += style.slouch;
+      aim[P.feetWidth] += style.wide;
       rate = me.action === 'crossover' ? RATE.snap : RATE.move;
       if (mood.apply(aim, m, stride.pace)) rate = RATE.calm;
     }
@@ -266,8 +270,8 @@ export class Posture {
     if (rate === RATE.jump) settle(this.pose, this.speeds, aim, rate, m.dt);
     else {
       for (const { from, to, quick, loose } of PARTS) {
-        if (loose > 0) sway(this.pose, this.speeds, aim, rate * quick, loose, m.dt, from, to);
-        else settle(this.pose, this.speeds, aim, rate * quick, m.dt, from, to);
+        if (loose > 0) sway(this.pose, this.speeds, aim, rate * quick * this.style.quick, Math.min(0.6, loose * this.style.loose), m.dt, from, to);
+        else settle(this.pose, this.speeds, aim, rate * quick * this.style.quick, m.dt, from, to);
       }
     }
     this.push(m, deep, sinking);

@@ -241,6 +241,9 @@ export const DRIBBLE = {
   side: 0.36,
   forwardStanding: 0.3,
   forwardSprinting: 0.55,
+  /** On the way to the mark between two plays the ball is bounced if it is farther than walkFrom, and picked up this close to it. */
+  walkFrom: 1.8,
+  walkTo: 0.7,
   /**
    * With a defender closer than guardNear, the dribbler bounces the ball beside the hip and turns
    * until it is this many degrees around the body from the defender (180 = right behind the body),
@@ -422,12 +425,12 @@ export const FINISH = {
   lastStep: 0.14,
   /**
    * The finish looks like the way there, for both players. Slower than this it goes up off both feet, with both hands.
-   * Next to a defender this near a layup is rolled in past their arms and a dunk needs both hands. With nobody this
-   * near and this much speed there is time for a windmill.
+   * Next to a defender this near a layup is mostly rolled in past their arms, and every other dunk needs both hands.
+   * With the defender beaten, this much farther from the hoop, and this much speed there is time for a windmill.
    */
-  offBothFeet: 2.4,
-  closeRange: 1.5,
-  freeRange: 2.6,
+  offBothFeet: 2.8,
+  closeRange: 1.3,
+  beatenBy: 0.3,
   showSpeed: 5.3,
   /** After a basket the dunker holds on to the ring: feet this high, at least and at most this long, longer with more speed. */
   hangHeight: 0.8,

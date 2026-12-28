@@ -39,6 +39,8 @@ const SOFTLY = 16;
 /** Seconds for one of those small steps, and how far off a foot must be to take it. */
 const SMALL_STEP = 0.2;
 const LOOSE = { distance: 0.1, turn: 0.55 };
+/** After a stop the feet stay as they came down, one ahead of the other, if they are no farther off than this, in meters. Seconds until they move closer. */
+const STAGGER = { distance: 0.34, until: 0.45, over: 0.5 };
 /** Least and most seconds a foot stays in the air, however the body moves. With something to push against it hurries. */
 const SWING = { least: 0.12, most: 0.36, hurry: 0.16 };
 /** Fastest a foot catches up with a new target: this much, plus this many times the speed of the body. */
@@ -188,6 +190,8 @@ export class Stride {
   private late = 0;
   /** The run has begun, but not with a step yet. */
   private due = false;
+  /** Seconds since the last stop. */
+  private still = 9;
   /** Which knee goes up in a jump off one foot. */
   knee: Side = 1;
   private plan: 0 | 1 | 2 = 0;
@@ -251,6 +255,7 @@ export class Stride {
     this.flow += ((going ? 1 : 0) - this.flow) * near;
     if (going !== this.going) this.due = going;
     this.going = going;
+    this.still = going ? 0 : this.still + dt;
     this.planJump(g, speed);
     if (this.due && this.plan === 0) this.firstStep(g);
     this.landed = false;
@@ -331,6 +336,7 @@ export class Stride {
   land(): void {
     this.going = false;
     this.landed = true;
+    this.still = 9;
     this.plan = 0;
   }
 
@@ -464,10 +470,11 @@ export class Stride {
     } else if (other.planted) {
       // The heel of the light foot comes up while the weight is on the other one.
       pitch = LIGHT * Math.max(0, -g.weight * signOf(side)) * (1 - g.slide);
-      const wrong = off / LOOSE.distance + Math.abs(turn) / LOOSE.turn;
+      const enough = lerp(STAGGER.distance, LOOSE.distance, Math.max(g.slide, smooth((this.still - STAGGER.until) / STAGGER.over)));
+      const wrong = off / enough + Math.abs(turn) / LOOSE.turn;
       const h = this.homeOf(side === 0 ? 1 : 0, g);
       const theirs =
-        Math.hypot(h.x - other.x, h.z - other.z) / LOOSE.distance +
+        Math.hypot(h.x - other.x, h.z - other.z) / enough +
         Math.abs(wrapAngle(h.yaw - other.yaw)) / LOOSE.turn;
       if (wrong > 1 && wrong >= theirs) foot.lift(0);
     }

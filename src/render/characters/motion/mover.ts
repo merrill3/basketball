@@ -46,6 +46,13 @@ const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.0
 const LEAN = { carry: 0.42, hips: 0.38, chest: 0.88, sink: 0.3 };
 /** A dribbler who stands rocks from foot to foot: hips to the side in meters, and tilted. More with nobody near. */
 const ROCK = { shift: 0.034, roll: 0.045, chest: 0.05, loose: 0.7 };
+/** All the weight on one leg: hips to that side in meters, tilted, and the chest against it, in radians. */
+const REST = { shift: 0.05, hips: 0.085, chest: 0.06 };
+/**
+ * Stopping: the hips sit down behind the front foot and the chest stays up over them. In meters and radians for a full stop,
+ * and radians of lean that count as one.
+ */
+const STOP = { down: 0.13, back: 0.07, sit: 0.2, chest: 0.1, full: 0.3, rate: 15 };
 /** A guard on the balls of the feet: radians per second, how unevenly, and how far the knees give on every change of foot. */
 const BOUNCE = { rate: 5.2, uneven: 0.9, dip: 0.03, shift: 1.7 };
 /** Low hips need feet apart: with them this close together the knees bend no more than this, and this much per meter between them. */
@@ -70,8 +77,8 @@ const STRETCH = { from: 0.76, most: 0.14, lean: 1.2, rate: 25 };
 const OVER = 0.6;
 /** Breaths per second and how far the chest moves, resting and out of breath. */
 const BREATH = { calm: [0.3, 0.012], hard: [0.95, 0.05] };
-/** How fast the head follows the ball, and how far it turns from the chest. */
-const LOOK = { rate: 13, yaw: 1.2, up: -0.75, down: 0.62 };
+/** How far the head turns from the chest. */
+const LOOK = { over: 0.5, yaw: 1.2, up: -0.75, down: 0.62 };
 
 const goal = new Vector3();
 const airGoal = new Vector3();
@@ -83,7 +90,7 @@ const foot = new Frame();
 /** Turns what happens in the game into the motion of one body. */
 export class Mover {
   readonly moment = new Moment();
-  readonly mood = new Mood();
+  readonly mood: Mood;
   private readonly body: Body;
   private readonly posture: Posture;
   private readonly style: Style;
@@ -122,6 +129,10 @@ export class Mover {
   private teeter = 0;
   /** 0..1: busy with a shot or a jump. */
   private readonly rises = new Spring();
+  /** Which leg someone who waits rests on, -1 left to 1 right. */
+  private readonly leg = new Spring();
+  /** 0..1: how hard the feet brake. */
+  private readonly brakes = new Spring();
   /** How far the body is stretched toward a ball it wants to block: right, up and back. */
   private readonly long = [new Spring(), new Spring(), new Spring()] as const;
   private readonly longTo = new Vector3();
@@ -140,6 +151,8 @@ export class Mover {
 
   constructor(rig: Rig, hair: readonly Readonly<Vector3>[], style: Style) {
     this.style = style;
+    this.mood = new Mood(style);
+    this.hands.style = style;
     this.posture = new Posture(style);
     this.body = new Body(rig);
     this.cloth = new Cloth(rig, hair);
@@ -191,7 +204,7 @@ export class Mover {
     this.hands.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
-    for (const s of [this.rises, this.drop, this.sink, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
+    for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
     this.lastYaw = this.moment.yaw;
     this.running = 0;
     this.weight = 1;
@@ -273,7 +286,7 @@ export class Mover {
 
   /** Steps, breathing, landings and knocks on top of the pose. */
   private addLife(m: Moment): Pose {
-    const { shown: pose, stride } = this;
+    const { shown: pose, stride, style } = this;
     const { me, view, dt } = m;
     pose.set(this.posture.pose);
 
@@ -288,12 +301,12 @@ export class Mover {
     const both = Math.cos((stride.cycle - stride.ground * 0.5) * full * 2);
     const reach = Math.cos(stride.cycle * full) * clamp(stride.along, -0.4, 1);
     const surge = Math.sin((stride.cycle - stride.ground * 0.5) * full * 2) * RUN.surge * run * upright;
-    pose[P.crouch] += both * RUN.bob * run * upright;
-    pose[P.shiftX] -= left * RUN.sway * run * upright;
+    pose[P.crouch] += both * RUN.bob * style.bob * run * upright;
+    pose[P.shiftX] -= left * RUN.sway * style.roll * run * upright;
     pose[P.hipRoll] += left * RUN.hipDrop * run * upright;
     pose[P.hipYaw] -= reach * RUN.hipTurn * run * upright;
-    pose[P.chestYaw] += reach * RUN.chestTurn * run * upright;
-    pose[P.chestRoll] -= left * RUN.hipDrop * 0.6 * run * upright;
+    pose[P.chestYaw] += reach * RUN.chestTurn * style.twist * run * upright;
+    pose[P.chestRoll] -= left * RUN.hipDrop * 0.6 * style.roll * run * upright;
     // Every step brakes a little and pushes off again.
     const speed = Math.max(0.5, me.speed);
     pose[P.shiftX] += (m.velocity.x / speed) * surge;
@@ -313,6 +326,12 @@ export class Mover {
     const idle = Math.max(0, this.weight - run);
     pose[P.shiftX] += Math.sin(view.time * 0.9 + me.id * 2) * 0.014 * idle;
     pose[P.hipRoll] += Math.sin(view.time * 0.9 + me.id * 2) * 0.02 * idle;
+    // Between the plays they rest on one leg, and on the other one a few seconds later.
+    const rests = view.phase === 'live' || me.speed > 0.4 || me.airborne ? 0 : Math.floor(view.time / style.rest) % 2 === 0 ? 1 : -1;
+    const leg = this.leg.update(rests, 5, dt) * idle;
+    pose[P.shiftX] += leg * REST.shift;
+    pose[P.hipRoll] -= leg * REST.hips;
+    pose[P.chestRoll] += leg * REST.chest;
     // A dribbler who sizes someone up rocks from one foot to the other, one side per bounce.
     // So does whoever guards them, in no fixed rhythm: weight that is already moving starts faster.
     const guards = this.posture.guard > 0.3 ? idle * this.posture.guard : 0;
@@ -325,8 +344,8 @@ export class Mover {
     pose[P.chestPitch] += stride.jab * JAB.chest;
     const easy = me.dribbling ? 1 + ROCK.loose * (1 - this.posture.alert) : 1;
     pose[P.shiftX] += this.rock * ROCK.shift * lerp(1, BOUNCE.shift, guards) * easy;
-    pose[P.hipRoll] += this.rock * ROCK.roll * easy;
-    pose[P.chestRoll] -= this.rock * ROCK.chest * easy;
+    pose[P.hipRoll] += this.rock * ROCK.roll * easy * style.roll;
+    pose[P.chestRoll] -= this.rock * ROCK.chest * easy * style.roll;
     if (me.dribbling && me.action === 'free') {
       pose[P.crouch] += me.ballDown * DIP.crouch;
       pose[P.chestPitch] += me.ballDown * DIP.pitch;
@@ -387,6 +406,14 @@ export class Mover {
       pose[armAt(side) + A.out] += this.teeter * ONWARD.armsOut;
       pose[armAt(side) + A.up] += this.teeter * ONWARD.armsUp;
     }
+    // Against the run: that is a stop, not a start.
+    const { velocity, me } = m;
+    const against = me.airborne || me.speed < 0.2 ? 0 : clamp01(-(lean.x * velocity.x + lean.z * velocity.z) / me.speed / STOP.full);
+    const stop = this.brakes.update(against * (1 - rises) * (1 - this.posture.guard * 0.5), STOP.rate, dt);
+    pose[P.crouch] += stop * STOP.down;
+    pose[P.shiftZ] += stop * STOP.back;
+    pose[P.hipPitch] += stop * STOP.sit;
+    pose[P.chestPitch] += stop * STOP.chest;
     pose[P.crouch] += this.sink.sway(Math.hypot(right, forward) * LEAN.sink, 17, 0.35, dt);
 
     if (dt > 0) {
@@ -523,10 +550,11 @@ export class Mover {
     let yaw = wrapAngle(Math.atan2(-dx, -dz) - chestYaw);
     // Something right behind: keep looking over the same shoulder.
     if (Math.abs(yaw) > 2.6) yaw = Math.sign(this.headYaw.value || yaw) * Math.abs(yaw);
-    yaw = clamp(yaw, -LOOK.yaw, LOOK.yaw);
+    // Straight up there is no left and right.
+    yaw = clamp(yaw, -LOOK.yaw, LOOK.yaw) * smooth(Math.hypot(dx, dz) / LOOK.over);
     const pitch = clamp(-Math.atan2(dy, Math.max(0.3, Math.hypot(dx, dz))), LOOK.up, LOOK.down);
-    const turned = this.headYaw.update(yaw, LOOK.rate, m.dt);
-    const nodded = this.headPitch.update(pitch, LOOK.rate, m.dt);
+    const turned = this.headYaw.update(yaw, this.style.look, m.dt);
+    const nodded = this.headPitch.update(pitch, this.style.look, m.dt);
     this.body.setHead(chestYaw + turned, nodded + pose[P.nod], pose[P.chestRoll] * 0.35);
   }
 }

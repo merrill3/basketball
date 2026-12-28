@@ -1,4 +1,6 @@
 import type { Look } from '../shape/outfits.ts';
+import type { Stances } from './pose.ts';
+import { STANCES } from './stances.ts';
 
 /** What makes one player's way of moving their own. Only the picture: speed, reach and timing are the same for everybody. */
 export interface Style {
@@ -6,14 +8,53 @@ export interface Style {
   hold: number;
   /** How far the legs swing ahead under a jump shot, in meters. */
   kick: number;
+  /** How much deeper the knees are, how much farther the chest leans ahead and how far apart the feet stand: meters, radians, meters. */
+  low: number;
+  slouch: number;
+  wide: number;
+  /** Elbows away from the body, in meters. */
+  bulk: number;
+  /** Times the usual: up and down in a run, rolling shoulders, turning chest, swinging arms. */
+  bob: number;
+  roll: number;
+  twist: number;
+  swing: number;
+  /** How fast the body changes its stance, and how far loose arms swing past, both times the usual. */
+  quick: number;
+  loose: number;
+  /** How fast the head turns, in 1/seconds, and seconds between two changes of the leg they rest on. */
+  look: number;
+  rest: number;
+  /** After an own basket, after a big one, and after one of the other player. */
+  pleased: Stances;
+  thrilled: Stances;
+  beaten: Stances;
 }
 
+const you: Style = {
+  hold: 0.34, kick: 0.07, low: 0, slouch: 0, wide: 0, bulk: 0,
+  bob: 1, roll: 1.1, twist: 1, swing: 1, quick: 1, loose: 1, look: 13, rest: 3.1,
+  pleased: STANCES.pump, thrilled: STANCES.roar, beaten: STANCES.sigh,
+};
+
 export const STYLES: Record<Look, Style> = {
-  you: { hold: 0.34, kick: 0.07 },
-  /** Tymko, all arms and legs: everything swings, and the arm stays up to be admired. */
-  easy: { hold: 0.62, kick: 0.14 },
-  /** Lesia, low and quick: nothing hangs around longer than it has to. */
-  medium: { hold: 0.16, kick: 0.05 },
-  /** Ostap, a wall: heavy, wide and upright. */
-  hard: { hold: 0.28, kick: 0.0 },
+  you,
+  /** Tymko, all arms and legs: tall, a little bent over, everything swings, and the arm stays up to be admired. */
+  easy: {
+    hold: 0.62, kick: 0.14, low: -0.035, slouch: 0.1, wide: -0.02, bulk: 0.01,
+    bob: 1.3, roll: 1.5, twist: 1.35, swing: 1.45, quick: 0.86, loose: 1.45, look: 8.5, rest: 4.4,
+    pleased: STANCES.wave, thrilled: STANCES.flap, beaten: STANCES.headache,
+  },
+  /** Lesia, low and quick: nothing swings that does not have to, and nothing hangs around longer than it must. */
+  medium: {
+    hold: 0.16, kick: 0.05, low: 0.035, slouch: 0.05, wide: 0.02, bulk: 0,
+    bob: 0.7, roll: 0.6, twist: 0.8, swing: 0.78, quick: 1.2, loose: 0.55, look: 19, rest: 1.9,
+    pleased: STANCES.pump, thrilled: STANCES.point, beaten: STANCES.clap,
+  },
+  /** Ostap, a wall: upright and wide, the shoulders roll from side to side, the arms never hang straight down. */
+  hard: {
+    hold: 0.28, kick: 0, low: -0.015, slouch: -0.07, wide: 0.045, bulk: 0.06,
+    bob: 0.85, roll: 2.1, twist: 1.25, swing: 0.8, quick: 0.92, loose: 0.7, look: 10, rest: 5.2,
+    pleased: STANCES.crossed, thrilled: STANCES.pound, beaten: STANCES.sigh,
+  },
 };

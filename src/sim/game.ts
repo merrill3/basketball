@@ -292,6 +292,11 @@ export class Game {
           ? yawOf(-p.pos.x, -p.pos.z)
           : yawOf(foe.pos.x - p.pos.x, foe.pos.z - p.pos.z);
       turnToward(p, yaw, STEP);
+      // On the way to the mark they bounce the ball, and take it in both hands there.
+      if (p.id === this.offense && ball.carryTime >= ball.carryLength) {
+        if (p.holding) p.holding = gap < DRIBBLE.walkFrom;
+        else if (gap < DRIBBLE.walkTo && canSwitch(p)) p.holding = true;
+      }
       p.stamina = Math.min(STAMINA.max, p.stamina + STAMINA.betweenPlays * STEP);
       if (p.stamina >= STAMINA.sprintAgainAt) p.winded = false;
       p.sprinting = false;
@@ -301,6 +306,7 @@ export class Game {
     separate(this.players[0], this.players[1], this.offense, STEP);
     this.carry(this.players[this.offense]);
     if (ready) {
+      this.players[this.offense].holding = true;
       this.phase = 'live';
       this.phaseTime = 0;
       this.events.push({ type: 'live', offense: this.offense });
@@ -661,14 +667,15 @@ export class Game {
   private formOf(p: PlayerState, kind: ShotKind, toward: number): Form {
     if (kind === 'jumper') return 'jumper';
     p.finishes++;
-    const away = flatDistance(p.pos, this.players[other(p.id)].pos);
+    const foe = this.players[other(p.id)];
+    const near = flatDistance(p.pos, foe.pos) < FINISH.closeRange;
     if (kind === 'dunk') {
-      if (away < FINISH.closeRange) return 'two';
-      if (away > FINISH.freeRange && toward > FINISH.showSpeed && p.finishes % 2 === 0) return 'mill';
-      return p.finishes % 3 === 0 ? 'two' : 'one';
+      const beaten = hoopDistance(foe.pos) > hoopDistance(p.pos) + FINISH.beatenBy;
+      if (beaten && toward > FINISH.showSpeed && p.finishes % 3 === 2) return 'mill';
+      return p.finishes % 2 === (near ? 1 : 0) ? 'two' : 'one';
     }
     if (toward < FINISH.offBothFeet) return 'power';
-    return away < FINISH.closeRange || p.finishes % 3 === 0 ? 'roll' : 'lay';
+    return p.finishes % 3 === 0 ? (near ? 'lay' : 'roll') : near ? 'roll' : 'lay';
   }
 
   /** After a dunk that counts: hands on the ring, the body swings under it. */

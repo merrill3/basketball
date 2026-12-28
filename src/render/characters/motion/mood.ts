@@ -1,17 +1,13 @@
 import type { GameEvent } from '../../../sim/types.ts';
 import { smooth } from '../../../sim/vec.ts';
 import type { Moment } from './moment.ts';
-import type { Pose, Stances } from './pose.ts';
+import type { Pose } from './pose.ts';
 import { A, P, armAt, blend } from './pose.ts';
 import { STANCES } from './stances.ts';
+import type { Style } from './style.ts';
 
 type Feeling = 'none' | 'pleased' | 'thrilled' | 'beaten';
 
-const SHOWN_AS: Record<Exclude<Feeling, 'none'>, Stances> = {
-  pleased: STANCES.pump,
-  thrilled: STANCES.roar,
-  beaten: STANCES.sigh,
-};
 /** Seconds between the basket and the reaction, and until it is over. */
 const DELAY = 0.12;
 const LENGTH = 1.5;
@@ -27,8 +23,13 @@ export class Mood {
   /** 0..1 as the winner turns to the camera. */
   turned = 0;
 
+  private readonly style: Style;
   private feeling: Feeling = 'none';
   private time = 0;
+
+  constructor(style: Style) {
+    this.style = style;
+  }
 
   reset(): void {
     this.feeling = 'none';
@@ -74,9 +75,16 @@ export class Mood {
     if (this.feeling === 'none' || view.phase !== 'dead' || me.hasBall) return false;
     const share = smooth((this.time - DELAY) / 0.15) * smooth((LENGTH - this.time) / 0.3) * (1 - smooth((pace - 0.6) / 1.5));
     if (share <= 0) return false;
-    blend(pose, SHOWN_AS[this.feeling][1], share);
+    blend(pose, this.style[this.feeling][1], share);
     const shake = Math.sin((this.time - DELAY) * 13) * Math.exp(-this.time * 2.2) * share;
-    if (this.feeling === 'pleased') pose[armAt(1) + A.up] += shake * 0.12;
+    if (this.style[this.feeling] === STANCES.wave) pose[armAt(1) + A.out] += Math.sin(this.time * 11) * 0.13 * share;
+    else if (this.style[this.feeling] === STANCES.clap) {
+      const open = Math.max(0, Math.sin(this.time * 12)) * 0.12 * share * smooth((1.05 - this.time) / 0.1);
+      for (const side of [0, 1] as const) pose[armAt(side) + A.out] += open;
+    } else if (this.style[this.feeling] === STANCES.pound) {
+      pose[armAt(1) + A.forward] += Math.max(0, Math.sin(this.time * 13)) * 0.14 * share * smooth((0.95 - this.time) / 0.1);
+    } else if (this.style[this.feeling] === STANCES.crossed) return true;
+    else if (this.feeling === 'pleased') pose[armAt(1) + A.up] += shake * 0.12;
     if (this.feeling === 'thrilled') {
       for (const side of [0, 1] as const) pose[armAt(side) + A.up] += shake * 0.07;
       pose[P.crouch] += shake * 0.05;

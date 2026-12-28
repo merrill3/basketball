@@ -503,6 +503,77 @@ export const STANCES = {
     arms: { hand: [-0.02, -0.475, 0.0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
   }, stand),
 
+  /** Tymko waves with the whole arm. */
+  wave: stance({
+    crouch: 0.02,
+    chest: [0.05, -0.03, 0.12],
+    hips: [0, 0, -0.04],
+    nod: -0.12,
+    feet: [0.12, 0.04, 0.2],
+    right: { hand: [0.26, 0.48, 0.06], elbow: [1, 0, -0.2], twist: 1.2, bend: -0.1, curl: 0.05 },
+    left: { hand: [0.09, -0.53, 0.05], elbow: [0.3, 0, -1], twist: 0.4, curl: 0.4 },
+  }, stand),
+
+  /** And flaps with both when it was a big one. */
+  flap: stance({
+    crouch: 0.06,
+    chest: [0, -0.12, 0],
+    nod: -0.28,
+    feet: [0.16, 0.05, 0.24],
+    arms: { hand: [0.5, 0.2, 0.04], elbow: [0.5, -0.8, -0.4], twist: 0.9, bend: -0.2, curl: 0.05 },
+  }, stand),
+
+  /** Both hands on the head: how could that go in? */
+  headache: stance({
+    crouch: 0.02,
+    chest: [0, -0.02, 0],
+    nod: 0.1,
+    feet: [0.11, 0.05, 0.2],
+    arms: { hand: [-0.06, 0.2, 0.04], elbow: [1, 0.35, 0.1], twist: 0, bend: 0.4, curl: 0.3 },
+  }, stand),
+
+  /** Lesia points straight at the hoop that did it. */
+  point: stance({
+    crouch: 0.1,
+    shift: [0, 0.02],
+    hips: [0.1, 0.05, 0],
+    chest: [0.35, 0.02, -0.05],
+    nod: -0.1,
+    feet: [0.2, 0.2, 0.25],
+    right: { hand: [0.02, 0.22, 0.5], elbow: [0.5, -0.8, 0], twist: 0.4, curl: 0.55 },
+    left: { hand: [0, -0.4, 0.05], elbow: [1, 0, -0.6], twist: 1.2, bend: -0.4, curl: 0.5 },
+  }, stand),
+
+  /** Two claps and on to the next one. */
+  clap: stance({
+    crouch: 0.1,
+    shift: [0, 0.04],
+    hips: [0, 0.12, 0],
+    chest: [0, 0.22, 0],
+    feet: [0.19, 0.06, 0.24],
+    arms: { hand: [-0.09, -0.16, 0.34], elbow: [0.8, -0.6, -0.3], twist: -0.1, curl: 0.1 },
+  }, stand),
+
+  /** Ostap folds the arms, as if nothing had happened. */
+  crossed: stance({
+    crouch: 0,
+    chest: [0, -0.07, 0],
+    nod: 0.05,
+    feet: [0.19, 0, 0.3],
+    right: { hand: [-0.2, -0.27, 0.25], elbow: [0.9, -0.5, 0.1], twist: 0.3, curl: 0.5 },
+    left: { hand: [-0.17, -0.2, 0.31], elbow: [0.9, -0.5, 0.1], twist: 0.3, curl: 0.5 },
+  }, stand),
+
+  /** Or beats the chest with a fist. */
+  pound: stance({
+    crouch: 0.05,
+    chest: [0.05, -0.12, 0],
+    nod: -0.12,
+    feet: [0.24, 0, 0.3],
+    right: { hand: [-0.17, -0.1, 0.24], elbow: [1, 0, 0.1], twist: 0.2, bend: 0.2, curl: 1 },
+    left: { hand: [0.2, -0.42, 0.12], elbow: [0.9, 0, -0.6], twist: 0.6, curl: 1 },
+  }, stand),
+
   /** Won: fists high. */
   cheer: stance({
     crouch: 0.03,

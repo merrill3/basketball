@@ -12,6 +12,7 @@ import type { Pose } from './pose.ts';
 import { A, P, armAt } from './pose.ts';
 import { Spring } from './spring.ts';
 import type { Stride } from './stride.ts';
+import type { Style } from './style.ts';
 
 /** What a hand is busy with. */
 type Job = 'free' | 'ball' | 'ready' | 'ring' | 'swat' | 'poke' | 'trace' | 'knee' | 'floor';
@@ -121,6 +122,8 @@ export class Hands {
   sinceSwat = 0;
   private readonly swatAt = new Vector3();
   private started = false;
+  /** How this player swings the arms. */
+  style: Pick<Style, 'swing' | 'loose' | 'bulk'> = { swing: 1, loose: 1, bulk: 0 };
   /** How far loose arms are off, in the world, and the speed the body had one frame ago. */
   private readonly trailX = new Spring();
   private readonly trailZ = new Spring();
@@ -170,8 +173,8 @@ export class Hands {
       this.trailX.reset();
       this.trailZ.reset();
     } else if (dt > 0) {
-      this.trailX.speed -= (me.vx - this.lastVx) * TRAIL.share;
-      this.trailZ.speed -= (me.vz - this.lastVz) * TRAIL.share;
+      this.trailX.speed -= (me.vx - this.lastVx) * TRAIL.share * this.style.loose;
+      this.trailZ.speed -= (me.vz - this.lastVz) * TRAIL.share * this.style.loose;
       this.trailX.sway(0, TRAIL.rate, TRAIL.loose, dt);
       this.trailZ.sway(0, TRAIL.rate, TRAIL.loose, dt);
     }
@@ -276,8 +279,8 @@ export class Hands {
     const rush = clamp01((stride.pace - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
     // Opposite arm and leg go together: the right hand is in front when the left foot lands.
     const beat = Math.cos(stride.cycle * Math.PI * 2) * s * clamp(stride.along, -0.5, 1);
-    const swing = beat * run * pose[at + A.curl];
-    let out = pose[at + A.out];
+    const swing = beat * run * pose[at + A.curl] * this.style.swing;
+    let out = pose[at + A.out] + this.style.bulk;
     let up = pose[at + A.up] + swing * lerp(SWING.jog[1], SWING.sprint[1], rush);
     let forward = pose[at + A.forward] + swing * lerp(SWING.jog[0], SWING.sprint[0], rush);
     // A pose that is changing can lead through the shoulder: go around it in front.
