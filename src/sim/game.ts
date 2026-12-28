@@ -246,6 +246,7 @@ export class Game {
       each.awayRun = 0;
       each.noGrab = 0;
       each.jumpBuffer = 0;
+      each.forDunk = false;
       each.stealBuffer = 0;
       each.crossoverBuffer = 0;
       each.cutTime = 0;
@@ -394,7 +395,7 @@ export class Game {
         steer(p, input, hasBall, STEP);
         this.faceNaturally(p, hasBall);
         if (hasBall) this.switchHandNaturally(p);
-        if (hasBall && input.shoot && this.almostDunks(p)) break;
+        if (this.runsUp(p, input, hasBall)) break;
         if (p.jumpBuffer > 0 && (hasBall ? p.catchPause <= 0 : this.phase === 'live')) {
           p.jumpBuffer = 0;
           if (hasBall) this.startShot(p, input);
@@ -655,7 +656,35 @@ export class Game {
   private almostDunks(p: PlayerState): boolean {
     const d = hoopDistance(p.pos);
     if (d <= FINISH.dunkMaxRange || d > FINISH.dunkFrom) return false;
-    return towardHoop(p) >= FINISH.dunkSpeed && p.stamina >= FINISH.dunkStamina && p.pos.z > 0 && !this.wallAhead(p);
+    const toward = towardHoop(p);
+    if (toward < FINISH.dunkSpeed || p.stamina < FINISH.dunkStamina || this.wallAhead(p)) return false;
+    // Along the baseline the board can still come between, by the time the feet leave the ground.
+    const t = (d - FINISH.dunkMaxRange) / toward + FINISH.lastStep;
+    return hasWayToRim(set(this.spot, p.pos.x + p.vel.x * t, 0, p.pos.z + p.vel.z * t), 'dunk');
+  }
+
+  /** A press for a dunk a step or two too early waits on the run, for as long as it can still be one. */
+  private runsUp(p: PlayerState, input: PlayerInput, hasBall: boolean): boolean {
+    if (hasBall && p.jumpBuffer > 0 && this.almostDunks(p)) {
+      p.forDunk = true;
+      p.jumpBuffer = CONTROLS.inputBuffer;
+      return true;
+    }
+    if (!p.forDunk) return false;
+    const turnedAway = input.moveX * p.pos.x + input.moveZ * p.pos.z > 0;
+    if (hasBall && (input.shoot || !turnedAway)) {
+      if (this.kindOf(p) !== 'jumper') return false;
+      // Somebody stepped in, but it is still a way to a layup.
+      if (hoopDistance(p.pos) > FINISH.range && towardHoop(p) > FINISH.minSpeed) {
+        p.jumpBuffer = CONTROLS.inputBuffer;
+        return true;
+      }
+      if (input.shoot) return false;
+    }
+    // Neither of them any more: the press is forgotten, rather than a jump shot out of the blue.
+    p.forDunk = false;
+    if (!input.shoot) p.jumpBuffer = 0;
+    return false;
   }
 
   private startShot(p: PlayerState, input: PlayerInput): void {
@@ -674,11 +703,13 @@ export class Game {
       jumpSpeed,
       apexTime: apexTimeOf(jumpSpeed),
       letGo: !input.shoot,
+      broken: p.forDunk && kind === 'layup',
       slam: null,
       luck: null,
       bend,
       run: Math.max(0, toward),
     };
+    p.forDunk = false;
     beginCarry(this.ball, p, bend + 0.1);
   }
 
@@ -850,17 +881,6 @@ export class Game {
     p.vel.z += (z - p.vel.z) * share;
   }
 
-  /** A layup has no ring to hold on to, so a dunk that turns into one loses its extra speed first. Returns true when it has. */
-  private shedSpeed(p: PlayerState, left: number): boolean {
-    const speed = speedOf(p);
-    const steady = flatDistance(p.pos, finishSpot(p.pos, 'dunk', this.spot)) / Math.max(STEP, left) + 0.05;
-    if (speed <= steady) return true;
-    const kept = Math.max(steady, speed - FINISH.ringGrip * STEP) / speed;
-    p.vel.x *= kept;
-    p.vel.z *= kept;
-    return false;
-  }
-
   private stepShot(p: PlayerState, input: PlayerInput): void {
     const { shot } = p;
     if (!shot) {
@@ -872,28 +892,21 @@ export class Game {
     const t = p.actionTime;
 
     if (shot.kind === 'dunk') {
-      const undecided = shot.apexTime * FINISH.dunkCommit;
-      if (shot.letGo && t < undecided) {
-        if (!this.shedSpeed(p, shot.apexTime - t) && t + STEP < undecided) return;
-        shot.kind = 'layup';
-        shot.form = 'lay';
-        beginCarry(this.ball, p, 0.08);
-      } else {
-        // Whatever the defender does until the ball goes down counts.
-        if (t >= shot.apexTime * 0.5) {
-          const { spread } = aimFor('dunk', 0, 0, contestLevel(p, this.players[other(p.id)]));
-          shot.luck ??= [this.rng.gauss(), this.rng.gauss()];
-          shot.slam = slamPoint(p, shot.luck[0] * spread, shot.luck[1] * spread);
-        }
-        this.brakeAtRing(p, shot.apexTime - t);
-        if (t >= shot.apexTime) this.release(p, 0);
-        return;
+      // Whatever the defender does until the ball goes down counts.
+      if (t >= shot.apexTime * 0.5) {
+        const { spread } = aimFor('dunk', 0, 0, contestLevel(p, this.players[other(p.id)]));
+        shot.luck ??= [this.rng.gauss(), this.rng.gauss()];
+        shot.slam = slamPoint(p, shot.luck[0] * spread, shot.luck[1] * spread);
       }
+      this.brakeAtRing(p, shot.apexTime - t);
+      if (t >= shot.apexTime) this.release(p, 0);
+      return;
     }
 
     // Holding on for too long lets the ball go just before landing.
-    const last = airTimeOf(shot.jumpSpeed) - 0.05;
-    if (t >= SHOT.earliestRelease && (shot.letGo || t >= last)) {
+    const last = shot.broken ? shot.apexTime + FINISH.brokenOff : airTimeOf(shot.jumpSpeed) - 0.05;
+    const first = shot.broken ? shot.apexTime - FINISH.brokenOff : SHOT.earliestRelease;
+    if (t >= first && (shot.letGo || t >= last)) {
       this.release(p, t - shot.apexTime);
     }
   }
@@ -1347,6 +1360,7 @@ export class Game {
     p.shot = null;
     // A jump pressed before the catch was meant for the rebound.
     p.jumpBuffer = 0;
+    p.forDunk = false;
     p.catchPause = CONTROLS.catchPause;
     p.catchCare = MOVE.catchCare;
     p.holding = false;

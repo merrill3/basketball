@@ -42,6 +42,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     cutX: 0,
     cutZ: 0,
     jumpBuffer: 0,
+    forDunk: false,
     stealBuffer: 0,
     crossoverBuffer: 0,
     catchPause: 0,

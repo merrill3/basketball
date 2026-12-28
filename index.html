@@ -58,9 +58,9 @@
 
       <!-- Thumbs, on phones and tablets: src/input/touch.ts -->
       <div id="pad" aria-hidden="true">
-        <div id="pad-stick"></div>
-        <div id="pad-hand" class="knob"></div>
-        <div id="pad-shoot" class="knob"></div>
+        <div id="pad-stick"><i></i></div>
+        <div id="pad-hand">Steal</div>
+        <div id="pad-shoot" class="big">Jump</div>
       </div>
       <button id="pause" aria-label="Pause"><i></i><i></i></button>
 
@@ -108,7 +108,7 @@
             <dl class="keys for-keys" aria-label="Controls">
               <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
               <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
-              <div><dt><kbd>Space</kbd></dt><dd>Block. With a loose ball: go and get it</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>Block or rebound</dd></div>
               <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
               <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
               <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
@@ -130,12 +130,11 @@
         <button data-sound>Sound on</button>
         <ul class="thumbs for-touch">
           <li><b>Shoot, Lay up</b> Hold to jump, let go at the top.</li>
-          <li><b>Dunk</b> Sprint at the hoop, and hold until it is down.</li>
-          <li><b>Rebound</b> One tap: you run to the ball and go up for it.</li>
-          <li><b>Left thumb</b> Move. Pull it far to sprint. That costs stamina.</li>
-          <li><b>Cross</b> Shake off a defender.</li>
-          <li><b>Steal</b> Reach for the ball. A miss leaves you off balance.</li>
-          <li><b>Jump</b> To block a shot, go when the circle under you turns white.</li>
+          <li><b>Dunk</b> Sprint in, tap when it turns red.</li>
+          <li><b>Rebound</b> One tap sends you after the ball.</li>
+          <li><b>Left thumb</b> Move. Pull far to sprint, while stamina lasts.</li>
+          <li><b>Cross</b> Shake off a defender. <b>Steal</b> A miss leaves you off balance.</li>
+          <li><b>Jump</b> Block a shot when the circle under you turns white.</li>
         </ul>
         <dl class="keys for-keys" aria-label="Controls">
           <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top to shoot. To block, jump when the circle under you turns white. With a loose ball, one press sends you after it.</dd></div>

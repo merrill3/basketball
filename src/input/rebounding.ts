@@ -71,6 +71,8 @@ export class Rebounding {
     const pushed = Math.hypot(input.moveX, input.moveZ);
     const { ball } = game;
     if (this.seen < REBOUND_HELP.eyes) {
+      // Knocked loose, it lies anywhere but at the ring. Your eyes need a moment to find it.
+      if (ball.shot === null || ball.shot.blocked) return;
       // Still on its way to the ring: hold your place, or take the far side, where most of them come down.
       if (pushed > 0.2) return;
       const flat = Math.max(0.5, Math.hypot(ball.vel.x, ball.vel.z));

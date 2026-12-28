@@ -16,7 +16,7 @@ type Read = (s: PlayerStats) => number;
 const SHOOTING: [string, Read, Read][] = [
   ['Dunks', (s) => s.dunks, (s) => s.dunksTaken],
   ['Layups', (s) => s.layupsMade, (s) => s.layupsTaken],
-  ['Jump shots inside', (s) => s.insideMade - s.dunks - s.layupsMade, (s) => s.insideTaken - s.dunksTaken - s.layupsTaken],
+  ['Mid-range', (s) => s.insideMade - s.dunks - s.layupsMade, (s) => s.insideTaken - s.dunksTaken - s.layupsTaken],
   ['Outside the arc', (s) => s.outsideMade, (s) => s.outsideTaken],
 ];
 

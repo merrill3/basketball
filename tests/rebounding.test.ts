@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Rebounding } from '../src/input/rebounding.ts';
 import type { Game } from '../src/sim/game.ts';
-import { STEP } from '../src/sim/game.ts';
+import { isUpForGrabs } from '../src/sim/loose.ts';
 import type { GameEvent } from '../src/sim/types.ts';
-import { hoopDistance } from '../src/sim/court.ts';
 import type { Script } from './support/court.ts';
 import { find, flight, has, liveGame, looseBall, play, shootWith } from './support/court.ts';
 import { idleInput } from '../src/sim/types.ts';
@@ -94,7 +93,27 @@ describe('the rebound button', () => {
       return game.players[0].pos.x;
     };
     expect(Math.abs(run(3) - run(-3))).toBeLessThan(0.7);
-    expect(hoopDistance({ x: 0, y: 0, z: 5 })).toBe(5);
-    expect(STEP).toBeLessThan(0.01);
+  });
+
+  it('does not run to the hoop when a steal knocks the ball loose far from it', () => {
+    const game = liveGame({ offense: 1, me: [0, 5], foe: [-6, 10] });
+    looseBall(game, [1, 0.8, 5.6], [1, 1, 1], 1);
+    let nearest = 5;
+    const seen = play(game, 2, withHelp(once(1)), undefined, (g, e) => {
+      nearest = Math.min(nearest, g.players[0].pos.z);
+      return g.ball.owner === 0 || has(e, 'rebound');
+    });
+    expect(nearest).toBeGreaterThan(4.8);
+    expect(game.ball.owner, JSON.stringify(seen.map((e) => e.type))).toBe(0);
+  });
+
+  it('is not on offer while a dunk goes from the hands through the ring', () => {
+    const game = liveGame({ offense: 1, me: [0, 5], foe: [-6, 10] });
+    const { ball } = game;
+    looseBall(game, [0, 3.3, 0], [0, -4, 0], 1);
+    ball.shot = { ...flight(1, {}), kind: 'dunk' };
+    expect(isUpForGrabs('live', ball)).toBe(false);
+    ball.shot.touchedRim = true;
+    expect(isUpForGrabs('live', ball)).toBe(true);
   });
 });

@@ -429,7 +429,7 @@ export const FINISH = {
   dunkStamina: 16,
   dunkMinRange: 0.9,
   dunkMaxRange: 2.6,
-  /** Hold Shoot on a sprint at the hoop from this far, and you run on until you are close enough to dunk. */
+  /** Press Shoot on a sprint at the hoop from this far, and you run on until you are close enough to dunk. */
   dunkFrom: 3.6,
   /** Layups forgive more than jump shots. */
   perfectWindow: 0.085,
@@ -455,8 +455,8 @@ export const FINISH = {
   dunkThrow: 6.5,
   /** Error at full contest for a dunk. Past about 0.11 m the ball catches the ring. */
   dunkContestError: 0.135,
-  /** Let go before this share of the way up and a dunk turns into a layup. */
-  dunkCommit: 0.55,
+  /** Somebody stands in the way of a dunk after the press: it becomes a layup that leaves the hand this much off the top. */
+  brokenOff: 0.1,
   /** Knee bend of the last step before a layup or a dunk. */
   lastStep: 0.14,
   /**

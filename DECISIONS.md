@@ -26,13 +26,15 @@ are in [`src/config.ts`](src/config.ts).
 ## Shooting
 
 - Holding Space too long lets the ball go just before landing: a very late shot.
-- Letting go of a dunk early turns it into a layup.
+- One tap is enough for a dunk. It waits on a sprint from up to 3.6 m until you are close
+  enough. Before, letting go turned it into a layup, although the button said Dunk.
+- When somebody steps in the way after the tap, the ball goes up as a layup by itself, a bit
+  worse than one you time. Turn away, and the tap is forgotten.
+- To lay it up instead, stop sprinting. The button says which one you get.
 - Perfect means within 0.05 s of the top. Just outside it a shot is at once a good deal
   worse, and it does not shrug off a defender any more. Before, almost perfect was as good.
 - From beyond the arc even an open, perfect shot misses four times in ten.
-- Hold Shoot on a sprint from up to 3.6 m, and it waits for the dunk. Let go, and you
-  shoot from where you are.
-- The results count dunks, layups, jump shots inside and shots from outside on their own.
+- The results count dunks, layups, shots from mid-range and shots from outside on their own.
 - Stamina never changes your aim. It limits sprinting, and a dunk needs a little.
 - After a jump shot the shooter watches the ball for 0.4 s before chasing it.
 - Shooters cannot catch their own shot unless it has hit something.
@@ -143,8 +145,7 @@ are in [`src/config.ts`](src/config.ts).
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
   tiny and stay above the thumbs. The stamina hangs below your score.
-- The buttons look like the ones in the elevator of the block, worn by everybody who
-  lives there. The gap around them lights up under your thumb and when it is time to press.
+- The buttons stay plain and round, with a word and no picture.
 - The big one turns red while a press would be a dunk.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.

@@ -58,9 +58,9 @@ game shows whether you were early, perfect or late, and how closely you were gua
 with some stamina left and it becomes a dunk, unless somebody stands in the way. Which
 layup or dunk you get depends on how you arrive: your speed, and where the defender is.
 
-A dunk needs no timing: hold Shoot until it is down. Hold it a step or two too early on a
-sprint and you run on until you are close enough. Let go early and it is a layup, which
-forgives more than a jump shot.
+A dunk needs no timing and no holding: one tap when the button turns red, up to a step or two
+early, and you run on until you are close enough. If somebody steps in the way it becomes a
+layup that leaves your hands a little off the top. A layup forgives more than a jump shot.
 
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot
 where it comes down. One press on Rebound (Space on a keyboard) sends you there and up for
@@ -120,8 +120,8 @@ The arc is 6.75 m from the hoop.
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
 | Easy | 98% | 11.1 : 6.5 | 2.4 |
-| Medium | 71% | 11.6 : 10.2 | 2.8 |
-| Hard | 19% | 9.1 : 11.4 | 2.6 |
+| Medium | 72% | 11.5 : 10.2 | 2.8 |
+| Hard | 20% | 9.1 : 11.4 | 2.6 |
 
 All 1200 games finished.
 

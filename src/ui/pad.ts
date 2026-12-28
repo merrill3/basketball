@@ -1,8 +1,19 @@
 import type { Stick, Touch, TouchButton } from '../input/touch.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, setText } from './dom.ts';
-import type { Move } from './knob.ts';
-import { knob, pictureOf, stick, WORDS } from './knob.ts';
+
+/** What a button does right now. */
+const WORDS = {
+  shoot: 'Shoot',
+  layup: 'Lay up',
+  dunk: 'Dunk',
+  jump: 'Jump',
+  rebound: 'Rebound',
+  cross: 'Cross',
+  steal: 'Steal',
+};
+
+type Move = keyof typeof WORDS;
 
 /** Draws the stick and the two buttons, and says what each button does right now. */
 export class PadView {
@@ -11,13 +22,6 @@ export class PadView {
     hand: byId('pad-hand'),
   };
   private readonly stick = byId('pad-stick');
-  private readonly shown: Partial<Record<TouchButton, Move>> = {};
-
-  constructor() {
-    this.buttons.shoot.innerHTML = knob(11);
-    this.buttons.hand.innerHTML = knob(6);
-    this.stick.innerHTML = stick(2);
-  }
 
   /** The middle of a button on the page. */
   readonly centerOf = (button: TouchButton): { x: number; y: number } => {
@@ -32,7 +36,7 @@ export class PadView {
     const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot) : view.upForGrabs ? 'rebound' : 'jump';
     this.show('shoot', big);
     this.show('hand', you.hasBall ? 'cross' : 'steal');
-    // Brick red, so that you see it on the run: hold on now, and it goes down.
+    // Brick red, so that you see it on the run: one tap now, and it goes down.
     this.buttons.shoot.classList.toggle('hot', big === 'dunk');
     this.buttons.shoot.classList.toggle('held', touch.held.shoot || going);
     this.buttons.shoot.classList.toggle('now', jumpNow || big === 'rebound');
@@ -42,11 +46,10 @@ export class PadView {
   }
 
   private show(button: TouchButton, move: Move): void {
-    if (this.shown[button] === move) return;
-    this.shown[button] = move;
     const el = this.buttons[button];
-    el.querySelector('.picture')!.innerHTML = pictureOf(move);
-    setText(el.querySelector('span')!, WORDS[move]);
+    if (el.dataset.move === move) return;
+    el.dataset.move = move;
+    setText(el, WORDS[move]);
   }
 
   private draw(stick: Stick | null, winded: boolean): void {

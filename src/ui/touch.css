@@ -28,125 +28,67 @@ body[data-controls='touch'] {
   touch-action: none;
 }
 
-/* The buttons of the elevator, see knob.ts. A press puts the light on. */
-.knob {
+/* Round like the buttons in the elevator. */
+#pad-shoot,
+#pad-hand {
   position: absolute;
-  width: var(--size);
-  height: var(--size);
-  color: var(--umber);
-  --cap: var(--you);
-  --ink: var(--umber);
-  --light: #17100d;
-  filter: drop-shadow(0 calc(3 * var(--t)) 0 rgb(23 16 13 / 55%));
-
-  svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  span {
-    position: absolute;
-    top: 66%;
-    left: 0;
-    width: 100%;
-    color: var(--ink);
-    font-size: calc(var(--size) * 0.115);
-    font-weight: 900;
-    font-stretch: 105%;
-    line-height: 1;
-    text-align: center;
-  }
-
-  .steel {
-    fill: #a59a88;
-  }
-
-  .gap {
-    fill: var(--light);
-  }
-
-  .cap {
-    transition: transform 0.05s;
-  }
-
-  .side,
-  .top {
-    fill: var(--cap);
-  }
-
-  .chip {
-    fill: #a59a88;
-  }
-
-  .burn {
-    fill: #1d1310;
-    opacity: 0.8;
-  }
-
-  .picture {
-    transform: translateY(-3px);
-  }
-
-  .ink {
-    fill: var(--ink);
-  }
-
-  .cut {
-    fill: none;
-    stroke: var(--cap);
-    stroke-width: 1.5;
-  }
-
-  .line {
-    fill: none;
-    stroke: var(--ink);
-    stroke-width: 1.7;
-  }
-
-  .line.wide {
-    stroke-width: 3.6;
-  }
+  display: grid;
+  place-content: center;
+  border: 3px solid var(--umber);
+  border-radius: 50%;
 }
 
 #pad-shoot {
-  --size: calc(118 * var(--t));
-  right: calc(17 * var(--t) + var(--safe-right));
-  bottom: calc(25 * var(--t) + var(--safe-bottom));
+  right: calc(22 * var(--t) + var(--safe-right));
+  bottom: calc(30 * var(--t) + var(--safe-bottom));
+  width: calc(108 * var(--t));
+  height: calc(108 * var(--t));
+  margin: 0;
+  background: var(--you);
+  color: var(--umber);
+  font-size: calc(17 * var(--t));
 }
 
 #pad-hand {
-  --size: calc(86 * var(--t));
-  --cap: #4a3930;
-  --ink: var(--chalk);
-  right: calc(110 * var(--t) + var(--safe-right));
-  bottom: calc(110 * var(--t) + var(--safe-bottom));
+  right: calc(112 * var(--t) + var(--safe-right));
+  bottom: calc(112 * var(--t) + var(--safe-bottom));
+  width: calc(76 * var(--t));
+  height: calc(76 * var(--t));
+  background: rgb(43 33 28 / 82%);
+  border-color: var(--chalk);
+  font-size: calc(16 * var(--t));
+  font-weight: 700;
 }
 
+/* Longer words, in the same round button */
+#pad-shoot[data-move='layup'] {
+  font-size: calc(15 * var(--t));
+}
+
+#pad-shoot[data-move='rebound'] {
+  font-size: calc(12 * var(--t));
+}
+
+/* Brick red, so that you see it on the run: one tap now, and it goes down. */
 #pad-shoot.hot {
-  --cap: #d1532f;
-  --ink: var(--chalk);
+  background: #d1532f;
+  color: var(--chalk);
 }
 
 /* Now it counts: they go up for a shot, or nobody has the ball. */
 #pad-shoot.now {
-  --cap: var(--chalk);
-  --light: var(--you-light);
+  background: var(--chalk);
 }
 
 /* Nothing to reach for: too far away, or the ball is in both of their hands. */
 #pad-hand.idle:not(.held) {
-  opacity: 0.55;
+  border-color: rgb(234 223 200 / 35%);
+  color: rgb(234 223 200 / 45%);
 }
 
-.knob.held {
-  --light: #fff0b8;
-  filter: none;
-
-  .cap,
-  span {
-    transform: scale(0.93);
-  }
+#pad .held:not(#pad-stick) {
+  background: var(--chalk);
+  color: var(--umber);
 }
 
 /* The ring is where a sprint begins: see TOUCH.ring in src/config.ts. */
@@ -157,56 +99,33 @@ body[data-controls='touch'] {
   width: 112px;
   height: 112px;
   margin: -56px;
-
-  svg {
-    position: absolute;
-    overflow: visible;
-  }
-
-  .steel {
-    fill: #a59a88;
-  }
-
-  .top,
-  .side {
-    fill: var(--chalk);
-  }
-
-  .base {
-    inset: 0;
-    opacity: 0.55;
-  }
-
-  .thumb {
-    inset: calc(50% - 27px);
-    width: 54px;
-    height: 54px;
-    opacity: 0.75;
-  }
-
-  .floor {
-    fill: rgb(43 33 28 / 45%);
-  }
+  border: 3px solid rgb(234 223 200 / 55%);
+  border-radius: 50%;
+  background: rgb(43 33 28 / 35%);
 }
 
-/* While it is in use the ring steps back, so that the court shows through. */
-#pad-stick.held {
-  .base {
-    opacity: 0.45;
-  }
+#pad-stick i {
+  position: absolute;
+  inset: calc(50% - 25px);
+  border-radius: 50%;
+  background: rgb(234 223 200 / 60%);
+}
 
-  .thumb {
-    opacity: 0.95;
-    transform: translate(var(--dx), var(--dy));
-  }
+#pad-stick.held {
+  border-color: var(--chalk);
+}
+
+#pad-stick.held i {
+  background: var(--chalk);
+  transform: translate(var(--dx), var(--dy));
 }
 
 #pad-stick.sprint {
-  .steel,
-  .top,
-  .side {
-    fill: var(--you);
-  }
+  border-color: var(--you);
+}
+
+#pad-stick.sprint i {
+  background: var(--you);
 }
 
 /* Below the other score, out of reach of both thumbs. */

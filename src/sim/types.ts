@@ -56,8 +56,10 @@ export interface ShotAttempt {
   /** Take-off speed, and seconds from take-off to the top of the jump. */
   jumpSpeed: number;
   apexTime: number;
-  /** The shoot key came up. The ball leaves as soon as it can. */
+  /** The shoot key came up. The ball leaves as soon as it can. A dunk does not wait for it. */
   letGo: boolean;
+  /** Pressed for a dunk that somebody then stood in the way of. The ball goes near the top by itself. */
+  broken: boolean;
   /** Where the ball comes down on a dunk, aim error included. Worked out anew on the way up, until it goes down. */
   slam: Vec3 | null;
   /** Seconds from the press until the feet leave the ground. */
@@ -132,6 +134,8 @@ export interface PlayerState {
   cutZ: number;
   /** Remaining time during which an early press of each action key still counts. */
   jumpBuffer: number;
+  /** That press was for a dunk. It waits until they are close enough, also when the key is up again. */
+  forDunk: boolean;
   stealBuffer: number;
   crossoverBuffer: number;
   /** Time left after a catch in which a tap of the shoot key is ignored. */

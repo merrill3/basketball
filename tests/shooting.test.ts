@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { COURT, FINISH, SHOT } from '../src/config.ts';
 import { hoopDistance } from '../src/sim/court.ts';
 import { percentage } from '../tools/shot-lab.ts';
-import type { GameEvent } from '../src/sim/types.ts';
 import { find, has, liveGame, play, shootWith } from './support/court.ts';
 
 const SHOTS = 500;
@@ -30,21 +29,52 @@ describe('shooting', () => {
     }
   });
 
-  it('runs on for a dunk when Shoot is held a step too early, and shoots at once when it is let go', () => {
-    const drive = (hold: number): GameEvent[] => {
+  it('dunks on one tap as soon as the button says so, also a step or two too early', () => {
+    for (const tap of [1, 10, 24, 400]) {
       const game = liveGame({ me: [0, 7], foe: AWAY });
-      const p = game.players[0];
+      const me = game.players[0];
       let pressed = -1;
-      return play(game, 3, (g, i) => {
-        if (pressed < 0 && p.pos.z < 3.4) {
-          pressed = i;
-          expect(g.shotAhead(0)).toBe('dunk');
+      const seen = play(game, 3, (g, i) => {
+        if (pressed < 0 && me.pos.z < 5 && g.shotAhead(0) === 'dunk') pressed = i;
+        return { moveZ: -1, sprint: true, shoot: pressed >= 0 && i < pressed + tap };
+      }, undefined, (_, e) => has(e, 'score'));
+      expect(find(seen, 'shot')?.shot.kind, `held for ${tap} steps`).toBe('dunk');
+      expect(has(seen, 'score'), `held for ${tap} steps`).toBe(true);
+    }
+  });
+
+  it('lays the ball up near the top of the jump when somebody steps in the way of a dunk', () => {
+    for (const tap of [10, 400]) {
+      const game = liveGame({ me: [0, 7], foe: AWAY });
+      const [me, foe] = game.players;
+      let pressed = -1;
+      const seen = play(game, 3, (g, i) => {
+        if (pressed < 0 && me.pos.z < 5 && g.shotAhead(0) === 'dunk') pressed = i;
+        if (pressed >= 0 && i === pressed + 2) {
+          foe.pos.x = 0;
+          foe.pos.z = 1.2;
         }
-        return { moveZ: -1, sprint: true, shoot: pressed >= 0 && i < pressed + hold };
-      }, undefined, (_, seen) => has(seen, 'shot'));
-    };
-    expect(find(drive(400), 'shot')!.shot.kind).toBe('dunk');
-    expect(find(drive(4), 'shot')!.shot.kind).not.toBe('dunk');
+        return { moveZ: -1, sprint: true, shoot: pressed >= 0 && i < pressed + tap };
+      }, undefined, (_, e) => has(e, 'shot'));
+      const { kind, timingError } = find(seen, 'shot')!.shot;
+      expect(kind, `held for ${tap} steps`).toBe('layup');
+      expect(Math.abs(timingError)).toBeLessThan(FINISH.brokenOff + 0.02);
+      // Worse than what a good thumb does, or nobody would time a layup any more.
+      expect(Math.abs(timingError)).toBeGreaterThan(FINISH.perfectWindow);
+    }
+  });
+
+  it('forgets a tap for a dunk when you turn away before you get there', () => {
+    const game = liveGame({ me: [0, 7], foe: AWAY });
+    const me = game.players[0];
+    let pressed = -1;
+    const seen = play(game, 3, (g, i) => {
+      if (pressed < 0 && me.pos.z < 5 && g.shotAhead(0) === 'dunk') pressed = i;
+      const back = pressed >= 0 && i > pressed;
+      return { moveZ: back ? 1 : -1, sprint: true, shoot: pressed >= 0 && i < pressed + 8 };
+    });
+    expect(pressed).toBeGreaterThan(0);
+    expect(has(seen, 'shot')).toBe(false);
   });
 
   it('is much harder with a hand in the face', () => {
@@ -76,6 +106,26 @@ describe('shooting', () => {
       expect(shot.timing).toBe(label);
       expect(Math.abs(shot.timingError - offset)).toBeLessThan(SHOT.perfectWindow / 2);
     }
+  });
+
+  it('promises a dunk only where holding on really ends in one, along the baseline too', () => {
+    let promised = 0;
+    for (const side of [-1, 1]) {
+      for (const z of [0, 0.4, 0.8, 1.2, 1.6]) {
+        for (const slant of [0, 0.1, 0.2, 0.28]) {
+          const game = liveGame({ me: [6.8 * side, z], foe: [-6 * side, 10] });
+          let told = false;
+          const events = play(game, 2.5, (g) => {
+            told ||= hoopDistance(g.players[0].pos) > FINISH.dunkMaxRange && g.shotAhead(0) === 'dunk';
+            return { moveX: -side, moveZ: -slant, sprint: true, shoot: told };
+          }, undefined, (_, e) => has(e, 'shot'));
+          if (!told) continue;
+          promised++;
+          expect(find(events, 'shot')?.shot.kind, `${side} ${z} ${slant}`).toBe('dunk');
+        }
+      }
+    }
+    expect(promised).toBeGreaterThan(8);
   });
 
   it('turns a sprint at the rim into a dunk and a run into a layup', () => {
@@ -159,7 +209,7 @@ describe('shooting', () => {
         },
       );
       const what = `from ${x}, ${z}`;
-      expect(find(seen, 'shot')!.shot.kind, what).toBe('layup');
+      expect(find(seen, 'shot')!.shot.kind, what).toBe('dunk');
       expect(nearest, what).toBeGreaterThan(0.4);
       expect(hardest, what).toBeLessThan(0.5);
       expect(me.pos.z, what).toBeGreaterThan(COURT.baselineZ);
