@@ -675,12 +675,19 @@ export class Game {
       return p.finishes % 2 === (near ? 1 : 0) ? 'two' : 'one';
     }
     if (toward < FINISH.offBothFeet) return 'power';
+    // On the long arm the ball gets under the ring if the way is too short.
+    if (hoopDistance(p.pos) < FINISH.rollRange) return 'lay';
     return p.finishes % 3 === 0 ? (near ? 'lay' : 'roll') : near ? 'roll' : 'lay';
   }
 
   /** After a dunk that counts: hands on the ring, the body swings under it. */
   private hangOn(p: PlayerState): void {
     if (p.hang <= 0 || p.pos.y > FINISH.hangHeight || p.vel.y > 0) return;
+    // Pushed too far away to hold on.
+    if (hoopDistance(p.pos) > FINISH.hangReach) {
+      p.hang = 0;
+      return;
+    }
     p.hang = Math.max(0, p.hang - STEP);
     p.pos.y = FINISH.hangHeight;
     p.vel.y = 0;
@@ -1088,7 +1095,10 @@ export class Game {
     const low = p.action === 'crossover';
     const settled = ball.carryTime >= ball.carryLength || low;
     if (!isDribbling(p)) {
+      // In both hands: the next dribble starts in the right one, not on its way there.
       p.dribblePhase = 0;
+      p.handSide = p.ballHand;
+      p.cross = 'front';
     } else if (settled && dribble(p, STEP)) {
       this.events.push({ type: 'dribble', player: p.id, x: ball.pos.x, z: ball.pos.z, low });
     }

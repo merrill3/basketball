@@ -71,6 +71,13 @@ function film(
   }
 }
 
+/** How far a point is from the straight line between two others. */
+function fromLine(point: Vector3, from: Vector3, to: Vector3): number {
+  const way = to.clone().sub(from);
+  const share = Math.min(1, Math.max(0, point.clone().sub(from).dot(way) / way.lengthSq()));
+  return point.distanceTo(from.clone().addScaledVector(way, share));
+}
+
 /** Runs that end with the toes at a line: where they start, which way in degrees, and when they let go. */
 const TO_THE_LINE = [
   [3, 1.5, 96, 0.8],
@@ -251,6 +258,47 @@ describe('figures', () => {
       });
     }
     expect(nearest).toBeGreaterThan(0.24);
+  });
+
+  it('step apart for a ball that goes through their legs', () => {
+    const start = 0.7;
+    for (const [moveX, moveZ] of [[0, 0], [0, -1], [1, 0], [-1, 0]]) {
+      const game = liveGame({ me: [0, 6], foe: [0, 4.6] });
+      let nearest = Infinity;
+      let through = false;
+      const keys = (t: number): Partial<PlayerInput> => ({
+        moveX: t > start - 0.12 ? moveX * 0.4 : 0,
+        moveZ: t > start - 0.12 ? moveZ * 0.4 : 0,
+        crossover: t >= start && t < start + 0.02,
+      });
+      film(game, start + 0.3, [keys, () => ({})], ([me], view) => {
+        const p = view.players[0];
+        if (p.action !== 'crossover') return;
+        expect(p.cross).toBe('between');
+        if (Math.abs(p.handSide) < 0.3) through = true;
+        const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+        for (const side of SIDES) {
+          const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+          nearest = Math.min(nearest, fromLine(ball, hip, knee), fromLine(ball, knee, ankle));
+        }
+      });
+      expect(through).toBe(true);
+      // The ball's own radius, and a little for the leg.
+      expect(nearest, `toward ${moveX}, ${moveZ}`).toBeGreaterThan(0.14);
+    }
+  });
+
+  it('keep the ball out of their face when they stop a run away from the hoop to shoot', () => {
+    const game = liveGame({ me: [0, 4], foe: [-6, 1] });
+    let nearest = Infinity;
+    film(game, 1.7, [(t) => (t < 0.9 ? { moveZ: 1 } : { shoot: true }), () => ({})], ([me], view) => {
+      const p = view.players[0];
+      if (p.shotKind !== 'jumper' || !p.hasBall) return;
+      const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+      nearest = Math.min(nearest, me.at(BONE.head, -0.1).distanceTo(ball));
+    });
+    expect(nearest).toBeLessThan(1);
+    expect(nearest).toBeGreaterThan(0.3);
   });
 
   it('bring the ball up in front of the body, also out of a run', () => {

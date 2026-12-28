@@ -431,9 +431,13 @@ export const FINISH = {
   offBothFeet: 2.8,
   closeRange: 1.3,
   beatenBy: 0.3,
+  /** Nearer to the hoop than this nobody rolls it in: the ball would come up under the ring. */
+  rollRange: 1.9,
   showSpeed: 5.3,
   /** After a basket the dunker holds on to the ring: feet this high, at least and at most this long, longer with more speed. */
   hangHeight: 0.8,
+  /** Farthest from the middle of the ring that the hands still hold on to it. */
+  hangReach: 0.6,
   hangTime: [0.12, 0.42] as [number, number],
   /** And the ring stops the flight this hard, in m/s per second. */
   hangBrake: 22,

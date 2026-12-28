@@ -37,6 +37,8 @@ const TIPTOE = 0.85;
 const TOUCH_DOWN = 0.15;
 /** Slower than this a jump goes off both feet, in m/s: layups and dunks, and jumps without the ball. */
 const BOTH_FEET = { finish: 2.9, jump: 2.4 };
+/** A ball through the legs: meters between the feet, front to back, when the ball is there as a share of the move, and how far it must be past the middle before they close. */
+const PARTED = { apart: 0.66, halfway: 0.5, past: 0.1 };
 /** Up and down, side to side, ahead and back, and turning of the hips while running. */
 const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.09, chestTurn: 0.31 };
 /**
@@ -100,7 +102,8 @@ export class Mover {
   private readonly shown: Pose;
   private readonly ground: Ground = {
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
-    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1, insideX: false, insideZ: false,
+    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1,
+    split: 0, splitBy: 0, splitIn: 0, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
   private landing = 0;
@@ -252,6 +255,7 @@ export class Mover {
       g.takeOff = both ? 2 : 1;
       this.offOne = !both;
     }
+    this.partLegs(me);
     g.takeOffIn = Math.max(0, me.actionLength - me.actionTime);
     g.kneeSide = me.hasBall ? (me.ballHand > 0 ? 1 : 0) : m.near;
     const plays = me.hasBall && m.view.phase === 'live';
@@ -260,6 +264,17 @@ export class Mover {
     // The left foot lands while the right hand pushes the ball down, and the other way round.
     g.beat = me.dribblePhase + (me.ballHand > 0 ? 0 : 0.5);
     g.beatLength = me.dribbling && me.action === 'free' ? me.speed * me.dribblePeriod : 0;
+  }
+
+  /** Before the ball goes through the legs the feet get out of its way, and stay there until it is past them. */
+  private partLegs(me: PlayerView): void {
+    const { ground: g } = this;
+    g.split = 0;
+    if (me.cross !== 'between' || !me.dribbling || me.handSide * me.ballHand > PARTED.past) return;
+    const move = me.action === 'crossover';
+    g.split = me.ballHand > 0 ? 1 : -1;
+    g.splitBy = PARTED.apart;
+    g.splitIn = Math.max(0, move ? PARTED.halfway * me.actionLength - me.actionTime : (PARTED.halfway - me.dribblePhase) * me.dribblePeriod);
   }
 
   private countBounces(me: PlayerView): void {

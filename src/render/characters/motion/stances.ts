@@ -263,8 +263,8 @@ export const STANCES = {
   /** Off both feet, the ball in both hands and the shoulders square, through whoever stands there. */
   power: stance({
     crouch: -0.04,
-    hips: [0, 0.06, 0],
-    chest: [0.06, 0.03, 0],
+    hips: [0, 0.02, 0],
+    chest: [0.06, -0.05, 0],
     feet: [0.2, 0, 0.16],
     right: { hand: [-0.06, 0.48, 0.24], elbow: [0.5, -0.3, 1], twist: 1.4, bend: 0.3, curl: 0.2 },
     left: { hand: [-0.03, 0.4, 0.27], elbow: [0.95, -0.3, 0.5], twist: 0, curl: 0.12 },

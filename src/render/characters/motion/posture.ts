@@ -100,7 +100,7 @@ const ROLL: Track = [
 ];
 const POWER: Track = [
   [0.16, STANCES.dip],
-  [0.5, STANCES.power],
+  [0.42, STANCES.power],
   [1, STANCES.power],
   [1.3, STANCES.laidUp],
   [1.65, STANCES.drop],
@@ -129,7 +129,7 @@ const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROL
  * Holding on to the ring: speed in m/s from which the swing grows, how far the body swings in radians, seconds for once
  * there and back, the legs a moment later and farther, and how long it goes on without holding on.
  */
-const SWING = { from: 1.5, least: 0.2, most: 0.95, period: 2.2, late: 0.08, legs: 1.3, after: 0.3 };
+const SWING = { from: 1.5, least: 0.2, most: 0.95, period: 2.2, late: 0.08, legs: 1.3, grip: 20, drop: 7 };
 /** After a dunk: hanging on the ring, then arms down for the landing. */
 const DUNKED: Track = [
   [1, STANCES.slam],
@@ -195,6 +195,8 @@ export class Posture {
   /** 0..1: how much of a pull-up and of a fadeaway this jump shot is, and which way the run went, in the world. */
   private pull = 0;
   private fades = 0;
+  /** The knees bend for a jump shot, and the run into it has been seen. */
+  private loading = false;
   private runX = 0;
   private runZ = 0;
 
@@ -202,7 +204,9 @@ export class Posture {
   offOne = false;
   /** Speed at the start of a dunk, 0..1. */
   private arrival = 0;
-  private sinceDunk = 0;
+  /** 0..1: how much the body hangs on the ring, and for how many seconds it has. */
+  private holds = 0;
+  private swung = 0;
 
   private readonly style: Style;
   private readonly aim: Pose = this.pose.slice();
@@ -225,6 +229,8 @@ export class Posture {
   reset(): void {
     this.pose.set(STANCES.stand[1]);
     this.speeds.fill(0);
+    this.pull = this.fades = this.holds = this.swung = 0;
+    this.loading = false;
   }
 
   update(m: Moment, stride: Stride, mood: Mood): void {
@@ -240,7 +246,11 @@ export class Posture {
     const near = m.view.phase === 'live' ? 1 - smooth((Seen.flat(m.foeAt) - ALERT.full) / (ALERT.none - ALERT.full)) : 0;
     this.alert += (near - this.alert) * (1 - Math.exp(-m.dt * 6));
     this.stays = me.action === 'crossover' ? 1 : Math.max(0, this.stays - m.dt / STAY_LOW.time);
-    this.sinceDunk = me.shotKind === 'dunk' && me.released ? this.sinceDunk + m.dt : 0;
+    // Once the hands let go the body swings no farther, and the legs come down under it.
+    if (me.hang > 0) this.swung = this.holds < 0.01 ? m.dt : this.swung + m.dt;
+    const hangs = me.hang > 0 ? 1 : 0;
+    this.holds += (hangs - this.holds) * (1 - Math.exp(-m.dt * (hangs ? SWING.grip : SWING.drop)));
+    if (me.action !== 'gather') this.loading = false;
     if (me.shotKind === 'dunk' && !me.airborne) this.arrival = clamp01((me.speed - SWING.from) / (MOVE.sprintSpeed - SWING.from));
     this.sinceShot = me.shotKind !== null && !me.released ? 0 : this.sinceShot + m.dt;
     const hand: Side = me.ballHand > 0 ? 1 : 0;
@@ -446,7 +456,7 @@ export class Posture {
           const form = FINISHES[me.shotForm === 'jumper' ? 'lay' : me.shotForm];
           const time = me.shotKind === 'layup' ? Math.max(1, me.shotProgress) : me.hang > 0 ? 1.4 : me.shotProgress;
           this.finish(me.shotKind === 'dunk' ? (me.shotForm === 'two' ? DUNKED_TWO : DUNKED) : form, time, hand, knee);
-          if (me.shotKind === 'dunk') this.swingOnRing(m);
+          if (me.shotKind === 'dunk') this.swingOnRing();
         }
         return;
       }
@@ -485,13 +495,12 @@ export class Posture {
   }
 
   /** The hands stop at the ring, the rest of the body does not: it swings on under it, the legs last. */
-  private swingOnRing(m: Moment): void {
+  private swingOnRing(): void {
     const { aim } = this;
-    const share = m.me.hang > 0 || this.sinceDunk < SWING.after ? smooth(this.sinceDunk / 0.1) : 0;
-    const way = lerp(SWING.least, SWING.most, this.arrival) * share;
+    const way = lerp(SWING.least, SWING.most, this.arrival) * this.holds;
     const turn = (Math.PI * 2) / SWING.period;
-    const body = Math.sin(this.sinceDunk * turn) * way;
-    const legs = Math.sin(Math.max(0, this.sinceDunk - SWING.late) * turn) * way * SWING.legs;
+    const body = Math.sin(this.swung * turn) * way;
+    const legs = Math.sin(Math.max(0, this.swung - SWING.late) * turn) * way * SWING.legs;
     aim[P.hipPitch] -= body;
     aim[P.chestPitch] -= body * 0.6;
     aim[P.shiftZ] -= Math.sin(body) * 0.45;
@@ -508,7 +517,8 @@ export class Posture {
     if (me.action === 'gather' && me.actionTime < me.actionLength * 0.6) {
       const speed = Math.hypot(me.vx, me.vz);
       const pull = smooth((speed - PULL_UP.from) / (PULL_UP.full - PULL_UP.from));
-      if (pull > this.pull || me.actionTime < 0.02) {
+      if (pull > this.pull || !this.loading) {
+        this.loading = true;
         this.pull = pull;
         this.runX = speed > 0.1 ? me.vx / speed : 0;
         this.runZ = speed > 0.1 ? me.vz / speed : 0;
@@ -521,9 +531,11 @@ export class Posture {
     const brake = this.pull * (1 - smooth((t - 0.35) / 0.5));
     m.turnToMe(this.runX, this.runZ, against);
     aim[P.shiftX] -= against.x * PULL_UP.hips * brake;
-    aim[P.shiftZ] -= against.z * PULL_UP.hips * brake;
+    // Out of a run away from the hoop nothing leans forward: the ball comes up right there.
+    const ahead = Math.min(0, against.z);
+    aim[P.shiftZ] -= ahead * PULL_UP.hips * brake;
     aim[P.chestRoll] -= against.x * PULL_UP.lean * brake;
-    aim[P.chestPitch] += against.z * PULL_UP.lean * brake;
+    aim[P.chestPitch] += ahead * PULL_UP.lean * brake;
 
     const inAir = smooth((t - 0.32) / 0.4) * smooth(m.toLanding / 0.3);
     const fall = this.fades * inAir;

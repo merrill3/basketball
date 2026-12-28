@@ -60,9 +60,15 @@ function dribbleTop(p: PlayerState): number {
  */
 const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
   front: { middle: 0.38, bend: 2, floorAt: 0.5 },
-  between: { middle: -0.02, bend: 2, floorAt: 0.5 },
+  between: { middle: 0.06, bend: 0.8, floorAt: 0.5 },
   behind: { middle: -0.36, bend: 4, floorAt: 0.6 },
 };
+
+/**
+ * Through the legs the ball comes from in front and goes on under the front thigh: this far behind the middle of the body on the
+ * other side, from this share of the way there. It is brought back to the front when the bounce is this far along.
+ */
+const UNDER = { ahead: 0.32, behind: -0.13, from: 0.55, front: [0.7, 0.88] };
 
 /** The way of the ball in a jump shot, by the share of the time to the top of the jump, in meters above and ahead of the feet. */
 const JUMPER = {
@@ -73,11 +79,11 @@ const JUMPER = {
 /** Points on the way of the ball in layups and dunks: share of the time to the top of the jump, then meters ahead of the feet, to the side and up. */
 type Way = readonly (readonly [time: number, forward: number, side: number, up: number])[];
 const FINISHES: Record<Exclude<Form, 'jumper'>, Way> = {
-  lay: [[0, 0.34, 0.16, 1.05], [0.2, 0.33, 0.15, 1.2], [0.45, 0.28, 0.13, 1.76], [0.67, 0.24, 0.13, 2.2], [0.88, 0.25, 0.12, 2.4], [1.4, 0.28, 0.1, 2.36]],
+  lay: [[0, 0.34, 0.16, 1.05], [0.2, 0.33, 0.15, 1.2], [0.45, 0.28, 0.13, 1.76], [0.67, 0.24, 0.13, 2.2], [0.88, 0.25, 0.12, 2.38], [1, 0.25, 0.12, 2.4], [1.4, 0.25, 0.12, 2.4]],
   // From below, on a long arm past the hands of a defender.
-  roll: [[0, 0.36, 0.2, 0.98], [0.2, 0.43, 0.24, 1.12], [0.45, 0.48, 0.22, 1.72], [0.67, 0.4, 0.18, 2.18], [0.88, 0.29, 0.13, 2.4], [1.4, 0.29, 0.1, 2.36]],
+  roll: [[0, 0.36, 0.2, 0.98], [0.2, 0.43, 0.24, 1.12], [0.45, 0.48, 0.22, 1.72], [0.67, 0.4, 0.18, 2.18], [0.88, 0.28, 0.13, 2.38], [1, 0.25, 0.12, 2.4], [1.4, 0.25, 0.12, 2.4]],
   // Straight up from the chin.
-  power: [[0, 0.32, 0.05, 1.05], [0.22, 0.29, 0.04, 1.2], [0.45, 0.25, 0.05, 1.76], [0.67, 0.22, 0.06, 2.2], [0.88, 0.25, 0.07, 2.4], [1.4, 0.28, 0.07, 2.36]],
+  power: [[0, 0.32, 0.05, 1.05], [0.22, 0.29, 0.04, 1.2], [0.45, 0.25, 0.05, 1.76], [0.67, 0.22, 0.06, 2.2], [0.88, 0.25, 0.07, 2.38], [1, 0.25, 0.07, 2.4], [1.4, 0.25, 0.07, 2.4]],
   // Behind the head first, and over the ring from there.
   one: [[0, 0.33, 0.16, 1.05], [0.18, 0.3, 0.18, 1.3], [0.38, 0.12, 0.2, 1.95], [0.56, -0.08, 0.19, 2.24], [0.72, 0, 0.17, 2.36], [1, 0.2, 0.12, 2.4]],
   two: [[0, 0.33, 0.04, 1.05], [0.18, 0.3, 0.03, 1.3], [0.38, 0.18, 0.02, 1.95], [0.56, 0.04, 0.01, 2.3], [0.72, 0.06, 0, 2.38], [1, 0.2, 0, 2.4]],
@@ -325,7 +331,15 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     // On its way to the other hand the ball passes the body, never through it.
     const { middle, bend } = WAYS[p.cross];
     const between = lerp(middle, tucked, Math.abs(p.handSide) ** bend);
-    forward = middle > 0 ? Math.max(tucked, between) : between;
+    const there = p.handSide * p.ballHand;
+    if (p.cross === 'between' && there < 1) {
+      const [low, high] = UNDER.front;
+      const up = p.action === 'crossover' ? 0 : smooth((p.dribblePhase - low) / (high - low));
+      forward =
+        there < 0
+          ? lerp(middle, Math.max(tucked, UNDER.ahead), (-there) ** bend)
+          : lerp(lerp(middle, UNDER.behind, smooth(there / UNDER.from)), tucked, up);
+    } else forward = middle > 0 ? Math.max(tucked, between) : between;
     side = lerp(DRIBBLE.side, DRIBBLE.sideGuarded, p.guarded) * p.handSide;
     up = BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s);
   }

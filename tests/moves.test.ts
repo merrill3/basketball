@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DRIBBLE, FINISH } from '../src/config.ts';
 import type { Form, PlayerId } from '../src/sim/types.ts';
-import { find, liveGame, play, shootWith } from './support/court.ts';
+import { find, has, liveGame, play, put, shootWith } from './support/court.ts';
 
 type Start = { from: [number, number]; foe: [number, number]; sprint?: boolean; pressAt?: number; before?: number };
 
@@ -41,6 +41,44 @@ describe('finishes', () => {
       expect(finish(id, { from: [0, 0.95], foe: AWAY }).form).toBe('power');
       expect(finish(id, { from: [0, 6], foe: [0.8, 2.3] }).form).toBe('roll');
     }
+  });
+
+  it('go in just as often whichever kind it is, also when let go early', () => {
+    /** Baskets out of 16 layups that leave the hand this long after take-off. */
+    const made = (before: number, pressAt: number, after: number): number => {
+      let count = 0;
+      for (let seed = 1; seed <= 16; seed++) {
+        const game = liveGame({ seed, me: [0, 6], foe: AWAY });
+        const p = game.players[0];
+        p.finishes = before;
+        const seen = play(game, 3, () => ({
+          moveZ: -1,
+          shoot: p.shot ? p.action !== 'shoot' || p.actionTime < after : p.action === 'free' && p.pos.z < pressAt,
+        }), undefined, (_, s) => has(s, 'score') || has(s, 'rebound'));
+        if (find(seen, 'score')) count++;
+      }
+      return count;
+    };
+    for (const pressAt of [1.3, 1.6, 2]) {
+      for (const after of [0.15, 0.2, 0.38, 0.47]) {
+        const [lay, roll] = [made(0, pressAt, after), made(2, pressAt, after)];
+        expect(Math.abs(lay - roll), `from ${pressAt} m, let go after ${after} s`).toBeLessThan(4);
+        expect(lay).toBeGreaterThan(12);
+      }
+    }
+  });
+
+  it('lets go of the ring when somebody has pushed the dunker away from it', () => {
+    const game = liveGame({ me: [0, 7], foe: AWAY });
+    const p = game.players[0];
+    const shoot = shootWith(0);
+    play(game, 3.5, (g, i) => ({ moveZ: -1, sprint: true, ...(p.shot || p.pos.z < 2.3 ? shoot(g, i) : {}) }), undefined, () => p.hang > 0);
+    expect(p.hang).toBeGreaterThan(0);
+    put(game, 0, 0.5, 0.7);
+    p.pos.y = 0.9;
+    play(game, 0.3);
+    expect(p.hang).toBe(0);
+    expect(p.pos.y).toBeLessThan(FINISH.hangHeight);
   });
 
   it('hangs on the ring after a dunk that counts, not after a layup, and jumps no higher for it', () => {

@@ -246,6 +246,7 @@ export class ViewBuffer {
         this.lastBend[p.id] = p.shot.bend;
       } else if (p.action !== 'shoot') {
         this.lastShot[p.id] = null;
+        this.lastForm[p.id] = 'jumper';
       }
       o.shotKind = this.lastShot[p.id];
       o.shotForm = this.lastForm[p.id];
