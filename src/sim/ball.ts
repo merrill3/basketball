@@ -7,6 +7,8 @@ import { clamp, vec } from './vec.ts';
 /** Radius of the circle through the middle of the ring's metal. */
 const RING = HOOP.rimRadius + HOOP.rimTube;
 const R = BALL.radius;
+/** What a dead ball bounces off: a body this thick, from the shins to the top of the head. */
+const BODY = { radius: 0.19, from: 0.3, to: 1.7 };
 /** A ball that comes up through the net gets no higher than this: its top at the ring. */
 const NET_STOPS = RIM_CENTER.y - R;
 
@@ -22,9 +24,14 @@ export const createBall = (owner: PlayerId | null = null): BallState => ({
   stillTime: 0,
   hold: vec(),
   carryFrom: vec(),
+  carryVel: vec(),
   carryTime: 1,
   carryLength: 0,
   carryArc: 0,
+  carrySide: 1,
+  stray: vec(),
+  strayVel: vec(),
+  ledBy: vec(),
 });
 
 export interface BallListener {
@@ -291,6 +298,18 @@ function hitFloor(ball: BallState, h: number, listener: BallListener): void {
   }
   const speed = bounce(ball, 0, 1, 0, R - pos.y, BALL.floorBounce, BALL.floorGrip);
   if (speed > 0) listener.onContact('floor', speed);
+}
+
+/** A ball that nobody is after bounces off whoever stands in its way. `feet` is where they stand. */
+export function hitBody(ball: BallState, feet: Vec3): void {
+  const { pos } = ball;
+  const dx = pos.x - feet.x;
+  const dy = pos.y - clamp(pos.y, feet.y + BODY.from, feet.y + BODY.to);
+  const dz = pos.z - feet.z;
+  const d = Math.hypot(dx, dy, dz);
+  const reach = R + BODY.radius;
+  if (d >= reach || d < 1e-6) return;
+  bounce(ball, dx / d, dy / d, dz / d, reach - d, BALL.bodyBounce, BALL.boardGrip);
 }
 
 /**

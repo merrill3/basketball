@@ -19,6 +19,9 @@ export interface PlayerView {
   vz: number;
   /** Speed along the ground. */
   speed: number;
+  /** Speed the feet are working toward. The difference is what the body leans into. */
+  wantX: number;
+  wantZ: number;
   /** Facing. Matches rotation.y of a model that looks toward -z. */
   yaw: number;
   action: Action;
@@ -88,6 +91,8 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   vy: 0,
   vz: 0,
   speed: 0,
+  wantX: 0,
+  wantZ: 0,
   yaw: 0,
   action: 'free',
   actionTime: 0,
@@ -189,6 +194,8 @@ export class ViewBuffer {
       o.vy = p.vel.y;
       o.vz = p.vel.z;
       o.speed = Math.hypot(p.vel.x, p.vel.z);
+      o.wantX = p.wantX;
+      o.wantZ = p.wantZ;
       o.yaw = p.facing;
       o.action = p.action;
       o.actionTime = p.actionTime;

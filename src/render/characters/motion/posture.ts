@@ -5,19 +5,30 @@ import type { Moment } from './moment.ts';
 import { Moment as Seen } from './moment.ts';
 import type { Mood } from './mood.ts';
 import type { Pose, Stances } from './pose.ts';
-import { A, P, armAt, blend } from './pose.ts';
-import { settle } from './spring.ts';
+import { A, P, POSE_SIZE, armAt, blend, legAt } from './pose.ts';
+import { settle, sway } from './spring.ts';
 import { STANCES } from './stances.ts';
 import type { Stride } from './stride.ts';
 
 /** How fast the body changes from one stance to the next, in 1/seconds. */
-const RATE = { calm: 8, move: 14, quick: 24, snap: 34, jump: 46 };
+const RATE = { calm: 8, move: 14, quick: 24, snap: 26, jump: 46 };
 /** The spring runs this far behind a moving target, so jumps are read this far ahead. */
 const JUMP_LEAD = 2 / RATE.jump;
 
-/** Lean in radians per meter per second squared of push, and at most. */
-const LEAN = 0.0115;
-const LEAN_MAX = 0.34;
+/**
+ * Nothing in a body arrives at the same time. The hips go first, the chest follows,
+ * and the arms come last and swing a little past where they are going.
+ */
+const PARTS = [
+  { from: P.crouch, to: P.chestYaw, quick: 1.25, loose: 0 },
+  { from: P.chestYaw, to: P.feetWidth, quick: 1, loose: 0.22 },
+  { from: P.feetWidth, to: armAt(0), quick: 1.25, loose: 0 },
+  { from: armAt(0), to: legAt(0), quick: 0.85, loose: 0.42 },
+  { from: legAt(0), to: POSE_SIZE, quick: 1, loose: 0 },
+];
+
+/** How far the chest turns toward a loose ball or a pass, in radians. */
+const CATCH = { most: 0.75 };
 
 /** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. */
 const FALL = { lean: 0.8, shift: 0.17, drop: 0.1 };
@@ -119,7 +130,13 @@ export class Posture {
       rate = me.action === 'crossover' ? RATE.snap : RATE.move;
       if (mood.apply(aim, m, stride.pace)) rate = RATE.calm;
     }
-    settle(this.pose, this.speeds, aim, rate, m.dt);
+    if (rate === RATE.jump) settle(this.pose, this.speeds, aim, rate, m.dt);
+    else {
+      for (const { from, to, quick, loose } of PARTS) {
+        if (loose > 0) sway(this.pose, this.speeds, aim, rate * quick, loose, m.dt, from, to);
+        else settle(this.pose, this.speeds, aim, rate * quick, m.dt, from, to);
+      }
+    }
   }
 
   /** On defense, near the ball and not chasing it at full speed. */
@@ -157,24 +174,29 @@ export class Posture {
     if (me.winded) blend(aim, STANCES.winded[hand], stand * (1 - guard) * (me.hasBall ? 0 : 1));
 
     this.turnHips(m, pace, hips);
-    // Lean into every change of speed or direction, from the ankles up.
-    const forward = clamp(-m.push.z * LEAN, -LEAN_MAX, LEAN_MAX);
-    const right = clamp(m.push.x * LEAN, -LEAN_MAX, LEAN_MAX);
-    aim[P.chestPitch] += forward * 0.9;
-    aim[P.hipPitch] += forward * 0.35;
-    aim[P.shiftZ] -= forward * 0.42;
-    aim[P.chestRoll] += right * 0.85;
-    aim[P.hipRoll] += right * 0.3;
-    aim[P.shiftX] += right * 0.42;
-    aim[P.crouch] += Math.hypot(forward, right) * 0.2;
+    this.faceTheBall(m);
+  }
+
+  /** The chest opens toward a ball that is about to be caught. */
+  private faceTheBall(m: Moment): void {
+    const { aim } = this;
+    const { ball, view, me } = m;
+    if (view.ball.owner !== null && !me.hasBall) return;
+    const away = Seen.flat(ball);
+    const near = (1 - smooth((away - 1.6) / 1.6)) * smooth((away - 0.4) / 0.25);
+    if (near <= 0) return;
+    const way = clamp(Math.atan2(-ball.x, -ball.z) - aim[P.chestYaw], -CATCH.most, CATCH.most);
+    aim[P.chestYaw] += way * near;
+    aim[P.hipYaw] += way * near * 0.35;
   }
 
   /** Hips turn toward the run while the chest keeps facing the play. */
   private turnHips(m: Moment, pace: number, upright: number): void {
     const { aim, guard } = this;
-    const { x, z } = m.velocity;
-    const speed = Math.hypot(x, z);
-    if (speed < 0.6) return;
+    // They are already on their way while the feet still brake.
+    const x = (m.velocity.x + m.want.x) / 2;
+    const z = (m.velocity.z + m.want.z) / 2;
+    if (Math.hypot(x, z) < 0.6) return;
     const way = Math.atan2(-x, -z);
     if (Math.abs(way) > 2.05) this.backward = true;
     else if (Math.abs(way) < 1.5) this.backward = false;

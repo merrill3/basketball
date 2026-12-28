@@ -41,7 +41,8 @@ describe('the opponent plays fair', () => {
         game.step([me.update(game), foe.update(game)]);
         const [a, b] = game.players;
         // A push from the other body can add speed for a moment, to either player.
-        const touching = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < MOVE.bodyRadius * 2 + 0.02;
+        const reach = MOVE.bodyRadius * 2 + MOVE.bodyGive + 0.02;
+        const touching = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < reach;
         sinceContact = touching ? 0 : sinceContact + STEP;
         if (game.phase === 'live' && sinceContact > 0.25) {
           for (const p of game.players) {

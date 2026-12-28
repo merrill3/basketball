@@ -1,9 +1,20 @@
 import { Vector3 } from 'three';
-import { HOOP, SIM } from '../../../config.ts';
-import { rightX, rightZ } from '../../../sim/vec.ts';
+import { HOOP, MOVE, SIM } from '../../../config.ts';
+import { clamp01, lerp, rightX, rightZ } from '../../../sim/vec.ts';
 import type { GameView, PlayerView } from '../../view.ts';
+import { Spring } from './spring.ts';
 
 const v = new Vector3();
+
+/**
+ * The body leans into the speed it wants before it has it: radians per missing meter per second,
+ * and at most. It is there at once and lets go slowly, both in 1/seconds.
+ */
+const LEAN = { perSpeed: 0.095, most: 0.42, in: 27, out: 8 };
+/** Between the plays nobody is in a hurry. */
+const CALM = 0.6;
+/** Chest to chest nobody can lean any farther into the other one than this. */
+const LEAN_ON = 0.12;
 
 /**
  * The game as one player sees it: everything is measured from their feet,
@@ -20,15 +31,25 @@ export class Moment {
   readonly ball = new Vector3();
   readonly foeAt = new Vector3();
   readonly ring = new Vector3();
-  /** Speed over the ground, and how hard the body pushes to change it. */
+  /** Speed over the ground, and how hard it changes. */
   readonly velocity = new Vector3();
   readonly push = new Vector3();
+  /** Speed the player asked for, and the lean of the whole body into it: radians toward x and z. */
+  readonly want = new Vector3();
+  readonly lean = new Vector3();
+  /** The same lean in the world. */
+  leanX = 0;
+  leanZ = 0;
   /** Seconds until the feet are back on the ground. 0 when they are. */
   toLanding = 0;
   /** Seconds since leaving the ground. */
   inAir = 0;
 
   private readonly worldPush = new Vector3();
+  private pullX = 0;
+  private pullZ = 0;
+  private readonly tiltX = new Spring();
+  private readonly tiltZ = new Spring();
   private lastVx = 0;
   private lastVz = 0;
 
@@ -42,6 +63,8 @@ export class Moment {
     this.toMe(foe.x, foe.y, foe.z, this.foeAt);
     this.toMe(0, HOOP.rimHeight, 0, this.ring);
     this.turnToMe(me.vx, me.vz, this.velocity);
+    this.turnToMe(me.wantX, me.wantZ, this.want);
+    this.leanInto(dt);
 
     if (dt > 0) {
       const k = 1 - Math.exp(-dt / 0.05);
@@ -56,8 +79,50 @@ export class Moment {
     this.toLanding = me.airborne ? (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 2 * g * me.y))) / g : 0;
   }
 
+  private leanInto(dt: number): void {
+    const { me } = this;
+    const perSpeed = me.airborne ? 0 : LEAN.perSpeed * (this.view.phase === 'live' ? 1 : CALM);
+    let x = (me.wantX - me.vx) * perSpeed;
+    let z = (me.wantZ - me.vz) * perSpeed;
+    const wanted = Math.hypot(x, z);
+    if (wanted > LEAN.most) {
+      x *= LEAN.most / wanted;
+      z *= LEAN.most / wanted;
+    }
+    // Someone in the way is leaned on, not walked through.
+    const toFoeX = this.foe.x - me.x;
+    const toFoeZ = this.foe.z - me.z;
+    const gap = Math.hypot(toFoeX, toFoeZ);
+    if (gap > 1e-3 && gap < 1.4) {
+      const into = (x * toFoeX + z * toFoeZ) / gap;
+      const most = lerp(LEAN_ON, LEAN.most, clamp01((gap - MOVE.bodyRadius * 2.2) / 0.6));
+      const less = Math.max(0, into - most) / gap;
+      x -= toFoeX * less;
+      z -= toFoeZ * less;
+    }
+    if (dt > 0) {
+      const now = Math.hypot(this.tiltX.value, this.tiltZ.value);
+      const fresh = clamp01((Math.hypot(x, z) / Math.max(0.05, now) - 0.25) / 0.6);
+      const rate = lerp(LEAN.out, LEAN.in, fresh);
+      // The muscles need a moment to pull: without it every lean would start with a jerk.
+      const pull = 1 - Math.exp(-rate * dt);
+      this.pullX += (x - this.pullX) * pull;
+      this.pullZ += (z - this.pullZ) * pull;
+      this.leanX = this.tiltX.update(this.pullX, rate, dt);
+      this.leanZ = this.tiltZ.update(this.pullZ, rate, dt);
+    }
+    this.turnToMe(this.leanX, this.leanZ, this.lean);
+  }
+
   /** Forgets how the player moved before a cut to another place. */
   cut(): void {
+    this.pullX = 0;
+    this.pullZ = 0;
+    this.tiltX.reset();
+    this.tiltZ.reset();
+    this.leanX = 0;
+    this.leanZ = 0;
+    this.lean.set(0, 0, 0);
     this.lastVx = this.me.vx;
     this.lastVz = this.me.vz;
     this.worldPush.set(0, 0, 0);
@@ -71,7 +136,7 @@ export class Moment {
   }
 
   /** A direction along the ground, turned into the player's own right and back. */
-  private turnToMe(x: number, z: number, out: Vector3): Vector3 {
+  turnToMe(x: number, z: number, out: Vector3): Vector3 {
     const c = rightX(this.yaw);
     const s = rightZ(this.yaw);
     return out.set(x * c + z * s, 0, z * c - x * s);

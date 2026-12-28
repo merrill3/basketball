@@ -22,6 +22,8 @@ const DRIBBLE_WAIT = 0.2;
 const IN_REACH = 0.98;
 /** Both hands stay on the ball this long after a catch. */
 const TWO_HANDS = 0.2;
+/** A hand does not cross the body for a ball that is this far over on the other side. */
+const ACROSS = 0.24;
 /** Seconds that a dunker may hang on to the ring. */
 const LONGEST_HANG = 0.42;
 /** Distance from the palm to the ring in a hooked hand. */
@@ -32,7 +34,12 @@ const GRAB = 42;
 /** On its way to a new job a hand passes the shoulder at this distance, in front of the body. */
 const PASS = 0.36;
 /** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
-const SWING = { jog: [0.17, 0.09], sprint: [0.29, 0.15] };
+const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
+/**
+ * Arms have a weight of their own. When the body gets going they hang behind, when it stops they swing
+ * on: share of every change of speed they miss, how fast and how loosely they come back, and how far they get.
+ */
+const TRAIL = { share: 0.42, rate: 11, loose: 0.42, most: 0.15 };
 
 const shoulder = new Vector3();
 const free = new Vector3();
@@ -66,6 +73,12 @@ export class Hands {
   private sinceCatch = 1;
   private sinceDunk = 0;
   private started = false;
+  /** How far loose arms are off, in the world, and the speed the body had one frame ago. */
+  private readonly trailX = new Spring();
+  private readonly trailZ = new Spring();
+  private readonly trail = new Vector3();
+  private lastVx = 0;
+  private lastVz = 0;
 
   reset(): void {
     this.started = false;
@@ -84,8 +97,27 @@ export class Hands {
     if (me.hasBall && me.ballDown < 0.5) {
       this.top = BALL.radius + (m.ball.y - BALL.radius) / (1 - me.ballDown * me.ballDown);
     }
+    this.trailBehind(m);
     for (const side of SIDES) this.move(side, body, m, pose, stride);
     this.started = true;
+  }
+
+  private trailBehind(m: Moment): void {
+    const { me, dt } = m;
+    if (!this.started) {
+      this.trailX.reset();
+      this.trailZ.reset();
+    } else if (dt > 0) {
+      this.trailX.speed -= (me.vx - this.lastVx) * TRAIL.share;
+      this.trailZ.speed -= (me.vz - this.lastVz) * TRAIL.share;
+      this.trailX.sway(0, TRAIL.rate, TRAIL.loose, dt);
+      this.trailZ.sway(0, TRAIL.rate, TRAIL.loose, dt);
+    }
+    this.lastVx = me.vx;
+    this.lastVz = me.vz;
+    m.turnToMe(this.trailX.value, this.trailZ.value, this.trail);
+    const far = this.trail.length();
+    this.trail.multiplyScalar(TRAIL.most / (TRAIL.most + far));
   }
 
   private move(side: Side, body: Body, m: Moment, pose: Pose, stride: Stride): void {
@@ -118,7 +150,8 @@ export class Hands {
         h.gap.copy(h.last).sub(goal);
         h.gapSpeed.copy(h.speed).clampLength(0, 3);
       }
-      closeGap(h.gap, h.gapSpeed, job === 'ball' ? GRAB : REACT, dt);
+      // A hand that was already busy with the ball is faster than one that is taken by surprise.
+      closeGap(h.gap, h.gapSpeed, job === 'ball' ? lerp(REACT, GRAB, h.busy.value) : REACT, dt);
       const near = Math.min(PASS, goal.distanceTo(shoulder));
       goal.add(h.gap);
       this.passShoulder(body, near);
@@ -177,7 +210,7 @@ export class Hands {
     const missing = Math.max(0, 0.33 - far);
     out += missing * 0.6;
     forward += missing * 1.1;
-    free.copy(shoulder).add(body.chest.along(s * out, up, -forward, elbow));
+    free.copy(shoulder).add(body.chest.along(s * out, up, -forward, elbow)).add(this.trail);
   }
 
   private jobOf(side: Side, m: Moment): Job {
@@ -189,7 +222,7 @@ export class Hands {
     if (me.hasBall) {
       if (far > IN_REACH) return far < 3.2 ? 'ready' : 'free';
       if (!me.shotKind) {
-        if (!me.dribbling || this.sinceCatch < TWO_HANDS) return 'ball';
+        if (!me.dribbling || this.sinceCatch < TWO_HANDS) return s * m.ball.x < -ACROSS ? 'ready' : 'ball';
         return me.handSide * s > 0.25 ? 'ball' : 'free';
       }
       if (main) return 'ball';

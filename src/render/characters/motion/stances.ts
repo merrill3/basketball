@@ -33,11 +33,11 @@ export const STANCES = {
 
   /** Standing with a live dribble: off arm and shoulder between the ball and the defender. */
   dribble: stance({
-    crouch: 0.125,
-    shift: [-0.01, 0.07],
-    hips: [-0.22, 0.2, 0],
-    chest: [-0.3, 0.4, 0.04],
-    feet: [0.19, 0.17, 0.2],
+    crouch: 0.165,
+    shift: [-0.01, 0.09],
+    hips: [-0.22, 0.24, 0],
+    chest: [-0.3, 0.43, 0.04],
+    feet: [0.225, 0.19, 0.24],
     right: { hand: [0.14, -0.36, 0.28], elbow: [0.7, 0.1, -1], twist: 1.4, curl: 0.2 },
     left: { hand: [0.1, -0.24, 0.33], elbow: [0.9, -0.5, -0.1], twist: 0.9, curl: 0.3 },
   }, stand),

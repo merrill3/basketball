@@ -208,7 +208,7 @@ export class Opponent {
     now.shotKind = foe.shot?.kind ?? null;
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
-    now.period = dribblePeriod(foe);
+    now.period = dribblePeriod(speedOf(foe));
     now.dribblePhase = foe.dribblePhase;
     now.ballX = ball.pos.x;
     now.ballY = ball.pos.y;

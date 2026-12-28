@@ -91,7 +91,10 @@ export interface PlayerState {
   /** Running away from the hoop with the ball, back turned to it. */
   backTurned: boolean;
   shot: ShotAttempt | null;
-  /** Direction of the current steal lunge. */
+  /** Speed the feet are working toward, along the ground. What the body does with it takes a moment. */
+  wantX: number;
+  wantZ: number;
+  /** Where a steal lunges to, as a direction, and the speed a crossover goes for. */
   dashX: number;
   dashZ: number;
   /** The dribbler in front of this defender just cut back: time left to react, and the way that is wrong now. */
@@ -155,13 +158,23 @@ export interface BallState {
   /** Where the hands want the ball, relative to the player's feet. */
   hold: Vec3;
   /**
-   * Moves the ball smoothly into a new hold: where it started, relative to the
-   * player's feet, how long the change takes, and how high it arcs on the way.
+   * Moves the ball smoothly into a new hold: where it started and how fast it
+   * went, relative to the player's feet, how long the change takes, how high it arcs on the way, and
+   * on which side it goes around the body: 1 left of the straight way, -1 right.
    */
   carryFrom: Vec3;
+  carryVel: Vec3;
   carryTime: number;
   carryLength: number;
   carryArc: number;
+  carrySide: 1 | -1;
+  /**
+   * On the bounce the ball has a weight of its own: how far it is from where the hand would lead it,
+   * how fast that changes, and the speed the dribbler had one step ago.
+   */
+  stray: Vec3;
+  strayVel: Vec3;
+  ledBy: Vec3;
 }
 
 export type Phase =

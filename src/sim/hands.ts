@@ -25,14 +25,16 @@ export const exposure = (p: PlayerState): number => 1 - Math.abs(2 * p.dribblePh
 export const isDribbling = (p: PlayerState): boolean =>
   !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover');
 
-/** Seconds for one bounce of the dribble. Faster feet, faster dribble. */
-export const dribblePeriod = (p: PlayerState): number =>
-  lerp(DRIBBLE.periodStanding, DRIBBLE.periodSprinting, clamp01(speedOf(p) / MOVE.sprintSpeed));
+/** Seconds for one bounce of the dribble at this speed. Faster feet, faster dribble. */
+export const dribblePeriod = (speed: number): number =>
+  lerp(DRIBBLE.periodStanding, DRIBBLE.periodSprinting, clamp01(speed / MOVE.sprintSpeed));
 
 /** The hands never move the ball farther than this in one step, so a bigger change is a new hold. */
 const NEW_HOLD = 0.12;
 /** Hands need at least this many seconds per meter to bring the ball somewhere else. */
 const HAND_PACE = 0.12;
+/** They give way with a ball that is still moving when they take it, up to this speed in meters per second. */
+const GIVE = 4;
 /** And nothing they do moves it faster than this, in meters per second. */
 const HAND_SPEED = 15;
 
@@ -47,6 +49,10 @@ const target = vec();
 /** Starts a smooth change from wherever the ball is now into the next hold. */
 export function beginCarry(ball: BallState, p: PlayerState, length: number, arc = 0): void {
   set(ball.carryFrom, ball.pos.x - p.pos.x, ball.pos.y - p.pos.y, ball.pos.z - p.pos.z);
+  const { carryVel: v } = ball;
+  set(v, ball.vel.x - p.vel.x, ball.vel.y - p.vel.y, ball.vel.z - p.vel.z);
+  const fast = Math.hypot(v.x, v.y, v.z);
+  if (fast > GIVE) set(v, (v.x / fast) * GIVE, (v.y / fast) * GIVE, (v.z / fast) * GIVE);
   ball.carryTime = 0;
   ball.carryLength = length;
   ball.carryArc = arc;
@@ -60,20 +66,27 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
   holdOffset(p, target);
   const change = distance(target, ball.hold);
   if (change > NEW_HOLD && ball.carryTime > 0) {
-    beginCarry(ball, p, clamp(0.06 + change * 0.16, 0.08, 0.2));
+    beginCarry(ball, p, clamp(0.06 + change * 0.22, 0.08, 0.28));
   }
   if (ball.carryTime === 0) {
     ball.carryLength = Math.max(ball.carryLength, distance(target, ball.carryFrom) * HAND_PACE);
+    ball.carrySide = shorterSide(ball.carryFrom, target, p);
   }
   copy(ball.hold, target);
   ball.carryTime += dt;
   if (ball.carryTime < ball.carryLength) {
     const t = ball.carryTime / ball.carryLength;
     const k = smooth(t);
-    target.x = lerp(ball.carryFrom.x, target.x, k);
-    target.y = lerp(ball.carryFrom.y, target.y, k) + ball.carryArc * 4 * t * (1 - t);
-    target.z = lerp(ball.carryFrom.z, target.z, k);
+    const give = t * (1 - t) * (1 - t) * ball.carryLength;
+    target.x = lerp(ball.carryFrom.x, target.x, k) + ball.carryVel.x * give;
+    target.y = lerp(ball.carryFrom.y, target.y, k) + ball.carryVel.y * give + ball.carryArc * 4 * t * (1 - t);
+    target.z = lerp(ball.carryFrom.z, target.z, k) + ball.carryVel.z * give;
+    if (!p.shot) {
+      goAround(ball, ball.hold, k, target);
+      passShoulders(target);
+    }
   }
+  strayFrom(ball, p, target, dt);
   set(
     ball.pos,
     clamp(p.pos.x + target.x, -FENCE.x + BALL.radius, FENCE.x - BALL.radius),
@@ -98,12 +111,96 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
   set(ball.vel, (ball.pos.x - oldX) / dt, (ball.pos.y - oldY) / dt, (ball.pos.z - oldZ) / dt);
 }
 
+/** A ball that is brought from one side of the body to another passes its middle at this distance. */
+const CLEAR_OF_CHEST = 0.38;
+
+/** The side of the straight way from here to there on which the ball gets around the body sooner. */
+function shorterSide(from: Vec3, to: Vec3, p: PlayerState): 1 | -1 {
+  const nx = from.z - to.z;
+  const nz = to.x - from.x;
+  const beside = from.x * nx + from.z * nz;
+  // Right through the middle: the hand with the ball decides.
+  const near = Math.abs(beside) < 0.05 * Math.hypot(nx, nz);
+  const way = near ? (rightX(p.facing) * nx + rightZ(p.facing) * nz) * p.ballHand : beside;
+  return way < 0 ? -1 : 1;
+}
+
+/** Bends the way of a carried ball around the body. `k` is how far along the way it is. */
+function goAround(ball: BallState, to: Vec3, k: number, at: Vec3): void {
+  const { carryFrom: from, carrySide: side } = ball;
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const length = Math.hypot(dx, dz);
+  if (length < 0.05) return;
+  // The share of the way after which the straight line is closest to the body. Near its ends there is nothing to go around.
+  const middle = clamp01(-(from.x * dx + from.z * dz) / (length * length));
+  const between = smooth((Math.min(middle, 1 - middle) * length) / 0.3);
+  if (between <= 0) return;
+  const nx = -dz / length;
+  const nz = dx / length;
+  const missing = CLEAR_OF_CHEST - (from.x * nx + from.z * nz) * side;
+  if (missing <= 0) return;
+  const bend = smooth(k < middle ? k / middle : (1 - k) / (1 - middle)) * missing * between * side;
+  at.x += nx * bend;
+  at.z += nz * bend;
+}
+
+/** At this height the arms need the most room: the ball is that far from the middle of the body. */
+const SHOULDERS = { height: 1.42, spread: 0.45, room: 0.5 };
+
+/** A ball on its way down from a rebound, or up from the floor, swings out in front of the shoulders. */
+function passShoulders(at: Vec3): void {
+  const room = SHOULDERS.room * (1 - smooth(Math.abs(at.y - SHOULDERS.height) / SHOULDERS.spread));
+  const far = Math.hypot(at.x, at.z);
+  if (far >= room || far < 0.02) return;
+  at.x *= room / far;
+  at.z *= room / far;
+}
+
+/** Closer than this to the middle of the body, a dribble would go through the legs. */
+const CLEAR_OF_LEGS = 0.3;
+
+/**
+ * Once it has left the hand, the ball does not know that the dribbler starts, stops or cuts. It
+ * goes on as it was going, and the hand has to lead it back. Moves `at`, which is relative to the feet.
+ */
+function strayFrom(ball: BallState, p: PlayerState, at: Vec3, dt: number): void {
+  const { stray, strayVel, ledBy } = ball;
+  const bounces = isDribbling(p) && p.action !== 'crossover';
+  const out = bounces ? smooth(exposure(p) / 0.6) : 0;
+  const rate = lerp(DRIBBLE.leadHand, DRIBBLE.leadFloor, out);
+  const fade = Math.exp(-rate * dt);
+  for (const k of ['x', 'z'] as const) {
+    strayVel[k] -= (p.vel[k] - ledBy[k]) * out;
+    const push = strayVel[k] + rate * stray[k];
+    stray[k] = (stray[k] + push * dt) * fade;
+    strayVel[k] = (strayVel[k] - rate * push * dt) * fade;
+    ledBy[k] = p.vel[k];
+  }
+  const far = Math.hypot(stray.x, stray.z);
+  if (far < 1e-4) return;
+  // The farther it is, the less it goes on: it never gets farther than an arm can lead it.
+  const share = DRIBBLE.strayMost / (DRIBBLE.strayMost + far);
+  const before = Math.hypot(at.x, at.z);
+  at.x += stray.x * share;
+  at.z += stray.z * share;
+  const after = Math.hypot(at.x, at.z);
+  const least = Math.min(before, CLEAR_OF_LEGS);
+  if (after < least && after > 1e-6) {
+    at.x *= least / after;
+    at.z *= least / after;
+  }
+}
+
 /** Hands cannot pull the ball through the backboard: it stays on the side it came from, or below it. */
 function keepOffBoard(pos: Vec3, oldY: number, oldZ: number): void {
   const bottom = HOOP.boardBottom - BALL.radius;
-  if (Math.abs(pos.x) > HOOP.boardHalfWidth || pos.y < bottom || pos.y > HOOP.boardTop) return;
-  const front = HOOP.boardFaceZ + BALL.radius;
-  const back = HOOP.boardFaceZ - HOOP.boardThickness - BALL.radius;
+  const beyond = Math.max(0, Math.abs(pos.x) - HOOP.boardHalfWidth);
+  if (beyond >= BALL.radius || pos.y < bottom || pos.y > HOOP.boardTop) return;
+  // Around the edge the ball rolls, so it needs less room there.
+  const room = Math.sqrt(BALL.radius ** 2 - beyond ** 2);
+  const front = HOOP.boardFaceZ + room;
+  const back = HOOP.boardFaceZ - HOOP.boardThickness - room;
   if (oldY <= bottom + 1e-6 && pos.z > back && pos.z < front) pos.y = bottom;
   else pos.z = oldZ > (front + back) / 2 ? Math.max(pos.z, front) : Math.min(pos.z, back);
 }
@@ -131,10 +228,10 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       up = lerp(1.25, 2.5, smooth((t - 0.05) / 0.6));
     }
   } else if (!isDribbling(p)) {
-    // In both hands: pulled down after a catch, or waiting for play to start.
-    forward = 0.3;
+    // In both hands: pulled down in front of the belly after a catch, or waiting for play to start.
+    forward = p.airborne ? 0.3 : 0.37;
     side = 0;
-    up = p.airborne ? 1.95 : 1.2;
+    up = p.airborne ? 1.95 : 1.1;
   } else {
     const s = exposure(p);
     const speed = clamp01(speedOf(p) / MOVE.sprintSpeed);
@@ -164,7 +261,7 @@ export function dribble(p: PlayerState, dt: number): boolean {
     p.dribblePhase = 0.1 + 0.8 * t;
     p.handSide = lerp(-p.ballHand, p.ballHand, smooth(t));
   } else {
-    p.dribblePhase += dt / dribblePeriod(p);
+    p.dribblePhase += dt / dribblePeriod(speedOf(p));
     if (p.dribblePhase >= 1) p.dribblePhase -= 1;
     const step = dt / 0.16;
     if (p.handSide < p.ballHand) p.handSide = Math.min(p.ballHand, p.handSide + step);

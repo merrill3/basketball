@@ -1,7 +1,7 @@
 import { COURT, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
-import { clamp, clamp01, lerp, vec, wrapAngle } from './vec.ts';
+import { clamp, clamp01, lerp, smooth, vec, wrapAngle } from './vec.ts';
 
 /** Seconds after a contact in which a body still counts as touched. */
 const CONTACT_TIME = 0.15;
@@ -27,6 +27,8 @@ export function createPlayer(id: PlayerId): PlayerState {
     guarded: 0,
     backTurned: false,
     shot: null,
+    wantX: 0,
+    wantZ: 0,
     dashX: 0,
     dashZ: 0,
     cutTime: 0,
@@ -57,9 +59,20 @@ export function topSpeed(p: PlayerState, hasBall: boolean): number {
   return speed;
 }
 
+/** How much of their push the legs have back after running into someone. */
+const legsOf = (p: PlayerState): number => lerp(1, MOVE.bumpAccel, smooth(p.bumped / MOVE.bumpTime));
+
+/** The step a push makes toward a speed that is still `missing`: at most `most` hard, and fading out near the end. */
+function push(missing: number, most: number, dt: number): number {
+  const gap = Math.abs(missing);
+  const step = Math.min(gap, Math.min(most, Math.max(MOVE.ease * gap, MOVE.leastPush)) * dt);
+  return missing < 0 ? -step : step;
+}
+
 /**
- * Moves the velocity toward what the player asked for. Speeding up is quick,
- * stopping and turning take longer: that difference is the "weight".
+ * Moves the velocity toward what the player asked for. The first step answers at
+ * once, and every push fades out as the body gets to the speed it wants. Stopping
+ * and turning take longer than getting going: that difference is the "weight".
  */
 export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: number): void {
   let wx = input.moveX;
@@ -70,36 +83,31 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     wz /= length;
   }
   const top = topSpeed(p, hasBall);
-  const legs = p.bumped > 0 ? MOVE.bumpAccel : 1;
-  const dx = wx * top - p.vel.x;
-  const dz = wz * top - p.vel.z;
-  const speed = speedOf(p);
+  p.wantX = wx * top;
+  p.wantZ = wz * top;
+  const dx = p.wantX - p.vel.x;
+  const dz = p.wantZ - p.vel.z;
+  const missing = Math.hypot(dx, dz);
+  if (missing > 1e-6) {
+    const speed = speedOf(p);
+    // Split into speeding up or braking, and turning. From a stand, everything is speeding up.
+    const moving = speed > 0.05;
+    const ux = moving ? p.vel.x / speed : dx / missing;
+    const uz = moving ? p.vel.z / speed : dz / missing;
+    const along = dx * ux + dz * uz;
+    const sx = dx - along * ux;
+    const sz = dz - along * uz;
+    const side = Math.hypot(sx, sz);
 
-  if (speed < 0.05) {
-    const want = Math.hypot(dx, dz);
-    if (want < 1e-6) return;
-    const step = Math.min(want, MOVE.accel * legs * dt) / want;
-    p.vel.x += dx * step;
-    p.vel.z += dz * step;
-    return;
+    const grip = p.action === 'stumble' ? STUMBLE.grip : 1;
+    const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
+    const start = lerp(MOVE.accel, MOVE.sprintAccel, smooth((speed / running - 0.7) / 0.3)) * legsOf(p);
+    const alongStep = push(along, along < 0 ? MOVE.brake * grip : start, dt);
+    const sprintShare = clamp01((speed - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
+    const sideStep = push(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip, dt);
+    p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
+    p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);
   }
-
-  const ux = p.vel.x / speed;
-  const uz = p.vel.z / speed;
-  const along = dx * ux + dz * uz;
-  const sx = dx - along * ux;
-  const sz = dz - along * uz;
-  const side = Math.hypot(sx, sz);
-
-  const grip = p.action === 'stumble' ? STUMBLE.grip : 1;
-  const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
-  const push = (speed >= running - 0.05 ? MOVE.sprintAccel : MOVE.accel) * legs;
-  const alongStep = clamp(along, -MOVE.brake * grip * dt, push * dt);
-  const sprintShare = clamp01((speed - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
-  const sideStep = Math.min(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip * dt);
-
-  p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
-  p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);
 
   if (!hasBall) return;
   const x = p.pos.x < 0 ? -1 : 1;
@@ -135,16 +143,18 @@ export function coast(p: PlayerState, dt: number, rate = MOVE.brake): void {
   p.vel.z *= k;
 }
 
-export function turnToward(p: PlayerState, yaw: number, dt: number): void {
+/** Turns the body, eased into the end of the turn. `ease` is the share of the rest it covers per second. */
+export function turnToward(p: PlayerState, yaw: number, dt: number, ease = MOVE.faceEase): void {
   const max = ((MOVE.faceSpeed * Math.PI) / 180) * dt;
-  p.facing = wrapAngle(p.facing + clamp(wrapAngle(yaw - p.facing), -max, max));
+  const left = wrapAngle(yaw - p.facing) * Math.min(1, ease * dt);
+  p.facing = wrapAngle(p.facing + clamp(left, -max, max));
 }
 
 export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): void {
   const moving = Math.hypot(input.moveX, input.moveZ) > 0.2;
   const grounded = p.action === 'free' || p.action === 'crossover';
-  p.sprinting =
-    input.sprint && moving && grounded && !p.winded && p.stamina > 0 && p.bumped <= 0;
+  const shaken = p.bumped > MOVE.bumpTime - MOVE.bumpNoSprint;
+  p.sprinting = input.sprint && moving && grounded && !p.winded && p.stamina > 0 && !shaken;
   if (p.sprinting) {
     p.stamina -= STAMINA.sprintDrain * dt;
     if (p.stamina <= 0) {
@@ -236,31 +246,47 @@ export function walkTo(p: PlayerState, x: number, z: number, pace: number, foe: 
     }
   }
   const speed = Math.min(pace, gap * 4.5);
-  const blend = Math.min(1, 14 * dt);
-  p.vel.x += (wx * speed - p.vel.x) * blend;
-  p.vel.z += (wz * speed - p.vel.z) * blend;
+  p.wantX = wx * speed;
+  p.wantZ = wz * speed;
+  const dx = p.wantX - p.vel.x;
+  const dz = p.wantZ - p.vel.z;
+  const missing = Math.hypot(dx, dz);
+  if (missing > 1e-6) {
+    const step = Math.min(14 * missing, speed > speedOf(p) ? MOVE.walkAccel : MOVE.brake) * dt / missing;
+    p.vel.x += dx * Math.min(1, step);
+    p.vel.z += dz * Math.min(1, step);
+  }
   return gap;
 }
 
+/** How strongly two bodies that come apart again are held back, per second, so nobody bounces. */
+const APART = 25;
+/** Closer than this share of the give, a contact counts as running into someone. Farther out it is a brush. */
+const MEET = 0.3;
+
 /**
- * Keeps two bodies apart. Whoever stands still holds their ground, the defender
- * before the ball handler, and a defender who runs into someone in the air bounces
- * off. Otherwise both give way equally. Returns how hard the ball handler ran into
- * a defender who was in the way, or 0.
+ * Keeps two bodies apart. They give a little before they are solid: the deeper one
+ * presses into the other, the harder it gets, so a run into someone is slowed down
+ * instead of cut off, and whoever comes past at an angle slides along. Whoever
+ * stands still holds their ground, the defender before the ball handler, and a
+ * defender who runs into someone in the air bounces off. Otherwise both give way
+ * equally. Returns how hard the ball handler ran into a defender who was in the way, or 0.
  */
-export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null): number {
+export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null, dt: number): number {
   if (Math.abs(a.pos.y - b.pos.y) > 1.3) return 0;
   const dx = b.pos.x - a.pos.x;
   const dz = b.pos.z - a.pos.z;
   const d = Math.hypot(dx, dz);
-  const reach = MOVE.bodyRadius * 2;
+  const solid = MOVE.bodyRadius * 2;
+  const reach = solid + MOVE.bodyGive;
   if (d >= reach) return 0;
   a.touched = CONTACT_TIME;
   b.touched = CONTACT_TIME;
   const nx = d > 1e-6 ? dx / d : 0;
   const nz = d > 1e-6 ? dz / d : 1;
-  const overlap = reach - d;
-  const closing = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
+  const vx = a.vel.x - b.vel.x;
+  const vz = a.vel.z - b.vel.z;
+  const closing = vx * nx + vz * nz;
 
   const stands = (p: PlayerState): boolean =>
     !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed;
@@ -278,20 +304,28 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null)
   }
   const giveB = 1 - giveA;
 
+  let hit = 0;
+  const speed = Math.hypot(vx, vz);
+  if (closing > 0 && owner !== null) {
+    // How close they would pass if nobody gave way, and the handler's own speed into the one they meet.
+    const meet = solid + MOVE.bodyGive * MEET;
+    const pass = Math.abs(dx * vz - dz * vx) / speed;
+    const own = owner === a.id ? a.vel.x * nx + a.vel.z * nz : -(b.vel.x * nx + b.vel.z * nz);
+    if (pass < meet) hit = own * Math.min(1, (Math.sqrt(1 - (pass / meet) ** 2) * speed) / closing);
+  }
+
+  const depth = Math.min(1, (reach - d) / MOVE.bodyGive);
+  let change = Math.max(0, MOVE.contactPush * depth + Math.min(0, closing) * APART) * dt;
+  if (closing > 0) change += closing * (d <= solid ? 1 : 1 - Math.exp(-MOVE.contactGrip * depth * dt));
+  a.vel.x -= nx * change * giveA;
+  a.vel.z -= nz * change * giveA;
+  b.vel.x += nx * change * giveB;
+  b.vel.z += nz * change * giveB;
+
+  const overlap = Math.max(0, solid - d);
   a.pos.x -= nx * overlap * giveA;
   a.pos.z -= nz * overlap * giveA;
   b.pos.x += nx * overlap * giveB;
   b.pos.z += nz * overlap * giveB;
-
-  let hit = 0;
-  if (closing > 0) {
-    // The handler's own speed into the contact, not the defender's.
-    if (owner === a.id) hit = a.vel.x * nx + a.vel.z * nz;
-    else if (owner === b.id) hit = -(b.vel.x * nx + b.vel.z * nz);
-    a.vel.x -= nx * closing * giveA;
-    a.vel.z -= nz * closing * giveA;
-    b.vel.x += nx * closing * giveB;
-    b.vel.z += nz * closing * giveB;
-  }
   return Math.max(0, hit);
 }

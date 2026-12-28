@@ -81,6 +81,7 @@ export const BALL = {
   rimBounce: 0.52,
   boardBounce: 0.62,
   fenceBounce: 0.3,
+  bodyBounce: 0.35,
   /** Grip: how strongly each surface turns spin into movement. */
   floorGrip: 0.55,
   rimGrip: 0.4,
@@ -132,12 +133,25 @@ export const MOVE = {
   sprintSpeed: 6.4,
   /** The player with the ball is slightly slower, so a good defender can recover. */
   withBallFactor: 0.94,
-  /** Getting going. High, so the first step feels instant. */
+  /** Getting going. High, so the first step answers at once. */
   accel: 34,
   /** Building from a run to a sprint. Lower, so a sprint has weight. */
   sprintAccel: 13,
-  /** Stopping. Lower than accel, which gives a short slide. */
-  brake: 21,
+  /** Stopping. */
+  brake: 26,
+  /** Changing direction at a run and at a full sprint. */
+  turn: 28,
+  sprintTurn: 15,
+  /**
+   * The push fades as the body gets near the speed it wants: it is never more than this many times
+   * the speed that is still missing. Lower glides into a run and out of it, higher starts and stops
+   * like a machine.
+   */
+  ease: 12,
+  /** The weakest push, so that every stop comes to an end. */
+  leastPush: 2,
+  /** Between plays nobody is in a hurry to get going. */
+  walkAccel: 17,
   /**
    * With the ball your feet stop at a line, this hard, unless you keep running at it.
    * For the first moment after a catch they always do, in seconds: the run to the
@@ -145,26 +159,32 @@ export const MOVE = {
    */
   lineBrake: 60,
   catchCare: 0.35,
-  /** Changing direction at a run and at a full sprint. */
-  turn: 25,
-  sprintTurn: 13,
-  /** How fast the body turns to face a new direction, in degrees per second. */
+  /** How fast the body turns to face a new direction, in degrees per second, and how it eases into it. */
   faceSpeed: 900,
+  faceEase: 19,
   /** Width of each player's body: they cannot stand closer than twice this. */
-  bodyRadius: 0.36,
+  bodyRadius: 0.34,
+  /**
+   * Arms and hips give before the bodies meet. This much farther out you begin to feel the other
+   * player; from there on it takes away speed (per second, at the inner end) and pushes back.
+   */
+  bodyGive: 0.13,
+  contactGrip: 80,
+  contactPush: 30,
   /** From the feet to the top of the head. */
   bodyHeight: 1.92,
   /** Share of a collision that the other body absorbs when a player stands still (0.5 = equal). */
-  standingHold: 0.85,
+  standingHold: 0.82,
   /** A player slower than this counts as standing still. */
   standingSpeed: 1.6,
   /**
-   * Driving into a defender who is in the way knocks you off your stride: no
-   * sprint and slow acceleration for this long, if you hit them at least this fast.
+   * Driving into a defender who is in the way knocks you off your stride, if you hit them at least
+   * this fast: weak legs that come back over this time, and no sprint for the first part of it.
    */
-  bumpTime: 0.34,
   bumpSpeed: 1.8,
-  bumpAccel: 0.35,
+  bumpTime: 0.46,
+  bumpAccel: 0.3,
+  bumpNoSprint: 0.32,
 };
 
 export const DRIBBLE = {
@@ -187,9 +207,17 @@ export const DRIBBLE = {
   turnTime: 0.07,
   /** Height of the hand in a crossover. The normal dribble reaches the hip. */
   lowHeight: 0.62,
-  /** Seconds per bounce, standing and at full sprint. */
-  periodStanding: 0.52,
-  periodSprinting: 0.38,
+  /** Seconds per bounce, standing and at full sprint. On the run one bounce goes with one left and one right step. */
+  periodStanding: 0.56,
+  periodSprinting: 0.5,
+  /**
+   * The ball has a weight of its own: when the dribbler starts, stops or cuts, it goes on as it was
+   * going until the hand has it again. How firmly it is led, per second, in the hand and on the floor,
+   * and how far it may stray, in meters.
+   */
+  leadHand: 30,
+  leadFloor: 9,
+  strayMost: 0.24,
 };
 
 export const STAMINA = {
@@ -363,9 +391,10 @@ export const STEAL = {
 };
 
 export const CROSSOVER = {
-  /** Length of the move and its sideways speed. */
+  /** Length of the move, its sideways speed, and how fast the body gets up to it, per second. */
   time: 0.24,
-  speed: 5.4,
+  speed: 5.7,
+  push: 34,
   /** Share of forward speed kept through the move. */
   keepForward: 0.45,
   cooldown: 0.5,
@@ -386,7 +415,7 @@ export const STUMBLE = {
   /** Share of normal speed while off balance. */
   speedFactor: 0.28,
   /** Share of normal braking and turning: the body slides on the way it was going. */
-  grip: 0.28,
+  grip: 0.23,
 };
 
 export const REBOUND = {

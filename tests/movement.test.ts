@@ -6,25 +6,51 @@ import { speedOf } from '../src/sim/movement.ts';
 import { has, liveGame, looseBall, play } from './support/court.ts';
 
 describe('movement', () => {
-  it('starts at once and takes longer to stop than to start', () => {
-    const game = liveGame({ offense: 1, me: [0, 9], foe: [6, 0] });
+  /** Seconds until the speed of a run gets past `share` of the top speed, up or down. */
+  const timeTo = (share: number, stopping = false): number => {
+    const game = liveGame({ offense: 1, me: [6, 9], foe: [6, 0] });
     const me = game.players[0];
     const run = () => ({ moveX: -1, moveZ: 0 });
-    play(game, 0.05, run);
-    expect(speedOf(me)).toBeGreaterThan(1.4);
-    let start = 0.05;
-    while (speedOf(me) < MOVE.runSpeed * 0.98 && start < 1) {
-      play(game, STEP, run);
-      start += STEP;
+    if (stopping) play(game, 0.8, run);
+    for (let time = STEP; time < 1; time += STEP) {
+      play(game, STEP, stopping ? undefined : run);
+      const now = speedOf(me) / MOVE.runSpeed;
+      if (stopping ? now <= share : now >= share) return time;
     }
-    let stop = 0;
-    while (speedOf(me) > MOVE.runSpeed * 0.02 && stop < 1) {
-      play(game, STEP);
-      stop += STEP;
-    }
-    expect(start).toBeLessThan(0.18);
-    expect(stop).toBeGreaterThan(start);
-    expect(stop).toBeLessThan(0.35);
+    return 1;
+  };
+
+  it('answers the first step at once and takes longer to stop than to start', () => {
+    expect(timeTo(0.3)).toBeLessThan(0.05);
+    expect(timeTo(0.5)).toBeLessThan(0.075);
+    expect(timeTo(0.9)).toBeLessThan(0.22);
+    expect(timeTo(0.5, true)).toBeGreaterThan(timeTo(0.5));
+    expect(timeTo(0.1, true)).toBeLessThan(0.25);
+    expect(timeTo(0.01, true)).toBeLessThan(0.4);
+  });
+
+  it('glides into a run and out of it instead of switching the push on and off', () => {
+    const game = liveGame({ offense: 1, me: [6, 9], foe: [6, 0] });
+    const me = game.players[0];
+    let last = 0;
+    let push = 0;
+    let hardest = 0;
+    let started = false;
+    const watch = (): boolean => {
+      const now = speedOf(me);
+      const next = (now - last) / STEP;
+      // Only the first step comes all at once. After that the push never drops or grows by a jerk.
+      if (started) hardest = Math.max(hardest, Math.abs(next - push));
+      started = true;
+      push = next;
+      last = now;
+      return false;
+    };
+    play(game, 0.7, () => ({ moveX: -1 }), undefined, watch);
+    expect(hardest).toBeLessThan(MOVE.accel / 6);
+    started = false;
+    play(game, 0.7, undefined, undefined, watch);
+    expect(hardest).toBeLessThan(MOVE.accel / 6);
   });
 
   it('sprints faster, drains stamina, and stops sprinting when it runs out', () => {
@@ -57,6 +83,26 @@ describe('movement', () => {
     expect(gap).toBeGreaterThan(MOVE.bodyRadius * 2 - 0.03);
     // Half a second of running into them moves them by a hand's width at most.
     expect(4.5 - foe.pos.z).toBeLessThan(0.15);
+  });
+
+  it('slows a run into someone down instead of cutting it off', () => {
+    // Speed lost in one step, at a run and at a sprint. Without the give it is almost all of it.
+    for (const [sprint, limit] of [[false, 1.1], [true, 1.7]] as const) {
+      const game = liveGame({ me: [0.1, 7.5], foe: [0, 4.5] });
+      const [me] = game.players;
+      let most = 0;
+      let before = 0;
+      let last = 0;
+      const seen = play(game, 1, () => ({ moveZ: -1, sprint }), undefined, () => {
+        most = Math.max(most, Math.hypot(me.vel.x - before, me.vel.z - last));
+        before = me.vel.x;
+        last = me.vel.z;
+        return false;
+      });
+      expect(has(seen, 'bump')).toBe(true);
+      expect(most).toBeLessThan(limit);
+      expect(speedOf(me)).toBeLessThan(MOVE.runSpeed);
+    }
   });
 
   it('jumps to the height its take-off speed gives', () => {

@@ -15,7 +15,7 @@ import {
   STAMINA,
   STEAL,
 } from '../config.ts';
-import { createBall, stepLooseBall } from './ball.ts';
+import { createBall, hitBody, stepLooseBall } from './ball.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import {
   beginCarry,
@@ -263,8 +263,12 @@ export class Game {
       }
       if (integrate(p, STEP) > 0) this.setAction(p, 'free');
       if (gap > 0.25 && this.phaseTime < LONGEST_WALK) ready = false;
+      const { ball } = this;
       const faceMark = gap > 1.2 && speedOf(p) > 1;
-      const yaw = faceMark
+      const awaitsPass = p.id === this.offense && ball.carryTime < ball.carryLength && flatDistance(p.pos, ball.pos) > 0.6;
+      const yaw = awaitsPass
+        ? yawOf(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z)
+        : faceMark
         ? yawOf(p.vel.x, p.vel.z)
         : p.id === this.offense
           ? yawOf(-p.pos.x, -p.pos.z)
@@ -276,7 +280,7 @@ export class Game {
       p.stealCooldown = 0;
       p.crossoverCooldown = 0;
     }
-    separate(this.players[0], this.players[1], this.offense);
+    separate(this.players[0], this.players[1], this.offense, STEP);
     this.carry(this.players[this.offense]);
     if (ready) {
       this.phase = 'live';
@@ -347,6 +351,9 @@ export class Game {
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
     updateStamina(p, input, STEP);
 
+    // Whoever is not running on their own goes on as they are.
+    p.wantX = p.vel.x;
+    p.wantZ = p.vel.z;
     switch (p.action) {
       case 'free':
         steer(p, input, hasBall, STEP);
@@ -394,6 +401,7 @@ export class Game {
         break;
 
       case 'crossover':
+        this.goFor(p, p.dashX, p.dashZ, CROSSOVER.push);
         if (p.actionTime >= CROSSOVER.time || !hasBall) this.setAction(p, 'free');
         this.faceNaturally(p, hasBall);
         break;
@@ -411,7 +419,7 @@ export class Game {
   /** Bodies push apart, and running into a defender costs the ball handler their stride. */
   private collide(inputs: readonly [PlayerInput, PlayerInput]): void {
     const { owner } = this.ball;
-    const hit = separate(this.players[0], this.players[1], owner);
+    const hit = separate(this.players[0], this.players[1], owner, STEP);
     for (const p of this.players) if (p.touched > 0) stayInYard(p);
     if (owner === null) return;
     const p = this.players[owner];
@@ -488,8 +496,7 @@ export class Game {
         tuck = (ballAt < 0 ? -missing : missing) * p.guarded;
       }
       // Eased, so quick changes of mind do not make the body twitch.
-      const left = wrapAngle(look + tuck - p.facing);
-      turnToward(p, p.facing + left * Math.min(1, STEP / DRIBBLE.turnTime), STEP);
+      turnToward(p, look + tuck, STEP, 1 / DRIBBLE.turnTime);
       return;
     }
     const speed = speedOf(p);
@@ -734,8 +741,8 @@ export class Game {
 
     const toHoop = { x: axis.z, z: -axis.x };
     const onward = Math.max(0, p.vel.x * toHoop.x + p.vel.z * toHoop.z) * CROSSOVER.keepForward;
-    p.vel.x = axis.x * side * CROSSOVER.speed + toHoop.x * onward;
-    p.vel.z = axis.z * side * CROSSOVER.speed + toHoop.z * onward;
+    p.dashX = axis.x * side * CROSSOVER.speed + toHoop.x * onward;
+    p.dashZ = axis.z * side * CROSSOVER.speed + toHoop.z * onward;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
     p.holding = false;
     p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
@@ -765,6 +772,15 @@ export class Game {
     this.events.push({ type: 'stumble', player: p.id, cause, length });
   }
 
+  /** A move with a speed of its own: the body gets there at `rate` per second, whatever the stick says. */
+  private goFor(p: PlayerState, x: number, z: number, rate: number): void {
+    const pull = Math.min(1, rate * STEP);
+    p.wantX = x;
+    p.wantZ = z;
+    p.vel.x += (x - p.vel.x) * pull;
+    p.vel.z += (z - p.vel.z) * pull;
+  }
+
   private startSteal(p: PlayerState): void {
     const { ball } = this;
     const dx = ball.pos.x - p.pos.x;
@@ -781,9 +797,7 @@ export class Game {
   private stepSteal(p: PlayerState): void {
     const { ball } = this;
     // A short lunge toward where the ball was when the key went down.
-    const pull = Math.min(1, 16 * STEP);
-    p.vel.x += (p.dashX * STEAL.lunge - p.vel.x) * pull;
-    p.vel.z += (p.dashZ * STEAL.lunge - p.vel.z) * pull;
+    this.goFor(p, p.dashX * STEAL.lunge, p.dashZ * STEAL.lunge, 16);
     turnToward(p, yawOf(p.dashX, p.dashZ), STEP);
 
     if (p.actionTime >= STEAL.activeFrom && this.canReachBall(p)) {
@@ -867,7 +881,10 @@ export class Game {
     ball.freeTime += STEP;
     stepLooseBall(ball, STEP, this.listener);
     this.unstick();
-    if (this.phase !== 'live') return;
+    if (this.phase !== 'live') {
+      if (!ball.inNet) for (const p of this.players) hitBody(ball, p.pos);
+      return;
+    }
     this.tryBlock();
     this.tryGrab();
   }

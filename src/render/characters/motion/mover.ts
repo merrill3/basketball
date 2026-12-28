@@ -5,6 +5,7 @@ import { MOVE } from '../../../config.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
 import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
+import { dribblePeriod } from '../../../sim/hands.ts';
 import { Body, Frame, turnFoot } from './body.ts';
 import { Cloth } from './cloth.ts';
 import { Hands } from './hands.ts';
@@ -17,13 +18,27 @@ import { Spring } from './spring.ts';
 import type { Ground } from './stride.ts';
 import { Stride } from './stride.ts';
 
-/** Seconds from touching the ground until the knees are straight again. */
-const SQUASH = 0.21;
+/** Seconds from touching the ground until the knees are straight again, and how far the chest folds over them: radians per meter. */
+const SQUASH = 0.25;
+const FOLD = 2.6;
+/** The swing of the steps comes back into the body this fast after a jump, in 1/seconds. */
+const SWING_IN = 15;
 /** Seconds in which the feet let go of the ground, and look for it again before landing. */
 const LIFT_OFF = 0.1;
 const TOUCH_DOWN = 0.15;
-/** Up and down, side to side, and turning of the hips while running. */
-const RUN = { bob: 0.032, sway: 0.022, hipTurn: 0.2, hipDrop: 0.07, chestTurn: 0.24 };
+/** Up and down, side to side, ahead and back, and turning of the hips while running. */
+const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.09, chestTurn: 0.31 };
+/**
+ * What a radian of lean does to each part, from the ankles up: hips carried along in meters, hips
+ * and chest tilted. While the legs push, the hips sink, by this much per radian, and come back up with a spring.
+ */
+const LEAN = { carry: 0.42, hips: 0.38, chest: 0.88, sink: 0.3 };
+/** A dribbler who stands rocks from foot to foot: hips to the side in meters, and tilted. */
+const ROCK = { shift: 0.034, roll: 0.045, chest: 0.05 };
+/** The body goes down with the ball on every bounce: knees in meters, chest forward and toward the ball. */
+const DIP = { crouch: 0.026, pitch: 0.055, roll: 0.05 };
+/** A quick turn winds the body up: the chest stays behind by this much per radian per second. */
+const WIND = { chest: 0.045, most: 0.3 };
 /** Breaths per second and how far the chest moves, resting and out of breath. */
 const BREATH = { calm: [0.3, 0.012], hard: [0.95, 0.05] };
 /** How fast the head follows the ball, and how far it turns from the chest. */
@@ -46,17 +61,31 @@ export class Mover {
   private readonly hands = new Hands();
   private readonly cloth: Cloth;
   private readonly shown: Pose;
-  private readonly ground: Ground = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0 };
+  private readonly ground: Ground = {
+    x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
+    leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0,
+  };
   /** Speed and age of the last landing. */
   private landing = 0;
   private sinceLanding = SQUASH;
   private readonly drop = new Spring();
+  private readonly sink = new Spring();
+  private readonly wind = new Spring();
+  private lastYaw = 0;
+  /** Bounces of the dribble so far, with the part of the current one. */
+  private bounces = 0;
+  private lastPhase = 0;
+  /** Which foot a standing dribbler rocks on, -1 to 1. */
+  private rock = 0;
   private readonly joltX = new Spring();
   private readonly joltZ = new Spring();
   private readonly headYaw = new Spring();
   private readonly headPitch = new Spring();
   private breath = 0;
   private effort = 0;
+  /** 0..1: how much of the swing of a run is in the body, and how much weight is on the feet. */
+  private running = 0;
+  private weight = 1;
   private lastTime = -1;
   private lastX = 0;
   private lastZ = 0;
@@ -71,6 +100,7 @@ export class Mover {
     const { moment: m, mood, posture, stride, body } = this;
     const turn = wrapAngle(Math.PI - me.yaw) * mood.turned;
     m.read(me, foe, view, turn, dt);
+    this.countBounces(me);
     body.begin(this.noticeCut(me, view) ? Infinity : dt);
     mood.update(m, events);
     this.feel(m, events);
@@ -102,7 +132,10 @@ export class Mover {
     this.hands.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
-    for (const s of [this.drop, this.joltX, this.joltZ, this.headYaw, this.headPitch]) s.reset();
+    for (const s of [this.drop, this.sink, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch]) s.reset();
+    this.lastYaw = this.moment.yaw;
+    this.running = 0;
+    this.weight = 1;
     this.readGround(this.moment);
     this.stride.reset(this.ground);
     return true;
@@ -127,16 +160,29 @@ export class Mover {
 
   private readGround(m: Moment): void {
     const { ground: g } = this;
+    const { me } = m;
     const { pose } = this.posture;
-    g.x = m.me.x;
-    g.z = m.me.z;
-    g.vx = m.me.vx;
-    g.vz = m.me.vz;
+    g.x = me.x;
+    g.z = me.z;
+    g.vx = me.vx;
+    g.vz = me.vz;
     g.yaw = m.yaw + pose[P.hipYaw];
     g.width = pose[P.feetWidth];
     g.leftForward = pose[P.leftForward];
     g.toeOut = pose[P.toeOut];
     g.slide = this.posture.guard;
+    g.leanX = m.leanX;
+    g.leanZ = m.leanZ;
+    g.weight = this.rock;
+    // The left foot lands while the right hand pushes the ball down, and the other way round.
+    g.beat = me.dribblePhase + (me.ballHand > 0 ? 0 : 0.5);
+    g.beatLength = me.dribbling && me.action === 'free' ? me.speed * dribblePeriod(me.speed) : 0;
+  }
+
+  private countBounces(me: PlayerView): void {
+    const gone = me.dribblePhase - this.lastPhase;
+    this.lastPhase = me.dribblePhase;
+    if (me.dribbling) this.bounces = (this.bounces + gone - Math.floor(gone)) % 2;
   }
 
   /** After a jump shot the arm stays up until the ball gets there or the player moves on. */
@@ -161,39 +207,60 @@ export class Mover {
     pose.set(this.posture.pose);
 
     const grounded = me.airborne ? 0 : 1;
-    const run = clamp01((stride.pace - 0.5) / (MOVE.runSpeed * 0.8)) * grounded;
+    this.weight += (grounded - this.weight) * (1 - Math.exp(-dt * SWING_IN));
+    const full01 = clamp01((stride.pace - 0.5) / (MOVE.runSpeed * 0.8)) * grounded;
+    this.running += (full01 - this.running) * (1 - Math.exp(-dt * SWING_IN));
+    const run = this.running;
     const upright = 1 - this.posture.guard * 0.75;
     const full = Math.PI * 2;
     const left = Math.cos((stride.cycle - stride.ground * 0.5) * full);
     const both = Math.cos((stride.cycle - stride.ground * 0.5) * full * 2);
     const reach = Math.cos(stride.cycle * full) * clamp(stride.along, -0.4, 1);
+    const surge = Math.sin((stride.cycle - stride.ground * 0.5) * full * 2) * RUN.surge * run * upright;
     pose[P.crouch] += both * RUN.bob * run * upright;
     pose[P.shiftX] -= left * RUN.sway * run * upright;
     pose[P.hipRoll] += left * RUN.hipDrop * run * upright;
     pose[P.hipYaw] -= reach * RUN.hipTurn * run * upright;
     pose[P.chestYaw] += reach * RUN.chestTurn * run * upright * (me.hasBall ? 0.55 : 1);
     pose[P.chestRoll] -= left * RUN.hipDrop * 0.6 * run * upright;
+    // Every step brakes a little and pushes off again.
+    const speed = Math.max(0.5, me.speed);
+    pose[P.shiftX] += (m.velocity.x / speed) * surge;
+    pose[P.shiftZ] += (m.velocity.z / speed) * surge;
+    this.leanInto(m, pose);
 
     const tired = me.winded ? 1 : clamp01((0.45 - me.stamina) / 0.45) * 0.6;
     this.effort += (tired - this.effort) * (1 - Math.exp(-dt * 1.6));
     this.breath = (this.breath + dt * lerp(BREATH.calm[0], BREATH.hard[0], this.effort)) % 1;
-    const air = Math.sin(this.breath * full) * lerp(BREATH.calm[1], BREATH.hard[1], this.effort) * (1 - run * 0.6) * grounded;
+    const air = Math.sin(this.breath * full) * lerp(BREATH.calm[1], BREATH.hard[1], this.effort) * (1 - run * 0.6) * this.weight;
     pose[P.chestPitch] -= air;
     pose[P.shrug] += air * 0.35;
     pose[P.crouch] -= air * 0.08;
     // Nobody stands like a post: the weight drifts from foot to foot.
-    const idle = (1 - run) * grounded;
+    const idle = Math.max(0, this.weight - run);
     pose[P.shiftX] += Math.sin(view.time * 0.9 + me.id * 2) * 0.014 * idle;
     pose[P.hipRoll] += Math.sin(view.time * 0.9 + me.id * 2) * 0.02 * idle;
-    if (me.hasBall && me.action === 'free' && grounded) pose[P.crouch] += me.ballDown * 0.022;
+    // A dribbler who sizes someone up rocks from one foot to the other, one side per bounce.
+    const rocks = me.dribbling && me.action === 'free' ? idle : 0;
+    this.rock += (Math.sin(this.bounces * Math.PI) * rocks - this.rock) * (1 - Math.exp(-dt * 14));
+    pose[P.shiftX] += this.rock * ROCK.shift;
+    pose[P.hipRoll] += this.rock * ROCK.roll;
+    pose[P.chestRoll] -= this.rock * ROCK.chest;
+    if (me.dribbling && me.action === 'free') {
+      pose[P.crouch] += me.ballDown * DIP.crouch;
+      pose[P.chestPitch] += me.ballDown * DIP.pitch;
+      pose[P.chestRoll] += me.ballDown * DIP.roll * me.handSide;
+    }
 
-    // The hips keep falling at the speed they had, so the landing starts without a jerk.
+    // The hips keep falling at the speed they had, so the landing starts without a jerk. The chest folds a moment later.
     const age = Math.min(SQUASH, this.sinceLanding);
-    const squash = this.landing * age * (1 - age / SQUASH) ** 2 * grounded;
+    const up = 1 - age / SQUASH;
+    const squash = this.landing * age * up * up * grounded;
+    const fold = squash * (age / SQUASH) * FOLD;
     this.sinceLanding += dt;
     pose[P.crouch] += squash;
-    pose[P.chestPitch] += squash * 1.1;
-    pose[P.shrug] -= squash * 0.15;
+    pose[P.chestPitch] += fold;
+    pose[P.shrug] -= fold * 0.14;
 
     const jx = this.joltX.update(0, 13, dt);
     const jz = this.joltZ.update(0, 13, dt);
@@ -202,6 +269,29 @@ export class Mover {
     pose[P.chestRoll] += jx * 1.6;
     pose[P.chestPitch] -= jz * 1.6;
     return pose;
+  }
+
+  /** The whole body tips into a change of speed, the legs bend to push, and a quick turn winds up the back. */
+  private leanInto(m: Moment, pose: Pose): void {
+    const { lean, dt } = m;
+    const share = 1 - this.posture.guard * 0.35;
+    const right = lean.x * share;
+    const forward = -lean.z * share;
+    pose[P.shiftX] += right * LEAN.carry;
+    pose[P.shiftZ] -= forward * LEAN.carry;
+    pose[P.hipRoll] += right * LEAN.hips;
+    pose[P.hipPitch] += forward * LEAN.hips;
+    pose[P.chestRoll] += right * LEAN.chest;
+    pose[P.chestPitch] += forward * LEAN.chest;
+    pose[P.crouch] += this.sink.sway(Math.hypot(right, forward) * LEAN.sink, 17, 0.35, dt);
+
+    if (dt > 0) {
+      const turned = wrapAngle(m.yaw - this.lastYaw) / dt;
+      this.lastYaw = m.yaw;
+      this.wind.update(m.me.airborne ? 0 : clamp(turned * WIND.chest, -WIND.most, WIND.most), 20, dt);
+    }
+    pose[P.chestYaw] -= this.wind.value;
+    pose[P.hipYaw] += this.wind.value * 0.35;
   }
 
   /** Lowers the hips when a planted foot is too far away to stay on the ground. */
@@ -276,6 +366,8 @@ export class Mover {
     else if (me.shotKind !== null || this.posture.held > 0) goal.copy(m.ring);
     else if (me.hasBall) goal.copy(m.ring).setY(1.9).lerp(foeAt, me.action === 'crossover' ? 0.7 : 0.45);
     else goal.copy(m.ball);
+    // The eyes are where the body wants to go before it gets there.
+    if (!over && me.shotKind === null && !me.airborne) goal.addScaledVector(m.want, me.hasBall ? 0.4 : 0.15);
 
     this.body.chest.point(0, JOINT.head.y + 0.1 - JOINT.chest.y, 0, eyes);
     const dx = goal.x - eyes.x;

@@ -16,8 +16,8 @@ interface Gait {
   kick: number;
 }
 const WALK: Gait = { length: 1.25, ground: 0.6, lift: 0.05, push: 0.5, kick: 0.6 };
-const RUN: Gait = { length: 2.3, ground: 0.36, lift: 0.17, push: 0.8, kick: 1.15 };
-const SPRINT: Gait = { length: 3, ground: 0.27, lift: 0.31, push: 0.95, kick: 1.65 };
+const RUN: Gait = { length: 2.6, ground: 0.33, lift: 0.19, push: 0.85, kick: 1.3 };
+const SPRINT: Gait = { length: 3.5, ground: 0.25, lift: 0.33, push: 0.98, kick: 1.75 };
 const SLOW_SLIDE: Gait = { length: 0.95, ground: 0.5, lift: 0.035, push: 0.25, kick: 0.25 };
 const FAST_SLIDE: Gait = { length: 1.75, ground: 0.38, lift: 0.06, push: 0.4, kick: 0.45 };
 
@@ -27,8 +27,8 @@ const WALKING = 1.4;
 /** Seconds for one of those small steps, and how far off a foot must be to take it. */
 const SMALL_STEP = 0.2;
 const LOOSE = { distance: 0.1, turn: 0.55 };
-/** Least and most seconds a foot stays in the air, however the body moves. */
-const SWING = { least: 0.13, most: 0.36 };
+/** Least and most seconds a foot stays in the air, however the body moves. With something to push against it hurries. */
+const SWING = { least: 0.12, most: 0.36, hurry: 0.16 };
 /** Fastest a foot catches up with a new target: this much, plus this many times the speed of the body. */
 const CHASE = { standing: 3.6, running: 1.7 };
 /** Height of a fast foot above the ground at the very least, in meters per meter per second. */
@@ -39,8 +39,25 @@ const FIRST_STEP = 0.3;
 const FARTHEST = 0.62;
 /** The body turns over a standing foot up to this much; beyond that the foot pivots on its ball. */
 const PIVOT = 0.7;
-/** The ball of the foot stands this far in front of the hip. */
+/** The ball of the foot stands this far in front of the hip, and the heel this far behind the ball. */
 const BALL_AHEAD = 0.07;
+const HEEL = 0.165;
+/**
+ * A foot that has to push the body another way comes down on the far side, this many meters out per
+ * radian of lean: ahead to stop, wide to cut, behind to get going. Toward the other leg only a share of that.
+ */
+const BRACE = 0.85;
+const CROSS = 0.2;
+/** Farthest a foot lands from its place under the hip. */
+const REACH = 0.55;
+/** Toes up when the heel comes down, in radians: at a run, and more when it digs in to stop. */
+const STRIKE = { run: 0.14, stop: 0.3 };
+/** Heel of the foot without weight, in radians. */
+const LIGHT = 0.32;
+/** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. */
+const KEEP = { rate: 14, most: 0.6 };
+/** While dribbling, the steps are pulled this hard into the rhythm of the ball, within these shares of a natural stride. */
+const RHYTHM = { pull: 0.55, least: 0.78, most: 1.18 };
 
 /** What the legs follow. Positions and yaw are in the world. */
 export interface Ground {
@@ -56,6 +73,14 @@ export interface Ground {
   toeOut: number;
   /** 1 while guarding: short quick steps that never cross. */
   slide: number;
+  /** Lean of the body into a change of speed, in the world. */
+  leanX: number;
+  leanZ: number;
+  /** Which foot carries the weight of someone who stands: -1 left, 1 right. */
+  weight: number;
+  /** Where the dribble wants the count of steps to be, and the meters covered in one bounce. 0 meters: no dribble. */
+  beat: number;
+  beatLength: number;
 }
 
 export class Foot {
@@ -85,17 +110,22 @@ export class Foot {
     this.liftedPitch = this.pitch;
   }
 
-  plant(x: number, z: number, yaw: number): void {
+  plant(x: number, z: number, yaw: number, pitch = 0): void {
     this.x = x;
     this.z = z;
-    this.y = 0;
     this.vx = 0;
     this.vz = 0;
     this.yaw = yaw;
-    this.pitch = 0;
+    this.tip(pitch);
     this.planted = true;
     this.swing = 1;
     this.since = 0;
+  }
+
+  /** Lifts the heel, or the toes when negative: then the foot stands on its heel. */
+  tip(pitch: number): void {
+    this.pitch = pitch;
+    this.y = HEEL * Math.sin(Math.max(0, -pitch));
   }
 }
 
@@ -119,6 +149,10 @@ export class Stride {
   private due = false;
   private readonly gait: Gait = { ...WALK };
   private readonly home = { x: 0, z: 0, yaw: 0 };
+  private readonly off = { x: 0, z: 0 };
+  /** 0..1: how much the body needs something to push against, and how much of that is to stop. */
+  private urgent = 0;
+  private braking = 0;
   /** Direction of the run along the ground. */
   private dirX = 0;
   private dirZ = 0;
@@ -134,10 +168,12 @@ export class Stride {
     if (dt <= 0) return;
     const speed = Math.hypot(g.vx, g.vz);
     this.pace += (speed - this.pace) * (1 - Math.exp(-dt / 0.09));
-    this.chooseGait(g.slide);
+    this.chooseGait(g);
     const going = speed > STANDING;
     this.dirX = going ? g.vx / speed : 0;
     this.dirZ = going ? g.vz / speed : 0;
+    this.urgent = clamp01(Math.hypot(g.leanX, g.leanZ) / 0.25);
+    this.braking = clamp01(-(g.leanX * this.dirX + g.leanZ * this.dirZ) / 0.25);
     this.along = going ? this.dirX * forwardX(g.yaw) + this.dirZ * forwardZ(g.yaw) : 1;
     if (going !== this.going) this.due = going;
     this.going = going;
@@ -170,7 +206,8 @@ export class Stride {
     this.going = false;
   }
 
-  private chooseGait(slide: number): void {
+  private chooseGait(g: Ground): void {
+    const { slide } = g;
     const run = clamp01((this.pace - WALKING) / (MOVE.runSpeed * 0.9 - WALKING));
     const sprint = clamp01((this.pace - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed - 0.3));
     const rush = clamp01(this.pace / MOVE.runSpeed);
@@ -179,6 +216,31 @@ export class Stride {
       this.gait[key] = lerp(upright, lerp(SLOW_SLIDE[key], FAST_SLIDE[key], rush), slide);
     }
     this.ground = this.gait.ground;
+    if (g.beatLength > 0) {
+      // One bounce goes with one left and one right step. Late steps get shorter until they are back in time.
+      const late = g.beat - this.cycle - Math.round(g.beat - this.cycle);
+      const { length } = this.gait;
+      const kept = clamp(g.beatLength * (1 - late * RHYTHM.pull), length * RHYTHM.least, length * RHYTHM.most);
+      this.gait.length = lerp(length, kept, smooth((this.pace - 1.6) / 1.4));
+    }
+  }
+
+  /** Where a foot lands, seen from its place under the hip: half a stance ahead, and out against a change of speed. */
+  private landing(side: Side, g: Ground, ahead: number): { x: number; z: number } {
+    const { off } = this;
+    let x = -g.leanX * BRACE;
+    let z = -g.leanZ * BRACE;
+    const across = x * rightX(g.yaw) + z * rightZ(g.yaw);
+    if (across * signOf(side) < 0) {
+      x -= rightX(g.yaw) * across * (1 - CROSS);
+      z -= rightZ(g.yaw) * across * (1 - CROSS);
+    }
+    x += this.dirX * ahead;
+    z += this.dirZ * ahead;
+    const far = Math.max(1, Math.hypot(x, z) / REACH);
+    off.x = x / far;
+    off.z = z / far;
+    return off;
   }
 
   /** Where a foot stands when the body is still. */
@@ -235,6 +297,8 @@ export class Stride {
         foot.lift(Math.max(rest, gait.length * FIRST_STEP));
       }
     } else if (other.planted) {
+      // The heel of the light foot comes up while the weight is on the other one.
+      pitch = LIGHT * Math.max(0, -g.weight * signOf(side)) * (1 - g.slide);
       const wrong = off / LOOSE.distance + Math.abs(turn) / LOOSE.turn;
       const h = this.homeOf(side === 0 ? 1 : 0, g);
       const theirs =
@@ -242,7 +306,7 @@ export class Stride {
         Math.abs(wrapAngle(h.yaw - other.yaw)) / LOOSE.turn;
       if (wrong > 1 && wrong >= theirs) foot.lift(0);
     }
-    foot.pitch += (pitch - foot.pitch) * (1 - Math.exp(-dt * 30));
+    foot.tip(foot.pitch + (pitch - foot.pitch) * (1 - Math.exp(-dt * 30)));
   }
 
   private fly(side: Side, g: Ground, speed: number, dt: number): void {
@@ -250,20 +314,26 @@ export class Stride {
     const { gait, going } = this;
     const home = this.homeOf(side, g);
     // Come down when the body has covered the distance, but never in an instant and never too late.
+    const latest = lerp(SWING.most, SWING.hurry, this.urgent);
     const pace = going
-      ? clamp(((1 - foot.swing) * speed) / Math.max(0.01, foot.left), 1 / SWING.most, 1 / SWING.least)
+      ? clamp(((1 - foot.swing) * speed) / Math.max(0.01, foot.left), 1 / latest, 1 / SWING.least)
       : 1 / SMALL_STEP;
     let time = (1 - foot.swing) / pace;
-    const lead = going
-      ? (Math.max(0, Math.min(foot.left, speed * time)) + (gait.length * gait.ground) / 2) * smooth((speed - STANDING * 0.6) / 1.2)
-      : 0;
-    const toX = home.x + this.dirX * lead;
-    const toZ = home.z + this.dirZ * lead;
+    let toX = home.x;
+    let toZ = home.z;
+    if (going) {
+      const full = smooth((speed - STANDING * 0.6) / 1.2);
+      const lead = Math.max(0, Math.min(foot.left, speed * time)) * full;
+      const off = this.landing(side, g, ((gait.length * gait.ground) / 2) * full);
+      toX += this.dirX * lead + off.x;
+      toZ += this.dirZ * lead + off.z;
+    }
+    const strike = going ? -(STRIKE.run + STRIKE.stop * this.braking) * clamp01(this.along) * (1 - g.slide) : 0;
     const gapX = toX - foot.x;
     const gapZ = toZ - foot.z;
     time = Math.max(time, Math.hypot(gapX, gapZ) / (CHASE.standing + CHASE.running * speed));
     if (time <= dt) {
-      foot.plant(toX, toZ, home.yaw);
+      foot.plant(toX, toZ, home.yaw, strike);
       return;
     }
 
@@ -284,11 +354,12 @@ export class Stride {
     const kick = going ? gait.kick * lerp(0.3, 1, clamp01(this.along)) : 0.3;
     // Normally an arc. A foot that still has a way to go at the end stays off the ground until it is there.
     const clear = Math.min(0.06, Math.hypot(foot.vx, foot.vz) * SKIM);
-    foot.y = Math.max(clear, (going ? gait.lift : 0.045) * Math.sin(Math.PI * s ** 0.8));
-    foot.pitch =
-      s < 0.3
-        ? lerp(foot.liftedPitch, kick, smooth(s / 0.3))
-        : lerp(kick, 0, smooth((s - 0.3) / 0.62));
+    foot.tip(
+      s < 0.4
+        ? lerp(foot.liftedPitch, kick, smooth(s / 0.4))
+        : lerp(kick, strike, smooth((s - 0.4) / 0.55)),
+    );
+    foot.y = Math.max(foot.y, clear, (going ? gait.lift : 0.045) * Math.sin(Math.PI * s ** 0.8));
   }
 
   /** Hips and arms follow this count. It runs with the distance and is pulled into step with the feet. */
@@ -305,6 +376,8 @@ export class Stride {
     }
     const next = this.cycle + moved / length;
     const off = beat - next - Math.round(beat - next);
-    this.cycle = (next + off * (1 - Math.exp(-dt * 14)) + 2) % 1;
+    // Standing still nobody sees a jump of the count. In a run it would shake the whole body.
+    const most = lerp(1, (moved / length) * KEEP.most + dt * 0.3, clamp01(this.pace / 2.5));
+    this.cycle = (next + clamp(off * (1 - Math.exp(-dt * KEEP.rate)), -most, most) + 2) % 1;
   }
 }

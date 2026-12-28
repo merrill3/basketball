@@ -17,8 +17,8 @@ const ARM: Build = {
 const LEG: Build = {
   first: LENGTH.thigh,
   second: LENGTH.shin,
-  reach: (LENGTH.thigh + LENGTH.shin) * 0.995,
-  soft: 0.03,
+  reach: (LENGTH.thigh + LENGTH.shin) * 0.99,
+  soft: 0.06,
   bends: -1,
 };
 /** A bent joint is stretched up to this much across, so knees and elbows do not pinch. */
