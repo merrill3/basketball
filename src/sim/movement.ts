@@ -36,6 +36,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     stealBuffer: 0,
     crossoverBuffer: 0,
     catchPause: 0,
+    catchCare: 0,
     stealCooldown: 0,
     crossoverCooldown: 0,
     noGrab: 0,
@@ -99,6 +100,30 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
 
   p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
   p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);
+
+  if (!hasBall) return;
+  const x = p.pos.x < 0 ? -1 : 1;
+  p.vel.x -= x * overrun(p, COURT.halfWidth - x * p.pos.x, x * p.vel.x, x * wx, dt);
+  p.vel.z += overrun(p, p.pos.z - COURT.baselineZ, -p.vel.z, -wz, dt);
+  p.vel.z -= overrun(p, COURT.topZ - p.pos.z, p.vel.z, wz, dt);
+}
+
+/** Speed toward a line that the feet take off, so that a slide ends in front of it. */
+function overrun(p: PlayerState, room: number, speed: number, wanted: number, dt: number): number {
+  if (speed <= 0 || (wanted > 0.1 && p.catchCare <= 0)) return 0;
+  const safe = Math.sqrt(2 * MOVE.brake * Math.max(0, room - 0.1));
+  return clamp(speed - safe, 0, MOVE.lineBrake * dt);
+}
+
+/** Whoever catches the ball in the air above the court also comes down on it, whatever pushes them. */
+export function landInside(p: PlayerState): void {
+  const time = (p.vel.y + Math.sqrt(p.vel.y ** 2 + 2 * SIM.gravity * p.pos.y)) / SIM.gravity;
+  if (time < 0.02) return;
+  const side = COURT.halfWidth - 0.15;
+  const { x, z } = p.pos;
+  if (Math.abs(x) < side) p.vel.x = clamp(p.vel.x, (-side - x) / time, (side - x) / time);
+  const [near, far] = [COURT.baselineZ + 0.15, COURT.topZ - 0.15];
+  if (z > near && z < far) p.vel.z = clamp(p.vel.z, (near - z) / time, (far - z) / time);
 }
 
 /** Slows to a stop without any input. */
@@ -219,9 +244,9 @@ export function walkTo(p: PlayerState, x: number, z: number, pace: number, foe: 
 
 /**
  * Keeps two bodies apart. Whoever stands still holds their ground, the defender
- * before the ball handler, and someone chasing from behind cannot push a shooter
- * out of their flight. Otherwise both give way equally. Returns how hard the
- * ball handler ran into a defender who was in the way, or 0.
+ * before the ball handler, and a defender who runs into someone in the air bounces
+ * off. Otherwise both give way equally. Returns how hard the ball handler ran into
+ * a defender who was in the way, or 0.
  */
 export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null): number {
   if (Math.abs(a.pos.y - b.pos.y) > 1.3) return 0;
@@ -235,6 +260,7 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null)
   const nx = d > 1e-6 ? dx / d : 0;
   const nz = d > 1e-6 ? dz / d : 1;
   const overlap = reach - d;
+  const closing = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
 
   const stands = (p: PlayerState): boolean =>
     !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed;
@@ -243,7 +269,7 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null)
   if (owner !== null) {
     const [defender, handler] = owner === a.id ? [b, a] : [a, b];
     const intoDefender = (handler.vel.x * nx + handler.vel.z * nz) * (handler === a ? 1 : -1);
-    if (handler.airborne && intoDefender <= 0) {
+    if (handler.airborne && intoDefender <= Math.max(0, closing / 2)) {
       giveA = handler === a ? 0 : 1;
     } else {
       const holder = stands(defender) ? defender : stands(handler) ? handler : null;
@@ -257,7 +283,6 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null)
   b.pos.x += nx * overlap * giveB;
   b.pos.z += nz * overlap * giveB;
 
-  const closing = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
   let hit = 0;
   if (closing > 0) {
     // The handler's own speed into the contact, not the defender's.

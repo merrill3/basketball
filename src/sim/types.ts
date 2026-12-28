@@ -104,6 +104,8 @@ export interface PlayerState {
   crossoverBuffer: number;
   /** Time left after a catch in which a tap of the shoot key is ignored. */
   catchPause: number;
+  /** Time left after a catch in which the feet stop at every line. */
+  catchCare: number;
   stealCooldown: number;
   crossoverCooldown: number;
   /** Cannot grab the ball while this is above 0. */

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Difficulty } from '../src/config.ts';
-import { BALL, COURT, CROSSOVER, HOOP, MOVE, RULES } from '../src/config.ts';
+import { BALL, COURT, CROSSOVER, HOOP, JUMP, MOVE, RULES } from '../src/config.ts';
 import { stepLooseBall, createBall } from '../src/sim/ball.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { Rng } from '../src/sim/rng.ts';
+import type { PlayerInput } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
 import type { Vec3 } from '../src/sim/vec.ts';
 import { distance, flatDistance, set } from '../src/sim/vec.ts';
@@ -293,6 +294,48 @@ describe('lines', () => {
     expect(has(shove(-1), 'violation')).toBe(false);
     expect(find(shove(1), 'violation')).toMatchObject({ player: 0, kind: 'outOfBounds' });
   });
+
+  it('stop the slide of a dribbler who lets go of the keys, but not one who keeps running', () => {
+    const sprintAt = (me: [number, number], way: Partial<PlayerInput>, letGo: number) => {
+      const game = liveGame({ me, foe: [-6, 9] });
+      const { pos } = game.players[0];
+      return play(
+        game,
+        2,
+        () => {
+          const room = Math.min(COURT.halfWidth - pos.x, pos.z - COURT.baselineZ);
+          return room > letGo ? { ...way, sprint: true } : {};
+        },
+        undefined,
+        (_, s) => has(s, 'violation'),
+      );
+    };
+    expect(has(sprintAt([3, 4], { moveX: 1 }, 0.4), 'violation')).toBe(false);
+    expect(has(sprintAt([2, 3], { moveZ: -1 }, 0.4), 'violation')).toBe(false);
+    expect(has(sprintAt([3, 4], { moveX: 1 }, -1), 'violation')).toBe(true);
+    expect(has(sprintAt([2, 3], { moveZ: -1 }, -1), 'violation')).toBe(true);
+  });
+
+  it('stop whoever has just caught the ball, even while they still hold the key', () => {
+    const catchAt = (holdFor: number) => {
+      const game = liveGame({ offense: 0, me: [3, 5], foe: [-6, 9] });
+      looseBall(game, [COURT.halfWidth - 0.9, 0.5, 5], [0, 0, 0], 1);
+      let caught = -1;
+      return play(
+        game,
+        2,
+        (g, i) => {
+          if (caught < 0 && g.ball.owner === 0) caught = i;
+          return caught < 0 || (i - caught) * STEP < holdFor ? { moveX: 1 } : {};
+        },
+        undefined,
+        (_, s) => has(s, 'violation'),
+      );
+    };
+    expect(has(catchAt(0.3), 'pickup')).toBe(true);
+    expect(has(catchAt(0.3), 'violation')).toBe(false);
+    expect(has(catchAt(1), 'violation')).toBe(true);
+  });
 });
 
 describe('at the hoop', () => {
@@ -435,18 +478,40 @@ describe('at the hoop', () => {
     expect(fastest).toBeLessThan(9);
   });
 
-  it('brings a player who catches the ball in the air down near the catch', () => {
-    const game = liveGame({ offense: 1, me: [2.5, 0.4], foe: [-6, 9] });
-    const me = game.players[0];
-    me.airborne = true;
-    me.action = 'jump';
-    me.pos.y = 0.6;
-    me.vel.y = 1;
-    me.vel.z = -4;
-    looseBall(game, [2.5, 2.4, 0.2], [0, 0, 0], 1);
-    const seen = play(game, 1.2, () => idleInput(), undefined, () => !me.airborne);
-    expect(has(seen, 'pickup')).toBe(true);
-    expect(me.pos.z).toBeGreaterThan(COURT.baselineZ);
-    expect(speedOf(me)).toBeLessThan(2.5);
+  it('lets nobody shove a rebounder in the air over the baseline', () => {
+    for (const from of [[-0.3, 0.6], [0.4, 0.8], [1.2, 0.2]] as [number, number][]) {
+      const game = liveGame({ me: [0.4, -1], foe: from });
+      const [me, foe] = game.players;
+      me.airborne = true;
+      me.action = 'jump';
+      me.vel.y = JUMP.speed;
+      me.vel.z = 0.3;
+      const shove = (): Partial<PlayerInput> => ({
+        moveX: me.pos.x - foe.pos.x,
+        moveZ: me.pos.z - foe.pos.z,
+        sprint: true,
+      });
+      const seen = play(game, 1, undefined, shove);
+      expect(has(seen, 'land')).toBe(true);
+      expect(has(seen, 'violation')).toBe(false);
+      expect(Math.hypot(me.pos.x - 0.4, me.pos.z + 1)).toBeLessThan(0.45);
+    }
+  });
+
+  it('brings a player who catches the ball in the air down near the catch, and on the court', () => {
+    for (const z of [0.4, -1]) {
+      const game = liveGame({ offense: 1, me: [2.5, z], foe: [-6, 9] });
+      const me = game.players[0];
+      me.airborne = true;
+      me.action = 'jump';
+      me.pos.y = 0.6;
+      me.vel.y = 1;
+      me.vel.z = -4;
+      looseBall(game, [2.5, 2.4, z - 0.2], [0, 0, 0], 1);
+      const seen = play(game, 1.2, () => idleInput(), undefined, () => !me.airborne);
+      expect(has(seen, 'pickup')).toBe(true);
+      expect(me.pos.z).toBeGreaterThan(COURT.baselineZ);
+      expect(speedOf(me)).toBeLessThan(2.5);
+    }
   });
 });

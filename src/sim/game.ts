@@ -35,6 +35,7 @@ import {
   coast,
   createPlayer,
   integrate,
+  landInside,
   separate,
   speedOf,
   spendStamina,
@@ -342,6 +343,7 @@ export class Game {
     if (shootDown) p.jumpBuffer = CONTROLS.inputBuffer;
     else if (!input.shoot) p.jumpBuffer = p.catchPause > 0 ? 0 : Math.max(0, p.jumpBuffer - STEP);
     p.catchPause = Math.max(0, p.catchPause - STEP);
+    if (!p.airborne) p.catchCare = Math.max(0, p.catchCare - STEP);
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
     updateStamina(p, input, STEP);
 
@@ -413,7 +415,10 @@ export class Game {
     for (const p of this.players) if (p.touched > 0) stayInYard(p);
     if (owner === null) return;
     const p = this.players[owner];
-    if (p.airborne) return;
+    if (p.airborne) {
+      if (p.action === 'jump') landInside(p);
+      return;
+    }
     if (p.touched > 0) this.holdLine(p, inputs[owner]);
     if (hit < MOVE.bumpSpeed || p.bumped > 0) return;
     p.bumped = MOVE.bumpTime;
@@ -974,16 +979,17 @@ export class Game {
     ball.vel.x -= 1.35 * into * nx;
     ball.vel.y -= 1.35 * into * ny;
     ball.vel.z -= 1.35 * into * nz;
-    // Away from the hand, but nobody knows exactly where to. Next to a line the hand steers it back in.
+    // Away from the hand, but nobody knows exactly where to: past the shooter, and if it works out, not over a line.
     ball.vel.y = Math.min(ball.vel.y, this.rng.range(0.3, 1.8));
     const fall = (ball.vel.y + Math.sqrt(ball.vel.y ** 2 + 2 * SIM.gravity * ball.pos.y)) / SIM.gravity;
     const { x: vx, z: vz } = ball.vel;
-    for (let i = 0; i < BLOCK.tries; i++) {
+    for (let i = 1; i < 20; i++) {
       const way = blocker.facing + this.rng.range(-BLOCK.stray, BLOCK.stray);
       const swat = this.rng.range(...BLOCK.swat);
       ball.vel.x = vx * 0.35 + forwardX(way) * swat;
       ball.vel.z = vz * 0.35 + forwardZ(way) * swat;
-      if (isInBounds(ball.pos.x + ball.vel.x * fall, ball.pos.z + ball.vel.z * fall)) break;
+      const goesOut = !isInBounds(ball.pos.x + ball.vel.x * fall, ball.pos.z + ball.vel.z * fall);
+      if (!this.fliesThrough(shooter) && !(goesOut && i < BLOCK.tries)) break;
     }
     set(ball.spin, 0, 0, 0);
     ball.lastTouch = blocker.id;
@@ -998,6 +1004,21 @@ export class Game {
       y: ball.pos.y,
       z: ball.pos.z,
     });
+  }
+
+  /** Would the ball, as it flies now, go through this player's head or chest? */
+  private fliesThrough(p: PlayerState): boolean {
+    const { pos, vel } = this.ball;
+    for (let t = 0.04; t < 0.8; t += 0.04) {
+      const drop = (SIM.gravity * t * t) / 2;
+      const feet = Math.max(0, p.pos.y + p.vel.y * t - drop);
+      const height = pos.y + vel.y * t - drop - feet;
+      if (height < 0) return false;
+      const dx = pos.x - p.pos.x + (vel.x - p.vel.x) * t;
+      const dz = pos.z - p.pos.z + (vel.z - p.vel.z) * t;
+      if (height < MOVE.bodyHeight + BALL.radius && Math.hypot(dx, dz) < 2 * BALL.radius) return true;
+    }
+    return false;
   }
 
   /** A shot can be caught once it has hit something, or has dropped below the ring. */
@@ -1048,6 +1069,7 @@ export class Game {
     // A jump pressed before the catch was meant for the rebound.
     p.jumpBuffer = 0;
     p.catchPause = CONTROLS.catchPause;
+    p.catchCare = MOVE.catchCare;
     p.holding = false;
     if (p.action === 'steal') this.setAction(p, 'free');
     // A shooter who catches their own miss in the air comes down with it.

@@ -119,6 +119,13 @@ export const MOVE = {
   sprintAccel: 13,
   /** Stopping. Lower than accel, which gives a short slide. */
   brake: 21,
+  /**
+   * With the ball your feet stop at a line, this hard, unless you keep running at it.
+   * For the first moment after a catch they always do, in seconds: the run to the
+   * ball does not carry you out.
+   */
+  lineBrake: 60,
+  catchCare: 0.35,
   /** Changing direction at a run and at a full sprint. */
   turn: 25,
   sprintTurn: 13,
@@ -126,6 +133,8 @@ export const MOVE = {
   faceSpeed: 900,
   /** Width of each player's body: they cannot stand closer than twice this. */
   bodyRadius: 0.36,
+  /** From the feet to the top of the head. */
+  bodyHeight: 1.92,
   /** Share of a collision that the other body absorbs when a player stands still (0.5 = equal). */
   standingHold: 0.85,
   /** A player slower than this counts as standing still. */

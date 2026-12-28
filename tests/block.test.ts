@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, SIM } from '../src/config.ts';
+import { BLOCK, MOVE, SIM } from '../src/config.ts';
 import { isInBounds } from '../src/sim/court.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
 import { blockingHand } from '../src/sim/hands.ts';
 import type { GameEvent, PlayerId } from '../src/sim/types.ts';
-import { copy, set, vec } from '../src/sim/vec.ts';
+import { copy, flatDistance, set, vec } from '../src/sim/vec.ts';
 import { find, flight, has, liveGame, looseBall, play, shootWith } from './support/court.ts';
 
 type Spot = [number, number];
@@ -126,6 +126,27 @@ describe('a block', () => {
     }
     expect(blocks).toBeGreaterThan(80);
     expect(out / blocks).toBeLessThan(0.25);
+  });
+
+  it('does not send the ball through the shooter', () => {
+    let blocks = 0;
+    let through = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      // A late jump, close in: the ball is right above the shooter's head.
+      const { game, seen } = contested(seed, 0.15, [0, 5], 0.75);
+      if (!has(seen, 'block')) continue;
+      blocks++;
+      const [shooter] = game.players;
+      let hit = false;
+      play(game, 0.6, undefined, undefined, ({ ball }) => {
+        const height = ball.pos.y - shooter.pos.y;
+        hit ||= flatDistance(ball.pos, shooter.pos) < 0.2 && height > 0 && height < MOVE.bodyHeight;
+        return hit || ball.owner !== null;
+      });
+      if (hit) through++;
+    }
+    expect(blocks).toBeGreaterThan(100);
+    expect(through).toBeLessThan(2);
   });
 
   it('is only possible while the ball is on its way up', () => {
