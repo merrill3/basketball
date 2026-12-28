@@ -290,8 +290,63 @@
   color: var(--umber);
 }
 
+/* Low windows with little room between score and clock: the same messages, smaller. */
+@media (max-width: 739px) and (min-aspect-ratio: 1) {
+  #call,
+  #feedback {
+    max-width: calc(50cqw - 74 * var(--u) - 126px - var(--gap));
+  }
+
+  #call strong {
+    font-stretch: 100%;
+  }
+
+  .timing {
+    padding-inline: 8px;
+  }
+
+  #feedback-word,
+  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+    font-size: 17px;
+  }
+
+  .scale {
+    font-size: 11px;
+  }
+
+  #feedback-pressure {
+    font-size: 12px;
+  }
+}
+
+/* The smallest phones on their side */
+@media (max-width: 639px) and (min-aspect-ratio: 1) {
+  .plate {
+    min-width: 88px;
+  }
+
+  .plate output {
+    font-size: 40px;
+  }
+
+  #call strong {
+    font-size: 12px;
+    font-stretch: 90%;
+  }
+
+  #feedback-word,
+  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+    font-size: 15px;
+    font-stretch: 100%;
+  }
+
+  #feedback-timing {
+    gap: 0.35em;
+  }
+}
+
 /* Narrow windows: no room beside the clock, but the sky is higher. Messages start below the scores. */
-@media (max-width: 739px) {
+@media (max-width: 739px) and (max-aspect-ratio: 1) {
   .sky {
     grid-template-columns: 1fr;
     justify-items: center;

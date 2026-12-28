@@ -23,6 +23,8 @@ npm run dev        # play at the address it prints, usually http://localhost:517
 
 ## Controls
 
+### Keyboard
+
 | Key | On offense | On defense |
 | --- | --- | --- |
 | W A S D | Move | Move |
@@ -32,10 +34,24 @@ npm run dev        # play at the address it prints, usually http://localhost:517
 | E | | Reach for the ball. A miss leaves you off balance |
 | Esc | Pause | Pause |
 
+### Phone or tablet
+
+Hold it upright or sideways. The controls appear by themselves.
+
+| Thumb | On offense | On defense |
+| --- | --- | --- |
+| Left, anywhere on the left half | Move. Past the ring you sprint | The same |
+| Big button | **Shoot:** hold to jump, let go to shoot | **Jump** to block or rebound |
+| Small button | **Cross:** crossover | **Steal:** reach for the ball |
+
+The two bars below the other score pause the game.
+
+### On both
+
 **Shooting:** let go at the very top of the jump. After every shot the game shows
 whether you were early, perfect or late, and how closely you were guarded.
 
-**Near the hoop:** Space while moving toward the rim becomes a layup. Sprint at it
+**Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
 with some stamina left and it becomes a dunk.
 
 ## Rules
@@ -102,7 +118,7 @@ npm run typecheck
 | --- | --- |
 | `src/config.ts` | All tuning values |
 | `src/sim/` | The game itself: rules, ball physics, movement, shooting, opponent. Fixed 120 steps per second, seeded randomness, no graphics |
-| `src/input/` | Keyboard |
+| `src/input/` | Keyboard and touch. Both keep the time of every press, so shot timing does not depend on the frame rate |
 | `src/render/` | Three.js: camera, light, courtyard, court, crowd and players |
 | `src/audio/` | All sounds, built with the Web Audio API. How loud each one is: `src/audio/tuning.ts` |
 | `src/ui/` | Title, display during play, pause and results |

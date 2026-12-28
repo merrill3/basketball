@@ -25,6 +25,9 @@ type Change =
   | { time: number; right: number; up: number; sprint: boolean }
   | { time: number; button: TouchButton; down: boolean };
 
+/** How much more a pull toward an edge of the screen counts, so that the edge itself is past the ring. */
+const stretch = (room: number): number => Math.max(1, (TOUCH.ring + 6) / Math.max(room, 16));
+
 /**
  * Two thumbs. The left one gets a stick wherever it lands, the right one the
  * nearest button, so nobody has to look down. As with the keyboard, each change
@@ -42,8 +45,11 @@ export class Touch {
   private readonly fingers = new Map<number, TouchButton | 'stick'>();
   private readonly down = { shoot: false, hand: false };
   private readonly pressed = { shoot: false, hand: false };
-  /** The small button reaches for the ball, or changes hands with it. Decided when the finger lands. */
-  private handCrosses = false;
+  /** The small button changes hands with the ball, or reaches for it. Decided when the finger lands. */
+  private handDoes: 'crossover' | 'steal' | null = null;
+  private hadBall = false;
+  /** When the ball last came or went. */
+  private ballSince = -Infinity;
   private right = 0;
   private up = 0;
   private sprint = false;
@@ -75,9 +81,7 @@ export class Touch {
     if (!this.enabled || e.pointerType === 'mouse') return;
     const box = this.pad.getBoundingClientRect();
     if (e.clientX - box.left < box.width / 2) {
-      if (this.stick) return;
-      this.fingers.set(e.pointerId, 'stick');
-      this.stick = { x: e.clientX - box.left, y: e.clientY - box.top, dx: 0, dy: 0, sprint: false };
+      this.takeStick(e.pointerId, e.clientX - box.left, e.clientY - box.top);
       return;
     }
     const button = this.nearest(e);
@@ -85,6 +89,16 @@ export class Touch {
     this.fingers.set(e.pointerId, button);
     this.held[button] = true;
     this.queue.push({ time: whenItHappened(e), button, down: true });
+  }
+
+  /** A thumb that steers keeps the stick. From a palm that only rests there, the next finger takes it. */
+  private takeStick(finger: number, x: number, y: number): void {
+    if (this.stick) {
+      if (Math.hypot(this.stick.dx, this.stick.dy) >= TOUCH.rest) return;
+      for (const [id, what] of this.fingers) if (what === 'stick') this.fingers.delete(id);
+    }
+    this.fingers.set(finger, 'stick');
+    this.stick = { x, y, dx: 0, dy: 0, sprint: false };
   }
 
   private nearest(e: PointerEvent): TouchButton {
@@ -98,19 +112,29 @@ export class Touch {
 
   private onMove(e: PointerEvent): void {
     const { stick } = this;
+    // A thumb that came second, or was down before a pause, gets the stick once it is free.
+    if (!stick && this.enabled && !this.fingers.has(e.pointerId) && e.buttons !== 0) {
+      const box = this.pad.getBoundingClientRect();
+      if (e.clientX - box.left < box.width / 2) this.onDown(e);
+      return;
+    }
     if (!stick || this.fingers.get(e.pointerId) !== 'stick') return;
     const box = this.pad.getBoundingClientRect();
     let dx = e.clientX - box.left - stick.x;
     let dy = e.clientY - box.top - stick.y;
-    const pull = Math.hypot(dx, dy);
+    const wide = dx < 0 ? stretch(stick.x) : 1;
+    const high = dy > 0 ? stretch(box.height - stick.y) : 1;
+    const pull = Math.hypot(dx * wide, dy * high);
     if (pull > TOUCH.longest) {
-      // The stick comes along, so turning back never takes a long way.
+      // The stick comes along, so turning back never takes a long way. It keeps its distance to a near edge.
       const extra = 1 - TOUCH.longest / pull;
-      stick.x += dx * extra;
-      stick.y += dy * extra;
+      if (wide === 1) stick.x += dx * extra;
+      if (high === 1) stick.y += dy * extra;
       dx -= dx * extra;
       dy -= dy * extra;
     }
+    dx *= wide;
+    dy *= high;
     stick.dx = dx;
     stick.dy = dy;
     const reach = Math.min(pull, TOUCH.longest);
@@ -139,6 +163,10 @@ export class Touch {
 
   /** Applies everything the thumbs did up to `time` (same clock as performance.now). */
   advanceTo(time: number, hasBall: boolean): void {
+    if (hasBall !== this.hadBall) {
+      this.hadBall = hasBall;
+      this.ballSince = time;
+    }
     while (this.queue.length > 0 && this.queue[0].time <= time) {
       const change = this.queue.shift()!;
       if ('button' in change) {
@@ -146,7 +174,10 @@ export class Touch {
         this.down[button] = down;
         if (!down) continue;
         this.pressed[button] = true;
-        if (button === 'hand') this.handCrosses = hasBall;
+        if (button === 'hand') {
+          const early = time - this.ballSince < TOUCH.handPause * 1000;
+          this.handDoes = early ? null : hasBall ? 'crossover' : 'steal';
+        }
       } else {
         this.right = change.right;
         this.up = change.up;
@@ -163,8 +194,7 @@ export class Touch {
     }
     const hand = this.down.hand || this.pressed.hand;
     if (this.down.shoot || this.pressed.shoot) out.shoot = true;
-    if (hand && this.handCrosses) out.crossover = true;
-    if (hand && !this.handCrosses) out.steal = true;
+    if (hand && this.handDoes) out[this.handDoes] = true;
     this.pressed.shoot = this.pressed.hand = false;
   }
 }

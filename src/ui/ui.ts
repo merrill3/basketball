@@ -29,6 +29,9 @@ export interface UiActions {
  */
 const RESULTS_DELAY = 900;
 
+/** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu. */
+const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { paused: 350, results: RESULTS_DELAY };
+
 /** On the title the arrow keys climb the building: up and right for a higher floor. */
 const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
 
@@ -73,7 +76,7 @@ export class Ui {
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
   private focusTimer = 0;
-  private resultsSince = 0;
+  private deafUntil = 0;
   private level: Difficulty = 'medium';
   private readonly actions: UiActions;
 
@@ -95,10 +98,7 @@ export class Ui {
         if (input.checked) this.pick(each);
       });
     }
-    byId('results').addEventListener('click', (e) => {
-      const late = performance.now() - this.resultsSince < RESULTS_DELAY;
-      if (late && document.body.dataset.controls === 'touch') e.stopPropagation();
-    }, true);
+    this.hearThumbs();
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       // Enter held a little too long must not press a button of the next screen as well.
@@ -120,6 +120,29 @@ export class Ui {
     }
     this.input(level).checked = true;
     this.pick(level);
+  }
+
+  /** Makes the menus work for two thumbs, one of which may still be on the screen. */
+  private hearThumbs(): void {
+    let pressed: Element | null = null;
+    let pressedAt = 0;
+    window.addEventListener('pointerup', (e) => {
+      // A browser makes a click only from a finger that is alone.
+      if (e.pointerType !== 'touch' || e.isPrimary || !(e.target instanceof Element)) return;
+      const button = e.target.closest<HTMLElement>('.screen button, .screen label');
+      if (!button?.contains(document.elementFromPoint(e.clientX, e.clientY))) return;
+      button.click();
+      pressed = button;
+      pressedAt = performance.now();
+    });
+    window.addEventListener('click', (e) => {
+      if (document.body.dataset.controls !== 'touch') return;
+      const now = performance.now();
+      const twice = e.isTrusted && now - pressedAt < 400 && pressed?.contains(e.target as Node);
+      if (!twice && now >= this.deafUntil) return;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
   }
 
   private input(level: Difficulty): HTMLInputElement {
@@ -153,7 +176,7 @@ export class Ui {
   show(screen: Screen): void {
     document.body.dataset.screen = screen;
     window.clearTimeout(this.focusTimer);
-    if (screen === 'results') this.resultsSince = performance.now();
+    this.deafUntil = performance.now() + (DEAF_TO_THUMBS[screen] ?? 0);
     for (const [name, el] of Object.entries(this.screens)) {
       const active = name === screen;
       el.hidden = !active;
@@ -187,6 +210,11 @@ export class Ui {
     return this.pad.centerOf(button);
   }
 
+  /** For a window with a new shape. */
+  restStick(): void {
+    this.pad.rest();
+  }
+
   /** Shows help and controls for whatever was used last. */
   showControls(kind: 'keys' | 'touch'): void {
     document.body.dataset.controls = kind;
@@ -194,7 +222,7 @@ export class Ui {
 
   update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch): void {
     this.hud.update(view, events, dt);
-    this.pad.update(touch, view.ball.owner === 0);
+    this.pad.update(touch, view.ball.owner === 0, view.players[0].winded);
   }
 
   showResults(r: Results): void {

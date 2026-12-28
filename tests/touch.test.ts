@@ -20,7 +20,7 @@ function setup() {
   const touch = new Touch(pad, (button) => (button === 'shoot' ? SHOOT : HAND));
   touch.setEnabled(true);
   const send = (type: string, pointerId: number, x: number, y: number, timeStamp: number, pointerType = 'touch'): void => {
-    const event = { pointerId, clientX: x, clientY: y, timeStamp, pointerType } as PointerEvent;
+    const event = { pointerId, clientX: x, clientY: y, timeStamp, pointerType, buttons: type === 'pointerup' ? 0 : 1 } as PointerEvent;
     for (const f of listeners[type] ?? []) f(event);
   };
   const down = (id: number, at: { x: number; y: number }, time: number): void => send('pointerdown', id, at.x, at.y, time);
@@ -116,13 +116,30 @@ describe('touch', () => {
 
   it('gives the small button one job per touch: crossover with the ball, steal without', () => {
     const { down, up, read } = setup();
-    down(2, HAND, 10);
-    expect(read(10, { hasBall: true })).toMatchObject({ crossover: true, steal: false });
+    read(10, { hasBall: true });
+    const later = 10 + TOUCH.handPause * 1000;
+    down(2, HAND, later);
+    expect(read(later, { hasBall: true })).toMatchObject({ crossover: true, steal: false });
     // The ball is gone while the thumb is still down. That is no reach for it yet.
-    expect(read(11, { hasBall: false })).toMatchObject({ crossover: true, steal: false });
-    up(2, 12);
-    down(3, HAND, 13);
-    expect(read(13, { hasBall: false })).toMatchObject({ crossover: false, steal: true });
+    expect(read(later + 1, { hasBall: false })).toMatchObject({ crossover: true, steal: false });
+    up(2, later + 2);
+    const last = later + 1 + TOUCH.handPause * 1000;
+    vi.spyOn(performance, 'now').mockReturnValue(last);
+    down(3, HAND, last);
+    expect(read(last, { hasBall: false })).toMatchObject({ crossover: false, steal: true });
+  });
+
+  it('takes a second tap on Steal for what it is, once the first has won the ball', () => {
+    const { down, up, read } = setup();
+    down(2, HAND, 10);
+    expect(read(10).steal).toBe(true);
+    up(2, 60);
+    read(60);
+    read(100, { hasBall: true });
+    down(2, HAND, 260);
+    expect(read(260, { hasBall: true })).toMatchObject({ crossover: false, steal: false });
+    // Even if the thumb stays there.
+    expect(read(450, { hasBall: true })).toMatchObject({ crossover: false, steal: false });
   });
 
   it('finds the button nearest to the right thumb, wherever it lands', () => {
@@ -139,13 +156,59 @@ describe('touch', () => {
     expect(touch.held.shoot).toBe(true);
   });
 
-  it('keeps to the first finger on each control', () => {
+  it('keeps the stick for the thumb that steers, whoever touches the screen as well', () => {
     const { down, move, up, read, touch } = setup();
     down(1, { x: 80, y: 500 }, 1);
-    down(2, { x: 20, y: 300 }, 2);
-    move(2, { x: 20, y: 200 }, 3);
-    up(2, 4);
+    move(1, { x: 80, y: 460 }, 2);
+    down(2, { x: 20, y: 300 }, 3);
+    move(2, { x: 20, y: 200 }, 4);
+    expect(read(4).moveZ).toBeCloseTo(-1);
+    up(2, 5);
     expect(touch.stick).toMatchObject({ x: 80, y: 500 });
+    expect(read(5).moveZ).toBeCloseTo(-1);
+  });
+
+  it('gives the stick to the thumb when only a palm rests on the edge', () => {
+    const { down, move, up, read, touch } = setup();
+    down(1, { x: 4, y: 250 }, 1);
+    down(2, { x: 80, y: 500 }, 2);
+    move(1, { x: 5, y: 251 }, 3);
+    move(2, { x: 80 + TOUCH.fullRun, y: 500 }, 3);
+    expect(read(3).moveX).toBeCloseTo(1);
+    up(1, 4);
+    expect(read(4).moveX).toBeCloseTo(1);
+    expect(touch.stick).toMatchObject({ x: 80, y: 500 });
+  });
+
+  it('lets a waiting thumb steer as soon as the first one is gone', () => {
+    const { down, move, up, read } = setup();
+    down(1, { x: 80, y: 500 }, 1);
+    move(1, { x: 120, y: 500 }, 2);
+    down(2, { x: 60, y: 400 }, 3);
+    up(1, 4);
+    move(2, { x: 60, y: 401 }, 5);
+    move(2, { x: 60, y: 401 - TOUCH.fullRun }, 6);
+    expect(read(6).moveZ).toBeCloseTo(-1);
+  });
+
+  it('sprints toward an edge from wherever the thumb lands', () => {
+    for (const from of [8, 20, 35, 50, 86]) {
+      const left = setup();
+      left.down(1, { x: from, y: 400 }, 1);
+      left.move(1, { x: from / 2, y: 400 }, 2);
+      left.move(1, { x: 0, y: 402 }, 3);
+      if (from >= 16) expect(left.read(3)).toMatchObject({ sprint: true });
+      expect(left.read(3).moveX).toBeLessThan(-0.7);
+      const bottom = setup();
+      bottom.down(1, { x: 86, y: 664 - from }, 1);
+      bottom.move(1, { x: 86, y: 664 }, 2);
+      if (from >= 16) expect(bottom.read(2)).toMatchObject({ sprint: true });
+      expect(bottom.read(2).moveZ).toBeGreaterThan(0.7);
+    }
+  });
+
+  it('keeps to the first finger on a button', () => {
+    const { down, up, read } = setup();
     down(3, SHOOT, 5);
     down(4, { x: 340, y: 600 }, 6);
     up(4, 7);

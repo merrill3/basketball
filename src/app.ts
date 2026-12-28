@@ -142,12 +142,22 @@ export class App {
 
   /** Phones start with the touch controls. After that, whatever was used last decides. */
   private watchControls(pad: HTMLElement): void {
-    const thumbs = window.matchMedia('(hover: none) and (pointer: coarse)');
+    // Not asked about hovering: some phones claim they can.
+    const thumbs = window.matchMedia('(pointer: coarse)');
     this.ui.showControls(thumbs.matches ? 'touch' : 'keys');
+    let touched = false;
     window.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'touch') this.ui.showControls('touch');
+      touched = e.pointerType === 'touch';
+      if (touched && this.screen === 'playing') this.ui.showControls('touch');
     }, true);
-    window.addEventListener('keydown', () => this.ui.showControls('keys'), true);
+    // In a menu only after the tap: the help changes its height, and the buttons would move away under the finger.
+    window.addEventListener('click', () => {
+      if (touched) this.ui.showControls('touch');
+    }, true);
+    window.addEventListener('keydown', () => {
+      touched = false;
+      this.ui.showControls('keys');
+    }, true);
     // Otherwise holding a button selects text, and a quick second tap zooms in.
     pad.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   }
@@ -166,6 +176,7 @@ export class App {
 
   private resize(): void {
     this.stage.resize(window.innerWidth, window.innerHeight);
+    if (!this.touch.stick) this.ui.restStick();
   }
 
   private chooseLevel(level: Difficulty): void {

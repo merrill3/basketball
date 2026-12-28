@@ -119,6 +119,11 @@ export const TOUCH = {
   longest: 74,
   /** A touch between the two buttons goes to the bigger one by this much. */
   shootExtra: 14,
+  /**
+   * The small button does nothing for this many seconds after the ball changed hands, so a
+   * second tap on Steal is no crossover, and one on Cross no reach for the ball.
+   */
+  handPause: 0.3,
 };
 
 export const MOVE = {

@@ -69,6 +69,21 @@ are in [`src/config.ts`](src/config.ts).
 - Whatever you still hold after a pause carries on.
 - Tab, a right-click and Shift+Esc do not take you out of a running game.
 
+## Phones
+
+- Upright and sideways both work, and the game goes on when you turn the phone.
+- The stick stands wherever the left thumb lands, so you never have to look for it.
+  A short pull walks, a longer one runs, and past the ring you sprint.
+- The right thumb gets whichever button is nearer, so there is no miss between them.
+- Two buttons are enough, because their names change with the ball: Shoot and Cross
+  with it, Jump and Steal without it. The small one does what it said when you
+  touched it, even if the ball changes hands in that moment.
+- In a tall window the camera comes closer and looks lower, so the players are not
+  tiny and stay above the thumbs. The stamina hangs below your score.
+- After the last basket the results ignore the thumbs for 0.9 s, so a late jump
+  does not start a rematch.
+- A tablet with a keyboard shows the controls for whatever you used last.
+
 ## Screens
 
 - The game pauses itself when its window loses focus.

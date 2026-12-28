@@ -229,6 +229,8 @@ kbd {
 @keyframes leave {
   to {
     transform: translateY(-130%);
+    /* Below a status bar the plate is taller, and the old number would stay in sight. */
+    visibility: hidden;
   }
 }
 

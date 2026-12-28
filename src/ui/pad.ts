@@ -15,18 +15,18 @@ export class PadView {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
 
-  update(touch: Touch, hasBall: boolean): void {
+  update(touch: Touch, hasBall: boolean, winded: boolean): void {
     setText(this.buttons.shoot, hasBall ? 'Shoot' : 'Jump');
     setText(this.buttons.hand, hasBall ? 'Cross' : 'Steal');
     this.buttons.shoot.classList.toggle('held', touch.held.shoot);
     this.buttons.hand.classList.toggle('held', touch.held.hand);
-    this.draw(touch.stick);
+    this.draw(touch.stick, winded);
   }
 
-  private draw(stick: Stick | null): void {
+  private draw(stick: Stick | null, winded: boolean): void {
     const { classList, style } = this.stick;
     classList.toggle('held', stick !== null);
-    classList.toggle('sprint', stick?.sprint ?? false);
+    classList.toggle('sprint', !winded && (stick?.sprint ?? false));
     if (!stick) return;
     for (const key of ['x', 'y', 'dx', 'dy'] as const) style.setProperty(`--${key}`, `${stick[key].toFixed(1)}px`);
   }
