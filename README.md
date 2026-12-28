@@ -5,7 +5,7 @@ court between two eleven-floor housing blocks at dusk. Every point lights anothe
 floor of your block, and the first block that is lit to the top wins.
 
 TypeScript, Vite and Three.js. Characters, court and sounds are all made in code.
-There is no backend, no account and nothing to download.
+There is no backend and no account.
 
 ## Run it
 
@@ -58,7 +58,27 @@ npm run sim            # 200 games per difficulty and the shot table
 npm run sim -- 1000    # more games, steadier numbers
 ```
 
-<!-- balance -->
+With the values as they are, `npm run sim -- 400` says:
+
+| Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
+| --- | --: | --: | --: | --: | --: |
+| Perfect timing, open | 100% | 96% | 86% | 76% | 33% |
+| 0.09 s early, open | 85% | 59% | 45% | 34% | 23% |
+| 0.09 s late, open | 76% | 61% | 44% | 36% | 21% |
+| 0.18 s early, open | 17% | 17% | 17% | 15% | 11% |
+| 0.18 s late, open | 1% | 0% | 0% | 0% | 0% |
+| Perfect timing, contested | 82% | 65% | 49% | 39% | 23% |
+| Perfect timing, smothered | 49% | 36% | 25% | 21% | 15% |
+
+The arc is 6.75 m from the hoop.
+
+| Scripted player of fixed skill against | Wins | Average score | Minutes per game |
+| --- | --: | --: | --: |
+| Easy | 98% | 11.3 : 7.1 | 2.3 |
+| Medium | 66% | 11.0 : 10.1 | 2.6 |
+| Hard | 30% | 9.6 : 11.1 | 2.5 |
+
+All 1200 games finished.
 
 The opponent presses the same inputs as you, has the same speed, jump and shot,
 and sees you only after its reaction time. Difficulty changes nothing else than how
