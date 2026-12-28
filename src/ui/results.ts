@@ -12,19 +12,19 @@ export interface Results {
 
 type Read = (s: PlayerStats) => number;
 
-/** Shooting rows show the share, then made and taken. */
+/** Every kind of shot on its own. They show the share, then made and taken. */
 const SHOOTING: [string, Read, Read][] = [
-  ['Field goals', (s) => s.insideMade + s.outsideMade, (s) => s.insideTaken + s.outsideTaken],
-  ['Inside the arc', (s) => s.insideMade, (s) => s.insideTaken],
+  ['Dunks', (s) => s.dunks, (s) => s.dunksTaken],
+  ['Layups', (s) => s.layupsMade, (s) => s.layupsTaken],
+  ['Jump shots inside', (s) => s.insideMade - s.dunks - s.layupsMade, (s) => s.insideTaken - s.dunksTaken - s.layupsTaken],
   ['Outside the arc', (s) => s.outsideMade, (s) => s.outsideTaken],
 ];
 
 const COUNTS: [string, Read][] = [
-  ['Dunks', (s) => s.dunks],
+  ['Perfect timing', (s) => s.perfectReleases],
   ['Rebounds', (s) => s.rebounds],
   ['Steals', (s) => s.steals],
   ['Blocks', (s) => s.blocks],
-  ['Turnovers', (s) => s.turnovers],
 ];
 
 const share = (made: number, taken: number): string =>

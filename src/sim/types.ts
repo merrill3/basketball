@@ -248,7 +248,10 @@ export interface PlayerStats {
   insideTaken: number;
   outsideMade: number;
   outsideTaken: number;
+  layupsMade: number;
+  layupsTaken: number;
   dunks: number;
+  dunksTaken: number;
   blocks: number;
   steals: number;
   rebounds: number;
@@ -262,7 +265,10 @@ export const emptyStats = (): PlayerStats => ({
   insideTaken: 0,
   outsideMade: 0,
   outsideTaken: 0,
+  layupsMade: 0,
+  layupsTaken: 0,
   dunks: 0,
+  dunksTaken: 0,
   blocks: 0,
   steals: 0,
   rebounds: 0,

@@ -231,11 +231,11 @@ export class Ui {
     document.body.dataset.controls = kind;
   }
 
-  update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch): void {
+  update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch, going: boolean): void {
     this.hud.update(view, events, dt);
     const hasBall = view.ball.owner === 0;
     this.goesUp = guardOf(view, this.goesUp).goesUp;
-    this.pad.update(touch, hasBall, view.players[0].winded, this.goesUp, hasBall || canReachFor(view));
+    this.pad.update(touch, view, going, this.goesUp, hasBall || canReachFor(view));
   }
 
   /** Pictures per second, and the share of the full resolution they were drawn at. */

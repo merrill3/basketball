@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { Rebounding } from '../src/input/rebounding.ts';
+import type { Game } from '../src/sim/game.ts';
+import { STEP } from '../src/sim/game.ts';
+import type { GameEvent } from '../src/sim/types.ts';
+import { hoopDistance } from '../src/sim/court.ts';
+import type { Script } from './support/court.ts';
+import { find, flight, has, liveGame, looseBall, play, shootWith } from './support/court.ts';
+import { idleInput } from '../src/sim/types.ts';
+
+/** What a thumb does, with the rebound button behind it. */
+function withHelp(script: Script): Script {
+  const help = new Rebounding(0);
+  return (game, i) => {
+    const input = { ...idleInput(), ...script(game, i) };
+    help.help(game, input);
+    return input;
+  };
+}
+
+/** A ball that just came off the ring. */
+function offTheRing(game: Game, vx: number, vy: number, vz: number): void {
+  looseBall(game, [0, 3.2, 0.3], [vx, vy, vz], 1);
+  game.ball.shot = flight(1, { touchedRim: true });
+}
+
+const once = (from: number): Script => (_, i) => ({ shoot: i >= from && i < from + 8 });
+
+describe('the rebound button', () => {
+  it('gets the ball with one tap, wherever it comes down', () => {
+    for (const [vx, vy, vz] of [[1.5, 3, 2], [-2, 2.5, 1], [0.5, 3.5, 3.5], [2.5, 1, 0.8]]) {
+      const game = liveGame({ offense: 1, me: [0, 4.5], foe: [-6, 10] });
+      offTheRing(game, vx, vy, vz);
+      const seen = play(game, 2.5, withHelp(once(12)), undefined, (_, e) => has(e, 'rebound'));
+      expect(find(seen, 'rebound')?.player, `${vx}, ${vz}`).toBe(0);
+    }
+  });
+
+  it('goes up for a high ball by itself, and in time', () => {
+    const game = liveGame({ offense: 1, me: [0.6, 1.9], foe: [-6, 10] });
+    offTheRing(game, 0.6, 3.6, 1.2);
+    let highest = 0;
+    const seen = play(game, 2, withHelp(once(2)), undefined, (g, e) => {
+      highest = Math.max(highest, g.players[0].airborne ? g.ball.pos.y : 0);
+      return has(e, 'rebound');
+    });
+    expect(has(seen, 'jump')).toBe(true);
+    expect(find(seen, 'rebound')?.player).toBe(0);
+    expect(game.ball.pos.y).toBeGreaterThan(2.3);
+  });
+
+  it('never turns the press into a shot, even when the thumb stays down', () => {
+    const game = liveGame({ offense: 1, me: [0, 2.6], foe: [-6, 10] });
+    offTheRing(game, 0.3, 2.5, 1.5);
+    const events: GameEvent[] = play(game, 2.5, withHelp((_, i) => ({ shoot: i >= 6 })));
+    expect(find(events, 'rebound')?.player).toBe(0);
+    expect(has(events, 'shot')).toBe(false);
+    // Lifted and pressed again, it shoots.
+    game.needsClear = false;
+    play(game, 0.1);
+    expect(has(play(game, 1.5, withHelp((_, i) => ({ shoot: i > 3 }))), 'shot')).toBe(true);
+  });
+
+  it('leaves you alone without a press, and whoever pulls away gets the stick back', () => {
+    for (const pressed of [false, true]) {
+      const game = liveGame({ offense: 1, me: [0, 6], foe: [-6, 10] });
+      looseBall(game, [0, 0.3, 1], [0, 0, 0], 1);
+      game.ball.shot = flight(1, { touchedRim: true, touchedFloor: true });
+      play(game, 1.2, withHelp((_, i) => ({ moveZ: 1, shoot: pressed && i < 8 })));
+      expect(game.players[0].pos.z).toBeGreaterThan(7);
+    }
+  });
+
+  it('keeps its hands off a ball that goes out off the other one', () => {
+    const game = liveGame({ offense: 1, me: [3, 6], foe: [-6, 10] });
+    looseBall(game, [6.4, 0.5, 5], [5, 1, 0], 1);
+    const events = play(game, 1.5, withHelp(once(0)), undefined, (_, e) => has(e, 'violation'));
+    expect(find(events, 'violation')?.player).toBe(1);
+  });
+
+  it('still blocks shots: the press is a jump as long as there is something to block', () => {
+    const game = liveGame({ offense: 1, me: [0, 3.9], foe: [0, 5] });
+    const me = game.players[0];
+    let jumped = false;
+    play(game, 1.2, withHelp((g) => ({ shoot: g.players[1].shot !== null })), shootWith(1), () => (jumped ||= me.airborne));
+    expect(jumped).toBe(true);
+  });
+
+  it('is no quicker than eyes: it cannot run to a ball before that has come off the ring', () => {
+    const run = (vx: number): number => {
+      const game = liveGame({ offense: 1, me: [0, 5], foe: [-6, 10] });
+      offTheRing(game, vx, 3, 1.5);
+      play(game, 0.2, withHelp(once(0)));
+      return game.players[0].pos.x;
+    };
+    expect(Math.abs(run(3) - run(-3))).toBeLessThan(0.7);
+    expect(hoopDistance({ x: 0, y: 0, z: 5 })).toBe(5);
+    expect(STEP).toBeLessThan(0.01);
+  });
+});

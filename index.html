@@ -58,9 +58,9 @@
 
       <!-- Thumbs, on phones and tablets: src/input/touch.ts -->
       <div id="pad" aria-hidden="true">
-        <div id="pad-stick"><i></i></div>
-        <div id="pad-hand">Steal</div>
-        <div id="pad-shoot" class="big">Jump</div>
+        <div id="pad-stick"></div>
+        <div id="pad-hand" class="knob"></div>
+        <div id="pad-shoot" class="knob"></div>
       </div>
       <button id="pause" aria-label="Pause"><i></i><i></i></button>
 
@@ -103,12 +103,12 @@
           <div class="other-keys">
             <ul class="thumbs for-touch">
               <li><b>Left thumb</b> moves. Pull it far to sprint. That costs stamina.</li>
-              <li><b>Cross</b> shakes off a defender. <b>Steal</b> and <b>Jump</b> on defense.</li>
+              <li>The big button shows what it does: <b>Shoot, Lay up, Dunk, Jump</b> or <b>Rebound</b>.</li>
             </ul>
             <dl class="keys for-keys" aria-label="Controls">
               <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
               <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
-              <div><dt><kbd>Space</kbd></dt><dd>Block, rebound</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>Block. With a loose ball: go and get it</dd></div>
               <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
               <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
               <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
@@ -129,14 +129,16 @@
         <button id="guarding">Guarding help on</button>
         <button data-sound>Sound on</button>
         <ul class="thumbs for-touch">
-          <li><b>Shoot</b> Hold to jump, let go at the top.</li>
+          <li><b>Shoot, Lay up</b> Hold to jump, let go at the top.</li>
+          <li><b>Dunk</b> Sprint at the hoop, and hold until it is down.</li>
+          <li><b>Rebound</b> One tap: you run to the ball and go up for it.</li>
           <li><b>Left thumb</b> Move. Pull it far to sprint. That costs stamina.</li>
           <li><b>Cross</b> Shake off a defender.</li>
           <li><b>Steal</b> Reach for the ball. A miss leaves you off balance.</li>
-          <li><b>Jump</b> Rebound. To block a shot, go when the circle under you turns white.</li>
+          <li><b>Jump</b> To block a shot, go when the circle under you turns white.</li>
         </ul>
         <dl class="keys for-keys" aria-label="Controls">
-          <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top to shoot. To block, jump when the circle under you turns white.</dd></div>
+          <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top to shoot. To block, jump when the circle under you turns white. With a loose ball, one press sends you after it.</dd></div>
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
           <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
           <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>

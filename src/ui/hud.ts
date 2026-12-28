@@ -154,8 +154,8 @@ export class Hud {
     this.feedback.style.setProperty('--zone', String(window / SCALE_REACH));
 
     const pressure = { open: 'Open', contested: 'Contested', smothered: 'Smothered' }[shot.pressure];
-    const far = shot.kind === 'jumper' && shot.distance > SHOT.longRange;
-    const against = far ? `${pressure}, long range` : pressure;
+    const far = shot.kind === 'jumper' && shot.distance > SHOT.farOut;
+    const against = far ? `${pressure}, long range` : shot.kind === 'layup' ? `${pressure} layup` : pressure;
     this.feedback.dataset.pressure = shot.pressure;
 
     if (shot.kind === 'dunk') this.showFeedback('Dunk', against, 'dunk');

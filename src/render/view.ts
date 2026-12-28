@@ -1,5 +1,6 @@
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
+import { isUpForGrabs } from '../sim/loose.ts';
 import type { Action, Cross, Form, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, STAMINA } from '../config.ts';
@@ -84,6 +85,10 @@ export interface GameView {
   ball: BallView;
   offense: PlayerId;
   needsClear: boolean;
+  /** Nobody has the ball, and there is no shot left to block. */
+  upForGrabs: boolean;
+  /** What a press on Shoot would turn into for you, while you have the ball. */
+  shotAhead: ShotKind;
   shotClock: number;
   score: [number, number];
   winner: PlayerId | null;
@@ -157,6 +162,8 @@ const blankView = (): GameView => ({
   },
   offense: 0,
   needsClear: false,
+  upForGrabs: false,
+  shotAhead: 'jumper',
   shotClock: 0,
   score: [0, 0],
   winner: null,
@@ -190,6 +197,8 @@ export class ViewBuffer {
     v.phaseTime = game.phaseTime;
     v.offense = game.offense;
     v.needsClear = game.needsClear;
+    v.upForGrabs = isUpForGrabs(game.phase, game.ball);
+    v.shotAhead = game.shotAhead(0);
     v.shotClock = game.shotClock;
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];
@@ -267,6 +276,8 @@ export class ViewBuffer {
     out.phaseTime = b.phaseTime;
     out.offense = b.offense;
     out.needsClear = b.needsClear;
+    out.upForGrabs = b.upForGrabs;
+    out.shotAhead = b.shotAhead;
     out.shotClock = b.shotClock;
     out.score[0] = b.score[0];
     out.score[1] = b.score[1];

@@ -757,7 +757,7 @@ export class Opponent {
     // Go up for a ball that is coming down within reach of a jump.
     const gap = Math.hypot(bx - me.pos.x, bz - me.pos.z);
     const highest = JUMP.reach + 0.6;
-    if (by > reachable + 0.1 && by < highest + 0.5 && vy < 0.5 && gap < 0.7 && wait < 0.42 && me.stamina > 8) {
+    if (by > reachable + 0.1 && by < highest + 0.5 && vy < 0.5 && gap < 0.95 && wait < 0.45 && me.stamina > 8) {
       if (rng.chance(tuning.reboundRead * STEP * 25)) this.jumpSteps = 2;
     }
   }

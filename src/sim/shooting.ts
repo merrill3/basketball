@@ -69,7 +69,8 @@ export interface Aim {
 
 /**
  * How far off the aim is. Only three things count: timing, distance and how
- * closely the shooter is guarded. The result is a miss distance at the rim;
+ * closely the shooter is guarded. A perfect release is a step above any other:
+ * nothing is off about it, and it shrugs off a part of the pressure. The result is a miss distance at the rim;
  * the ball's flight and bounces decide the rest.
  */
 export function aimFor(
@@ -81,12 +82,15 @@ export function aimFor(
   if (kind === 'dunk') {
     return { drift: 0, spread: 0.012 + FINISH.dunkContestError * contest };
   }
-  const beyond = Math.max(0, Math.abs(timingError) - perfectWindowOf(kind));
+  const { offStep, perfectNerve } = kind === 'jumper' ? SHOT : FINISH;
+  const perfect = timingOf(timingError, kind) === 'perfect';
+  const beyond = perfect ? 0 : Math.abs(timingError) - perfectWindowOf(kind) + offStep;
+  const pressure = contest * (perfect ? perfectNerve : 1);
   const direction = timingError < 0 ? 1 : -1;
   if (kind === 'layup') {
     return {
       drift: direction * Math.min(0.5, beyond * FINISH.timingDrift),
-      spread: Math.hypot(FINISH.baseError, beyond * 0.4, FINISH.contestError * contest),
+      spread: Math.hypot(FINISH.baseError, beyond * 0.4, FINISH.contestError * pressure),
     };
   }
   const reach = clamp(distance / COURT.arcRadius, 0.25, 1.4);
@@ -94,7 +98,7 @@ export function aimFor(
     SHOT.baseError +
     SHOT.errorPerMeter * distance +
     SHOT.longRangeErrorPerMeter * Math.max(0, distance - SHOT.longRange);
-  const guarded = SHOT.contestError * contest * (0.65 + 0.35 * reach);
+  const guarded = SHOT.contestError * pressure * (0.65 + 0.35 * reach);
   const mistimed = beyond * SHOT.timingScatter * (0.6 + 0.4 * reach);
   const drift = beyond * SHOT.timingDrift + beyond * beyond * SHOT.timingDriftGrowth;
   return {

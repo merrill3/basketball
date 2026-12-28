@@ -1,6 +1,7 @@
 import type { Difficulty } from './config.ts';
 import { FEEL, RULES } from './config.ts';
 import { Guarding } from './input/guarding.ts';
+import { Rebounding } from './input/rebounding.ts';
 import { Keyboard } from './input/keyboard.ts';
 import { Touch } from './input/touch.ts';
 import type { Stage } from './render/stage.ts';
@@ -57,6 +58,7 @@ export class App {
   private readonly keyboard: Keyboard;
   private readonly touch: Touch;
   private readonly guarding = new Guarding(0);
+  private readonly rebounding = new Rebounding(0);
   private readonly ui: Ui;
 
   private screen: Screen = 'title';
@@ -284,7 +286,7 @@ export class App {
     if (speed > 0) this.advance(now, dt, speed);
 
     const view = this.views.sample(this.owed / STEP);
-    this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch);
+    this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen);
     if (this.screen === 'title') this.ui.pinLabels((level) => this.stage.windowOnScreen(level));
@@ -304,6 +306,7 @@ export class App {
     this.keyboard.read(cameraYaw, this.mine);
     this.touch.addTo(cameraYaw, this.mine);
     this.guarding.help(this.game, this.mine);
+    this.rebounding.help(this.game, this.mine);
     return this.mine;
   }
 

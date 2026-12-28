@@ -60,6 +60,8 @@ uniform vec4 contacts[3];
 // Spot, share of the ring that is left, and how clearly it shows.
 uniform vec4 stamina;
 uniform vec3 staminaColor;
+// Where a loose ball comes down: spot, size of the ring around it, and how clearly it shows.
+uniform vec4 landing;
 // How strongly the empty part of the ring glows.
 uniform float gasping;
 // How well you cover the neighbor: the inside of the ring fills with light.
@@ -173,6 +175,15 @@ vec3 markLight = vec3(0.0);
   if (covering > 0.0) {
     float disc = 1.0 - smoothstep(RING - 0.03, RING, length(vSpot - stamina.xy));
     markLight += staminaColor * disc * covering;
+  }
+
+  float landingAway = length(vSpot - landing.xy);
+  if (landing.w > 0.0 && abs(landingAway - landing.z) < 0.25) {
+    vec2 out2 = (vSpot - landing.xy) / max(0.001, landingAway);
+    float px = abs(dot(stepX, out2)) + abs(dot(stepY, out2));
+    float mark = min(1.0, stripe(landingAway - landing.z, max(0.03, 0.8 * px), px)) * landing.w;
+    diffuseColor.rgb *= 1.0 - 0.8 * mark;
+    markLight += chalk * mark * 0.95;
   }
 
   vec2 fromYou = vSpot - stamina.xy;

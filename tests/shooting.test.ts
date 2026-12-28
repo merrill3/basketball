@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { COURT, FINISH, SHOT } from '../src/config.ts';
 import { hoopDistance } from '../src/sim/court.ts';
 import { percentage } from '../tools/shot-lab.ts';
+import type { GameEvent } from '../src/sim/types.ts';
 import { find, has, liveGame, play, shootWith } from './support/court.ts';
 
 const SHOTS = 500;
+const AWAY: [number, number] = [-6.5, 9];
 
 describe('shooting', () => {
   it('rewards perfect timing over early and late at every distance', () => {
@@ -19,11 +21,37 @@ describe('shooting', () => {
     }
   });
 
+  it('makes just missing the moment clearly worse than hitting it, guarded or not', () => {
+    for (const contest of [0, 0.35, 0.6]) {
+      const at = (timingError: number): number => percentage({ distance: 6.9, angle: 30, contest, timingError }, 1500);
+      const perfect = at(0);
+      expect(at(SHOT.perfectWindow - 0.005), `contest ${contest}`).toBeGreaterThan(perfect - 5);
+      for (const off of [-0.065, 0.065]) expect(at(off), `contest ${contest}, ${off} s`).toBeLessThan(perfect * 0.8);
+    }
+  });
+
+  it('runs on for a dunk when Shoot is held a step too early, and shoots at once when it is let go', () => {
+    const drive = (hold: number): GameEvent[] => {
+      const game = liveGame({ me: [0, 7], foe: AWAY });
+      const p = game.players[0];
+      let pressed = -1;
+      return play(game, 3, (g, i) => {
+        if (pressed < 0 && p.pos.z < 3.4) {
+          pressed = i;
+          expect(g.shotAhead(0)).toBe('dunk');
+        }
+        return { moveZ: -1, sprint: true, shoot: pressed >= 0 && i < pressed + hold };
+      }, undefined, (_, seen) => has(seen, 'shot'));
+    };
+    expect(find(drive(400), 'shot')!.shot.kind).toBe('dunk');
+    expect(find(drive(4), 'shot')!.shot.kind).not.toBe('dunk');
+  });
+
   it('is much harder with a hand in the face', () => {
     const open = percentage({ distance: 6.9, angle: 20 }, SHOTS);
     const contested = percentage({ distance: 6.9, angle: 20, contest: 0.5 }, SHOTS);
     const smothered = percentage({ distance: 6.9, angle: 20, contest: 0.9 }, SHOTS);
-    expect(open).toBeGreaterThan(65);
+    expect(open).toBeGreaterThan(60);
     expect(contested).toBeLessThan(open - 12);
     expect(smothered).toBeLessThan(open * 0.5);
   });

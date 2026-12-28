@@ -103,6 +103,9 @@ export const STEP = 1 / SIM.tickRate;
 
 const IDLE = idleInput();
 
+/** Speed at the hoop, below zero on the way away from it. */
+const towardHoop = (p: PlayerState): number => -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / Math.max(0.01, hoopDistance(p.pos));
+
 /** The dribble at the hip is this far around from the front of the body. */
 const HIP_ANGLE = radians(98);
 
@@ -391,6 +394,7 @@ export class Game {
         steer(p, input, hasBall, STEP);
         this.faceNaturally(p, hasBall);
         if (hasBall) this.switchHandNaturally(p);
+        if (hasBall && input.shoot && this.almostDunks(p)) break;
         if (p.jumpBuffer > 0 && (hasBall ? p.catchPause <= 0 : this.phase === 'live')) {
           p.jumpBuffer = 0;
           if (hasBall) this.startShot(p, input);
@@ -621,12 +625,18 @@ export class Game {
     p.shot = null;
   }
 
-  private startShot(p: PlayerState, input: PlayerInput): void {
-    const d = Math.max(0.01, hoopDistance(p.pos));
-    const toward = -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / d;
+  /** What a press on Shoot would turn into right now. */
+  shotAhead(id: PlayerId): ShotKind {
+    const p = this.players[id];
+    return this.almostDunks(p) ? 'dunk' : this.kindOf(p);
+  }
+
+  /** The way there decides about the kind of shot. */
+  private kindOf(p: PlayerState): ShotKind {
+    const d = hoopDistance(p.pos);
+    const toward = towardHoop(p);
     // The feet leave the ground a moment later, a bit farther on.
     const from = set(this.spot, p.pos.x + p.vel.x * FINISH.lastStep, 0, p.pos.z + p.vel.z * FINISH.lastStep);
-    let kind: ShotKind = 'jumper';
     if (
       toward >= FINISH.dunkSpeed &&
       d >= FINISH.dunkMinRange &&
@@ -635,13 +645,22 @@ export class Game {
       hasWayToRim(from, 'dunk') &&
       !this.wallAhead(p)
     ) {
-      kind = 'dunk';
-    } else if (
-      (d < 1.2 || (d < FINISH.range && toward > FINISH.minSpeed)) &&
-      hasWayToRim(from, 'layup')
-    ) {
-      kind = 'layup';
+      return 'dunk';
     }
+    const near = d < 1.2 || (d < FINISH.range && toward > FINISH.minSpeed);
+    return near && hasWayToRim(from, 'layup') ? 'layup' : 'jumper';
+  }
+
+  /** On a sprint that ends in a dunk, only a step or two too early for it. */
+  private almostDunks(p: PlayerState): boolean {
+    const d = hoopDistance(p.pos);
+    if (d <= FINISH.dunkMaxRange || d > FINISH.dunkFrom) return false;
+    return towardHoop(p) >= FINISH.dunkSpeed && p.stamina >= FINISH.dunkStamina && p.pos.z > 0 && !this.wallAhead(p);
+  }
+
+  private startShot(p: PlayerState, input: PlayerInput): void {
+    const kind = this.kindOf(p);
+    const toward = towardHoop(p);
     const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed;
     // From the side, finish with the hand away from the baseline: the other one would hit the glass.
     if (kind !== 'jumper' && p.pos.z < 1.5) p.ballHand = p.pos.x < 0 ? 1 : -1;
@@ -934,7 +953,9 @@ export class Game {
     const stats = this.stats[p.id];
     if (flight.outside) stats.outsideTaken++;
     else stats.insideTaken++;
-    if (timing === 'perfect' && !metInHands) stats.perfectReleases++;
+    if (flight.kind === 'layup') stats.layupsTaken++;
+    else if (flight.kind === 'dunk') stats.dunksTaken++;
+    if (timing === 'perfect' && flight.kind !== 'dunk' && !metInHands) stats.perfectReleases++;
     this.events.push({ type: 'shot', player: p.id, shot: flight });
   }
 
@@ -1172,7 +1193,8 @@ export class Game {
     stats.points += points;
     if (outside) stats.outsideMade++;
     else stats.insideMade++;
-    if (shot.kind === 'dunk') {
+    if (shot.kind === 'layup') stats.layupsMade++;
+    else if (shot.kind === 'dunk') {
       stats.dunks++;
       const p = this.players[shooter];
       if (p.pos.y > FINISH.hangHeight) p.hang = lerp(...FINISH.hangTime, clamp01((shot.run - FINISH.dunkSpeed) / (MOVE.sprintSpeed - FINISH.dunkSpeed)));

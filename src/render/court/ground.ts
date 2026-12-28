@@ -9,8 +9,9 @@ import {
   RedFormat,
   Vector4,
 } from 'three';
-import { BALL, COURT } from '../../config.ts';
+import { BALL, COURT, SIM } from '../../config.ts';
 import { FENCE } from '../../sim/court.ts';
+import { hasHit } from '../../sim/loose.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import { clamp01, lerp } from '../../sim/vec.ts';
@@ -56,6 +57,9 @@ const FLASH_STRENGTH = [1.9, 0.9];
 
 /** How strongly the ring under you fills when you have the neighbor covered. */
 const COVERED = 0.42;
+/** Height of the hands that wait for a loose ball, and the size of the circle under it: at the last moment, and early on. */
+const HANDS = 1.6;
+const LANDING = [0.24, 0.85];
 const ACT_NOW = new Color(PALETTE.lines);
 
 const TEAM = [new Color(PALETTE.you), new Color(PALETTE.foe)];
@@ -77,6 +81,7 @@ export class Ground {
     contacts: { value: [spotless(), spotless(), spotless()] },
     stamina: { value: spotless() },
     staminaColor: { value: new Color() },
+    landing: { value: spotless() },
     gasping: { value: 0 },
     covering: { value: 0 },
     takeBackColor: { value: new Color() },
@@ -108,6 +113,22 @@ export class Ground {
     this.shade(view);
     this.showStamina(view, dt);
     this.showTakeBack(view, events, dt);
+    this.showLanding(view, dt);
+  }
+
+  /** Off the ring, a chalk circle closes in on the spot where the ball comes down to your hands. */
+  private showLanding(view: GameView, dt: number): void {
+    const mark = this.uniforms.landing.value;
+    const { ball } = view;
+    const falls = view.upForGrabs && hasHit(ball.shot) ? fallTime(ball.y - HANDS, ball.vy) : 0;
+    const shows = falls > 0.06;
+    if (shows) {
+      mark.x = ball.x + ball.vx * falls;
+      mark.y = ball.z + ball.vz * falls;
+      mark.z = lerp(LANDING[0], LANDING[1], clamp01(falls / 0.8));
+    }
+    mark.w = ease(mark.w, shows ? 1 : 0, shows ? 0.03 : 0.12, dt);
+    if (mark.w < 0.01) mark.w = 0;
   }
 
   private shade(view: GameView): void {
@@ -157,6 +178,12 @@ export class Ground {
       color.copy(TEAM[e.player]);
     }
   }
+}
+
+/** Seconds until a ball this high above the hands gets down to them. */
+function fallTime(height: number, vy: number): number {
+  const inside = vy * vy + 2 * SIM.gravity * height;
+  return inside > 0 ? (vy + Math.sqrt(inside)) / SIM.gravity : 0;
 }
 
 function softShadow(out: Vector4, x: number, z: number, height: number, look: typeof FEET): void {

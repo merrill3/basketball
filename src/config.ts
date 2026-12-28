@@ -132,6 +132,30 @@ export const GUARD_HELP = {
   crossover: 0.25,
 };
 
+/**
+ * Rebound help: one press while nobody has the ball, and you run to it and go up in time. It presses only
+ * what you could press as well. How soon you ask for it, and where you stand by then, is up to you.
+ */
+export const REBOUND_HELP = {
+  /** Before the shot gets to the ring: the place in front of it, and how far toward the far side. */
+  inFront: 1.5,
+  farSide: 0.9,
+  /** Nobody knows where a ball goes before it comes off the ring, and eyes take so long to see it, in seconds. */
+  eyes: 0.28,
+  /** It looks this many seconds ahead, and a bounce on the floor keeps this share of the speed. */
+  ahead: 2.5,
+  bounceKeeps: 0.8,
+  /** Height that hands reach from the ground for sure, and distance at which they have the ball. */
+  hands: 2.35,
+  close: 0.45,
+  /** Seconds lost for every m/s that is missing to a sprint. */
+  start: 0.035,
+  /** Closer than this the run slows down, so that you do not run past the ball. */
+  brake: 0.5,
+  /** Whoever pulls the other way for so long, in seconds, steers alone again. */
+  letGo: 0.3,
+};
+
 /** The stick and buttons on phones and tablets. All distances are in pixels of the page, about 6 to a millimeter. */
 export const TOUCH = {
   /** The thumb may wander this far before the player moves, and gets to a full run here. */
@@ -340,7 +364,13 @@ export const SHOT = {
    */
   windUp: 0.16,
   /** Release within this many seconds of the top of the jump and the timing is perfect. */
-  perfectWindow: 0.045,
+  perfectWindow: 0.05,
+  /**
+   * What perfect is worth. Outside the window a shot is at once off by this many seconds more, and
+   * inside it only this share of the pressure of a defender gets through.
+   */
+  offStep: 0.022,
+  perfectNerve: 0.72,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
   closeWindow: 0.1,
   /** The ball cannot leave the hands sooner than this after take-off, even on a quick tap. */
@@ -362,8 +392,10 @@ export const SHOT = {
   aimPastPerMeter: 0.0085,
   aimPastMax: 0.06,
   /** Extra per meter once you are beyond this range. */
-  longRange: 7.6,
-  longRangeErrorPerMeter: 0.05,
+  longRange: 6.4,
+  longRangeErrorPerMeter: 0.036,
+  /** From here on the feedback says that it was far. */
+  farOut: 7.6,
   /**
    * Early shots go long and late shots fall short, by this much per second of
    * mistiming. The second number makes big mistakes grow faster than small ones.
@@ -397,8 +429,12 @@ export const FINISH = {
   dunkStamina: 16,
   dunkMinRange: 0.9,
   dunkMaxRange: 2.6,
+  /** Hold Shoot on a sprint at the hoop from this far, and you run on until you are close enough to dunk. */
+  dunkFrom: 3.6,
   /** Layups forgive more than jump shots. */
   perfectWindow: 0.085,
+  offStep: 0.03,
+  perfectNerve: 0.7,
   timingDrift: 1.1,
   baseError: 0.022,
   contestError: 0.22,
@@ -574,6 +610,8 @@ export const REBOUND = {
   airReach: 0.75,
   /** Pulling the ball down in the air slows you this hard, so you land near the catch. */
   airBrake: 20,
+  /** A shot this high over the ground cannot be blocked any more. From then on it is about the rebound. */
+  overHands: 3,
   /** After losing the ball you cannot grab it back for this long. */
   fumbleTime: 0.4,
 };
