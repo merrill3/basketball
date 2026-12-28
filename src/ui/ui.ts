@@ -44,6 +44,9 @@ function describe(level: Difficulty): HTMLElement {
   return box;
 }
 
+/** Inside another page, the keyboard may only be taken after a first click or key press. */
+const mayTakeFocus = (): boolean => window.top === window || navigator.userActivation?.hasBeenActive !== false;
+
 /** Whole pixels, so the text stays sharp while the camera drifts. */
 function pin(el: HTMLElement, name: string, at: number): void {
   el.style.setProperty(name, `${Math.round(at)}px`);
@@ -85,8 +88,10 @@ export class Ui {
       });
     }
     window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
       // Enter held a little too long must not press a button of the next screen as well.
-      if (e.key === 'Enter' && e.repeat) e.preventDefault();
+      if (e.repeat) e.preventDefault();
+      else if (document.activeElement === document.body) this.mainButton()?.click();
     });
     this.levels.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.repeat) return actions.start(this.level);
@@ -140,17 +145,22 @@ export class Ui {
       const active = name === screen;
       el.hidden = !active;
       if (!active) continue;
-      const button = el.querySelector<HTMLElement>('[data-focus]');
       const wait = screen === 'results' ? RESULTS_FOCUS_DELAY : 0;
       this.focusTimer = window.setTimeout(() => {
         // Unless they already picked a button with the Tab key.
-        if (!el.contains(document.activeElement)) button?.focus({ preventScroll: true });
+        if (el.contains(document.activeElement) || !mayTakeFocus()) return;
+        this.mainButton()?.focus({ preventScroll: true });
       }, wait);
     }
     this.hud.setVisible(screen === 'playing' || screen === 'paused');
     if (screen === 'playing' && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
+  }
+
+  /** The one Enter presses when nothing else is picked. */
+  private mainButton(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('.screen:not([hidden]) [data-focus]');
   }
 
   /** Clears everything a finished game left on the display. */
