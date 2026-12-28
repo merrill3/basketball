@@ -8,7 +8,11 @@
     <!-- From the home screen of a phone it opens without the bars of the browser. -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Eleven Floors" />
+    <meta name="theme-color" content="#2b211c" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   </head>
   <body data-screen="title">
     <canvas id="court" aria-label="The basketball court"></canvas>
@@ -76,6 +80,8 @@
         <h1 id="name" class="big"><span>Eleven</span> <span>Floors</span></h1>
         <p class="rules">
           Every point lights another floor of your block. First to eleven, win by two.
+          <!-- Only where the browser can do it: src/ui/install.ts -->
+          <button id="install" hidden>Install the game</button>
         </p>
 
         <fieldset id="levels">

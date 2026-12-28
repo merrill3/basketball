@@ -49,6 +49,13 @@
   font-size: min(max(20px, 27 * var(--u)), (var(--width) - var(--edge) - 130px) / 10.2);
 }
 
+/* In the empty sky. It comes up late, and must not move anything under a thumb on its way to Play. */
+#install {
+  position: absolute;
+  top: var(--safe-top);
+  right: var(--safe-right);
+}
+
 .controls {
   display: grid;
   grid-template-columns: auto 1fr;

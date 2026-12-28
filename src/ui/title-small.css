@@ -26,11 +26,20 @@
 
   /* The rest goes to the ground, but never closer than this: the picture needs some room. */
   .rules {
+    position: relative;
     margin-bottom: auto;
   }
 
   #title .go {
     margin-top: 18cqh;
+  }
+
+  /* Here the sky is below the name. */
+  #install {
+    top: calc(100% + var(--gap));
+    right: auto;
+    left: 0;
+    padding-left: var(--edge);
   }
 }
 
@@ -146,5 +155,10 @@
 @media (max-width: 639px) and (max-height: 599px) {
   #levels {
     margin-top: 0;
+  }
+
+  /* No sky at all. The menu of the browser can install it too. */
+  #install {
+    display: none;
   }
 }

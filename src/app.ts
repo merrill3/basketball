@@ -1,5 +1,6 @@
 import type { Difficulty } from './config.ts';
 import { FEEL, RULES } from './config.ts';
+import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
 import { Keyboard } from './input/keyboard.ts';
@@ -61,6 +62,10 @@ export class App {
   private readonly guarding = new Guarding(0);
   private readonly rebounding = new Rebounding(0);
   private readonly ui: Ui;
+  private readonly backButton = new BackButton(() => this.back());
+
+  /** Called whenever the title comes up again: the one moment when nothing of a game can be lost. */
+  onTitle: () => void = () => {};
 
   private screen: Screen = 'title';
   private level: Difficulty;
@@ -214,6 +219,8 @@ export class App {
     this.keyboard.setEnabled(screen === 'playing');
     this.touch.setEnabled(screen === 'playing');
     this.ui.show(screen);
+    if (screen === 'title') this.backButton.release();
+    else if (screen === 'playing') this.backButton.hold();
     return this.stage.setShot(screen === 'title' ? 'title' : screen === 'results' ? 'results' : 'play');
   }
 
@@ -262,6 +269,13 @@ export class App {
     this.owed = 0;
     this.stage.setOpponent(this.level);
     this.setScreen('title');
+    this.onTitle();
+  }
+
+  /** Back pauses a running game. From a menu it goes to the title, and from there it leaves. */
+  private back(): void {
+    if (this.screen === 'paused' || this.screen === 'results') this.toTitle();
+    else this.pause();
   }
 
   private finish(): void {

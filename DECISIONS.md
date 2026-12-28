@@ -170,6 +170,21 @@ are in [`src/config.ts`](src/config.ts).
   does not start a rematch.
 - A tablet with a keyboard shows the controls for whatever you used last.
 
+## As an app
+
+- The game always starts from its copy on the device, even with a connection. So it opens
+  at once, and a weak signal can never leave it half loaded.
+- A new version arrives in the background. The title reloads by itself to show it; during a
+  game it waits until you are back on the title.
+- A version is stored whole or not at all. Checksums turn down a mix of two.
+- It fills the whole screen on Android. iPhones keep the bar with the clock.
+- It turns with the phone and does not insist on sideways.
+- "Install the game" shows only where the browser can do it, and not in the app itself. It hangs
+  in the sky, so nothing moves when it comes up. The smallest windows have no room for it.
+- Back pauses a running game instead of closing it, because a thumb near the edge of the
+  screen makes that swipe by accident. From the pause it goes to the title, and from the
+  title it leaves.
+
 ## Screens
 
 - The game pauses itself when its window loses focus.

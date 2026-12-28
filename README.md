@@ -9,6 +9,18 @@ There is no backend and no account.
 
 **Play it:** https://merrill3.github.io/basketball/ (every push to `main` updates it)
 
+## Install it
+
+It also runs as an app, with its own icon, without the bars of the browser and without a connection.
+
+- **Android:** open the link in Chrome and press **Install the game** on the title. If the
+  button is not there: menu, then "Add to home screen".
+- **iPhone, iPad:** open it in Safari, then Share, "Add to Home Screen".
+- **Computer:** Chrome and Edge show the same button.
+
+After that the game starts from a copy on the device. It looks for a new version whenever it is
+opened, gets it in the background, and moves on to it on the title, never during a game.
+
 ## Run it
 
 You need Node 22.12 or a later 22, Node 24, or Node 26 and up.
@@ -19,7 +31,8 @@ npm run dev        # play at the address it prints, usually http://localhost:517
 ```
 
 `npm run build` writes a version to `dist/` that runs from any static web host.
-`npm run preview` serves that build locally.
+`npm run preview` serves that build locally. The build also writes `sw.js`, which keeps the copy
+for playing without a connection (`tools/offline.ts`). `npm run dev` does without it.
 
 ## Controls
 
@@ -156,6 +169,7 @@ npm run typecheck
 | `src/render/` | Three.js: camera, light, courtyard, court, crowd and players |
 | `src/audio/` | All sounds, built with the Web Audio API. How loud each one is: `src/audio/tuning.ts` |
 | `src/ui/` | Title, display during play, pause and results |
+| `src/offline.ts` | Brings the installed game up to date |
 | `src/app.ts` | Connects the parts and runs the clock |
 | `tests/`, `tools/` | Tests, the scripted test player and the balance report |
 
