@@ -1,8 +1,8 @@
 import type { Game } from '../sim/game.ts';
-import { exposure, isDribbling } from '../sim/hands.ts';
-import type { Action, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
+import type { Action, Cross, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
-import { STAMINA } from '../config.ts';
+import { DRIBBLE, STAMINA } from '../config.ts';
 
 /**
  * What drawing code gets to see. Everything here is read-only: the renderer,
@@ -40,6 +40,10 @@ export interface PlayerView {
   /** 0 ball in the hand, 1 ball on the floor. */
   ballDown: number;
   dribblePhase: number;
+  /** Seconds this bounce takes. */
+  dribblePeriod: number;
+  /** The way the ball takes to the other hand in a crossover. */
+  cross: Cross;
   /** Set from the start of a shot until landing. */
   shotKind: ShotKind | null;
   /** 0 when the shot starts, 1 at the top of the jump, above 1 on the way down. */
@@ -117,6 +121,8 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   handSide: 1,
   ballDown: 0,
   dribblePhase: 0,
+  dribblePeriod: DRIBBLE.periodStanding,
+  cross: 'front',
   shotKind: null,
   shotProgress: 0,
   released: false,
@@ -220,6 +226,8 @@ export class ViewBuffer {
       o.ballHand = p.ballHand;
       o.handSide = p.handSide;
       o.dribblePhase = p.dribblePhase;
+      o.dribblePeriod = dribblePeriod(p);
+      o.cross = p.cross;
       o.ballDown = exposure(p);
       o.stamina = p.stamina / STAMINA.max;
       o.winded = p.winded;

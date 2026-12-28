@@ -468,7 +468,7 @@ export class Hands {
       else mix(GRIPS.dunkUnder, GRIPS.dunkOver, smooth((t - 0.6) / 0.35));
     } else if (!me.dribbling) mix(GRIPS.hold, GRIPS.hold, 0);
     else if (this.sinceCatch < TWO_HANDS) mix(GRIPS.hold, GRIPS.dribble, main ? smooth(this.sinceCatch / TWO_HANDS) : 0);
-    else mix(GRIPS.dribble, GRIPS.cross, me.action === 'crossover' ? 1 : 0);
+    else mix(GRIPS.dribble, me.cross === 'behind' ? GRIPS.wrap : GRIPS.cross, me.action === 'crossover' ? 1 : 0);
   }
 
   /** The point of the ring closest to the player, a little below the metal where the palm goes. */

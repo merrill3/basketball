@@ -222,7 +222,7 @@ export class ScriptedPlayer {
 
   /** Seen coming back up to the hand, the ball is down again by the time a reach gets there. */
   private reachForBall(me: PlayerState, seen: Seen): void {
-    const high = seen.ballY > 0.8;
+    const high = seen.ballY > 0.55;
     const rising = high && !this.ballWasHigh;
     this.ballWasHigh = high;
     if (!rising || me.stealCooldown > 0) return;

@@ -66,6 +66,9 @@ export interface ShotAttempt {
   run: number;
 }
 
+/** Ways to bring the ball to the other hand. */
+export type Cross = 'front' | 'between' | 'behind';
+
 export interface PlayerState {
   id: PlayerId;
   /** Position of the feet. y is height above the ground. */
@@ -88,8 +91,13 @@ export interface PlayerState {
   /** Which hand dribbles: 1 right, -1 left. handSide follows it smoothly. */
   ballHand: 1 | -1;
   handSide: number;
-  /** 0..1 through one bounce. 0 and 1 are in the hand, 0.5 is on the floor. */
+  /** 0..1 through one bounce. 0 and 1 are in the hand, DRIBBLE.floorAt is on the floor. */
   dribblePhase: number;
+  /** Bounces so far. No two in a row are quite the same. */
+  bounces: number;
+  /** The way the ball takes to the other hand in a crossover, and how many there were. */
+  cross: Cross;
+  crosses: number;
   /** Seconds spent moving away from the dribbling hand, for the natural hand switch. */
   awayTime: number;
   /** Has the ball in both hands and has not started to dribble. Nobody can reach it. */

@@ -1,7 +1,7 @@
 import { BALL, BLOCK, CROSSOVER, DRIBBLE, FINISH, HOOP, MOVE, SHOT, STEAL } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
 import { speedOf } from './movement.ts';
-import type { BallState, PlayerState } from './types.ts';
+import type { BallState, Cross, PlayerState } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import {
   clamp,
@@ -21,16 +21,48 @@ import {
   yawOf,
 } from './vec.ts';
 
-/** How far the ball is from the dribbling hand: 0 in the hand, 1 on the floor. */
-export const exposure = (p: PlayerState): number => 1 - Math.abs(2 * p.dribblePhase - 1);
+/** How far the ball is from the dribbling hand at this point of a bounce: 0 in the hand, 1 on the floor. */
+export const exposureAt = (phase: number): number =>
+  phase < DRIBBLE.floorAt ? phase / DRIBBLE.floorAt : (1 - phase) / (1 - DRIBBLE.floorAt);
+
+export const exposure = (p: PlayerState): number => exposureAt(p.dribblePhase);
 
 /** The ball is on the bounce, not held in the hands. */
 export const isDribbling = (p: PlayerState): boolean =>
   !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover');
 
-/** Seconds for one bounce of the dribble at this speed. Faster feet, faster dribble. */
-export const dribblePeriod = (speed: number): number =>
-  lerp(DRIBBLE.periodStanding, DRIBBLE.periodSprinting, clamp01(speed / MOVE.sprintSpeed));
+/** How this bounce differs from an even one: 1 on the run and under pressure. */
+const rhythmOf = (p: PlayerState): number => {
+  const free = (1 - p.guarded) * (1 - clamp01(speedOf(p) / DRIBBLE.runsAt));
+  return lerp(1, DRIBBLE.rhythm[p.bounces % DRIBBLE.rhythm.length], free);
+};
+
+/** Seconds for this bounce of the dribble: slow with time and room, in step with a run, quick next to a defender. */
+export function dribblePeriod(p: PlayerState): number {
+  const speed = speedOf(p);
+  const run = lerp(DRIBBLE.periodRunning, DRIBBLE.periodSprinting, clamp01(speed / MOVE.sprintSpeed));
+  const free = lerp(DRIBBLE.periodStanding * rhythmOf(p), run, clamp01(speed / DRIBBLE.runsAt));
+  const switches = p.handSide === p.ballHand ? 1 : DRIBBLE.switchPeriod;
+  return lerp(free, DRIBBLE.periodGuarded, p.guarded) * switches;
+}
+
+/** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
+function dribbleTop(p: PlayerState): number {
+  if (p.action === 'crossover') return DRIBBLE.lowHeight;
+  const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / MOVE.sprintSpeed));
+  const top = lerp(free, DRIBBLE.heightGuarded, p.guarded);
+  return Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2);
+}
+
+/**
+ * The way of the ball to the other hand: how far in front of the body it passes the middle, how sharply it
+ * turns around the body there, and when it is on the floor, as a share of the move.
+ */
+const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
+  front: { middle: 0.38, bend: 2, floorAt: 0.5 },
+  between: { middle: -0.02, bend: 2, floorAt: 0.5 },
+  behind: { middle: -0.36, bend: 4, floorAt: 0.6 },
+};
 
 /** The hands never move the ball farther than this in one step, so a bigger change is a new hold. */
 const NEW_HOLD = 0.12;
@@ -249,13 +281,14 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
   } else {
     const s = exposure(p);
     const speed = clamp01(speedOf(p) / MOVE.sprintSpeed);
-    const top = p.action === 'crossover' ? DRIBBLE.lowHeight : lerp(0.98, 0.9, speed);
     const ahead = lerp(DRIBBLE.forwardStanding, DRIBBLE.forwardSprinting, speed);
     const tucked = lerp(ahead, DRIBBLE.forwardGuarded, p.guarded);
-    // On its way to the other hand the ball passes in front of the body, never through it.
-    forward = Math.max(tucked, lerp(0.36, tucked, Math.abs(p.handSide)));
+    // On its way to the other hand the ball passes the body, never through it.
+    const { middle, bend } = WAYS[p.cross];
+    const between = lerp(middle, tucked, Math.abs(p.handSide) ** bend);
+    forward = middle > 0 ? Math.max(tucked, between) : between;
     side = lerp(DRIBBLE.side, DRIBBLE.sideGuarded, p.guarded) * p.handSide;
-    up = BALL.radius + (top - BALL.radius) * (1 - s * s);
+    up = BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s);
   }
 
   return set(
@@ -268,21 +301,29 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
 
 /** Advances the dribble. Returns true on the step where the ball hits the floor. */
 export function dribble(p: PlayerState, dt: number): boolean {
+  const { floorAt } = DRIBBLE;
   const before = p.dribblePhase;
   if (p.action === 'crossover') {
-    // One low bounce, halfway across.
+    // One low bounce on the way across.
     const t = clamp01(p.actionTime / CROSSOVER.time);
-    p.dribblePhase = 0.1 + 0.8 * t;
+    const down = WAYS[p.cross].floorAt;
+    p.dribblePhase = t < down ? lerp(0.1, floorAt, t / down) : lerp(floorAt, 0.92, (t - down) / (1 - down));
     p.handSide = lerp(-p.ballHand, p.ballHand, smooth(t));
   } else {
-    p.dribblePhase += dt / dribblePeriod(speedOf(p));
+    p.dribblePhase += dt / dribblePeriod(p);
+    // To the other hand the ball goes through the floor as well, not through the air.
+    const across = p.dribblePhase >= 1 ? 1 : smooth((p.dribblePhase - 0.02) / 0.86);
+    const side = lerp(-p.ballHand, p.ballHand, across);
+    if ((side - p.handSide) * p.ballHand > 0) p.handSide = side;
     if (p.dribblePhase >= 1) p.dribblePhase -= 1;
-    const step = dt / 0.16;
-    if (p.handSide < p.ballHand) p.handSide = Math.min(p.ballHand, p.handSide + step);
-    else if (p.handSide > p.ballHand) p.handSide = Math.max(p.ballHand, p.handSide - step);
   }
-  return before < 0.5 && p.dribblePhase >= 0.5;
+  const lands = before < floorAt && p.dribblePhase >= floorAt;
+  if (lands) p.bounces++;
+  return lands;
 }
+
+/** The ball is in the hand and on its way down again: from here a bounce can take it to the other side. */
+export const canSwitch = (p: PlayerState): boolean => p.dribblePhase < 0.12;
 
 /** The point where a dunk lets the ball go: above the ring, or as near to it as the arm gets. */
 export function slamPoint(p: PlayerState, errorX: number, errorZ: number): Vec3 {

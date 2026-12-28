@@ -256,11 +256,32 @@ export const DRIBBLE = {
   turnTime: 0.07,
   /** Whoever runs away from the hoop for longer than this turns their back to it. Anything shorter is a step back. */
   stepBack: 0.2,
-  /** Height of the hand in a crossover. The normal dribble reaches the hip. */
+  /**
+   * Height of the ball in the hand: standing with nobody near, at a full sprint, with a defender close,
+   * and in a crossover. Low means little time out of the hand.
+   */
+  heightStanding: 1.02,
+  heightSprinting: 0.96,
+  heightGuarded: 0.7,
   lowHeight: 0.62,
-  /** Seconds per bounce, standing and at full sprint. On the run one bounce goes with one left and one right step. */
-  periodStanding: 0.56,
-  periodSprinting: 0.5,
+  /**
+   * Seconds per bounce in the same situations, and from running speed on. On the run one bounce goes with
+   * one left and one right step.
+   */
+  periodStanding: 0.78,
+  periodRunning: 0.56,
+  periodSprinting: 0.52,
+  periodGuarded: 0.47,
+  /** Meters per second from which on the dribble goes with the steps. */
+  runsAt: 2.4,
+  /** The ball is pushed down faster than it comes back up: it is on the floor after this share of a bounce. */
+  floorAt: 0.43,
+  /** Nobody with time on their hands dribbles like a clock: one bounce after the other takes this much longer or shorter. */
+  rhythm: [1, 1.14, 0.78, 0.78, 1.18],
+  /** And no bounce goes higher than this. */
+  highest: 1.08,
+  /** A bounce that takes the ball to the other hand is this much quicker. */
+  switchPeriod: 0.7,
   /**
    * The ball has a weight of its own: when the dribbler starts, stops or cuts, it goes on as it was
    * going until the hand has it again. How firmly it is led, per second, in the hand and on the floor,
@@ -502,6 +523,12 @@ export const CROSSOVER = {
   cooldown: 0.5,
   /** A defender this close can be beaten by the move. */
   range: 3.2,
+  /**
+   * Closer than this, the ball never crosses in front of the defender's hands: it goes through the legs,
+   * or behind the back from this speed on. With more room the three ways take turns.
+   */
+  closeRange: 1.9,
+  behindSpeed: 2.6,
   /** Seconds they have to stop pushing the old way. Whoever still does after that loses their balance. */
   readTime: 0.4,
   /** Speed the wrong way at which that starts to matter. */

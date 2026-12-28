@@ -31,23 +31,46 @@ export const STANCES = {
     arms: { hand: [0.12, -0.45, 0.21], elbow: [0.28, -0.1, -1], twist: 0.5, curl: 0.4 },
   }, stand),
 
-  /** Standing with a live dribble: off arm and shoulder between the ball and the defender. */
+  /** Nobody near: almost upright, the ball bounces high beside the hip and the other arm just hangs. */
+  loose: stance({
+    crouch: 0.07,
+    shift: [-0.02, 0.04],
+    hips: [-0.1, 0.09, 0.03],
+    chest: [-0.12, 0.2, 0.05],
+    feet: [0.18, 0.13, 0.28],
+    right: { hand: [0.14, -0.36, 0.28], elbow: [0.7, 0.1, -1], twist: 1.4, curl: 0.2 },
+    left: { hand: [0.11, -0.5, 0.12], elbow: [0.35, 0, -1], twist: 0.6, bend: 0.15, curl: 0.45 },
+  }, stand),
+
+  /** A live dribble with a defender a few steps away: lower, one foot ahead, the off arm awake. */
   dribble: stance({
-    crouch: 0.165,
+    crouch: 0.15,
     shift: [-0.01, 0.09],
-    hips: [-0.22, 0.24, 0],
-    chest: [-0.3, 0.43, 0.04],
+    hips: [-0.2, 0.22, 0],
+    chest: [-0.28, 0.4, 0.04],
     feet: [0.225, 0.19, 0.24],
     right: { hand: [0.14, -0.36, 0.28], elbow: [0.7, 0.1, -1], twist: 1.4, curl: 0.2 },
-    left: { hand: [0.1, -0.24, 0.33], elbow: [0.9, -0.5, -0.1], twist: 0.9, curl: 0.3 },
+    left: { hand: [0.12, -0.28, 0.3], elbow: [0.9, -0.5, -0.3], twist: 0.9, curl: 0.35 },
+  }, stand),
+
+  /** A defender within reach: deep, wide, bent over the ball by the back foot, the off forearm out as a bar. */
+  protect: stance({
+    crouch: 0.235,
+    shift: [-0.02, 0.13],
+    hips: [-0.24, 0.36, 0],
+    chest: [-0.3, 0.58, 0.07],
+    nod: -0.08,
+    feet: [0.3, 0.3, 0.3],
+    right: { hand: [0.16, -0.4, 0.14], elbow: [0.8, 0.1, -1], twist: 1.4, curl: 0.2 },
+    left: { hand: [0.12, -0.05, 0.36], elbow: [1, -0.25, 0.1], twist: 1.1, bend: 0.1, curl: 0.6 },
   }, stand),
 
   /** Moving with the ball under control. */
   drive: stance({
-    crouch: 0.085,
+    crouch: 0.075,
     shift: [0, 0.02],
-    hips: [0, 0.12, 0],
-    chest: [-0.1, 0.27, 0],
+    hips: [0, 0.13, 0],
+    chest: [-0.06, 0.32, 0],
     feet: [0.09, 0, 0.06],
     right: { hand: [0.14, -0.36, 0.28], elbow: [0.6, 0.1, -1], twist: 1.4, curl: 0.2 },
     left: { hand: [0.06, -0.27, 0.22], elbow: [0.6, -0.4, -0.8], twist: 0.4, curl: 0.5 },
@@ -279,15 +302,39 @@ export const STANCES = {
     legs: { foot: [0.06, 0.74, -0.04], point: 0.7 },
   }, stand),
 
-  /** A crossover: as low as a dribbler gets, wide base, chest over the ball. */
+  /** A crossover in front: as low as a dribbler gets, wide base, chest over the ball. */
   cross: stance({
-    crouch: 0.29,
+    crouch: 0.28,
     shift: [0, 0.15],
-    hips: [0.05, 0.46, 0],
-    chest: [0.1, 0.84, 0],
+    hips: [0.05, 0.42, 0],
+    chest: [0.1, 0.74, 0],
     feet: [0.26, 0.1, 0.3],
     right: { hand: [0.12, -0.42, 0.26], elbow: [0.9, 0.2, -0.7], twist: 1.2, curl: 0.2 },
     left: { hand: [0.16, -0.4, 0.26], elbow: [0.9, 0.2, -0.7], twist: 1.1, curl: 0.2 },
+  }, stand),
+
+  /** Through the legs: the foot on the side the ball goes to is far ahead, the hips stay between the feet, the head stays up. */
+  between: stance({
+    crouch: 0.25,
+    shift: [0, 0.03],
+    hips: [0.12, 0.22, 0],
+    chest: [0.05, 0.5, 0],
+    nod: -0.1,
+    feet: [0.19, -0.62, 0.22],
+    right: { hand: [0.14, -0.5, 0.04], elbow: [0.8, 0.2, -1], twist: 1.2, curl: 0.2 },
+    left: { hand: [0.02, -0.5, 0.1], elbow: [1, 0.1, -0.5], twist: 0.6, curl: 0.2 },
+  }, stand),
+
+  /** Behind the back: the hips give the ball room by going forward, the chest stays up, the arm wraps around. */
+  behind: stance({
+    crouch: 0.15,
+    shift: [0.02, -0.07],
+    hips: [0.18, -0.06, 0.03],
+    chest: [0.32, 0.16, 0.06],
+    nod: -0.05,
+    feet: [0.17, 0, 0.14],
+    right: { hand: [0.2, -0.44, -0.06], elbow: [0.8, 0.2, -1], twist: 1.2, curl: 0.2 },
+    left: { hand: [-0.02, -0.4, -0.24], elbow: [1, 0.1, -0.7], twist: -0.6, bend: 0.3, curl: 0.25 },
   }, stand),
 
   /** Arms anywhere, one leg going away: about to fall over. */

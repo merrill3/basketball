@@ -17,7 +17,7 @@ import type { Difficulty, OpponentTuning } from '../config.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import type { Game } from './game.ts';
 import { STEP } from './game.ts';
-import { dribblePeriod, exposure, isShielded } from './hands.ts';
+import { dribblePeriod, exposure, exposureAt, isShielded } from './hands.ts';
 import { speedOf } from './movement.ts';
 import { Rng } from './rng.ts';
 import type { Action, PlayerId, PlayerInput, PlayerState, ShotKind } from './types.ts';
@@ -210,7 +210,7 @@ export class Opponent {
     now.shotKind = foe.shot?.kind ?? null;
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
-    now.period = dribblePeriod(speedOf(foe));
+    now.period = dribblePeriod(foe);
     now.dribblePhase = foe.dribblePhase;
     now.ballX = ball.pos.x;
     now.ballY = ball.pos.y;
@@ -686,7 +686,7 @@ export class Opponent {
     if (rng.chance(tuning.stealPatience)) {
       // Wait until the ball will be low, near and not behind the dribbler when the hand arrives.
       const phase = (seen.dribblePhase + (tuning.reaction + 0.09) / seen.period) % 1;
-      if (1 - Math.abs(2 * phase - 1) < STEAL.exposedAt) return;
+      if (exposureAt(phase) < STEAL.exposedAt) return;
       const ahead = tuning.reaction * tuning.anticipation;
       const ball = { x: seen.ballX + seen.vx * ahead, z: seen.ballZ + seen.vz * ahead };
       if (Math.hypot(ball.x - me.pos.x, ball.z - me.pos.z) > STEAL.reach - 0.1) return;

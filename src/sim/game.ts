@@ -22,6 +22,7 @@ import {
   blockingHand,
   boardBetween,
   bodyBetween,
+  canSwitch,
   carryBall,
   dribble,
   exposure,
@@ -63,6 +64,7 @@ import {
 import type {
   Action,
   BallState,
+  Cross,
   GameEvent,
   Phase,
   PlayerId,
@@ -101,6 +103,10 @@ const IDLE = idleInput();
 
 /** The dribble at the hip is this far around from the front of the body. */
 const HIP_ANGLE = radians(98);
+
+const WAYS_ACROSS: readonly Cross[] = ['front', 'behind', 'between'];
+/** Never in front of a defender's hands. */
+const closeWay = (p: PlayerState): Cross => (speedOf(p) < CROSSOVER.behindSpeed ? 'between' : 'behind');
 
 /** Play starts anyway if a player still has not reached their mark after this long. */
 const LONGEST_WALK = 6;
@@ -589,8 +595,9 @@ export class Game {
       return;
     }
     p.awayTime += STEP;
-    if (p.awayTime > (threatened ? 0.06 : 0.3) && exposure(p) < 0.25) {
+    if (p.awayTime > (threatened ? 0.06 : 0.3) && canSwitch(p)) {
       p.ballHand = side > 0 ? 1 : -1;
+      p.cross = threatened ? closeWay(p) : 'front';
       p.awayTime = 0;
     }
   }
@@ -905,6 +912,8 @@ export class Game {
     p.dashZ = axis.z * side * CROSSOVER.speed + toHoop.z * onward;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
     p.holding = false;
+    p.cross = this.wayAcross(p);
+    p.crosses++;
     p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
     spendStamina(p, STAMINA.crossoverCost);
     this.setAction(p, 'crossover', CROSSOVER.time);
@@ -916,6 +925,14 @@ export class Game {
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = -axis.x * side;
     foe.cutZ = -axis.z * side;
+  }
+
+  /** Whatever keeps the ball away from a defender who is close. Everyone else may show what they can do. */
+  private wayAcross(p: PlayerState): Cross {
+    if (flatDistance(p.pos, this.players[other(p.id)].pos) < CROSSOVER.closeRange) {
+      return closeWay(p);
+    }
+    return WAYS_ACROSS[p.crosses % WAYS_ACROSS.length];
   }
 
   /** A moment after the dribbler cut back: a defender who still runs the old way trips over their own feet. */

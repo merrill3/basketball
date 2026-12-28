@@ -16,9 +16,11 @@ export interface Grip {
 
 export const GRIPS = {
   /** On top of a dribble, a touch behind it. */
-  dribble: { from: [0.1, 1, -0.14], fingers: [-0.15, -0.15, 1], elbow: [0.85, 0.2, -0.9], curl: 0.2 },
+  dribble: { from: [0.1, 1, -0.14], fingers: [-0.15, -0.15, 1], elbow: [0.42, -0.05, -1], curl: 0.2 },
   /** Pushing the ball across the body, or taking it on the other side. */
   cross: { from: [0.74, 0.66, -0.12], fingers: [-0.2, -0.6, 0.75], elbow: [1, 0.15, -0.6], curl: 0.22 },
+  /** Around the back: the palm outside and behind the ball, the fingers down, the elbow out to the side. */
+  wrap: { from: [0.7, 0.35, -0.62], fingers: [-0.35, -0.9, 0.1], elbow: [1, 0.25, -0.35], curl: 0.28 },
   /** Both hands on the sides of the ball. */
   hold: { from: [0.95, -0.12, -0.28], fingers: [0.1, 0.4, 0.95], elbow: [1, -0.3, -0.15], curl: 0.2 },
   /** The shooting hand: behind the ball at the waist, under it at the forehead, behind it at the top. */

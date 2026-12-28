@@ -51,6 +51,14 @@ const RAISE = { from: 2.3, to: 3, rate: 13, after: 0.4 };
 /** This close to a shooter the arm goes up beside the own head, seen from the shoulder in meters, and this share of the chest's lean is gone. */
 const CLOSE = { from: 0.7, to: 1.3, forward: 0.02, up: 0.56, upright: 0.7 };
 
+/** A dribbler is wide awake with the defender this close, and at ease this far away, in meters. */
+const ALERT = { full: 2.4, none: 4.6 };
+/** The off arm keeps a defender away: this far from the shoulder, up to this far around to the side and across, in meters and radians. */
+const BAR = { far: 0.37, aside: 1.5, across: 0.35 };
+/** After a crossover a dribbler stays down for this many seconds, by this share. */
+const STAY_LOW = { time: 0.32, share: 0.75 };
+const CROSSES = { front: STANCES.cross, between: STANCES.between, behind: STANCES.behind };
+
 type Track = readonly (readonly [time: number, stance: Stances])[];
 /** Jumps, by shotProgress: 1 is the top. The body is longest exactly there. */
 const JUMPER: Track = [
@@ -123,6 +131,9 @@ export class Posture {
   /** 1 while one arm is up in front of a shooter, with the feet on the ground. */
   raised = 0;
   private sinceRelease = 9;
+  /** 0..1: how close a dribbler feels the defender, and 1..0 in the moments after a crossover. */
+  alert = 0;
+  private stays = 0;
   /** 1 while the shooting hand stays up after a jump shot. */
   held = 0;
 
@@ -154,6 +165,9 @@ export class Posture {
     else if (aside > OPEN.from || this.rushing > OPEN.after) this.rushing += m.dt;
     this.open += ((this.rushing > OPEN.after ? 1 : 0) - this.open) * (1 - Math.exp(-m.dt * OPEN.rate));
     this.raised += (this.wantArm(m) - this.raised) * (1 - Math.exp(-m.dt * RAISE.rate));
+    const near = m.view.phase === 'live' ? 1 - smooth((Seen.flat(m.foeAt) - ALERT.full) / (ALERT.none - ALERT.full)) : 0;
+    this.alert += (near - this.alert) * (1 - Math.exp(-m.dt * 6));
+    this.stays = me.action === 'crossover' ? 1 : Math.max(0, this.stays - m.dt / STAY_LOW.time);
     const hand: Side = me.ballHand > 0 ? 1 : 0;
     let rate = RATE.move;
     if (me.action !== 'stumble') this.falling = false;
@@ -238,9 +252,15 @@ export class Posture {
     const rush = clamp01((stride.pace - MOVE.runSpeed * 0.98) / (MOVE.sprintSpeed * 0.92 - MOVE.runSpeed));
 
     if (me.hasBall) {
-      aim.set((me.dribbling ? STANCES.dribble : STANCES.secure)[hand]);
+      aim.set((me.dribbling ? STANCES.loose : STANCES.secure)[hand]);
+      if (me.dribbling) blend(aim, STANCES.dribble[hand], this.alert);
       blend(aim, STANCES.drive[hand], pace);
-      if (me.action === 'crossover') blend(aim, STANCES.cross[hand], 0.9);
+      if (me.dribbling) this.protect(m, hand, 1 - rush);
+      if (me.action === 'crossover') blend(aim, CROSSES[me.cross][hand], 0.9);
+      else if (this.stays > 0) {
+        const low = STAY_LOW.share * smooth(this.stays);
+        for (const i of [P.crouch, P.hipPitch, P.chestPitch]) aim[i] = lerp(aim[i], Math.max(aim[i], STANCES.cross[hand][i]), low);
+      }
     } else {
       aim.set(STANCES.stand[hand]);
       if (view.phase === 'live' || view.phase === 'check') blend(aim, STANCES.ready[hand], 0.8);
@@ -270,6 +290,21 @@ export class Posture {
 
     this.turnHips(m, pace, hips);
     this.faceTheBall(m);
+  }
+
+  /** With a defender within reach the body closes around the ball, and the off arm goes between the two. */
+  private protect(m: Moment, hand: Side, share: number): void {
+    const { aim } = this;
+    const close = m.me.guarded * share;
+    if (close <= 0) return;
+    const off: Side = hand === 1 ? 0 : 1;
+    const s = off === 1 ? 1 : -1;
+    low.set(STANCES.protect[hand]);
+    // The body may already be turned away: then the arm goes out to the side, not to the front.
+    const way = clamp(Math.atan2(m.foeAt.x * s, -m.foeAt.z) + s * low[P.chestYaw], -BAR.across, BAR.aside);
+    low[armAt(off) + A.out] = Math.sin(way) * BAR.far;
+    low[armAt(off) + A.forward] = Math.max(0.1, Math.cos(way) * BAR.far);
+    blend(aim, low, close);
   }
 
   /** A slide goes with the shoulder and the hand of its own side first. */

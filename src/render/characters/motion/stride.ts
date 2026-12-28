@@ -47,6 +47,8 @@ const CHASE = { standing: 3.6, running: 1.7 };
 const SKIM = 0.01;
 /** The very first step of a run is this share of a full one. */
 const FIRST_STEP = 0.3;
+/** A leg that throws the body another way, or gets it going, stays on the ground until the hip is this far past it. */
+const PUSH_OFF = 0.56;
 /** A standing foot this far from its place under the hip is lifted early. */
 const FARTHEST = 0.62;
 /** The body turns over a standing foot up to this much; beyond that the foot pivots on its ball. */
@@ -182,6 +184,7 @@ export class Stride {
   /** 0..1: how much the body needs something to push against, and how much of that is to stop. */
   private urgent = 0;
   private braking = 0;
+  private speeding = 0;
   /** Direction of the run along the ground. */
   private dirX = 0;
   private dirZ = 0;
@@ -224,7 +227,9 @@ export class Stride {
     this.shuffle = g.slide * smooth((Math.abs(across) - 0.3) / 0.4);
     this.chooseGait(g);
     this.urgent = clamp01(Math.hypot(g.leanX, g.leanZ) / 0.25);
-    this.braking = clamp01(-(g.leanX * this.dirX + g.leanZ * this.dirZ) / 0.25);
+    const forth = (g.leanX * this.dirX + g.leanZ * this.dirZ) / 0.25;
+    this.braking = clamp01(-forth);
+    this.speeding = clamp01(forth);
     const along = going ? this.dirX * forwardX(g.yaw) + this.dirZ * forwardZ(g.yaw) : 1;
     const near = 1 - Math.exp(-dt * SOFTLY);
     this.along += (along - this.along) * near;
@@ -412,7 +417,8 @@ export class Stride {
       // The heel comes up as the body passes over the foot.
       const behind = dx * this.dirX + dz * this.dirZ;
       pitch = gait.push * lerp(0.35, 1, clamp01(this.along)) * smooth((behind - 0.04) / 0.34);
-      const due = behind >= this.stays(side) - this.lands(side) || off > FARTHEST;
+      const long = this.stays(side) - this.lands(side);
+      const due = behind >= lerp(long, Math.max(long, PUSH_OFF), this.speeding * (1 - g.slide)) || off > lerp(FARTHEST, FARTHEST * 1.2, this.speeding);
       const free = other.planted ? other.since > 0.04 : other.swing > 0.4;
       if ((due && free) || off > FARTHEST * 1.3) {
         const after = this.after(side);
