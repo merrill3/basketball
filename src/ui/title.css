@@ -270,6 +270,11 @@ body:not([data-ready]) #start {
   line-height: 1.3;
 }
 
+.neighbor .size {
+  display: block;
+  font-weight: 600;
+}
+
 #people label:hover {
   background: var(--umber-raised);
 }

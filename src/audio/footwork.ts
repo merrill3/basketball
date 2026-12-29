@@ -1,4 +1,4 @@
-import { MOVE } from '../config.ts';
+import { MOVE, USUAL } from '../config.ts';
 import type { Footfall, GameView } from '../render/view.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { Deck } from './deck.ts';
@@ -21,10 +21,11 @@ export class Footwork {
     this.time = view.time;
     this.restBoth -= gone;
     this.rest.forEach((left, i) => (this.rest[i] = left - gone));
-    for (const step of steps) this.hear(step, view.phase === 'live');
+    for (const step of steps) this.hear(step, view.phase === 'live', view.players[step.player].body.mass / USUAL.mass);
   }
 
-  private hear(step: Footfall, live: boolean): void {
+  /** `heavy` is the weight compared to the usual: more of it sounds lower and louder. */
+  private hear(step: Footfall, live: boolean, heavy: number): void {
     const { x, z, player, strain } = step;
     const speed = Math.hypot(step.vx, step.vz);
     const close = player === 0 ? SHOES.yours : 0;
@@ -42,6 +43,7 @@ export class Footwork {
       return;
     }
     const pace = clamp01(speed / MOVE.sprintSpeed);
-    this.deck.play('step', LEVEL.step + close + lerp(-7, 3, pace), { x, z, rate: lerp(1.08, 0.94, pace) });
+    const level = LEVEL.step + close + lerp(-7, 3, pace) + SHOES.louder * Math.log2(heavy);
+    this.deck.play('step', level, { x, z, rate: lerp(1.08, 0.94, pace) * heavy ** SHOES.lower });
   }
 }

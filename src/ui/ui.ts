@@ -8,7 +8,7 @@ import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 import { Hud } from './hud.ts';
-import { NEIGHBORS, nameOf, PEOPLE } from '../people.ts';
+import { NEIGHBORS, nameOf, PEOPLE, sizeOf } from '../people.ts';
 import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
 import { fillResults } from './results.ts';
@@ -55,6 +55,8 @@ const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, Arro
 function describe(person: PersonId): HTMLElement {
   const card = PEOPLE[person];
   const box = make('span', 'neighbor');
+  const note = make('span', 'note');
+  note.append(make('span', 'size', sizeOf(person)), ' ', card.note);
   box.append(
     make('span', 'floor big', String(card.floor)),
     ' ',
@@ -62,7 +64,7 @@ function describe(person: PersonId): HTMLElement {
     ' ',
     make('span', 'level', card.level),
     ' ',
-    make('span', 'note', card.note),
+    note,
   );
   return box;
 }

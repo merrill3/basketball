@@ -143,6 +143,9 @@ export const SHOES = {
   restBoth: 0.45,
   /** Your own shoes are a little closer to you. */
   yours: 2,
+  /** Twice the weight comes down this much louder, in decibels, and lower: the pitch goes with the weight to this power. */
+  louder: 5,
+  lower: -0.2,
 };
 
 /** The neighbors along the fence. */

@@ -1,3 +1,4 @@
+import { BUILDS } from './config.ts';
 import type { PersonId, Rival } from './config.ts';
 
 export interface OpponentCard {
@@ -17,6 +18,12 @@ export function personFrom(person: string | null, level: string | null): PersonI
   return known ?? (level === 'easy' ? 'tymko' : level === 'hard' ? 'ostap' : 'lesia');
 }
 
+/** Their height and weight, as on a player card. */
+export function sizeOf(person: PersonId): string {
+  const { height, mass } = BUILDS[person];
+  return `${height.toFixed(2)} m, ${mass} kg`;
+}
+
 /** What everybody is called on the scoreboard. */
 export const nameOf = (rival: Rival): string => (rival === 'bot' ? 'Practice bot' : PEOPLE[rival].name);
 
@@ -26,18 +33,18 @@ export const PEOPLE: Record<PersonId, OpponentCard> = {
     name: 'Tymko',
     floor: 2,
     level: 'Easy',
-    note: 'Slow to react and falls for the crossover.',
+    note: 'Light on his feet, easy to fool.',
   },
   lesia: {
     name: 'Lesia',
     floor: 6,
     level: 'Medium',
-    note: 'Closes out on shots and boxes you out.',
+    note: 'Quick hands, quick feet, no dunks.',
   },
   ostap: {
     name: 'Ostap',
     floor: 11,
     level: 'Hard',
-    note: 'Reads your dribble and rarely misses open.',
+    note: 'Long arms that block. Slow to turn.',
   },
 };
