@@ -84,6 +84,14 @@ learn when you do it all the time. The hard one fakes back.
 All of them cost stamina, and a defender who falls for one stumbles. The opponents have the same
 moves: Tymko likes the fake stop, Lesia steps back, Ostap spins.
 
+**Fancy dribbles:** with a little room, players play with the ball by themselves: between the legs, behind the back,
+low from hand to hand, in and out, hard pounds, way up high. There is no button for them, they never hold up a press,
+and by themselves they do nothing to a defender. But press Cross just as the ball comes up from between the legs, from
+behind the back or out of an in-and-out, and you are **on the beat**: a defender on the move pushes off about 0.2 s
+later than usual. Feet that are set hardly fall for it, and the same defender falls for it less right after.
+In return the ball is a little easier to steal while it is on such a way. The same goes for the opponents, and each has
+their own habits: Tymko shows off, Lesia is low and quick, Ostap pounds.
+
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
 is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
 somebody who stands still with set feet and faces you it does nothing but cost you your stride:

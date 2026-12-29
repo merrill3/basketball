@@ -126,6 +126,11 @@ are in [`src/config.ts`](src/config.ts).
   A clear pull away beats the shoulder at once.
 - A dribble move beats somebody the same way a crossover does: whoever still goes the wrong way a moment later
   stumbles. A defender who reads it loses nothing but a step.
+- A crossover within 0.36 s after the ball has come up from between the legs, from behind the back or out of an in-and-out is
+  on the beat. Until the time to read a crossover is over, the defender's legs push up to 55% less hard the right way:
+  about 0.2 s for somebody who slides along, 0.07 s from a stand, next to nothing with set feet. Every time makes the
+  next one weaker for a while. A fancy dribble without a crossover does nothing at all, and a short message says when it worked.
+- The opponents do it too: Tymko hardly ever, Ostap most. Both players can take the ball a little earlier out of a fancy dribble.
 - A press of Shoot during a step back or a hesitation waits for the feet and then goes straight into the shot.
 - Opponents step back only against a defender who backs up, and drive past one who then comes flying.
 - A loose ball is run down where it will be, bounces included, by you with the Rebound button and by the
@@ -200,6 +205,9 @@ are in [`src/config.ts`](src/config.ts).
   the ball is set, which foot a layup leaves from, how a body swings on a ring.
 - With nobody near, the dribble is high, loose and a little uneven. With a defender there
   it is low and quick, on the far side of the body.
+- Fancy dribbles come by themselves in short routines with plain bounces in between, each character with their own. They
+  need room (from about 1 m to a defender on), stop when somebody comes closer, and never come in a sprint. On a jog the ball comes up
+  higher, because the body is up. The feet go apart before a ball that goes through the legs.
 - Three layups: laid up on the run, rolled in past an arm, and up off both feet from a
   standstill. Three dunks: one hand, two hands, and a windmill, which needs top speed and
   a beaten defender. Where several fit they take turns. None of them

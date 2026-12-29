@@ -139,7 +139,7 @@ export class Hud {
         else this.announce('Stolen', '', 'bad');
         break;
       case 'crossover':
-        if (e.player === 0 && e.caught > 0) this.announce('On the beat', 'Caught them leaning', 'good');
+        if (e.player === 0 && e.caught > 0.5) this.announce('On the beat', 'Caught them leaning', 'good');
         break;
       case 'shoulder':
         if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '', e.player === 0 ? 'bad' : 'good');
