@@ -23,7 +23,7 @@ type Team = 'you' | 'foe';
 const MARK: Record<Team, number> = { you: 1, foe: 2 };
 
 /** Strength of the flat shapes: 0 invisible, 1 solid. */
-const BODY_OPACITY = 0.36;
+const BODY_OPACITY = 0.46;
 const BALL_OPACITY = 0.65;
 /** The ball shows only through what is this far in front of it, so the hands that hold it stay solid. In meters. */
 const BALL_CLEARANCE = 0.26;

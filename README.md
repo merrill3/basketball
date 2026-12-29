@@ -191,9 +191,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 94% | 11.0 : 7.2 | 2.5 |
-| Medium | 60% | 10.2 : 9.2 | 2.5 |
-| Hard | 28% | 8.8 : 10.4 | 2.4 |
+| Easy | 96% | 11.0 : 7.0 | 2.5 |
+| Medium | 66% | 10.3 : 9.1 | 2.5 |
+| Hard | 33% | 9.0 : 10.3 | 2.4 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

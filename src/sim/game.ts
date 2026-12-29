@@ -65,6 +65,7 @@ import {
   turnToward,
   updateStamina,
   walkTo,
+  topSpeed,
 } from './movement.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
@@ -776,24 +777,27 @@ export class Game {
     }
   }
 
-  /** Nobody stops dead right in front of the hoop: a run at it goes on for a last step. */
+  /** Nobody stops dead from a sprint right in front of the hoop: a run that was good for a dunk goes on for a last step. */
   private runsOut(p: PlayerState, input: PlayerInput): PlayerInput {
-    const lifted = p.sinceRanFor > 0 && p.sinceRanFor <= FINISH.lifted.step && p.ranFor !== 'jumper';
-    if (!lifted || Math.hypot(input.moveX, input.moveZ) > 0.2) return input;
-    const speed = Math.max(0.01, speedOf(p));
-    return { ...input, moveX: p.vel.x / speed, moveZ: p.vel.z / speed, sprint: speed > MOVE.runSpeed };
+    const lifted = p.sinceRanFor > 0 && p.sinceRanFor <= FINISH.lifted.step && p.ranFor === 'dunk';
+    if (!lifted || Math.hypot(input.moveX, input.moveZ) > 0.2 || towardHoop(p) < FINISH.minSpeed) return input;
+    // As fast as it is, and no faster.
+    const top = Math.max(speedOf(p), topSpeed(p, true));
+    return { ...input, moveX: p.vel.x / top, moveZ: p.vel.z / top };
   }
 
   /** The dunk or layup that a run still counts as, a moment after the thumb went up. */
   private liftedFrom(p: PlayerState): ShotKind {
-    if (p.sinceRanFor === 0 || p.sinceRanFor > FINISH.lifted.time || p.ranFor === 'jumper') return 'jumper';
+    if (p.ranFor === 'jumper' || p.sinceRanFor === 0 || p.sinceRanFor > FINISH.lifted[p.ranFor]) return 'jumper';
     const d = hoopDistance(p.pos);
     const least = p.ranFor === 'dunk' ? FINISH.dunkSpeed : FINISH.minSpeed;
     if (d > FINISH.dunkFrom || towardHoop(p) < least * FINISH.lifted.speed) return 'jumper';
-    if (p.ranFor === 'layup') return d <= FINISH.range && hasWayToRim(p.pos, 'layup') ? 'layup' : 'jumper';
+    // Where the feet leave the ground, as in kindOf.
+    const from = set(this.spot, p.pos.x + p.vel.x * FINISH.lastStep, 0, p.pos.z + p.vel.z * FINISH.lastStep);
+    const layup = d <= FINISH.range && hasWayToRim(from, 'layup') ? 'layup' : 'jumper';
+    if (p.ranFor === 'layup') return layup;
     const room = d >= FINISH.dunkMinRange && p.stamina >= FINISH.dunkStamina && !this.wallAhead(p);
-    if (room && hasWayToRim(p.pos, 'dunk')) return 'dunk';
-    return d <= FINISH.range ? 'layup' : 'jumper';
+    return room && hasWayToRim(p.pos, 'dunk') ? 'dunk' : layup;
   }
 
   /** The way there decides about the kind of shot. */

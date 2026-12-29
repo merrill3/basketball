@@ -169,8 +169,9 @@ are in [`src/config.ts`](src/config.ts).
   layup: a euro step takes a clear push to the side with room for two steps, and none leads behind the board.
 - The reverse comes up only where it pays: from 3 m or farther. Closer in, a layup is there sooner.
 - They only come up when a defender is close enough to matter. A dunk always goes before them.
-- Most thumbs leave the stick just before they press. For 0.35 s after that a run still counts as the dunk or
-  layup it was, and it goes on for one more step. Before, the dunk was gone after 0.05 s. The opponents get the same.
+- Most thumbs leave the stick just before they press. For 0.35 s after that a sprint still counts as the
+  dunk it was, and goes on for one more step. Before, the dunk was gone after 0.05 s. A layup stays for 0.2 s only,
+  because a pull-up jump shot begins the same way. The opponents get the same.
 - All three count as layups on the results screen.
 - A floater leaves the hand before the top of a normal jump, so it is hard to block, and scatters a little more.
 - A euro step takes the longest. It beats whoever jumps at the first step; whoever waits for the second can still
@@ -241,7 +242,7 @@ are in [`src/config.ts`](src/config.ts).
   tiny and stay above the thumbs. The stamina hangs below your score.
 - The buttons stay plain and round, with a word and no picture.
 - The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot.
-  While the ball is loose it only gets a light edge, so that you see that your press counted.
+  While the ball is loose it only gets a light edge, and turns white once you are on your way to the ball.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.
 - A palm that rests on the left half does not hold the stick: the next finger takes

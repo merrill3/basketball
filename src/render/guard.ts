@@ -43,36 +43,41 @@ export function canReachFor(view: GameView): boolean {
   return Math.hypot(ball.x - you.x, ball.z - you.z) < STEAL.reach + LUNGE;
 }
 
-/** An early jump still explains their shot when it comes this many seconds later. */
+/** A jump that was no answer to a shot still explains one that comes this many seconds later. */
 const EXPLAINS = 1.7;
 
-/** Remembers whether you went up before they even began to shoot. By the time the ball leaves their hands you have long landed. */
-export class TooSoon {
+/** Remembers why you went up when there was no shot yet. By the time the ball leaves their hands you have long landed. */
+export class LastJump {
   private up = false;
   private ago = Infinity;
+  private why: string | null = null;
 
   watch(view: GameView, dt: number): void {
     const [you, foe] = view.players;
     this.ago += dt;
-    if (you.airborne && !this.up) {
-      const waiting = view.phase === 'live' && foe.hasBall && foe.shotKind === null && foe.action !== 'fake' && !you.bit;
-      this.ago = waiting ? 0 : Infinity;
+    const up = you.airborne || you.action === 'gather';
+    if (up && !this.up) {
+      this.ago = 0;
+      const near = Math.hypot(you.x - foe.x, you.z - foe.z) < BLOCK.leapRange;
+      const early = view.phase === 'live' && foe.hasBall && foe.shotKind === null && near;
+      this.why = early ? 'Jumped too early' : null;
     }
-    this.up = you.airborne;
+    if (up && you.bit) this.why = 'Fell for the fake';
+    this.up = up;
   }
 
-  get explains(): boolean {
-    return this.ago < EXPLAINS;
+  get explains(): string | null {
+    return this.ago < EXPLAINS ? this.why : null;
   }
 }
 
 /** The one thing that kept your defense from counting more, in the moment the ball leaves their hands. */
-export function missingFrom(view: GameView, tooSoon = false): string {
+export function missingFrom(view: GameView, lastJump: string | null = null): string {
   const [you, foe] = view.players;
   const { near, front } = coverOf(foe.x, foe.z, you.x, you.z, behindOf(foe.shotKind, you.airborne));
   if (you.action === 'stumble') return 'Off balance';
   if (you.bit && you.airborne) return 'Fell for the fake';
-  if (tooSoon) return 'Jumped too early';
+  if (lastJump) return lastJump;
   const hands = lerp(CONTEST.standing, 1, you.airborne ? clamp01(you.y / HAND_COUNTS) : 0);
   if (Math.min(near, hands) >= front) return BEHIND;
   const gap = Math.hypot(you.x - foe.x, you.z - foe.z);

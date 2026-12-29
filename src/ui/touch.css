@@ -93,7 +93,7 @@ body[data-controls='touch'] {
   background: var(--chalk);
 }
 
-/* Nobody has the ball. Only a press fills the button, so that you see that it counted. */
+/* Nobody has the ball. The button fills once you are on your way to it, so that you see that a press counted. */
 #pad-shoot.loose {
   border: calc(5 * var(--t)) solid var(--chalk);
 }

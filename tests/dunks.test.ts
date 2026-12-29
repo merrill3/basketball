@@ -168,6 +168,20 @@ describe('A thumb that is lifted just before it presses', () => {
     }
   });
 
+  it('keeps the speed it has for that last step, and does not run off after a small push', () => {
+    for (const push of [0.3, 0.6, 1]) {
+      const game = liveGame({ me: [0, 4.5], foe: [-6, 9] });
+      const [p] = game.players;
+      let fastest = 0;
+      play(game, 1.2, () => {
+        const pushed = p.pos.z > 2.6;
+        if (pushed) fastest = Math.hypot(p.vel.x, p.vel.z);
+        else expect(Math.hypot(p.vel.x, p.vel.z)).toBeLessThan(fastest + 0.15);
+        return pushed ? { moveZ: -push } : {};
+      });
+    }
+  });
+
   it('stops for a jump shot when the press takes longer, and gets no dunk through a defender', () => {
     expect(lifted(0, 3.3, 0.6).said).toBe('jumper');
     expect(lifted(0, 3.3, 0.15, true).shot?.kind).not.toBe('dunk');

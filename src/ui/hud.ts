@@ -2,7 +2,7 @@ import { FEEL, SHOT, STAMINA } from '../config.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
 import type { Form, GameEvent, ShotFlight } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
-import { BEHIND, TooSoon, missingFrom } from '../render/guard.ts';
+import { BEHIND, LastJump, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -71,7 +71,9 @@ export class Hud {
   private readonly feedbackSlight = byId('feedback-slight');
   private readonly feedbackWord = byId('feedback-word');
   private readonly feedbackPressure = byId('feedback-pressure');
-  private readonly tooSoon = new TooSoon();
+  private readonly lastJump = new LastJump();
+  /** What was missing when they went for a dunk. Said once it is in. */
+  private dunkedBecause = '';
   private messageLeft = 0;
 
   constructor() {
@@ -113,7 +115,7 @@ export class Hud {
     const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
     if (this.takeBack.hidden === mustClear) this.takeBack.hidden = !mustClear;
 
-    this.tooSoon.watch(view, dt);
+    this.lastJump.watch(view, dt);
     for (const e of events) this.react(e, view);
     if (this.messageLeft > 0) {
       this.messageLeft -= dt;
@@ -151,7 +153,8 @@ export class Hud {
         break;
       }
       case 'score':
-        if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc', e.player === 0 ? 'good' : 'bad');
+        if (e.player === 1 && e.shot.kind === 'dunk') this.announce('They dunked', this.dunkedBecause, 'bad');
+        else if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc', e.player === 0 ? 'good' : 'bad');
         break;
       case 'timeUp': {
         const won = view.score[0] > view.score[1];
@@ -176,13 +179,13 @@ export class Hud {
   /** What your defense did to their shot, and the one thing that was missing most. */
   private showDefense(shot: ShotFlight, view: GameView): void {
     const good = shot.pressure === 'smothered';
-    const missing = good ? '' : missingFrom(view, this.tooSoon.explains);
+    const missing = good ? '' : missingFrom(view, this.lastJump.explains);
     // Near enough to bother them, so it was not far.
     const why = shot.pressure === 'contested' && missing === 'Too far away' ? 'A step too far away' : missing;
     // From behind you hardly bother them.
     const open = shot.pressure === 'open' || why === BEHIND;
-    if (shot.kind === 'dunk') this.announce('They dunked', why, 'bad');
-    else this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
+    this.dunkedBecause = why;
+    if (good || shot.kind !== 'dunk') this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
   }
 
   /** Why the shot did what it did: timing, pressure, and range when it was too far. */
