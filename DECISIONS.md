@@ -73,6 +73,11 @@ are in [`src/config.ts`](src/config.ts).
   you choose the place with the stick. The press never turns into a shot.
 - After your own block or poke you run to the ball without a press: the thumb still pushes the way
   it did on defense, and turning it around cost the ball. Pull away for 0.6 s to call it off.
+- A press at their shot, or while a shot is still in the air, asks for the rebound as well: whoever
+  went up to block it had pressed too early for the Rebound button and stood there watching.
+- A thumb is never exact. Without any press, a push that points within about 70 degrees of the
+  place where the ball comes down runs right to it. It does not jump, so the button still pays.
+  Before that, a player who only steered got one in ten misses from Ostap's jump shots.
 - The neighbors go up for a few more rebounds than before. They have no such button.
 - A steal depends on reach, angle and how exposed the ball is. Three of four are
   clean. The others knock the ball up and a little toward the thief, who is nearly always first to it. It

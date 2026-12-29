@@ -70,6 +70,38 @@ describe('the rebound button', () => {
     }
   });
 
+  it('runs a rough thumb to the right place without a press, but does not jump', () => {
+    // The thumb goes 40 degrees past the ball and stays there.
+    const run = (helped: boolean): GameEvent[] => {
+      const game = liveGame({ offense: 1, me: [0, 6], foe: [-6, 10] });
+      offTheRing(game, 1.5, 3, 2);
+      const script: Script = () => ({ moveX: -0.35, moveZ: -0.9 });
+      return play(game, 1.6, helped ? withHelp(script) : script, undefined, (_, e) => has(e, 'rebound'));
+    };
+    expect(find(run(true), 'rebound')?.player).toBe(0);
+    expect(has(run(true), 'jump')).toBe(false);
+    expect(has(run(false), 'rebound')).toBe(false);
+  });
+
+  it('takes a press at their shot as asking for the rebound', () => {
+    const goes = (pressed: boolean): boolean => {
+      const game = liveGame({ offense: 1, me: [0, 5], foe: [-6, 10] });
+      looseBall(game, [-1, 3.6, 1.2], [1.4, 1, -1.2], 1);
+      game.ball.shot = flight(1, {});
+      const help = new Rebounding(0);
+      let active = false;
+      play(game, 1.6, (g, i) => {
+        const input = { ...idleInput(), shoot: pressed && i < 5 };
+        help.help(g, input);
+        active ||= help.active;
+        return input;
+      });
+      return active;
+    };
+    expect(goes(true)).toBe(true);
+    expect(goes(false)).toBe(false);
+  });
+
   it('keeps its hands off a ball that goes out off the other one', () => {
     const game = liveGame({ offense: 1, me: [3, 6], foe: [-6, 10] });
     looseBall(game, [6.4, 0.5, 5], [5, 1, 0], 1);

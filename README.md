@@ -127,7 +127,8 @@ The opponents do all three as well.
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot
 where it comes down. One press on Rebound (Space on a keyboard) sends you there and up for
 the ball. It sees a bounce as late as you would, so standing between the other player and
-the hoop still decides who gets it. Pull the stick away for a moment to call it off.
+the hoop still decides who gets it. A press at their shot counts too, and pushing the stick
+roughly toward the ball is enough to run to the right spot. Pull the stick away for a moment to call it off.
 After your own block or a steal that knocks the ball loose you go after it by yourself.
 
 **Steals and loose balls:** three of four steals land in your hands at once. The others knock the

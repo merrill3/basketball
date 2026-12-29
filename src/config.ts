@@ -154,6 +154,9 @@ export const REBOUND_HELP = {
   start: 0.035,
   /** Closer than this the run slows down, so that you do not run past the ball. */
   brake: 0.5,
+  /** A thumb that is pushed at least this far and points this well at the place, as a cosine, runs right to it. */
+  push: 0.2,
+  points: 0.3,
   /** Whoever pulls the other way for so long, in seconds, steers alone again. */
   letGo: 0.3,
   /** After your own block or poke the thumb still pushes the way it did on defense, so that takes longer. */
