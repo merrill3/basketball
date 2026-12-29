@@ -45,6 +45,8 @@ export function canReachFor(view: GameView): boolean {
 
 /** A jump that was no answer to a shot still explains one that comes this many seconds later. */
 const EXPLAINS = 1.7;
+/** Whoever goes up farther away than this, in meters, was too far away in the first place. */
+const NEAR = BLOCK.leapRange + 0.6;
 
 /** Remembers why you went up when there was no shot yet. By the time the ball leaves their hands you have long landed. */
 export class LastJump {
@@ -58,7 +60,7 @@ export class LastJump {
     const up = you.airborne || you.action === 'gather';
     if (up && !this.up) {
       this.ago = 0;
-      const near = Math.hypot(you.x - foe.x, you.z - foe.z) < BLOCK.leapRange;
+      const near = Math.hypot(you.x - foe.x, you.z - foe.z) < NEAR;
       const early = view.phase === 'live' && foe.hasBall && foe.shotKind === null && near;
       this.why = early ? 'Jumped too early' : null;
     }
