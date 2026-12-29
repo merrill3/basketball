@@ -777,6 +777,16 @@ export const STANCES = {
     arms: { hand: [0.56, 0.05, -0.02], elbow: [0, -0.5, -1], twist: 1.4, bend: 0, curl: 0.03 },
   }, stand),
 
+  /** The same with somebody right beside them: a jet, with its wings swept back. */
+  swept: stance({
+    crouch: 0.1,
+    hips: [0, 0.22, 0],
+    chest: [0, 0.44, 0],
+    nod: -0.35,
+    feet: [0.12, 0.05, 0.16],
+    arms: { hand: [0.13, -0.3, -0.4], elbow: [0.4, 0.2, -1], twist: 1.2, bend: 0, curl: 0.03 },
+  }, stand),
+
   /** One arm out, chin up, and then a deep bow over the other one. */
   flourish: stance({
     crouch: 0.02,
@@ -847,7 +857,7 @@ export const STANCES = {
     chest: [-0.25, 0.1, 0.24],
     nod: -0.05,
     feet: [0.2, 0.03, 0.28],
-    right: { hand: [-0.04, 0.33, 0.03], elbow: [1, 0, 0.2], twist: 0.9, bend: 0.1, curl: 0.25 },
+    right: { hand: [-0.07, 0.2, -0.1], elbow: [1, -0.5, 0.1], twist: 2.2, bend: 0.5, curl: 0.25 },
     left: { hand: [-0.02, -0.46, 0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
   }, stand),
 

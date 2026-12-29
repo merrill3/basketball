@@ -1199,8 +1199,9 @@ export const CAMERA = {
   /**
    * The results: close to the winner, with their lit block next to them. Both
    * sit on the right, this many degrees from the middle, so the table fits on the left.
+   * On an upright phone there is no table beside them: the winner stands closer to the middle.
    */
-  results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: 14, blockSide: 4, fov: 34, sideFov: 56, drift: 0.05 },
+  results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: 14, tallWinnerSide: 3, blockSide: 4, fov: 34, sideFov: 56, drift: 0.05 },
 };
 
 /* ------------------------------------------------------------------ */

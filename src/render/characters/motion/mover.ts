@@ -94,7 +94,7 @@ const foot = new Frame();
  * Turning to the yard, in 1/seconds. The way back starts slowly and gets faster every second, because the
  * player mostly turns to the camera as well at first, on the way to the mark. Done at this angle.
  */
-const AROUND = { there: 7.5, back: 20, done: 0.004 };
+const AROUND = { there: 7.5, back: 20, done: 0.004, follows: [0.5, 0.3] };
 
 /** Turns what happens in the game into the motion of one body. */
 export class Mover {
@@ -219,7 +219,8 @@ export class Mover {
     if (mood.turned) this.goesBack = 0;
     else if (this.goesBack === Infinity) return 0;
     else this.goesBack += dt;
-    around.value = wrapAngle(around.value - moved);
+    // The longer ago that was, the more of the player's own turning the body simply follows.
+    around.value = wrapAngle(around.value - moved * (1 - smooth((this.goesBack - AROUND.follows[0]) / AROUND.follows[1])));
     const goal = mood.turned ? around.value + wrapAngle(Math.PI - yaw - around.value) : 0;
     around.update(goal, mood.turned ? AROUND.there : AROUND.back * this.goesBack, dt);
     if (this.goesBack > 0.3 && Math.abs(around.value) < AROUND.done) {

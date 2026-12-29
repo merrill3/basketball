@@ -20,8 +20,8 @@ export interface Show {
   stands?: true;
   /** Meant for the yard: the body turns away from the hoop, toward the people and the camera. */
   turns?: true;
-  /** Arms far out: not right beside the other player. */
-  wide?: true;
+  /** Arms far out: what they do with them right beside the other player. */
+  near?: Stances;
   /** Eyes on the other player instead of straight ahead. */
   stares?: true;
 }
@@ -100,7 +100,7 @@ const wave: Show = {
 const plane: Show = {
   length: 3,
   keys: [[0, STANCES.plane]],
-  wide: true,
+  near: STANCES.swept,
   live: (pose, t) => {
     const bank = Math.sin(t * 3.6);
     pose[P.chestRoll] += bank * 0.32;
@@ -121,7 +121,7 @@ const flap: Show = {
   turns: true,
 };
 
-const bow: Show = { length: 2.1, keys: [[0, STANCES.flourish], [0.35, STANCES.flourish], [0.75, STANCES.bow], [1.35, STANCES.bow], [1.8, STANCES.flourish]], stands: true, turns: true };
+const bow: Show = { length: 2.1, keys: [[0, STANCES.flourish], [0.2, STANCES.flourish], [0.5, STANCES.bow], [1.2, STANCES.bow], [1.65, STANCES.flourish]], stands: true, turns: true };
 
 const point: Show = { length: 1.7, keys: [[0, STANCES.point]], stands: true };
 

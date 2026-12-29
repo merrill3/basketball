@@ -40,6 +40,8 @@ export class Mood {
   private beats: Show | null = null;
   /** One show follows another without a stop in between. */
   private flows = false;
+  /** 0..1: room for arms that are far out. */
+  private room = 1;
   private show: Show | null = null;
   private time = 0;
   /** Shows so far: they take turns. */
@@ -70,7 +72,7 @@ export class Mood {
       if (e.type === 'score') {
         const big = e.shot.outside || e.shot.kind === 'dunk' || view.time - this.fooledAt < FRESH;
         if (e.player !== me.id) this.begin(this.style.beaten);
-        else this.begin(this.next(big ? this.style.thrilled : this.style.pleased));
+        else this.begin(this.next(big ? this.style.thrilled : this.style.pleased, e.shot.kind === 'dunk'));
       } else if (e.type === 'violation' && e.player === foe.id) {
         // Held them until the clock ran out, or sent the ball over the line.
         if (e.kind === 'shotClock' || view.time - this.blockedAt < FRESH) this.begin(this.next(this.style.stuffed));
@@ -94,9 +96,9 @@ export class Mood {
     if (!show || t < 0 || (!this.won && (view.phase === 'live' || me.hasBall))) this.share = 0;
     else {
       const stays = show.stands ? 1 - smooth((me.speed - 0.5) / 1.2) : 1;
-      const room = show.wide ? smooth((Math.hypot(m.foeAt.x, m.foeAt.z) - ROOM[0]) / (ROOM[1] - ROOM[0])) : 1;
-      this.share = (this.flows ? 1 : smooth(t / IN)) * room * (this.won ? 1 : smooth((show.length - t) / OUT) * stays);
+      this.share = (this.flows ? 1 : smooth(t / IN)) * (this.won ? 1 : smooth((show.length - t) / OUT) * stays);
     }
+    this.room = smooth((Math.hypot(m.foeAt.x, m.foeAt.z) - ROOM[0]) / (ROOM[1] - ROOM[0]));
     this.stares = show?.stares === true;
     const hops = this.share > 0.5 ? show?.hops : undefined;
     const hop = hops ? (t - hops.from) * hops.rate : 0;
@@ -117,6 +119,7 @@ export class Mood {
     }
     if (this.share <= 0 || !this.show) return false;
     stanceOf(this.show, Math.max(0, this.time - DELAY), this.pose);
+    if (this.show.near) blend(this.pose, this.show.near[1], 1 - this.room);
     blend(pose, this.pose, this.share);
     return true;
   }
@@ -145,8 +148,11 @@ export class Mood {
     this.time = this.flows ? DELAY : 0;
   }
 
-  private next(shows: readonly Show[]): Show {
-    return shows[this.count++ % shows.length];
+  /** After a dunk they walk on right away: nothing then that needs both feet. */
+  private next(shows: readonly Show[], walks = false): Show {
+    let show = shows[this.count++ % shows.length];
+    for (let i = 1; walks && show.stands && i < shows.length; i++) show = shows[this.count++ % shows.length];
+    return show;
   }
 
   /** The winner has all the time in the world: one show after the other, once they have walked to their place. */

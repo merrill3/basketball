@@ -191,8 +191,10 @@ are in [`src/config.ts`](src/config.ts).
   one follows an own basket; a big one follows a dunk, an outside shot or a basket right after the
   defender lost their balance; another one follows defense that ended the play (the shot clock ran out,
   or a blocked ball went over the line). They last 1.3 to 3 seconds, take turns, and end the moment play
-  goes on or the ball is in their hands. After the last basket the winner does one after the other for as
-  long as the results are on screen. All of them are in `motion/shows.ts`, and who does which in `style.ts`.
+  goes on or the ball is in their hands. After a dunk they walk on right away, so then nobody picks one that
+  needs both feet. After the last basket the winner does one after the other for as
+  long as the results are on screen; on an upright phone the camera turns a little further to them, so wide
+  arms fit in. All of them are in `motion/shows.ts`, and who does which in `style.ts`.
 - You, Tymko, Lesia and Ostap each run, rest, stop and celebrate in their own way. This is
   only drawn. The numbers behind all four bodies are the same.
 - Between plays the ball handler dribbles to the mark and picks the ball up there.

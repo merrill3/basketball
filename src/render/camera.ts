@@ -140,10 +140,12 @@ export class CameraRig {
       winner.z + Math.cos(toWinner) * s.distance,
       s.drift,
     );
+    // From the same spot, turned a little further to the winner on an upright phone.
+    const facing = ahead + (s.winnerSide - s.tallWinnerSide) * DEG * this.tall;
     look.copy(this.camera.position);
-    look.x += Math.sin(ahead);
+    look.x += Math.sin(facing);
     look.y += Math.tan(s.tilt * DEG);
-    look.z -= Math.cos(ahead);
+    look.z -= Math.cos(facing);
     this.camera.lookAt(look);
     this.camera.fov = this.lens(s.fov, s.sideFov);
   }

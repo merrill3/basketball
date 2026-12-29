@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { clamp, clamp01, lerp } from '../../../sim/vec.ts';
+import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
 import type { Rig } from '../bones.ts';
 import { BONE, HAIR_BONE, HAIR_BONES, JOINT, SIDES, limbBone } from '../bones.ts';
 import type { Body } from './body.ts';
@@ -21,8 +21,8 @@ const STIFF = 4.5;
 const DRAG = 0.4;
 /** No part of it rises above this slope, however hard the head stops. 0 is level, -1 straight down. */
 const HIGHEST = -0.2;
-/** The braid lies this far behind the spine: on the back, and closer in at the neck. */
-const BACK = { depth: 0.148, neck: 0.085, from: 0.24, to: 0.38, half: 0.17, level: 0.6 };
+/** The braid lies this far behind the spine: on the back, and closer in at the neck. On somebody bent over deeper than this the back is round, and the braid may slide off it. */
+const BACK = { depth: 0.148, neck: 0.085, from: 0.24, to: 0.38, half: 0.1, round: 16, bent: 0.75 };
 
 const up = new Vector3(0, 1, 0);
 const x = new Vector3();
@@ -138,6 +138,8 @@ export class Cloth {
     toWorld(spine);
     const back = z.set(chest.z.x * cos + chest.z.z * sin, chest.z.y, -chest.z.x * sin + chest.z.z * cos);
     const along = this.along.set(chest.y.x * cos + chest.y.z * sin, chest.y.y, -chest.y.x * sin + chest.y.z * cos);
+    across.crossVectors(along, back);
+    const level = smooth((back.y - BACK.bent) / 0.15);
     for (let s = 1; s <= steps; s++) {
       now[0].lerpVectors(start, at, s / steps);
       for (let i = 1; i < now.length; i++) {
@@ -156,19 +158,18 @@ export class Cloth {
       for (let i = 1; i < now.length; i++) {
         const p = now[i];
         y.copy(p).sub(spine);
-        const depth = lerp(BACK.depth, BACK.neck, clamp01((y.dot(along) - BACK.from) / (BACK.to - BACK.from)));
+        const aside = Math.max(0, Math.abs(across.dot(y)) - BACK.half);
+        const depth = lerp(BACK.depth, BACK.neck, clamp01((y.dot(along) - BACK.from) / (BACK.to - BACK.from))) - aside * aside * BACK.round * level;
         const deep = depth - y.dot(back);
-        // Somebody bent over has a level back, and beside it nothing holds the braid up.
-        const aside = Math.abs(across.crossVectors(along, back).dot(y));
-        if (deep > 0 && !(back.y > BACK.level && aside > BACK.half)) {
+        if (deep > 0) {
           p.addScaledVector(back, deep);
           before[i].addScaledVector(back, deep);
         }
         // The head is in the way of a braid that swings forward over a level back.
         const ahead = y.copy(p).sub(now[0]).dot(along);
         if (ahead > 0) {
-          p.addScaledVector(along, -ahead);
-          before[i].addScaledVector(along, -ahead);
+          p.addScaledVector(along, -ahead * level);
+          before[i].addScaledVector(along, -ahead * level);
         }
         y.copy(p).sub(now[i - 1]).normalize();
         y.y = Math.min(y.y, HIGHEST);
