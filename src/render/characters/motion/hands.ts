@@ -55,6 +55,8 @@ const SURPRISE = 6;
 const THROWN = 18;
 /** On its way to a new job a hand passes the shoulder at this distance, in front of the body. */
 const PASS = 0.36;
+/** Meters per second at which a hand that is closer than that comes out. */
+const AWAY = 1.2;
 /** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
 const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
 /**
@@ -224,7 +226,8 @@ export class Hands {
         h.known = true;
       }
       closeGap(h.gap, h.gapSpeed, react, dt);
-      const near = Math.min(PASS, goal.distanceTo(shoulder));
+      // A hand that is already closer, at the head, is not pushed away at once.
+      const near = Math.min(PASS, goal.distanceTo(shoulder), h.last.distanceTo(shoulder) + AWAY * dt);
       h.goal.copy(goal);
       goal.add(h.gap);
       this.passShoulder(body, near);

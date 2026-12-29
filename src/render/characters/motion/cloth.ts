@@ -22,13 +22,14 @@ const DRAG = 0.4;
 /** No part of it rises above this slope, however hard the head stops. 0 is level, -1 straight down. */
 const HIGHEST = -0.2;
 /** The braid lies this far behind the spine: on the back, and closer in at the neck. */
-const BACK = { depth: 0.148, neck: 0.085, from: 0.24, to: 0.38 };
+const BACK = { depth: 0.148, neck: 0.085, from: 0.24, to: 0.38, half: 0.17, level: 0.6 };
 
 const up = new Vector3(0, 1, 0);
 const x = new Vector3();
 const y = new Vector3();
 const z = new Vector3();
 const at = new Vector3();
+const across = new Vector3();
 const spine = new Vector3();
 
 /** Shorts, shirt and hair: everything that comes along a moment later than the body. */
@@ -157,9 +158,17 @@ export class Cloth {
         y.copy(p).sub(spine);
         const depth = lerp(BACK.depth, BACK.neck, clamp01((y.dot(along) - BACK.from) / (BACK.to - BACK.from)));
         const deep = depth - y.dot(back);
-        if (deep > 0) {
+        // Somebody bent over has a level back, and beside it nothing holds the braid up.
+        const aside = Math.abs(across.crossVectors(along, back).dot(y));
+        if (deep > 0 && !(back.y > BACK.level && aside > BACK.half)) {
           p.addScaledVector(back, deep);
           before[i].addScaledVector(back, deep);
+        }
+        // The head is in the way of a braid that swings forward over a level back.
+        const ahead = y.copy(p).sub(now[0]).dot(along);
+        if (ahead > 0) {
+          p.addScaledVector(along, -ahead);
+          before[i].addScaledVector(along, -ahead);
         }
         y.copy(p).sub(now[i - 1]).normalize();
         y.y = Math.min(y.y, HIGHEST);

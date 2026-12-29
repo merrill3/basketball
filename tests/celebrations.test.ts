@@ -12,9 +12,13 @@ import { OUTFITS } from '../src/render/characters/shape/outfits.ts';
 import type { Look } from '../src/render/characters/shape/outfits.ts';
 import type { GameView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
-import type { Game } from '../src/sim/game.ts';
-import type { GameEvent, ShotFlight } from '../src/sim/types.ts';
+import { Game } from '../src/sim/game.ts';
+import type { Difficulty } from '../src/config.ts';
+import { Opponent } from '../src/sim/opponent.ts';
+import { wrapAngle } from '../src/sim/vec.ts';
+import type { GameEvent, PlayerId, ShotFlight } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
+import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import { liveGame } from './support/court.ts';
 
 const FPS = 60;
@@ -179,4 +183,78 @@ describe('celebrations', () => {
     expect(Math.min(...heights)).toBeGreaterThan(0.01);
     expect(Math.min(...heights)).toBeLessThan(0.1);
   });
+
+  it('turn the short way and never snap, in whole endings of games', () => {
+    const bad: string[] = [];
+    let turns = 0;
+    for (const level of ['easy', 'medium', 'hard'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
+    expect(turns).toBeGreaterThan(SEEDS);
+    expect(bad).toEqual([]);
+  });
 });
+
+const SEEDS = Number(process.env.SEEDS ?? 4);
+
+/** Plays from 8 to 8 to the end and twelve seconds on. Notes jumps of a body and turns that go the long way. */
+function ending(level: Difficulty, seed: number, bad: string[]): number {
+  const game = new Game({ seed, firstBall: (seed % 2) as PlayerId });
+  game.score[0] = game.score[1] = 8;
+  const players = [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)] as const;
+  const views = new ViewBuffer(game);
+  const bodies = (['you', level] as const).map((look) => {
+    const hair = hairJoints(OUTFITS[look]);
+    const rig = new Rig(hair);
+    return { look, rig, mover: new Mover(rig, hair, STYLES[look]), path: [] as { at: Vector3[]; yaw: number; own: number; faces: boolean; acts: boolean; what: string }[] };
+  });
+  let left = 12 * FPS;
+  while (left > 0) {
+    const events: GameEvent[] = [];
+    for (let k = 0; k < 2; k++) {
+      game.step([players[0].update(game), players[1].update(game)]);
+      views.capture(game);
+      events.push(...game.events);
+    }
+    if (game.phase === 'over') left--;
+    const view = views.sample(1);
+    bodies.forEach(({ rig, mover, path }, id) => {
+      const me = view.players[id];
+      mover.update(me, view.players[1 - id], view, events, 1 / FPS);
+      const at = [BONE.head, BONE.hips, limbBone(0, 'hand'), limbBone(1, 'hand')].map((bone) => {
+        const p = new Vector3().applyMatrix4(rig.skeleton.bones[bone].matrixWorld).applyAxisAngle(UP, mover.moment.yaw);
+        return p.add(new Vector3(me.x, me.y + mover.mood.hop, me.z));
+      });
+      const { mood } = mover;
+      const name = Object.entries(SHOWS).find(([, show]) => show === (mood as unknown as { show: Show | null }).show)?.[0];
+      path.push({ at, yaw: mover.moment.yaw - mood.spin, own: me.yaw, faces: mood.turned, acts: mood.share > 0, what: `${view.time.toFixed(2)} s ${view.phase} ${name ?? '-'}` });
+    });
+  }
+  let turns = 0;
+  for (const { look, path } of bodies) {
+    const note = (i: number, what: string): void => void bad.push(`${level} ${seed} ${look} ${path[i].what}: ${what}`);
+    for (let i = 2; i + 1 < path.length; i++) {
+      // During an act and in the moments after it: jumps and catches are none of its business.
+      if (!path.slice(Math.max(0, i - 6), i + 1).some((p) => p.acts)) continue;
+      ['head', 'hips', 'left hand', 'right hand'].forEach((part, k) => {
+        const step = (j: number): number => path[j].at[k].distanceTo(path[j - 1].at[k]);
+        if (step(i) > 0.06 && step(i) > 2.5 * Math.max(step(i - 1), step(i + 1))) note(i, `${part} jumps ${step(i).toFixed(3)} m`);
+      });
+    }
+    // First to the yard, and later back to where the player looks: neither is ever more than half a turn, and a little for the player's own turning.
+    let from = -1;
+    for (let i = 1; i < path.length; i++) {
+      const away = Math.abs(wrapAngle(path[i].yaw - path[i].own)) > 0.03;
+      if (away && from < 0 && !path[i].what.includes(' live ')) from = i - 1;
+      if (from < 0 || (away && path[i].faces === path[i - 1].faces && !path[i].what.includes(' live '))) continue;
+      turns++;
+      let there = 0;
+      let most = 0;
+      for (let j = from + 1; j <= i; j++) {
+        there += wrapAngle(path[j].yaw - path[j - 1].yaw);
+        most = Math.max(most, Math.abs(there));
+      }
+      if (most > Math.PI * 1.25) note(i, `turned ${((there * 180) / Math.PI).toFixed(0)} degrees in ${((i - from) / FPS).toFixed(1)} s`);
+      from = away && !path[i].what.includes(' live ') ? i - 1 : -1;
+    }
+  }
+  return turns;
+}

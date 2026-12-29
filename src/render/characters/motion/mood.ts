@@ -2,11 +2,10 @@ import type { GameEvent } from '../../../sim/types.ts';
 import { smooth } from '../../../sim/vec.ts';
 import type { Moment } from './moment.ts';
 import type { Pose } from './pose.ts';
+import { POSE_SIZE, blend } from './pose.ts';
 import { STANCES } from './stances.ts';
-import { blend } from './pose.ts';
 import { stanceOf } from './shows.ts';
 import type { Show } from './shows.ts';
-import { Spring } from './spring.ts';
 import type { Style } from './style.ts';
 
 /** Seconds between a play and the reaction, how fast it comes, and how it goes: at its end, and when play goes on. */
@@ -15,18 +14,18 @@ const IN = 0.15;
 const OUT = 0.3;
 /** A basket this many seconds after the other one lost balance is a big one, and a block is remembered for this long. */
 const FRESH = 3;
-/** How fast they turn around to the yard and back, in 1/seconds. */
-const TURN = 7.5;
+/** Meters to the other player: from here on there is room for arms that are far out, and from here on for all of them. */
+const ROOM = [1, 1.6];
+/** Meters per second at which a hop ends that is cut short, and how fast the rest of a rhythm fades, in 1/seconds. */
+const FALL = 1.4;
+const FADE = 11;
 
 /** What a good play, a win or a loss does to a body. */
 export class Mood {
   /** How far they are off the ground right now. */
   hop = 0;
-  /** 0..1 as they turn from the hoop to the camera. */
-  get turned(): number {
-    return this.turn.value;
-  }
-  private readonly turn = new Spring();
+  /** True while they want to look from the hoop to the yard and the camera. */
+  turned = false;
   /** Turns on the spot so far, in radians. */
   spin = 0;
   /** 0..1: how much of a show there is, and whether it is meant for the other player. */
@@ -35,6 +34,12 @@ export class Mood {
 
   private readonly style: Style;
   private readonly pose: Pose = STANCES.stand[1].slice();
+  /** What the rhythm adds right now, what was left of another one when this one began, and whose it is. */
+  private readonly beat: Pose = new Float64Array(POSE_SIZE);
+  private readonly rest: Pose = new Float64Array(POSE_SIZE);
+  private beats: Show | null = null;
+  /** One show follows another without a stop in between. */
+  private flows = false;
   private show: Show | null = null;
   private time = 0;
   /** Shows so far: they take turns. */
@@ -50,9 +55,11 @@ export class Mood {
   }
 
   reset(): void {
-    this.show = null;
+    this.show = this.beats = null;
+    this.beat.fill(0);
+    this.rest.fill(0);
+    this.flows = this.turned = false;
     this.time = this.hop = this.spin = this.share = this.count = this.round = 0;
-    this.turn.reset();
     this.won = false;
     this.blockedAt = this.fooledAt = -9;
   }
@@ -73,7 +80,8 @@ export class Mood {
       else if (e.type === 'over') {
         this.won = e.winner === me.id;
         this.round = 0;
-        this.begin(this.won ? this.style.won[0] : this.style.beaten);
+        if (this.won) this.begin(this.style.won[0]);
+        else this.show = null;
       }
     }
     // Whoever still hangs on the ring has no hands for it.
@@ -86,17 +94,18 @@ export class Mood {
     if (!show || t < 0 || (!this.won && (view.phase === 'live' || me.hasBall))) this.share = 0;
     else {
       const stays = show.stands ? 1 - smooth((me.speed - 0.5) / 1.2) : 1;
-      this.share = smooth(t / IN) * (this.won ? 1 : smooth((show.length - t) / OUT) * stays);
+      const room = show.wide ? smooth((Math.hypot(m.foeAt.x, m.foeAt.z) - ROOM[0]) / (ROOM[1] - ROOM[0])) : 1;
+      this.share = (this.flows ? 1 : smooth(t / IN)) * room * (this.won ? 1 : smooth((show.length - t) / OUT) * stays);
     }
     this.stares = show?.stares === true;
     const hops = this.share > 0.5 ? show?.hops : undefined;
-    const beat = hops && t > hops.from && t < hops.to ? ((t - hops.from) * hops.rate) % 1 : 1;
-    this.hop = hops ? hops.height * Math.max(0, Math.sin(beat * Math.PI * 1.45)) : 0;
+    const hop = hops ? (t - hops.from) * hops.rate : 0;
+    const high = hops && hop > 0 && hop < hops.count ? hops.height * Math.max(0, Math.sin((hop % 1) * Math.PI * 1.45)) : 0;
+    this.hop = Math.max(high, this.hop - FALL * dt, 0);
     const spin = this.share > 0 ? show?.spin : undefined;
     this.spin = spin ? spin.turns * Math.PI * 2 * smooth((t - spin.from) / (spin.to - spin.from)) : 0;
     // On the way back they face it anyway.
-    const turns = this.won ? 1 : show?.turns && this.share > 0.2 && view.phase === 'dead' && me.speed < 1.5 ? 1 : 0;
-    this.turn.update(turns, TURN, dt);
+    this.turned = this.won || (show?.turns === true && this.share > 0.2 && view.phase === 'dead' && me.speed < 1.5);
   }
 
   /** Changes a standing or walking pose. Returns false when there is nothing to show. */
@@ -113,17 +122,27 @@ export class Mood {
   }
 
   /** The rhythm of a show, straight onto the body: a spring would swallow it. */
-  liven(pose: Pose): void {
-    if (this.share <= 0 || !this.show?.live) return;
-    const { pose: lively } = this;
-    lively.set(pose);
-    this.show.live(lively, Math.max(0, this.time - DELAY));
-    blend(pose, lively, this.share);
+  liven(pose: Pose, dt: number): void {
+    const { beat, rest, pose: added } = this;
+    const show = this.share > 0 ? this.show : null;
+    added.fill(0);
+    show?.live?.(added, Math.max(0, this.time - DELAY));
+    const left = Math.exp(-FADE * dt);
+    for (let i = 0; i < pose.length; i++) {
+      const now = added[i] * this.share;
+      // Another show, or none: nothing jumps, the rest of the last one fades.
+      if (show !== this.beats) rest[i] += beat[i] - now;
+      beat[i] = now;
+      rest[i] *= left;
+      pose[i] += now + rest[i];
+    }
+    this.beats = show;
   }
 
   private begin(show: Show): void {
+    this.flows = this.share > 0.9;
     this.show = show;
-    this.time = 0;
+    this.time = this.flows ? DELAY : 0;
   }
 
   private next(shows: readonly Show[]): Show {
@@ -135,7 +154,6 @@ export class Mood {
     const { won } = this.style;
     if (!this.won || !this.show || this.time - DELAY < this.show.length) return;
     this.round = speed > 0.5 ? this.round : (this.round + 1) % won.length;
-    this.show = won[this.round];
-    this.time = DELAY;
+    this.begin(won[this.round]);
   }
 }

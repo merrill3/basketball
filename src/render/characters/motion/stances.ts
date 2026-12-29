@@ -847,7 +847,7 @@ export const STANCES = {
     chest: [-0.25, 0.1, 0.24],
     nod: -0.05,
     feet: [0.2, 0.03, 0.28],
-    right: { hand: [0.03, 0.2, 0.1], elbow: [1, 0.1, 0.1], twist: 0.9, bend: 0.1, curl: 0.25 },
+    right: { hand: [-0.04, 0.33, 0.03], elbow: [1, 0, 0.2], twist: 0.9, bend: 0.1, curl: 0.25 },
     left: { hand: [-0.02, -0.46, 0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
   }, stand),
 

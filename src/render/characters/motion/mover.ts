@@ -90,6 +90,11 @@ const knee = new Vector3();
 const hip = new Vector3();
 const eyes = new Vector3();
 const foot = new Frame();
+/**
+ * Turning to the yard, in 1/seconds. The way back starts slowly and gets faster every second, because the
+ * player mostly turns to the camera as well at first, on the way to the mark. Done at this angle.
+ */
+const AROUND = { there: 7.5, back: 20, done: 0.004 };
 
 /** Turns what happens in the game into the motion of one body. */
 export class Mover {
@@ -148,8 +153,10 @@ export class Mover {
   /** 1 on leaving the ground, 0 at the top of a jump, -1 before landing. */
   private rise = 0;
   private lastTime = -1;
-  /** How far it is to turn around to the camera. */
-  private around = 0;
+  /** How far the body is turned away from where the player looks, for the yard, and since when it goes back. */
+  private readonly around = new Spring();
+  private goesBack = Infinity;
+  private lastLook = 0;
   private lastX = 0;
   private lastZ = 0;
 
@@ -171,11 +178,12 @@ export class Mover {
   update(me: PlayerView, foe: PlayerView, view: GameView, events: readonly GameEvent[], dt: number): void {
     const { moment: m, mood, posture, stride, body } = this;
     const cut = this.isCut(me, view);
-    if (cut) mood.reset();
-    // Always around the same way: with the back to the camera both are equally short.
-    if (mood.turned < 0.01) this.around = wrapAngle(Math.PI - me.yaw);
-    else this.around += wrapAngle(Math.PI - me.yaw - this.around);
-    const turn = this.around * mood.turned + mood.spin;
+    if (cut) {
+      mood.reset();
+      this.around.reset();
+      this.goesBack = Infinity;
+    }
+    const turn = this.turnAround(me.yaw, dt) + mood.spin;
     m.read(me, foe, view, turn, dt);
     this.countBounces(me);
     if (cut) this.startOver();
@@ -201,6 +209,24 @@ export class Mover {
     this.lastX = me.x;
     this.lastZ = me.z;
     this.lastTime = view.time;
+  }
+
+  /** Turns the body to the camera and back, always the short way, whatever the player's own direction does meanwhile. */
+  private turnAround(yaw: number, dt: number): number {
+    const { around, mood } = this;
+    const moved = wrapAngle(yaw - this.lastLook);
+    this.lastLook = yaw;
+    if (mood.turned) this.goesBack = 0;
+    else if (this.goesBack === Infinity) return 0;
+    else this.goesBack += dt;
+    around.value = wrapAngle(around.value - moved);
+    const goal = mood.turned ? around.value + wrapAngle(Math.PI - yaw - around.value) : 0;
+    around.update(goal, mood.turned ? AROUND.there : AROUND.back * this.goesBack, dt);
+    if (this.goesBack > 0.3 && Math.abs(around.value) < AROUND.done) {
+      around.reset();
+      this.goesBack = Infinity;
+    }
+    return around.value;
   }
 
   /** A new game, or a player put somewhere else. */
@@ -413,7 +439,7 @@ export class Mover {
     pose[P.shiftZ] += jz * 0.5;
     pose[P.chestRoll] += jx * 1.6;
     pose[P.chestPitch] -= jz * 1.6;
-    this.mood.liven(pose);
+    this.mood.liven(pose, dt);
     return pose;
   }
 

@@ -10,16 +10,18 @@ export interface Show {
   length: number;
   /** Stances, with the seconds at which the body should be in them. */
   keys: readonly (readonly [time: number, Stances])[];
-  /** What moves on top of that, `t` seconds in: exactly in time, while the body eases from stance to stance. */
+  /** What is added to that, `t` seconds in: exactly in time, while the body eases from stance to stance. */
   live?: (pose: Pose, t: number) => void;
-  /** Hops: seconds until the first and after the last one, how many per second, and their height. */
-  hops?: { from: number; to: number; rate: number; height: number };
+  /** Hops: seconds until the first one, how many, how many per second, and their height. */
+  hops?: { from: number; count: number; rate: number; height: number };
   /** Whole turns on the spot, from one time to another. */
   spin?: { from: number; to: number; turns: number };
   /** Needs both feet: it is over as soon as they walk. The others go on during the way back. */
   stands?: true;
   /** Meant for the yard: the body turns away from the hoop, toward the people and the camera. */
   turns?: true;
+  /** Arms far out: not right beside the other player. */
+  wide?: true;
   /** Eyes on the other player instead of straight ahead. */
   stares?: true;
 }
@@ -98,6 +100,7 @@ const wave: Show = {
 const plane: Show = {
   length: 3,
   keys: [[0, STANCES.plane]],
+  wide: true,
   live: (pose, t) => {
     const bank = Math.sin(t * 3.6);
     pose[P.chestRoll] += bank * 0.32;
@@ -114,7 +117,7 @@ const flap: Show = {
     for (const side of BOTH) pose[armAt(side) + A.up] += beat * 0.15;
     pose[P.crouch] -= beat * 0.025;
   },
-  hops: { from: 0.1, to: 1.5, rate: 2.7, height: 0.07 },
+  hops: { from: 0.1, count: 4, rate: 2.7, height: 0.07 },
   turns: true,
 };
 
@@ -206,7 +209,7 @@ const cheer: Show = {
     const beat = Math.sin((t - 0.35) * 1.55 * Math.PI * 2);
     for (const side of BOTH) pose[armAt(side) + A.up] += beat * 0.05;
   },
-  hops: { from: 0.35, to: 2.5, rate: 1.55, height: 0.13 },
+  hops: { from: 0.35, count: 3, rate: 1.55, height: 0.13 },
 };
 
 /** Arms and hips the wrong way around, and proud of it. */
@@ -254,8 +257,8 @@ const flying: Show = { ...plane, length: 3.2, spin: { from: 0.3, to: 2.7, turns:
 export const SHOWS = {
   pump, roar, roof, sky, wag, slowWag, wave, plane, flap, bow, point, easy, slap, clap, crossed, pound, small, brush,
   cheer, dance, ear, louder, wide, folded, flying,
-  sigh: { length: 1.5, keys: [[0, STANCES.sigh]] },
-  headache: { length: 1.6, keys: [[0, STANCES.headache]] },
+  sigh: { length: 1.35, keys: [[0, STANCES.sigh]] },
+  headache: { length: 1.35, keys: [[0, STANCES.headache]] },
 } satisfies Record<string, Show>;
 
 const next: Pose = STANCES.stand[1].slice();
