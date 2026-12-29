@@ -77,13 +77,36 @@ describe('shooting', () => {
     expect(has(seen, 'shot')).toBe(false);
   });
 
-  it('is much harder with a hand in the face', () => {
-    const open = percentage({ distance: 6.9, angle: 20 }, SHOTS);
-    const contested = percentage({ distance: 6.9, angle: 20, contest: 0.5 }, SHOTS);
-    const smothered = percentage({ distance: 6.9, angle: 20, contest: 0.9 }, SHOTS);
-    expect(open).toBeGreaterThan(60);
-    expect(contested).toBeLessThan(open - 12);
-    expect(smothered).toBeLessThan(open * 0.5);
+  it('is harder with a hand in the face, though perfect timing gets part of it back', () => {
+    const open = percentage({ distance: 6.9, angle: 20 }, 1500);
+    const contested = percentage({ distance: 6.9, angle: 20, contest: 0.5 }, 1500);
+    const smothered = percentage({ distance: 6.9, angle: 20, contest: 0.9 }, 1500);
+    expect(open).toBeGreaterThan(55);
+    expect(contested).toBeLessThan(open - 7);
+    expect(smothered).toBeLessThan(open * 0.72);
+  });
+
+  it('puts a dunk down over somebody who jumps behind you', () => {
+    const dunks = (foe: (x: number, z: number) => [number, number]): number => {
+      let made = 0;
+      for (let seed = 0; seed < 60; seed++) {
+        const game = liveGame({ seed, me: [0.6, 6], foe: foe(0.6, 6) });
+        const seen = play(
+          game,
+          3,
+          (g) => ({ moveX: -g.players[0].pos.x / 6, moveZ: -1, sprint: true, shoot: g.shotAhead(0) === 'dunk' }),
+          (g) => {
+            const [me, him] = g.players;
+            const [x, z] = foe(me.pos.x, me.pos.z);
+            return { moveX: (x - him.pos.x) * 3, moveZ: (z - him.pos.z) * 3, sprint: true, shoot: me.airborne };
+          },
+          (_, s) => has(s, 'score') || has(s, 'rebound'),
+        );
+        if (find(seen, 'shot')?.shot.kind === 'dunk' && has(seen, 'score')) made++;
+      }
+      return made;
+    };
+    expect(dunks((x, z) => [x + 0.3, z + 0.9])).toBeGreaterThan(52);
   });
 
   it('gets harder with distance', () => {

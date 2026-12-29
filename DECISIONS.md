@@ -33,6 +33,7 @@ are in [`src/config.ts`](src/config.ts).
 - To lay it up instead, stop sprinting. The button says which one you get.
 - Perfect means within 0.05 s of the top. Just outside it a shot is at once a good deal
   worse, and it does not shrug off a defender any more. Before, almost perfect was as good.
+  With somebody close to you, which is most of the time, perfect goes in at least twice as often.
 - From beyond the arc even an open, perfect shot misses four times in ten.
 - The results count dunks, layups, shots from mid-range and shots from outside on their own.
 - Stamina never changes your aim. It limits sprinting, and a dunk needs a little.
@@ -48,12 +49,13 @@ are in [`src/config.ts`](src/config.ts).
 - Shots start with a longer bend of the knees, so there is time to see them coming.
   Jumping before that is too early.
 - A blocked ball flies off to one side. The shooter lands off balance and needs 0.6 s
-  before going for it, the blocker 0.4 s, so about half of them go to either player.
+  before going for it, the blocker 0.4 s, and it flies more to the blocker's side.
   A blocker next to a line tends to keep it in.
 - Nobody dunks through somebody. With a defender on their feet in the way it becomes a
   layup, and a dunker who is kept too far away hits the ring.
 - A hand in the face counts more the closer it is, and less with your feet on the
-  ground. Chasing from behind bothers a layup a little and a jump shot hardly.
+  ground. Chasing from behind bothers a layup a little, a jump shot and a dunk hardly.
+  Before, one dunk in four with somebody jumping behind it hit the ring.
 - The ring under you is filled where a jump would smother a shot. It and the Jump button
   turn white when they go up and a jump would still reach the ball, also when you are
   running at them, and go dark once it is too late. They say nothing about steals, which
@@ -67,6 +69,8 @@ are in [`src/config.ts`](src/config.ts).
   came off the ring, leaves a ball alone that goes out off the neighbor, and ends when you
   pull away for 0.3 s. Before the shot gets there it takes the far side of the hoop, or
   you choose the place with the stick. The press never turns into a shot.
+- After your own block or poke you run to the ball without a press: the thumb still pushes the way
+  it did on defense, and turning it around cost the ball. Pull away for 0.6 s to call it off.
 - The neighbors go up for a few more rebounds than before. They have no such button.
 - A steal depends on reach, angle and how exposed the ball is. Six of ten are
   clean, the others knock the ball loose for both.

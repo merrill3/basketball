@@ -8,7 +8,7 @@ import { clamp, clamp01, lerp, smooth } from './vec.ts';
 
 /** How much a defender counts from behind: a hand over the shoulder of someone who runs at the ring is worth more. */
 export const behindOf = (kind: ShotKind | null, airborne: boolean): number =>
-  kind !== null && kind !== 'jumper' && airborne ? CONTEST.chasing : CONTEST.behind;
+  !airborne || kind === null || kind === 'jumper' ? CONTEST.behind : kind === 'dunk' ? CONTEST.chasingDunk : CONTEST.chasing;
 
 /** The two parts of the pressure that are only about where the defender stands, 0 to 1 each. */
 export function coverOf(

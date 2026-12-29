@@ -12,10 +12,17 @@ interface Scene {
   readonly players: readonly PlayerState[];
 }
 
+/** You knocked it loose yourself, off a shot or out of their hand, and it has hit nothing but the ground since. */
+const isMyKnock = ({ lastTouch, shot }: BallState, me: PlayerId): boolean =>
+  lastTouch === me && (shot === null || (shot.blocked && !shot.touchedRim));
+
 /**
  * The rebound button. Press it once while nobody has the ball: you run to where your hands can meet
  * it first, and go up for it in time. It presses only what you could press as well. The rules, the
  * speeds and the reach stay the same for both players, and so does the other one's head start.
+ *
+ * After your own block or poke you go by yourself: you know where you hit it, and nobody can turn a
+ * thumb around that fast.
  */
 export class Rebounding {
   private readonly me: PlayerId;
@@ -27,6 +34,8 @@ export class Rebounding {
   private seen = 0;
   /** Seconds that the thumb has pulled the other way. */
   private away = 0;
+  /** This is the ball you knocked loose. */
+  private mine = false;
 
   constructor(me: PlayerId) {
     this.me = me;
@@ -49,6 +58,12 @@ export class Rebounding {
       this.away = 0;
     }
     if (this.spent) input.shoot = false;
+    const mine = loose && isMyKnock(game.ball, this.me);
+    if (mine && !this.mine) {
+      this.going = true;
+      this.away = 0;
+    }
+    this.mine = mine;
     this.seen = loose && hasHit(game.ball.shot) ? this.seen + STEP : 0;
     if (!this.going) return;
 
@@ -56,7 +71,7 @@ export class Rebounding {
     if (me.airborne || (me.action !== 'free' && me.action !== 'land')) return;
     const pushed = Math.hypot(input.moveX, input.moveZ);
     const { ball } = game;
-    if (this.seen < REBOUND_HELP.eyes) {
+    if (this.seen < (mine ? REBOUND_HELP.eyesOnMine : REBOUND_HELP.eyes)) {
       // Knocked loose, it lies anywhere but at the ring. Your eyes need a moment to find it.
       if (ball.shot === null || ball.shot.blocked) return;
       // Still on its way to the ring: hold your place, or take the far side, where most of them come down.
@@ -72,7 +87,7 @@ export class Rebounding {
     const dz = z - me.pos.z;
     // Whoever keeps pulling away from the ball wants something else.
     this.away = pushed > 0.7 && input.moveX * dx + input.moveZ * dz < -0.5 * pushed * Math.hypot(dx, dz) ? this.away + STEP : 0;
-    if (this.away > REBOUND_HELP.letGo) {
+    if (this.away > (mine ? REBOUND_HELP.letGoOfMine : REBOUND_HELP.letGo)) {
       this.going = false;
       return;
     }

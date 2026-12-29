@@ -142,6 +142,8 @@ export const REBOUND_HELP = {
   farSide: 0.9,
   /** Nobody knows where a ball goes before it comes off the ring, and eyes take so long to see it, in seconds. */
   eyes: 0.28,
+  /** The same after your own block or poke: you know where you hit it. */
+  eyesOnMine: 0.12,
   /** It looks this many seconds ahead, and a bounce on the floor keeps this share of the speed. */
   ahead: 2.5,
   bounceKeeps: 0.8,
@@ -154,6 +156,8 @@ export const REBOUND_HELP = {
   brake: 0.5,
   /** Whoever pulls the other way for so long, in seconds, steers alone again. */
   letGo: 0.3,
+  /** After your own block or poke the thumb still pushes the way it did on defense, so that takes longer. */
+  letGoOfMine: 0.6,
 };
 
 /** The stick and buttons on phones and tablets. All distances are in pixels of the page, about 6 to a millimeter. */
@@ -376,8 +380,8 @@ export const SHOT = {
    * What perfect is worth. Outside the window a shot is at once off by this many seconds more, and
    * inside it only this share of the pressure of a defender gets through.
    */
-  offStep: 0.022,
-  perfectNerve: 0.72,
+  offStep: 0.04,
+  perfectNerve: 0.5,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
   closeWindow: 0.1,
   /** The ball cannot leave the hands sooner than this after take-off, even on a quick tap. */
@@ -410,8 +414,8 @@ export const SHOT = {
   timingDrift: 2.4,
   timingDriftGrowth: 13,
   timingDriftMax: 1.5,
-  /** Mistiming also scatters the aim a little. */
-  timingScatter: 0.9,
+  /** Mistiming also scatters the aim. Without it a guarded shot from far out hardly cares about the timing. */
+  timingScatter: 2.2,
   /** Added at full contest. */
   contestError: 0.19,
 
@@ -507,9 +511,13 @@ export const CONTEST = {
   /** Share of the pressure that counts with feet on the ground and when jumping. */
   standing: 0.62,
   jumping: 1,
-  /** A defender behind the shooter only counts this much, and one who jumps after a layup or a dunk this much. */
+  /**
+   * A defender behind the shooter only counts this much, and one who jumps after a layup this much. A dunk goes
+   * down with both feet over them: only somebody in front of you is a real problem.
+   */
   behind: 0.3,
   chasing: 0.6,
+  chasingDunk: 0.34,
   /** What the on-screen feedback calls "contested" and "smothered". */
   contestedAt: 0.18,
   smotheredAt: 0.58,
@@ -569,10 +577,11 @@ export const BLOCK = {
   leapPush: 3,
   /**
    * Slowest and fastest speed the hand gives a blocked ball, and least and most turn to one side, in radians
-   * from where the blocker looks. Straight on it would land in the shooter's hands again.
+   * from where the blocker looks. Straight on it would land in the shooter's hands again. This way it lies on the
+   * blocker's side, so whoever goes after their own block gets it about six times in seven.
    */
   swat: [2, 3.8] as [number, number],
-  aim: [1.2, 2.6] as [number, number],
+  aim: [1.6, 2.7] as [number, number],
   /** How often a blocker next to a line gets to look for a direction that keeps the ball in. 1 is pure luck. */
   tries: 3,
   /** Seconds until the shooter can go for the ball again, and until the blocker can: a block is no catch. */

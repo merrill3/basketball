@@ -124,4 +124,24 @@ describe('the rebound button', () => {
     ball.shot.touchedRim = true;
     expect(isUpForGrabs('live', ball)).toBe(true);
   });
+
+  it('goes after a ball you knocked loose by itself, while the thumb is still on defense', () => {
+    for (const blocked of [true, false]) {
+      const game = liveGame({ offense: 1, me: [0, 4], foe: [-6, 10] });
+      looseBall(game, [0.6, 1.2, 4.2], [1.6, 1, 2.2], 0);
+      if (blocked) game.ball.shot = flight(1, { blocked: true });
+      const seen = play(game, 2.5, withHelp((_, i) => ({ moveX: i < 50 ? -1 : 0 })), undefined, () => game.ball.owner !== null);
+      expect(game.ball.owner, blocked ? 'block' : 'poke').toBe(0);
+      expect(has(seen, 'shot')).toBe(false);
+    }
+  });
+
+  it('lets you leave your own block alone when you keep pulling away', () => {
+    const game = liveGame({ offense: 1, me: [0, 5], foe: [-6, 10] });
+    looseBall(game, [0, 0.3, 1], [0, 0, 0], 0);
+    game.ball.shot = flight(1, { blocked: true, touchedFloor: true });
+    play(game, 1.5, withHelp(() => ({ moveZ: 1 })));
+    expect(game.ball.owner).toBe(null);
+    expect(game.players[0].vel.z).toBeGreaterThan(2);
+  });
 });

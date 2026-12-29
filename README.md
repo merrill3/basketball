@@ -83,12 +83,13 @@ layup or dunk you get depends on how you arrive: your speed, and where the defen
 
 A dunk needs no timing and no holding: one tap when the button turns red, up to a step or two
 early, and you run on until you are close enough. If somebody steps in the way it becomes a
-layup that leaves your hands a little off the top. A layup forgives more than a jump shot.
+layup that leaves your hands a little off the top. Somebody who jumps behind you hardly bothers a dunk. A layup forgives more than a jump shot.
 
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot
 where it comes down. One press on Rebound (Space on a keyboard) sends you there and up for
 the ball. It sees a bounce as late as you would, so standing between the other player and
 the hoop still decides who gets it. Pull the stick away for a moment to call it off.
+After your own block or a steal that knocks the ball loose you go after it by yourself.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
@@ -131,20 +132,21 @@ With the values as they are, `npm run sim` says:
 | Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
 | --- | --: | --: | --: | --: | --: |
 | Perfect timing, open | 100% | 96% | 86% | 57% | 24% |
-| 0.09 s early, open | 56% | 36% | 24% | 19% | 17% |
-| 0.09 s late, open | 55% | 35% | 22% | 17% | 11% |
-| 0.18 s early, open | 21% | 19% | 17% | 12% | 7% |
-| 0.18 s late, open | 0% | 0% | 0% | 0% | 0% |
-| Perfect timing, contested | 93% | 80% | 65% | 41% | 21% |
-| Perfect timing, smothered | 66% | 50% | 38% | 28% | 17% |
+| 0.09 s early, open | 34% | 23% | 18% | 16% | 13% |
+| 0.09 s late, open | 25% | 18% | 12% | 9% | 6% |
+| 0.18 s early, open | 14% | 9% | 7% | 5% | 3% |
+| 0.18 s late, open | 2% | 1% | 1% | 1% | 0% |
+| Perfect timing, contested | 97% | 89% | 76% | 48% | 22% |
+| Perfect timing, smothered | 86% | 71% | 54% | 37% | 20% |
+| 0.09 s late, contested | 24% | 16% | 10% | 8% | 7% |
 
 The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 96% | 11.2 : 6.9 | 2.6 |
-| Medium | 55% | 10.7 : 10.3 | 2.8 |
-| Hard | 19% | 8.8 : 11.0 | 2.6 |
+| Easy | 97% | 11.1 : 6.8 | 2.5 |
+| Medium | 62% | 11.4 : 10.7 | 2.8 |
+| Hard | 28% | 9.3 : 11.0 | 2.5 |
 
 All 600 games finished. This player never fakes and never uses the shoulder.
 
