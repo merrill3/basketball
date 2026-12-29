@@ -9,6 +9,7 @@ import { Touch } from './input/touch.ts';
 import type { Stage } from './render/stage.ts';
 import type { Footfall, GameView } from './render/view.ts';
 import { ViewBuffer } from './render/view.ts';
+import { BODIES } from './sim/body.ts';
 import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
 import type { GameLength, Scoring } from './sim/rules.ts';
@@ -221,7 +222,15 @@ export class App {
   }
 
   private newOpponent(): Opponent {
+    this.dress();
     return new Opponent(1, this.rival, Math.floor(Math.random() * 2 ** 31));
+  }
+
+  /** Puts the chosen opponent's body and way with the ball on whoever stands on the other side. */
+  private dress(): void {
+    const p = this.game.players[1];
+    p.handle = OPPONENT[this.rival].handle;
+    p.body = BODIES[this.rival];
   }
 
   private resize(): void {
@@ -233,6 +242,7 @@ export class App {
     this.person = person;
     this.rival = person;
     stored.write('person', person);
+    this.dress();
     this.stage.setOpponent(person);
   }
 
@@ -261,7 +271,6 @@ export class App {
       this.views = new ViewBuffer(this.game);
     }
     this.opponent = this.newOpponent();
-    this.game.players[this.opponent.id].handle = OPPONENT[rival].handle;
     this.events.length = 0;
     this.slowLeft = 0;
     this.overFor = 0;

@@ -598,9 +598,10 @@ export class Opponent {
     const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
     // Someone close enough to meet a dunk at the rim: lay it up early instead.
     const guarded = lane.ahead > -0.9 && lane.ahead < d + 0.3 && Math.abs(lane.off) < 0.9;
-    const layup = this.laysUp || !me.body.dunks || (guarded && this.seesBlocker);
+    const { dunks } = me.body;
+    const layup = this.laysUp || !dunks || (guarded && this.seesBlocker);
     const from = layup ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
-    if (d < from && !(layup && toward >= FINISH.dunkSpeed) && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
+    if (d < from && !(layup && dunks && toward >= FINISH.dunkSpeed) && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
       this.press(me, foe);
       return;
     }
@@ -622,8 +623,8 @@ export class Opponent {
     const length = Math.max(0.01, Math.hypot(dx, dz));
     out.moveX = dx / length;
     out.moveZ = dz / length;
-    // Nobody lays it up at a full sprint: the last steps are measured.
-    out.sprint = me.stamina > 8 && !(layup && d < TACTICS.measuredFrom);
+    // Whoever could dunk does not lay it up at a full sprint: the last steps are measured.
+    out.sprint = me.stamina > 8 && !(layup && dunks && d < TACTICS.measuredFrom);
   }
 
   /** Meets the defender on a drive: now and then it makes room with the shoulder. */

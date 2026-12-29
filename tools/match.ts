@@ -1,6 +1,8 @@
 /** Plays whole games without graphics. Used by the balance report and the tests. */
-import type { PersonId, HandleName, OpponentTuning } from '../src/config.ts';
+import type { Build, HandleName, OpponentTuning, Rival } from '../src/config.ts';
 import { OPPONENT } from '../src/config.ts';
+import type { Body } from '../src/sim/body.ts';
+import { BODIES, bodyOf } from '../src/sim/body.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import type { GameRules } from '../src/sim/rules.ts';
 import { Opponent } from '../src/sim/opponent.ts';
@@ -31,8 +33,9 @@ export function playMatch(
   onEvent?: (e: GameEvent, game: Game) => void,
   rules?: GameRules,
   handles?: readonly [HandleName, HandleName],
+  bodies?: readonly [Body, Body],
 ): MatchResult {
-  const game = new Game({ seed, firstBall, rules, handles });
+  const game = new Game({ seed, firstBall, rules, handles, bodies });
   const counts: Record<string, number> = {};
   const limit = (MAX_MINUTES * 60) / STEP;
   for (let i = 0; i < limit && game.phase !== 'over'; i++) {
@@ -53,8 +56,9 @@ export function playMatch(
   };
 }
 
-/** The scripted player (side 0) against the computer opponent (side 1). */
-export function scriptedMatch(seed: number, level: PersonId | OpponentTuning, rules?: GameRules): MatchResult {
+/** The scripted player (side 0) against the computer opponent (side 1), who can be given another body. */
+export function scriptedMatch(seed: number, level: Rival | OpponentTuning, rules?: GameRules, build?: Build): MatchResult {
+  const body = build ? bodyOf(build) : typeof level === 'string' ? BODIES[level] : BODIES.bot;
   return playMatch(
     seed,
     [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)],
@@ -62,5 +66,6 @@ export function scriptedMatch(seed: number, level: PersonId | OpponentTuning, ru
     undefined,
     rules,
     ['calm', (typeof level === 'string' ? OPPONENT[level] : level).handle],
+    [BODIES.you, body],
   );
 }

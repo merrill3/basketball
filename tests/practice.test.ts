@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAIR, GAME_LENGTHS, OPPONENT, SCORING, SHOULDER } from '../src/config.ts';
+import { FLAIR, GAME_LENGTHS, SCORING, SHOULDER } from '../src/config.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
@@ -48,7 +48,7 @@ describe('practice', () => {
   it('the bot is far easier than anybody from the block', () => {
     const lost = (level: 'bot' | 'tymko'): number => {
       let points = 0;
-      for (let seed = 1; seed <= 16; seed++) points += scriptedMatch(seed, OPPONENT[level]).score[1];
+      for (let seed = 1; seed <= 16; seed++) points += scriptedMatch(seed, level).score[1];
       return points;
     };
     expect(lost('bot')).toBeLessThan(0.65 * lost('tymko'));

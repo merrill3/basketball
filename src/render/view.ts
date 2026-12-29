@@ -1,3 +1,5 @@
+import type { Body } from '../sim/body.ts';
+import { USUAL_BODY } from '../sim/body.ts';
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
@@ -13,6 +15,8 @@ import { DRIBBLE, SHOULDER, STAMINA } from '../config.ts';
  */
 export interface PlayerView {
   id: PlayerId;
+  /** How tall, heavy and strong they are. */
+  body: Body;
   /** Feet. y is height above the ground. */
   x: number;
   y: number;
@@ -131,6 +135,7 @@ export interface Footfall {
 
 const blankPlayer = (id: PlayerId): PlayerView => ({
   id,
+  body: USUAL_BODY,
   x: 0,
   y: 0,
   z: 0,
@@ -263,6 +268,7 @@ export class ViewBuffer {
 
     for (const p of game.players) {
       const o = v.players[p.id];
+      o.body = p.body;
       o.x = p.pos.x;
       o.y = p.pos.y;
       o.z = p.pos.z;

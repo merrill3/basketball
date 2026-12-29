@@ -1,4 +1,5 @@
-import { BLOCK, CALL, CONTEST, JUMP, SHOT, STEAL } from '../config.ts';
+import { BLOCK, CALL, CONTEST, JUMP, SHOT } from '../config.ts';
+import { overTheTop } from '../sim/body.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
@@ -27,7 +28,7 @@ export function guardOf(view: GameView, went = false): { covered: boolean; goesU
   // Off balance, reaching, or with your feet still on the ground too late, a jump does nothing.
   const late = shoots && !fakes && !you.airborne && foe.shotProgress >= (went ? CALL.until : CALL.from);
   const ready = you.action !== 'stumble' && you.action !== 'steal' && !late;
-  const covered = ready && near * front >= CONTEST.smotheredAt;
+  const covered = ready && near * front * overTheTop(foe.body, you.body) >= CONTEST.smotheredAt;
   // Go now: by the time your feet leave the ground, a jump would carry you to the ball.
   const soon = CALL.thumb + JUMP.gather;
   const then = Math.hypot(you.x - foe.x + (you.vx - foe.vx) * soon, you.z - foe.z + (you.vz - foe.vz) * soon);
@@ -40,7 +41,7 @@ export function canReachFor(view: GameView): boolean {
   const [you, foe] = view.players;
   const { ball } = view;
   if (view.phase !== 'live' || !foe.dribbling || foe.shotKind !== null) return false;
-  return Math.hypot(ball.x - you.x, ball.z - you.z) < STEAL.reach + LUNGE;
+  return Math.hypot(ball.x - you.x, ball.z - you.z) < you.body.poke + LUNGE;
 }
 
 /** A jump that was no answer to a shot still explains one that comes this many seconds later. */
