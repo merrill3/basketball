@@ -146,6 +146,10 @@ export interface PlayerState {
   flourish: Flourish | null;
   flourishFor: number;
   coming: Flourish | null;
+  /** How fast the ball hit the floor in this bounce, or in the one before while it is on its way down. 0: there was none yet. */
+  landed: number;
+  /** Meters to the other player. */
+  foeAt: number;
   /** The routine it belongs to, how many of it are done, and how many plain bounces there will be before the next routine. */
   routine: readonly Flourish[];
   routineDone: number;

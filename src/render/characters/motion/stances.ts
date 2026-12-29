@@ -728,16 +728,6 @@ export const STANCES = {
     left: { hand: [-0.17, -0.2, 0.31], elbow: [0.9, -0.5, 0.1], twist: 0.3, curl: 0.5 },
   }, stand),
 
-  /** Or beats the chest with a fist. */
-  pound: stance({
-    crouch: 0.05,
-    chest: [0.05, -0.12, 0],
-    nod: -0.12,
-    feet: [0.24, 0, 0.3],
-    right: { hand: [-0.13, -0.13, 0.25], elbow: [1, -0.5, 0.1], twist: 0, bend: 0.1, curl: 1 },
-    left: { hand: [0.2, -0.42, 0.12], elbow: [0.9, 0, -0.6], twist: 0.2, curl: 1 },
-  }, stand),
-
   /** Palms flat under a roof that is to go higher. */
   roof: stance({
     crouch: 0.05,

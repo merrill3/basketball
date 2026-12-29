@@ -126,6 +126,10 @@ are in [`src/config.ts`](src/config.ts).
   A clear pull away beats the shoulder at once.
 - A dribble move beats somebody the same way a crossover does: whoever still goes the wrong way a moment later
   stumbles. A defender who reads it loses nothing but a step.
+- Off the floor the ball is never faster than it came down. After a low move the next bounce ends lower and the one after
+  that brings the ball back up, so the hand never seems to pull it up through the air.
+- Everybody has one shooting hand, for now the right one: jump shots and floaters go up with it, whichever hand dribbled.
+  Layups and dunks go with the hand that has the ball, or with the one away from the baseline.
 - A crossover within 0.36 s after the ball has come up from between the legs, from behind the back or out of an in-and-out is
   on the beat. Until the time to read a crossover is over, the defender's legs push up to 55% less hard the right way:
   about 0.2 s for somebody who slides along, 0.07 s from a stand, next to nothing with set feet. Every time makes the

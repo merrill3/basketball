@@ -65,7 +65,7 @@ export const STYLES: Record<Look, Style> = {
   hard: {
     hold: 0.28, kick: 0, low: -0.015, slouch: -0.07, wide: 0.045, bulk: 0.06,
     bob: 0.85, roll: 2.1, twist: 1.25, swing: 0.8, quick: 0.92, loose: 0.7, sink: 0.6, sells: 1.15, look: 10, rest: 5.2,
-    pleased: [SHOWS.crossed], thrilled: [SHOWS.pound, SHOWS.small, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.sigh,
-    won: [SHOWS.folded, SHOWS.wide, SHOWS.pound, SHOWS.brush],
+    pleased: [SHOWS.crossed], thrilled: [SHOWS.small, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.sigh,
+    won: [SHOWS.folded, SHOWS.wide, SHOWS.brush],
   },
 };

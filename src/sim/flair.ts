@@ -36,6 +36,9 @@ export function flourishPhase(kind: Flourish, t: number): number {
   return t < carry ? IN_HAND * (t / carry) : lerp(IN_HAND, 1, (t - carry) / (1 - carry));
 }
 
+/** The share of its time in which the ball comes up off the floor. */
+export const flourishRise = (kind: Flourish): number => ((1 - FLAIR.kinds[kind].carry) * (1 - DRIBBLE.floorAt)) / (1 - IN_HAND);
+
 /** An in-and-out: in to this share of the way to the side, out past it, and back. */
 const IN_AND_OUT = { in: 0.28, out: 1.28, turns: 0.36, lands: 0.7 };
 
@@ -57,6 +60,9 @@ const mayPlay = (p: PlayerState): boolean =>
 
 const fits = (p: PlayerState, kind: Flourish, gap: number): boolean =>
   speedOf(p) < FLAIR.kinds[kind].most && gap > FLAIR.kinds[kind].room;
+
+/** So much closer than planned, in meters, may the defender have come since the ball was on the floor. */
+const LEEWAY = 0.2;
 
 function rest(p: PlayerState, rng: Rng): void {
   const [least, most] = handleOf(p).rest;
@@ -86,8 +92,10 @@ export function planBounce(p: PlayerState, gap: number, rng: Rng): void {
   p.coming = p.routine[0];
 }
 
-/** The ball is in the hand again: the next bounce begins. */
+/** The ball is in the hand again: the next bounce begins. What was planned has to make sense still. */
 export function beginBounce(p: PlayerState): void {
+  const { coming } = p;
+  if (coming && !(mayPlay(p) && fits(p, coming, p.foeAt + LEEWAY))) stopPlaying(p);
   p.flourish = p.coming;
   p.flourishFor = 0;
   p.coming = null;
@@ -104,6 +112,7 @@ export const comesOut = (p: PlayerState): boolean =>
 /** Something else has begun, or the ball is gone. */
 export function stopPlaying(p: PlayerState): void {
   p.flourish = p.coming = null;
+  p.flourishFor = 0;
   if (p.routine.length > 0) {
     p.routine = [];
     p.plain = handleOf(p).rest[0];
@@ -112,6 +121,7 @@ export function stopPlaying(p: PlayerState): void {
 
 /** 0..1: how much a crossover on the beat catches this defender. */
 export function caughtBy(foe: PlayerState, gap: number): number {
+  if (foe.airborne) return 0;
   const near = 1 - clamp01((gap - FLAIR.full) / (FLAIR.none - FLAIR.full));
   const feet = foe.setFor > FLAIR.setAfter ? FLAIR.set : 1;
   return near * feet * lerp(1, FLAIR.least, foe.wary);

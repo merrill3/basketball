@@ -170,15 +170,6 @@ const crossed: Show = {
   },
 };
 
-const pound: Show = {
-  length: 2.1,
-  keys: [[0, STANCES.pound], [1.05, STANCES.pound], [1.35, STANCES.wide]],
-  live: (pose, t) => {
-    pose[armAt(1) + A.forward] += Math.max(0, Math.sin(t * 13)) * 0.15 * smooth((1 - t) / 0.1);
-  },
-  turns: true,
-};
-
 /** A flat hand at knee height: that is how tall somebody is. */
 const small: Show = {
   length: 1.9,
@@ -250,12 +241,12 @@ const louder: Show = {
   },
 };
 
-const wide: Show = { length: 3, keys: [[0, STANCES.pound], [0.35, STANCES.wide]] };
+const wide: Show = { length: 3, keys: [[0, STANCES.wide]] };
 const folded: Show = { ...crossed, length: 3.2 };
 const flying: Show = { ...plane, length: 3.2, spin: { from: 0.3, to: 2.7, turns: -1 } };
 
 export const SHOWS = {
-  pump, roar, roof, sky, wag, slowWag, wave, plane, flap, bow, point, easy, slap, clap, crossed, pound, small, brush,
+  pump, roar, roof, sky, wag, slowWag, wave, plane, flap, bow, point, easy, slap, clap, crossed, small, brush,
   cheer, dance, ear, louder, wide, folded, flying,
   sigh: { length: 1.35, keys: [[0, STANCES.sigh]] },
   headache: { length: 1.35, keys: [[0, STANCES.headache]] },

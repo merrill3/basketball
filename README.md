@@ -187,21 +187,21 @@ With the values as they are, `npm run sim` says:
 | Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
 | --- | --: | --: | --: | --: | --: |
 | Perfect timing, open | 100% | 96% | 86% | 57% | 24% |
-| 0.09 s early, open | 34% | 23% | 18% | 16% | 13% |
-| 0.09 s late, open | 25% | 18% | 12% | 9% | 6% |
-| 0.18 s early, open | 14% | 9% | 7% | 5% | 3% |
+| 0.09 s early, open | 34% | 22% | 18% | 15% | 13% |
+| 0.09 s late, open | 25% | 16% | 11% | 9% | 6% |
+| 0.18 s early, open | 13% | 8% | 5% | 4% | 3% |
 | 0.18 s late, open | 2% | 1% | 1% | 1% | 0% |
-| Perfect timing, contested | 97% | 89% | 76% | 48% | 22% |
-| Perfect timing, smothered | 86% | 71% | 54% | 37% | 20% |
-| 0.09 s late, contested | 24% | 16% | 10% | 8% | 7% |
+| Perfect timing, contested | 97% | 88% | 76% | 48% | 22% |
+| Perfect timing, smothered | 86% | 70% | 54% | 37% | 20% |
+| 0.09 s late, contested | 24% | 15% | 10% | 8% | 7% |
 
 The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 96% | 11.0 : 7.0 | 2.5 |
-| Medium | 66% | 10.3 : 9.1 | 2.5 |
-| Hard | 33% | 9.0 : 10.3 | 2.4 |
+| Easy | 93% | 10.9 : 7.2 | 2.5 |
+| Medium | 63% | 10.1 : 9.1 | 2.4 |
+| Hard | 28% | 8.8 : 10.5 | 2.3 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

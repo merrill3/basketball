@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Flourish } from '../src/config.ts';
-import { FLAIR, HANDLES, STEAL } from '../src/config.ts';
+import { BALL, FLAIR, HANDLES, STEAL } from '../src/config.ts';
 import { caughtBy, looseFrom } from '../src/sim/flair.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { PlayerId } from '../src/sim/types.ts';
-import { find, has, liveGame, play, put } from './support/court.ts';
+import { flatDistance } from '../src/sim/vec.ts';
+import { find, has, liveGame, looseBall, play, put } from './support/court.ts';
 
 /** Someone with room dribbles in front of a defender, and plays this from the next bounce on. */
 function playing(kinds: Flourish[], id: PlayerId = 0, gap = 2): Game {
@@ -151,5 +152,106 @@ describe('playing with the ball', () => {
     const seen = play(game, 1, () => ({ shoot: true }));
     expect(has(seen, 'dribble')).toBe(false);
     expect(p.routine).toEqual([]);
+  });
+
+  it('starts anew after the ball was lost', () => {
+    const game = playing(['between', 'behind', 'between']);
+    const p = game.players[0];
+    play(game, 2, undefined, undefined, () => p.flourish === 'behind' && p.flourishFor > 0.3);
+    looseBall(game, [p.pos.x, 0.5, p.pos.z - 0.3], [0, 0, 0], 1);
+    play(game, 1, undefined, undefined, () => game.ball.owner === 0);
+    expect(game.ball.owner).toBe(0);
+    expect(p.flourish).toBeNull();
+    expect(p.routine).toEqual([]);
+    const seen = play(game, 1, undefined, undefined, () => {
+      const lands = game.events.some((e) => e.type === 'dribble');
+      if (lands) expect(game.ball.pos.y).toBeLessThan(BALL.radius + 0.06);
+      return lands;
+    });
+    expect(has(seen, 'dribble')).toBe(true);
+  });
+
+  it('never makes the ball jump off the floor faster than it came down', () => {
+    for (const handle of ['calm', 'showy', 'quick', 'heavy'] as const) {
+      for (const moveX of [0, 0.5]) {
+        const game = liveGame({ seed: 5, me: [0, 8], foe: [0, 5] });
+        const { ball } = game;
+        const [p, foe] = game.players;
+        p.handle = handle;
+        let rises = 0;
+        let fast = 0;
+        play(game, 14, (_, i) => {
+          foe.pos.x = p.pos.x;
+          foe.pos.z = p.pos.z - 3;
+          // Right off the floor, before a hand has anything to do with it.
+          if (p.action === 'free' && !p.holding && i > 120 && p.dribblePhase > 0.48 && p.dribblePhase < 0.6) {
+            rises++;
+            if (ball.vel.y > p.landed) fast++;
+          }
+          return { moveX: Math.floor(i / 260) % 2 ? moveX : -moveX };
+        });
+        expect(rises).toBeGreaterThan(100);
+        expect(fast / rises, `${handle} ${moveX}`).toBeLessThan(0.02);
+      }
+    }
+  });
+
+  it('gives a crossover from a standstill the ball where it is, not where it was going', () => {
+    for (const kind of ['between', 'behind', 'front'] as const) {
+      for (const share of [0.05, 0.2, 0.35]) {
+        const game = playing([kind], 0, 2.6);
+        const p = game.players[0];
+        play(game, 2, undefined, undefined, () => p.flourish === kind && p.flourishFor >= share);
+        const from = Math.sign(p.handSide);
+        play(game, 0.35, (_, i) => ({ crossover: i < 3 }));
+        expect(p.ballHand, `${kind} ${share}`).toBe(-from);
+      }
+    }
+  });
+
+  it('brings the ball around the body into a shot, not through it', () => {
+    for (const kind of ['between', 'behind'] as const) {
+      for (const share of [0.15, 0.25, 0.35, 0.6]) {
+        const game = playing([kind], 0, 3);
+        const p = game.players[0];
+        play(game, 2, undefined, undefined, () => p.flourish === kind && p.flourishFor >= share);
+        let nearest = Infinity;
+        play(game, 0.35, () => {
+          const { pos } = game.ball;
+          if (pos.y > 0.8 && pos.y < 1.4) nearest = Math.min(nearest, flatDistance(pos, p.pos));
+          return { shoot: true };
+        });
+        expect(p.shot).not.toBeNull();
+        expect(nearest, `${kind} ${share}`).toBeGreaterThan(0.17);
+      }
+    }
+  });
+
+  it('catches nobody who is in the air', () => {
+    const game = playing(['between']);
+    const foe = game.players[1];
+    expect(caughtBy(foe, 1.5)).toBeGreaterThan(0.3);
+    foe.airborne = true;
+    expect(caughtBy(foe, 1.5)).toBe(0);
+  });
+});
+
+describe('the shooting hand', () => {
+  const shoots = (hand: 1 | -1, z: number, drive: number): { hand: number; kind: string } => {
+    const game = liveGame({ seed: 2, me: [0, z], foe: [-6, 10] });
+    const p = game.players[0];
+    play(game, 0.5, () => ({ moveZ: -drive }));
+    p.ballHand = hand;
+    p.handSide = hand;
+    play(game, 0.8, () => ({ moveZ: -drive, shoot: true }), undefined, () => p.airborne);
+    return { hand: p.ballHand, kind: p.shot?.kind ?? 'none' };
+  };
+
+  it('is always the same one for a jump shot, whichever hand had the ball', () => {
+    for (const hand of [1, -1] as const) expect(shoots(hand, 6, 0)).toEqual({ hand: 1, kind: 'jumper' });
+  });
+
+  it('is the one with the ball close to the hoop', () => {
+    for (const hand of [1, -1] as const) expect(shoots(hand, 4.6, 0.9)).toEqual({ hand, kind: 'layup' });
   });
 });

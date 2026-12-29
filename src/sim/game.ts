@@ -68,7 +68,7 @@ import {
   walkTo,
   topSpeed,
 } from './movement.ts';
-import { caughtBy, comesOut, looseFrom, planBounce, stopPlaying } from './flair.ts';
+import { caughtBy, comesOut, handleOf, looseFrom, planBounce, stopPlaying } from './flair.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
 import { STREET_RULES } from './rules.ts';
@@ -956,6 +956,8 @@ export class Game {
     const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : finish === 'floater' ? FLOATER.jumpSpeed : JUMP.speed;
     // From the side, finish with the hand away from the baseline: the other one would hit the glass.
     if (kind !== 'jumper' && p.pos.z < 1.5) p.ballHand = p.pos.x < 0 ? 1 : -1;
+    // A jump shot is learned with one hand, and a floater with the same one.
+    else if (kind === 'jumper' || finish === 'floater') p.ballHand = handleOf(p).shoots;
     p.holding = false;
     const bend = kind === 'jumper' ? SHOT.windUp : finish === 'floater' ? FLOATER.bend : FINISH.lastStep;
     let steps = 0;
@@ -1359,9 +1361,9 @@ export class Game {
     const axis = this.acrossAxis(p);
     const across = p.vel.x * axis.x + p.vel.z * axis.z;
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z >= 0 ? 1 : -1;
-    // Cut back against the current direction, or toward the free hand from a standstill.
-    const side: 1 | -1 =
-      Math.abs(across) > 1.5 ? (across > 0 ? -1 : 1) : p.ballHand * bodyRight > 0 ? -1 : 1;
+    // Cut back against the current direction, or from a standstill toward the free hand. A ball on its way across is not in the other one yet.
+    const holds = p.handSide * p.ballHand < 0 ? -p.ballHand : p.ballHand;
+    const side: 1 | -1 = Math.abs(across) > 1.5 ? (across > 0 ? -1 : 1) : holds * bodyRight > 0 ? -1 : 1;
 
     const toHoop = { x: axis.z, z: -axis.x };
     const onward = Math.max(0, p.vel.x * toHoop.x + p.vel.z * toHoop.z) * CROSSOVER.keepForward;
@@ -1759,6 +1761,7 @@ export class Game {
     const { ball } = this;
     const victim = this.players[other(p.id)];
     victim.noGrab = REBOUND.fumbleTime;
+    stopPlaying(victim);
     this.events.push({ type: 'steal', player: p.id });
     this.setAction(p, 'free');
     if (this.rng.chance(STEAL.cleanChance)) {
@@ -1792,17 +1795,20 @@ export class Game {
     const { ball } = this;
     const low = isHandMove(p);
     const settled = ball.carryTime >= ball.carryLength || low;
+    p.foeAt = flatDistance(p.pos, this.players[other(p.id)].pos);
     if (!isDribbling(p)) {
       // In both hands: the next dribble starts in the right one, not on its way there.
       p.dribblePhase = 0;
       p.handSide = p.ballHand;
       p.cross = 'front';
+      p.landed = 0;
       stopPlaying(p);
     } else if (settled && dribble(p, STEP)) {
+      p.landed = Math.max(0, -ball.vel.y);
       this.events.push({ type: 'dribble', player: p.id, x: ball.pos.x, z: ball.pos.z, low });
       if (p.action === 'free') {
         if (comesOut(p)) p.sinceOut = 0;
-        if (this.phase === 'live') planBounce(p, flatDistance(p.pos, this.players[other(p.id)].pos), this.whims);
+        if (this.phase === 'live') planBounce(p, p.foeAt, this.whims);
       }
     }
     if (p.action !== 'free') stopPlaying(p);
@@ -2024,7 +2030,13 @@ export class Game {
     ball.inNet = false;
     ball.freeTime = 0;
     set(ball.spin, 0, 0, 0);
+    // A new dribble, whatever the last one was.
+    stopPlaying(p);
     p.dribblePhase = 0;
+    p.handSide = p.ballHand;
+    p.cross = 'front';
+    p.landed = 0;
+    p.sinceOut = Infinity;
     p.awayTime = 0;
     p.shot = null;
     // A jump pressed before the catch was meant for the rebound.

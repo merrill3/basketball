@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { BALL, BLOCK, HOOP, JUMP, MOVE } from '../../../config.ts';
+import { BALL, BLOCK, DRIBBLE, HOOP, JUMP, MOVE } from '../../../config.ts';
 import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
 import type { Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
@@ -20,6 +20,8 @@ type Job = 'free' | 'ball' | 'ready' | 'ring' | 'swat' | 'poke' | 'trace' | 'kne
 /** The hand rides down on a dribble this far, then stops following and waits this far below its top. */
 const DRIBBLE_PUSH = 0.1;
 const DRIBBLE_WAIT = 0.2;
+/** Above this height it goes down after the ball, by this share of what is above it. */
+const HIGH = { from: 1.1, share: 1.3 };
 /** A ball farther than this from the shoulder is still on its way to the hands. */
 const IN_REACH = 0.98;
 /** Both hands stay on the ball this long after a catch. */
@@ -158,7 +160,8 @@ export class Hands {
     this.sinceCatch = me.hasBall ? this.sinceCatch + dt : 0;
     this.sinceDunk = me.shotKind === 'dunk' && me.released ? this.sinceDunk + dt : 0;
     this.sinceSwat = me.airborne && hasBlocked(m) ? this.sinceSwat + dt : 0;
-    if (me.hasBall && me.ballDown < 0.5) {
+    // Right off the floor it shows how high it is going to get this time.
+    if (me.hasBall && me.ballDown < (me.dribblePhase > DRIBBLE.floorAt ? 0.85 : 0.5)) {
       this.top = BALL.radius + (m.ball.y - BALL.radius) / (1 - me.ballDown * me.ballDown);
     }
     this.trailBehind(m);
@@ -464,7 +467,7 @@ export class Hands {
     if (drop <= DRIBBLE_PUSH) return 0;
     const low = clamp01((0.8 - this.top) / 0.15);
     const wait = lerp(DRIBBLE_WAIT, DRIBBLE_PUSH + 0.02, low);
-    const extra = wait - DRIBBLE_PUSH;
+    const extra = wait - DRIBBLE_PUSH + Math.max(0, this.top - HIGH.from) * HIGH.share;
     return drop - DRIBBLE_PUSH - extra * (1 - Math.exp(-(drop - DRIBBLE_PUSH) / extra));
   }
 

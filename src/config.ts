@@ -79,7 +79,7 @@ export const BALL = {
   /** Bounciness from 0 (dead) to 1 (keeps all its speed). */
   floorBounce: 0.77,
   rimBounce: 0.52,
-  boardBounce: 0.62,
+  boardBounce: 0.71,
   fenceBounce: 0.3,
   bodyBounce: 0.35,
   /** Grip: how strongly each surface turns spin into movement. */
@@ -327,6 +327,11 @@ export const DRIBBLE = {
   highest: 1.08,
   /** A bounce that takes the ball to the other hand is this much quicker. */
   switchPeriod: 0.7,
+  /**
+   * Off the floor the ball is never faster than it came down, and never much slower: between these shares of that
+   * speed. A bounce that would have to be faster ends lower, and the next one brings the ball back up to the hand.
+   */
+  comesUp: [0.5, 0.92] as [number, number],
   /**
    * The ball has a weight of its own: when the dribbler starts, stops or cuts, it goes on as it was
    * going until the hand has it again. How firmly it is led, per second, in the hand and on the floor,
@@ -826,10 +831,10 @@ export const FLAIR = {
   kinds: {
     between: { time: 0.5, height: 0.62, carry: 0.08, most: 3.6, room: 1.05, loose: 0.36 },
     behind: { time: 0.56, height: 0.74, carry: 0.3, most: 4.4, room: 1.05, loose: 0.38 },
-    front: { time: 0.44, height: 0.56, carry: 0.06, most: 3.6, room: 1.75, loose: 0.26 },
+    front: { time: 0.44, height: 0.56, carry: 0.06, most: 3.6, room: 1.3, loose: 0.26 },
     inOut: { time: 0.56, height: 0.72, carry: 0.36, most: 4.4, room: 1.5, loose: 0.32 },
     pound: { time: 0.46, height: 0.8, carry: 0.05, most: 3.8, room: 1.05, loose: 0.42 },
-    high: { time: 0.98, height: 1.5, carry: 0.03, most: 1.6, room: 2.2, loose: 0.3 },
+    high: { time: 0.98, height: 1.5, carry: 0.03, most: 3, room: 1.4, loose: 0.3 },
   } as Record<Flourish, FlourishTuning>,
   /** On a jog the body is up, so the ball comes up to at least this height in the hand. */
   jogging: 0.84,
@@ -860,6 +865,8 @@ export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy';
  * each of them is, times the usual. The rules above are the same for everybody.
  */
 export interface Handle {
+  /** The hand they shoot with, 1 the right and -1 the left. A layup or a dunk goes with the hand that has the ball. */
+  shoots: 1 | -1;
   routines: readonly (readonly Flourish[])[];
   rest: readonly [number, number];
   pace: number;
@@ -870,22 +877,22 @@ export const HANDLES: Record<HandleName, Handle> = {
   /** Unhurried and clean. */
   calm: {
     routines: [['between'], ['between', 'front'], ['between', 'behind'], ['inOut', 'front'], ['between', 'between'], ['behind']],
-    rest: [2, 3], pace: 1, height: 1,
+    rest: [2, 3], pace: 1, height: 1, shoots: 1,
   },
   /** All show: twice around the back, up over the head, and long pauses in between. */
   showy: {
     routines: [['behind', 'behind'], ['high', 'between'], ['between', 'between', 'behind'], ['inOut', 'inOut'], ['high', 'front']],
-    rest: [2, 4], pace: 1.1, height: 1.1,
+    rest: [2, 4], pace: 1.1, height: 1.1, shoots: 1,
   },
   /** Low and quick, three in a row. */
   quick: {
     routines: [['front', 'front', 'between'], ['between', 'behind', 'front'], ['inOut', 'front', 'between'], ['between', 'front'], ['behind', 'between', 'between']],
-    rest: [1, 2], pace: 0.8, height: 0.82,
+    rest: [1, 2], pace: 0.8, height: 0.82, shoots: 1,
   },
   /** Pounds the ball like a drum, and then changes hands once. */
   heavy: {
     routines: [['pound', 'pound', 'between'], ['pound', 'between'], ['between', 'pound'], ['pound', 'behind'], ['pound', 'front']],
-    rest: [1, 3], pace: 1.06, height: 1.04,
+    rest: [1, 3], pace: 1.06, height: 1.04, shoots: 1,
   },
 };
 
