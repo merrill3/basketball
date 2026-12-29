@@ -139,6 +139,17 @@ are in [`src/config.ts`](src/config.ts).
   top of that. A foot stays where it was planted, and footsteps, squeaks and dust
   come from the feet you see.
 
+## Finishes near the hoop
+
+- No new button: the stick picks a floater, a euro step or a reverse, and the big button says which.
+- They only come up when a defender is close enough to matter. A dunk always goes before them.
+- All three count as layups on the results screen.
+- A floater leaves the hand before the top of a normal jump, so it is hard to block, and scatters a little more.
+- A euro step takes the longest. It beats whoever jumps at the first step; whoever waits for the second can still
+  get it. A jump during the steps goes for the straight way, because nobody can know where the second step ends.
+- Nobody blocks a ball through the ring and the net any more, whatever the shot was.
+- Lesia likes the floater and the reverse, Ostap the euro step, Tymko rarely does any of them.
+
 ## How they move
 
 - No motion capture and no video of real players. The numbers come from published

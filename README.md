@@ -98,6 +98,17 @@ A dunk needs no timing and no holding: one tap when the button turns red, up to 
 early, and you run on until you are close enough. If somebody steps in the way it becomes a
 layup that leaves your hands a little off the top. Somebody who jumps behind you hardly bothers a dunk. A layup forgives more than a jump shot.
 
+With a defender around you the stick picks the way to finish, and the button says which:
+
+| Stick | Button says | What it is for |
+|---|---|---|
+| Let go of it on the run, with somebody in the way | **Floater** | A soft, high ball that is gone before they get up there |
+| To the side, with somebody in the way | **Euro step** | One long step this way, one that way, and up on the far side of them. Whoever jumps at the first step jumps at nothing |
+| Along the baseline toward the hoop, with somebody next to you | **Reverse** | On under the ring and up on its other side, so that the ring and the net are between the ball and them |
+
+Straight at the hoop stays a layup, and a dunk goes before all of them. Let go at the top, as with any layup.
+The opponents do all three as well.
+
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot
 where it comes down. One press on Rebound (Space on a keyboard) sends you there and up for
 the ball. It sees a bounce as late as you would, so standing between the other player and
