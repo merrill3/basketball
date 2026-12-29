@@ -29,7 +29,7 @@ function stage(move: Move, o: { who?: PlayerId; side?: 1 | -1; seed?: number; ju
   const { who = 0, side = 1, jumpsAfter } = o;
   const other = (1 - who) as PlayerId;
   const from: [number, number] = move === 'reverse' ? [5.6 * side, 0.7] : [0.6 * side, 7.4];
-  const at: [number, number] = move === 'reverse' ? [1.6 * side, 1.7] : [0.25 * side, 1.7];
+  const at: [number, number] = move === 'reverse' ? [1.6 * side, 1.7] : [0.25 * side, move === 'floater' ? 1.2 : 1.7];
   const game = liveGame({ seed: o.seed ?? 1, offense: who, me: who ? at : from, foe: who ? from : at });
   const p = game.players[who];
   const q = game.players[other];
@@ -56,7 +56,7 @@ function stage(move: Move, o: { who?: PlayerId; side?: 1 | -1; seed?: number; ju
     } else if (!pressed) {
       mine.moveX = ux;
       mine.moveZ = uz;
-      if (d < (move === 'floater' ? 4 : move === 'reverse' ? 3.1 : 3.5)) {
+      if (d < (move === 'floater' ? 3.3 : move === 'reverse' ? 3.1 : move === 'euro' ? 4.3 : 3.5)) {
         near += STEP;
         if (move === 'floater') mine.moveX = mine.moveZ = 0;
         if (move === 'euro') {
@@ -184,5 +184,90 @@ describe('finishes picked with the stick', () => {
       expect(ended).toBe(true);
       expect(late).toBe(0);
     }
+  });
+
+  /** On the way in from the top, with somebody in the way: the stick as told until this far out, then something else. */
+  const drive = (from: [number, number], foe: [number, number], at: number, then: (g: Game, ux: number, uz: number, since: number) => Partial<ReturnType<typeof idleInput>>, seconds = 0.6): Game => {
+    const game = liveGame({ me: from, foe });
+    const p = game.players[0];
+    let since = -1;
+    for (let t = 0; t < 4 && since < seconds; t += STEP) {
+      const d = Math.hypot(p.pos.x, p.pos.z);
+      const ux = -p.pos.x / d;
+      const uz = -p.pos.z / d;
+      if (d < at || since >= 0) since = since < 0 ? 0 : since + STEP;
+      game.step([{ ...idleInput(), moveX: ux, moveZ: uz, ...(since >= 0 ? then(game, ux, uz, since) : {}) }, idleInput()]);
+      if (p.shot || p.action === 'fake') break;
+    }
+    return game;
+  };
+
+  it('a pull-up from farther out stays a jump shot', () => {
+    for (const wait of [0.1, 0.2, 0.3, 0.4]) {
+      const game = drive([0.6, 7.4], [0.3, 1.7], 4.4, (_, _x, _z, since) => ({ moveX: 0, moveZ: 0, shoot: since > wait }));
+      expect(game.players[0].shot?.kind, `after ${wait} s`).toBe('jumper');
+    }
+  });
+
+  it('a tap on Floater is a fake', () => {
+    const game = drive([0.6, 7.4], [0.2, 1], 3.1, (_, _x, _z, since) => ({ moveX: 0, moveZ: 0, shoot: since > 0.12 }));
+    expect(game.players[0].shot?.form).toBe('floater');
+    for (let i = 0; i < 20; i++) game.step([idleInput(), idleInput()]);
+    expect(game.players[0].action).toBe('fake');
+    expect(game.ball.owner).toBe(0);
+  });
+
+  it('a stick a little to the side is still a layup, and no euro step starts right in front of the hoop', () => {
+    const push = (at: number, turn: number): Set<Finish> => {
+      const seen = new Set<Finish>();
+      drive([0.6, 7.4], [0.3, 1.7], at, (g, ux, uz) => {
+        seen.add(g.finishGives(0));
+        return { moveX: ux * Math.cos(turn) - uz * Math.sin(turn), moveZ: uz * Math.cos(turn) + ux * Math.sin(turn) };
+      }, 0.15);
+      return seen;
+    };
+    expect(push(4.3, 1.05)).toContain('euro');
+    expect(push(4.3, 0.6)).not.toContain('euro');
+    expect(push(2.8, 1.05)).not.toContain('euro');
+  });
+
+  it('a euro step goes to the side the stick was on, even if the thumb has just left it', () => {
+    for (const side of [1, -1]) {
+      let sideX = 0;
+      const game = drive([0.6, 7.4], [0.3, 1.7], 4.3, (g, ux, uz, since) => {
+        if (since > 0.1 && g.finishGives(0) === 'euro') sideX = 1;
+        const held = since < 0.1;
+        return { moveX: held ? ux * 0.5 - uz * 0.86 * side : 0, moveZ: held ? uz * 0.5 + ux * 0.86 * side : 0, shoot: since > 0.12 };
+      });
+      expect(sideX).toBe(1);
+      expect(game.players[0].shot?.form).toBe('euro');
+      expect(Math.sign(game.players[0].shot?.sideX ?? 0)).toBe(side);
+    }
+  });
+
+  it('beside the hoop no euro step leads behind the board', () => {
+    for (const x of [1, -1]) {
+      let toBaseline = 0;
+      let toMiddle = 0;
+      for (const side of [1, -1]) {
+        drive([7 * x, 1.6], [2 * x, 0.6], 4.3, (g, ux, uz) => {
+          const moveZ = uz * 0.5 + ux * 0.86 * side;
+          if (g.finishGives(0) === 'euro') moveZ < 0 ? toBaseline++ : toMiddle++;
+          return { moveX: ux * 0.5 - uz * 0.86 * side, moveZ };
+        }, 0.2);
+      }
+      expect(toBaseline).toBe(0);
+      expect(toMiddle).toBeGreaterThan(0);
+    }
+  });
+
+  it('Floater still counts for whoever presses just after the word is gone', () => {
+    let gone = -1;
+    const game = drive([0.6, 7.4], [0.2, 1], 3.1, (g, _x, _z, since) => {
+      if (gone < 0 && since > 0.2 && g.players[0].finish !== 'floater') gone = since;
+      return { moveX: 0, moveZ: 0, shoot: gone > 0 && since > gone + 0.1 };
+    }, 1.2);
+    expect(gone).toBeGreaterThan(0.25);
+    expect(game.players[0].shot?.form).toBe('floater');
   });
 });

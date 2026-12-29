@@ -58,6 +58,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     finish: 'layup',
     finishFor: 0,
     finishWas: 'layup',
+    finishSide: 1,
     heldX: 0,
     heldZ: 0,
     heldFor: 0,

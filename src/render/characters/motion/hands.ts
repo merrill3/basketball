@@ -298,7 +298,9 @@ export class Hands {
     const far = toBall.copy(m.ball).sub(shoulder).length();
 
     if (me.hasBall) {
-      if (far > IN_REACH) return far < 3.2 ? 'ready' : 'free';
+      // The hand that has let go of a shot does not reach across the face for it again.
+      const done = me.shotKind !== null && !main && me.shotProgress >= LET_GO[me.shotForm];
+      if (far > IN_REACH) return far < 3.2 && !done ? 'ready' : 'free';
       if (!me.shotKind) {
         if (!me.dribbling || this.sinceCatch < TWO_HANDS) return s * m.ball.x < -ACROSS ? 'ready' : 'ball';
         return me.handSide * s > 0.25 ? 'ball' : 'free';

@@ -122,6 +122,8 @@ export class Opponent {
   private showing = false;
   private readFake = false;
   private readStep = false;
+  /** The button goes down for the finish at this moment. */
+  private finishAt = 0;
   /** Leaning in for a shoulder, or standing with set feet, until then. One decision each time the two meet. */
   private leanUntil = 0;
   private braceUntil = 0;
@@ -644,7 +646,7 @@ export class Opponent {
     const { rng, tuning, out } = this;
     const lane = this.lane(me, foe);
     if (this.finish === null) {
-      if (d > FLOATER.range[1]) this.weighedFinish = false;
+      if (d > EURO.range[1]) this.weighedFinish = false;
       if (this.plan !== 'drive' || this.weighedFinish || d > EURO.range[1] || this.clock < this.openUntil) return false;
       const along = me.pos.z < REVERSE.slant * d && Math.abs(me.pos.x) > 0.9;
       const inWay = along || lane.ahead > 0.35 && lane.ahead < d + 0.3 && Math.abs(lane.off) < FINISH_MOVES.aside - 0.15;
@@ -652,13 +654,22 @@ export class Opponent {
       this.weighedFinish = true;
       const roll = rng.next();
       if (along) this.finish = roll < tuning.reverseChance ? 'reverse' : null;
-      else this.finish = roll < tuning.floaterChance ? 'floater' : roll < tuning.floaterChance + tuning.euroChance ? 'euro' : null;
+      else this.finish = roll < tuning.euroChance && d > EURO.range[0] + 0.2 ? 'euro' : roll > 1 - tuning.floaterChance ? 'floater' : null;
       if (this.finish === null) return false;
       this.finishUntil = this.clock + TACTICS.finishTime;
+      this.finishAt = -1;
       this.side = this.driveSide(lane.off, seen, me);
+      // Beside the hoop there is only room toward the middle.
+      if (this.finish === 'euro' && me.pos.z < 0.8 * d) this.side = me.pos.x < 0 ? 1 : -1;
     }
     if (this.clock > this.finishUntil) {
       this.finish = null;
+      return false;
+    }
+    // Still too far out for it: on with the drive until then.
+    if (this.finish === 'floater' && d > FLOATER.range[1]) {
+      if (this.plan !== 'drive' || d > EURO.range[1]) this.finish = null;
+      this.finishUntil = this.clock + TACTICS.finishTime;
       return false;
     }
     const aside = this.finish === 'euro' ? 0.87 * this.side : 0;
@@ -666,8 +677,11 @@ export class Opponent {
     out.moveX = lane.ux * on - lane.uz * aside;
     out.moveZ = lane.uz * on + lane.ux * aside;
     if (game.shotAhead(this.id) === 'layup' && game.finishGives(this.id) === this.finish) {
-      this.finish = null;
-      this.goUp();
+      if (this.finishAt < 0) this.finishAt = this.clock + rng.range(...TACTICS.finishThumb);
+      if (this.clock >= this.finishAt) {
+        this.finish = null;
+        this.goUp();
+      }
     }
     return true;
   }

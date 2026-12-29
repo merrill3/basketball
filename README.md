@@ -102,8 +102,8 @@ With a defender around you the stick picks the way to finish, and the button say
 
 | Stick | Button says | What it is for |
 |---|---|---|
-| Let go of it on the run, with somebody in the way | **Floater** | A soft, high ball that is gone before they get up there |
-| To the side, with somebody in the way | **Euro step** | One long step this way, one that way, and up on the far side of them. Whoever jumps at the first step jumps at nothing |
+| Let go of it on the run, close to the hoop, with somebody in the way | **Floater** | A soft, high ball that is gone before they get up there. A quick tap fakes it |
+| Clearly to the side, a step or two before the hoop, with somebody in the way | **Euro step** | One long step this way, one that way, and up on the far side of them. Whoever jumps at the first step jumps at nothing |
 | Along the baseline toward the hoop, with somebody next to you | **Reverse** | On under the ring and up on its other side, so that the ring and the net are between the ball and them |
 
 Straight at the hoop stays a layup, and a dunk goes before all of them. Let go at the top, as with any layup.
@@ -114,6 +114,10 @@ where it comes down. One press on Rebound (Space on a keyboard) sends you there 
 the ball. It sees a bounce as late as you would, so standing between the other player and
 the hoop still decides who gets it. Pull the stick away for a moment to call it off.
 After your own block or a steal that knocks the ball loose you go after it by yourself.
+
+**Steals and loose balls:** three of four steals land in your hands at once. The others knock the
+ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
+your knees already bent for a jump. The opponent has the same reach.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
@@ -168,9 +172,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 98% | 11.2 : 6.9 | 2.5 |
-| Medium | 65% | 10.9 : 9.9 | 2.7 |
-| Hard | 34% | 9.8 : 11.1 | 2.6 |
+| Easy | 96% | 11.3 : 7.3 | 2.5 |
+| Medium | 64% | 10.8 : 9.8 | 2.7 |
+| Hard | 25% | 9.1 : 11.0 | 2.5 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

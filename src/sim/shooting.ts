@@ -51,7 +51,7 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
 function shieldOf(shooter: PlayerState, defender: PlayerState): number {
   if (shooter.shot?.form !== 'reverse') return 1;
   const beyond = -defender.pos.x * Math.sign(shooter.pos.x);
-  return lerp(1, REVERSE.shield, smooth((beyond + 0.1) / 0.5));
+  return lerp(1, 1 - REVERSE.shield, smooth((beyond + 0.1) / 0.5));
 }
 
 export function pressureOf(contest: number): Pressure {

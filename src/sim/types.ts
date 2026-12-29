@@ -177,6 +177,8 @@ export interface PlayerState {
   finish: Finish;
   finishFor: number;
   finishWas: Finish;
+  /** The side of the last euro step the stick asked for, seen on the way to the hoop: 1 right, -1 left. */
+  finishSide: 1 | -1;
   /** Which way the stick has been held, and for how many seconds. */
   heldX: number;
   heldZ: number;

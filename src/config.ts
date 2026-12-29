@@ -521,14 +521,18 @@ export const FINISH_MOVES = {
   aside: 1.35,
   /** The stick has to be let go for this many seconds, so that a thumb on its way to the button does not count. */
   letGo: 0.08,
+  /** Once the button says one of them it stays while the limits are missed by no more than this: meters, cosine, and share of the speed. */
+  keep: 0.3,
+  keepAim: 0.12,
+  keepSpeed: 0.7,
 };
 
 export const FLOATER = {
-  /** Nearest and farthest from the hoop. It needs a run that ended at most `within` seconds ago. */
-  range: [1.3, 4.5] as [number, number],
-  within: 0.42,
-  /** Up at once and not very high: the ball is gone before a blocker is up there. */
-  bend: 0.07,
+  /** Nearest and farthest from the hoop: no farther than a layup, so that a pull-up stays a jump shot. It needs a run that ended at most `within` seconds ago. */
+  range: [1.3, 3.1] as [number, number],
+  within: 0.38,
+  /** Up at once and not very high: the ball is gone before a blocker is up there. Let go before that, it is a fake. */
+  bend: 0.09,
   jumpSpeed: 2.65,
   /** Share of the run that carries on in the air, and the fastest that is. */
   carry: 0.5,
@@ -545,27 +549,36 @@ export const FLOATER = {
 };
 
 export const EURO = {
-  range: [1.6, 3.9] as [number, number],
+  /** Nearest and farthest from the hoop. Closer in there is no room for two steps, and they end in the defender's arms. */
+  range: [3.4, 4.4] as [number, number],
   minSpeed: 1.7,
+  /** Whoever already runs to that side faster than this, in m/s, has nobody to fool any more: that stays a layup. */
+  across: 2.4,
   /** The stick is to the side when at most this much of it points at the hoop, and at least this much (cosines). */
-  aim: [-0.35, 0.76] as [number, number],
+  aim: [-0.35, 0.6] as [number, number],
   /** Seconds of the two steps: one the wrong way, then a long one to the side that the stick points to. */
-  steps: 0.42,
+  steps: 0.46,
   turn: 0.14,
   /** Speeds to the side in the first and the second step, and toward the hoop in both. */
   wrong: 1.7,
-  right: 5.4,
-  on: [2.4, 2] as [number, number],
+  right: 6.2,
+  on: [2.8, 2.6] as [number, number],
   /** The jump goes to the ring on that side: this many meters over from the straight way. */
   around: 0.9,
   /** How hard the feet push, in m/s per second. */
   push: 62,
   staminaCost: 7,
+  /** Toward the baseline only if this much of the court is left in front of the board at the end, going so far aside and on. */
+  room: 0.4,
+  goes: [1.1, 0.7] as [number, number],
 };
 
 export const REVERSE = {
-  range: [1.2, 3.4] as [number, number],
+  /** Nearest and farthest from the hoop. Closer in the plain layup is there sooner. */
+  range: [3, 4] as [number, number],
   minSpeed: 2.2,
+  /** The defender is beside you or ahead, at most this far behind: from there nobody reaches a layup. */
+  behind: 0.15,
   /** You come along the baseline: at most this share of the way to the hoop leads away from it. */
   slant: 0.6,
   /** The stick points at the hoop or past it, at least this much (cosine). */
@@ -582,8 +595,8 @@ export const REVERSE = {
   gone: 0,
   /** Blind over the shoulder: harder than a layup. But the ring keeps a defender on the other side off it, up to this share. */
   perfectWindow: 0.07,
-  baseError: 0.055,
-  shield: 0.85,
+  baseError: 0.035,
+  shield: 0.4,
 };
 
 export const CONTEST = {
@@ -771,9 +784,12 @@ export const STEAL = {
   /** The ball is protected when the dribbler's body is within this distance of your reach. */
   shield: 0.27,
   /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
-  cleanChance: 0.6,
+  cleanChance: 0.75,
+  /** The knock sends it up and past the thief, slow enough to run down: speed along the ground and upward. */
+  pokeSpeed: [1.3, 2.4] as [number, number],
+  pokeUp: [2.8, 3.8] as [number, number],
   /** After knocking it loose, the thief needs this long before they can pick it up. */
-  pokeTime: 0.28,
+  pokeTime: 0.2,
   /** Forward lunge speed. */
   lunge: 2.6,
   /** Seconds off balance after a miss (see STUMBLE for the speed), and until the next reach after that. */
@@ -821,8 +837,10 @@ export const STUMBLE = {
 
 export const REBOUND = {
   /** Distance at which hands can take a loose ball, on the ground and in the air. */
-  reach: 0.62,
-  airReach: 0.75,
+  reach: 0.78,
+  airReach: 0.85,
+  /** A ball this low is picked up even with the knees already bent for a jump. */
+  scoop: 1.7,
   /** Pulling the ball down in the air slows you this hard, so you land near the catch. */
   airBrake: 20,
   /** A shot this high over the ground cannot be blocked any more. From then on it is about the rebound. */
@@ -989,6 +1007,8 @@ export const TACTICS = {
   finishTime: 0.4,
   /** Whoever reads a euro step holds the jump back this long. */
   stepWait: 0.22,
+  /** Seconds from the moment a floater, a euro step or a reverse is there until the button goes down. */
+  finishThumb: [0.02, 0.08] as [number, number],
   /** It only shows off a crossover with more stamina than this. */
   showStamina: 40,
   /** Time it takes to swing the stick around to a new direction. */
@@ -1015,9 +1035,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.08,
     hesitationChance: 0.6,
     layupShare: 0.7,
-    floaterChance: 0.1,
-    euroChance: 0.1,
-    reverseChance: 0.15,
+    floaterChance: 0.2,
+    euroChance: 0.25,
+    reverseChance: 0.3,
     openingRead: 0.35,
     finishRead: 0.15,
     fakeRead: 0.2,
@@ -1049,9 +1069,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.45,
     hesitationChance: 0.2,
     layupShare: 0.55,
-    floaterChance: 0.35,
-    euroChance: 0.15,
-    reverseChance: 0.4,
+    floaterChance: 0.4,
+    euroChance: 0.45,
+    reverseChance: 0.55,
     openingRead: 0.7,
     finishRead: 0.5,
     fakeRead: 0.58,
@@ -1083,9 +1103,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.2,
     hesitationChance: 0.25,
     layupShare: 0.15,
-    floaterChance: 0.12,
-    euroChance: 0.25,
-    reverseChance: 0.3,
+    floaterChance: 0.25,
+    euroChance: 0.6,
+    reverseChance: 0.5,
     openingRead: 0.95,
     finishRead: 0.9,
     fakeRead: 0.65,

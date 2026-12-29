@@ -126,6 +126,7 @@ describe('taking the ball back', () => {
       const clean = game.ball.owner === 0;
       const chaser = (seed % 2) as PlayerId;
       for (let i = 0; i < 240 && game.ball.owner === null; i++) {
+        put(game, (1 - chaser) as PlayerId, -6, 9);
         put(game, chaser, game.ball.pos.x, game.ball.pos.z);
         play(game, STEP);
       }

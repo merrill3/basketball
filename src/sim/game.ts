@@ -699,7 +699,7 @@ export class Game {
     this.setAction(p, 'gather', JUMP.gather);
     p.shot = null;
     const foe = this.players[other(p.id)];
-    const since = foe.action === 'shoot' ? (foe.shot?.bend ?? 0) + foe.actionTime : foe.actionTime;
+    const since = foe.action === 'shoot' && foe.shot ? foe.shot.steps + foe.shot.bend + foe.actionTime : foe.actionTime;
     const sawShot = foe.shot !== null && since >= SHOT.fakeEyes;
     p.bit = !sawShot && this.time - foe.fakedAt < SHOT.fakeLasts;
   }
@@ -726,7 +726,7 @@ export class Game {
     ) {
       return 'dunk';
     }
-    if (this.finishGives(p.id) !== 'layup') return 'layup';
+    if (!p.forDunk && this.finishGives(p.id) !== 'layup') return 'layup';
     // A press for a layup stays one when a crossover has just cost the speed.
     const near = d < 1.2 || (d < FINISH.range && (toward > FINISH.minSpeed || meant));
     return near && hasWayToRim(from, 'layup') ? 'layup' : 'jumper';
@@ -739,30 +739,44 @@ export class Game {
   private pickFinish(p: PlayerState, input: PlayerInput): Finish {
     const foe = this.players[other(p.id)];
     const d = Math.max(0.01, hoopDistance(p.pos));
-    if (d > FLOATER.range[1] || p.pos.z < 0.05) return 'layup';
+    if (d > EURO.range[1] + FINISH_MOVES.keep || p.pos.z < 0.05) return 'layup';
     const ux = -p.pos.x / d;
     const uz = -p.pos.z / d;
     const dx = foe.pos.x - p.pos.x;
     const dz = foe.pos.z - p.pos.z;
     const ahead = dx * ux + dz * uz;
-    const near = Math.hypot(dx, dz) < FINISH_MOVES.sees && foe.action !== 'stumble';
-    const inWay = near && ahead > FINISH_MOVES.ahead && ahead < d + 0.6 && Math.abs(dx * uz - dz * ux) < FINISH_MOVES.aside;
+    // What the button says already does not go away at the first small change.
+    const said = p.finishFor < 0 ? 'layup' : p.finish;
+    const more = said === 'layup' ? 0 : FINISH_MOVES.keep;
+    const near = Math.hypot(dx, dz) < FINISH_MOVES.sees + more && foe.action !== 'stumble';
+    const inWay = near && ahead > FINISH_MOVES.ahead - more && ahead < d + 0.6 && Math.abs(dx * uz - dz * ux) < FINISH_MOVES.aside + more;
     const toward = towardHoop(p);
     const pushed = Math.hypot(input.moveX, input.moveZ);
     if (pushed < 0.2) {
-      if (p.heldFor < FINISH_MOVES.letGo) return p.finishFor < 0 ? 'layup' : p.finish;
-      return inWay && d > FLOATER.range[0] && toward > -0.5 && p.sinceRun < FLOATER.within ? 'floater' : 'layup';
+      if (p.heldFor < FINISH_MOVES.letGo) return said;
+      return inWay && d > FLOATER.range[0] && d < FLOATER.range[1] && toward > -0.5 && p.sinceRun < FLOATER.within ? 'floater' : 'layup';
     }
     const straight = (input.moveX * ux + input.moveZ * uz) / pushed;
     const along = p.pos.z < REVERSE.slant * d && Math.abs(p.pos.x) > 0.9;
     // From the baseline the ring helps against somebody beside or behind you, not against one who stands on that very way.
-    if (along && straight > REVERSE.aim) {
-      const stands = ahead > 0.2 && ahead < d + REVERSE.past + 0.4 && Math.abs(dx * uz - dz * ux) < REVERSE.clear;
-      const covered = near && !stands;
-      return covered && d > REVERSE.range[0] && d < REVERSE.range[1] && toward > REVERSE.minSpeed ? 'reverse' : 'layup';
+    if (along && straight > REVERSE.aim - (said === 'reverse' ? FINISH_MOVES.keepAim : 0)) {
+      const off = said === 'reverse' ? FINISH_MOVES.keep : 0;
+      const least = REVERSE.minSpeed * (off ? FINISH_MOVES.keepSpeed : 1);
+      const stands = ahead > 0.2 && ahead < d + REVERSE.past + 0.4 && Math.abs(dx * uz - dz * ux) < REVERSE.clear - off;
+      const covered = near && !stands && ahead > -REVERSE.behind - off;
+      return covered && d > REVERSE.range[0] - off && d < REVERSE.range[1] + off && toward > least ? 'reverse' : 'layup';
     }
-    const sideways = straight > EURO.aim[0] && straight < EURO.aim[1];
-    return sideways && inWay && d > EURO.range[0] && d < EURO.range[1] && toward > EURO.minSpeed ? 'euro' : 'layup';
+    const off = said === 'euro' ? FINISH_MOVES.keep : 0;
+    const wide = off ? FINISH_MOVES.keepAim : 0;
+    const sideways = straight > EURO.aim[0] - wide && straight < EURO.aim[1] + wide;
+    const least = EURO.minSpeed * (off ? FINISH_MOVES.keepSpeed : 1);
+    if (!sideways || !inWay || d < EURO.range[0] - off || d > EURO.range[1] + off || toward < least) return 'layup';
+    const side = input.moveX * -uz + input.moveZ * ux < 0 ? -1 : 1;
+    // Down there the steps would end behind the board.
+    if (p.pos.z + side * ux * EURO.goes[0] + uz * EURO.goes[1] < EURO.room) return 'layup';
+    if (side * (p.vel.x * -uz + p.vel.z * ux) > EURO.across + off * 2) return 'layup';
+    p.finishSide = side;
+    return 'euro';
   }
 
   private sayFinish(p: PlayerState, finish: Finish): void {
@@ -782,7 +796,8 @@ export class Game {
     const moved = p.heldFor - (Math.hypot(p.heldX, p.heldZ) < 0.2 ? FINISH_MOVES.letGo : 0) <= p.finishFor + STEP;
     if (p.finishFor >= HAND_MOVES.grace || moved) return p.finish;
     // Nobody goes for a plain layup against a word that has just come up.
-    return p.finishWas === 'layup' || towardHoop(p) < EURO.minSpeed ? p.finish : p.finishWas;
+    // A floater needs no more speed than is left after the run.
+    return p.finishWas === 'layup' || (p.finishWas !== 'floater' && towardHoop(p) < EURO.minSpeed) ? p.finish : p.finishWas;
   }
 
   /** On a sprint that ends in a dunk, only a step or two too early for it. */
@@ -834,7 +849,8 @@ export class Game {
     let sideZ = 0;
     if (finish === 'euro') {
       const axis = this.acrossAxis(p);
-      const side = input.moveX * axis.x + input.moveZ * axis.z < 0 ? -1 : 1;
+      // Not the stick of this very moment: the thumb may be on its way up.
+      const side = p.finishSide;
       sideX = axis.x * side;
       sideZ = axis.z * side;
       steps = EURO.steps;
@@ -981,6 +997,9 @@ export class Game {
         p.vel.z *= keep;
         // The stick no longer steers, so it cannot mean to go over a line either.
         stopAtLines(p, 0, 0, STEP);
+      } else if (shot.form === 'floater' && shot.letGo) {
+        this.startFake(p);
+        return;
       } else {
         this.aimBodyAtRim(p, shot, Math.max(STEP, shot.steps + shot.bend + STEP - p.actionTime));
       }
@@ -1580,11 +1599,11 @@ export class Game {
     const swing = this.rng.range(-0.9, 0.9);
     const c = Math.cos(swing);
     const s = Math.sin(swing);
-    const speed = this.rng.range(2, 3.2);
+    const speed = this.rng.range(...STEAL.pokeSpeed);
     set(
       ball.vel,
       -(p.dashX * c - p.dashZ * s) * speed,
-      this.rng.range(0.6, 1.8),
+      this.rng.range(...STEAL.pokeUp),
       -(p.dashX * s + p.dashZ * c) * speed,
     );
     set(ball.spin, 0, 0, 0);
@@ -1797,10 +1816,10 @@ export class Game {
     let best: PlayerState | null = null;
     let bestGap = Infinity;
     for (const p of this.players) {
-      if (p.noGrab > 0 || p.action === 'stumble' || p.action === 'gather') continue;
+      if (p.noGrab > 0 || p.action === 'stumble') continue;
       if (!this.canCatch(p.id)) continue;
       const above = ball.pos.y - p.pos.y;
-      if (above > JUMP.reach || above < 0) continue;
+      if (above > (p.action === 'gather' ? REBOUND.scoop : JUMP.reach) || above < 0) continue;
       const reach = p.airborne ? REBOUND.airReach : REBOUND.reach;
       const gap = flatDistance(p.pos, ball.pos);
       if (gap > reach || boardBetween(p.pos, ball.pos)) continue;
@@ -1834,7 +1853,7 @@ export class Game {
     p.catchPause = CONTROLS.catchPause;
     p.catchCare = MOVE.catchCare;
     p.holding = false;
-    if (p.action === 'steal') this.setAction(p, 'free');
+    if (p.action === 'steal' || p.action === 'gather') this.setAction(p, 'free');
     // A shooter who catches their own miss in the air comes down with it.
     else if (p.action === 'shoot') p.action = 'jump';
     beginCarry(ball, p, 0.16);

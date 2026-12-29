@@ -54,6 +54,8 @@ export interface PlayerView {
   hang: number;
   /** 0 when the shot starts, 1 at the top of the jump, above 1 on the way down. */
   shotProgress: number;
+  /** Seconds of the last steps before the one that jumps: a euro step or a run along the baseline. */
+  shotSteps: number;
   /** The ball has left the hands in this jump. */
   released: boolean;
   /** 0..1. */
@@ -142,6 +144,7 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   shotForm: 'jumper',
   hang: 0,
   shotProgress: 0,
+  shotSteps: 0,
   released: false,
   stamina: 1,
   winded: false,
@@ -279,6 +282,7 @@ export class ViewBuffer {
       const total = bend + this.lastApex[p.id];
       const since = p.action === 'gather' ? Math.max(0, p.actionTime - this.lastSteps[p.id]) : bend + p.actionTime;
       o.shotProgress = o.shotKind ? since / total : 0;
+      o.shotSteps = o.shotKind ? this.lastSteps[p.id] : 0;
     }
   }
 

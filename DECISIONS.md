@@ -72,8 +72,11 @@ are in [`src/config.ts`](src/config.ts).
 - After your own block or poke you run to the ball without a press: the thumb still pushes the way
   it did on defense, and turning it around cost the ball. Pull away for 0.6 s to call it off.
 - The neighbors go up for a few more rebounds than before. They have no such button.
-- A steal depends on reach, angle and how exposed the ball is. Six of ten are
-  clean, the others knock the ball loose for both.
+- A steal depends on reach, angle and how exposed the ball is. Three of four are
+  clean. The others knock the ball up and a little toward the thief, who is nearly always first to it. It
+  used to be hit so low that it lay almost dead on the ground.
+- Loose balls are picked up from .78 m away, for both players. Farther than an arm the ball would jump into
+  the hands by itself, so it stops there. The one who lost it needs a moment longer than the thief.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
   ball. A ball in both hands cannot be stolen, and reaching for it does nothing.
 - Q cuts back against the way you are going. Standing still, it goes toward your
@@ -142,6 +145,9 @@ are in [`src/config.ts`](src/config.ts).
 ## Finishes near the hoop
 
 - No new button: the stick picks a floater, a euro step or a reverse, and the big button says which.
+- A pull-up from farther out stays a jump shot, and a tap on Floater is a fake. Steering around somebody stays a
+  layup: a euro step takes a clear push to the side with room for two steps, and none leads behind the board.
+- The reverse comes up only where it pays: from 3 m or farther. Closer in, a layup is there sooner.
 - They only come up when a defender is close enough to matter. A dunk always goes before them.
 - All three count as layups on the results screen.
 - A floater leaves the hand before the top of a normal jump, so it is hard to block, and scatters a little more.

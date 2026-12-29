@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { GameEvent } from '../../../sim/types.ts';
 import { clamp, clamp01, lerp, smooth, wrapAngle } from '../../../sim/vec.ts';
-import { BLOCK, COURT, JUMP, MOVE } from '../../../config.ts';
+import { BLOCK, COURT, EURO, JUMP, MOVE } from '../../../config.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
 import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
@@ -39,6 +39,8 @@ const TOUCH_DOWN = 0.15;
 const BOTH_FEET = { finish: 2.9, jump: 2.4 };
 /** A ball through the legs: meters between the feet, front to back, when the ball is there as a share of the move, and how far it must be past the middle before they close. */
 const PARTED = { apart: 0.66, halfway: 0.5, past: 0.1 };
+/** The second foot of a euro step is down this many seconds before the last bend of the knee. */
+const CUT_EARLY = 0.03;
 /** Up and down, side to side, ahead and back, and turning of the hips while running. */
 const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.09, chestTurn: 0.31 };
 /**
@@ -103,7 +105,9 @@ export class Mover {
   private readonly ground: Ground = {
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
     leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1,
-    split: 0, splitBy: 0, splitIn: 0, insideX: false, insideZ: false,
+    split: 0, splitBy: 0, splitIn: 0,
+    cut: null,
+    cutIn: 0, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
   private landing = 0;
@@ -248,22 +252,36 @@ export class Mover {
     g.leanX = m.leanX;
     g.leanZ = m.leanZ;
     g.weight = this.rock;
-    if (me.action !== 'gather' || me.shotKind === 'jumper') g.takeOff = 0;
+    const steps = me.action === 'gather' && me.actionTime < me.shotSteps;
+    this.euroStep(me, steps);
+    if (me.action !== 'gather' || me.shotKind === 'jumper' || steps) g.takeOff = 0;
     else if (g.takeOff === 0) {
       // Off both feet from a stand, off one from a run.
-      const both = me.shotForm === 'power' || me.speed < (me.shotKind ? BOTH_FEET.finish : BOTH_FEET.jump);
+      const both = me.shotForm === 'power' || (me.shotSteps === 0 && me.speed < (me.shotKind ? BOTH_FEET.finish : BOTH_FEET.jump));
       g.takeOff = both ? 2 : 1;
       this.offOne = !both;
     }
     this.partLegs(me);
     g.takeOffIn = Math.max(0, me.actionLength - me.actionTime);
     g.kneeSide = me.hasBall ? (me.ballHand > 0 ? 1 : 0) : m.near;
+    // The second foot of a euro step is the one on the outside, and it throws the body up.
+    if (me.shotForm === 'euro') g.kneeSide = me.ballHand > 0 ? 0 : 1;
     const plays = me.hasBall && m.view.phase === 'live';
     g.insideX = plays && me.wantX * Math.sign(me.x) < OVER;
     g.insideZ = plays && me.wantZ * Math.sign(me.z - (COURT.baselineZ + COURT.topZ) / 2) < OVER;
     // The left foot lands while the right hand pushes the ball down, and the other way round.
     g.beat = me.dribblePhase + (me.ballHand > 0 ? 0 : 0.5);
     g.beatLength = me.dribbling && me.action === 'free' ? me.speed * me.dribblePeriod : 0;
+  }
+
+  /** One foot down on the wrong side, and then the other one far out on the right one. */
+  private euroStep(me: PlayerView, steps: boolean): void {
+    const { ground: g } = this;
+    g.cut = null;
+    if (!steps || me.shotForm !== 'euro') return;
+    const first = me.actionTime < EURO.turn;
+    g.cut = me.ballHand > 0 === first ? 0 : 1;
+    g.cutIn = (first ? EURO.turn : me.shotSteps - CUT_EARLY) - me.actionTime;
   }
 
   /** Before the ball goes through the legs the feet get out of its way, and stay there until it is past them. */
