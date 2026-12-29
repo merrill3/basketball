@@ -1,4 +1,5 @@
 import type { Flourish, HandleName } from '../config.ts';
+import type { Body } from './body.ts';
 import type { Vec3 } from './vec.ts';
 
 /** 0 is the human player, 1 is the opponent. The rules treat both the same. */
@@ -142,6 +143,8 @@ export interface PlayerState {
   crosses: number;
   /** Plays with the ball like this. */
   handle: HandleName;
+  /** How tall and strong they are, and how fast, high and far that takes them. */
+  body: Body;
   /** What this bounce is, if it is more than a bounce, for how many seconds it has been on its way, and what the next one is going to be. */
   flourish: Flourish | null;
   flourishFor: number;

@@ -1,4 +1,4 @@
-import { COURT, JUMP, MOVE, REBOUND_HELP } from '../config.ts';
+import { COURT, JUMP, REBOUND_HELP } from '../config.ts';
 import { STEP } from '../sim/game.ts';
 import { meetBall, riseTime } from '../sim/intercept.ts';
 import { hasHit, isUpForGrabs } from '../sim/loose.ts';
@@ -18,8 +18,8 @@ const isMyKnock = ({ lastTouch, shot }: BallState, me: PlayerId): boolean =>
 
 /**
  * The rebound button. Press it once while nobody has the ball: you run to where your hands can meet
- * it first, and go up for it in time. It presses only what you could press as well. The rules, the
- * speeds and the reach stay the same for both players, and so does the other one's head start.
+ * it first, and go up for it in time. It presses only what you could press as well. The rules stay the
+ * same for both players, your speed and reach are your own, and the other one keeps their head start.
  *
  * After your own block or poke you go by yourself: you know where you hit it, and nobody can turn a
  * thumb around that fast. A press at their shot asks for the rebound as well. Without any press, a
@@ -103,7 +103,7 @@ export class Rebounding {
     // It goes out off them, and then it is yours: no need to run. Your own push still counts.
     if (wait === null && ball.lastTouch === other(this.me)) return;
     this.runTo(me, input, x, z, wait ?? 0);
-    const rise = riseTime(y - REBOUND_HELP.hands);
+    const rise = riseTime(me, y);
     if (this.going && wait !== null && rise !== null && rise > 0 && wait <= rise + JUMP.gather + STEP) input.shoot = true;
   }
 
@@ -112,7 +112,7 @@ export class Rebounding {
     const dx = clamp(x, -COURT.halfWidth, COURT.halfWidth) - me.pos.x;
     const dz = clamp(z, COURT.baselineZ, COURT.topZ) - me.pos.z;
     const gap = Math.hypot(dx, dz);
-    const pace = Math.min(gap / REBOUND_HELP.brake, gap / Math.max(0.05, wait) / MOVE.runSpeed);
+    const pace = Math.min(gap / REBOUND_HELP.brake, gap / Math.max(0.05, wait) / me.body.run);
     const push = Math.min(1, pace) / Math.max(1e-6, gap);
     input.moveX = dx * push;
     input.moveZ = dz * push;

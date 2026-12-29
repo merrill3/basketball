@@ -300,14 +300,14 @@ function hitFloor(ball: BallState, h: number, listener: BallListener): void {
   if (speed > 0) listener.onContact('floor', speed);
 }
 
-/** A ball that nobody is after bounces off whoever stands in its way. `feet` is where they stand. */
-export function hitBody(ball: BallState, feet: Vec3): void {
+/** A ball that nobody is after bounces off whoever stands in its way. `feet` is where they stand, and `size` how tall they are compared to the usual. */
+export function hitBody(ball: BallState, feet: Vec3, size = 1): void {
   const { pos } = ball;
   const dx = pos.x - feet.x;
-  const dy = pos.y - clamp(pos.y, feet.y + BODY.from, feet.y + BODY.to);
+  const dy = pos.y - clamp(pos.y, feet.y + BODY.from * size, feet.y + BODY.to * size);
   const dz = pos.z - feet.z;
   const d = Math.hypot(dx, dy, dz);
-  const reach = R + BODY.radius;
+  const reach = R + BODY.radius * size;
   if (d >= reach || d < 1e-6) return;
   bounce(ball, dx / d, dy / d, dz / d, reach - d, BALL.bodyBounce, BALL.boardGrip);
 }

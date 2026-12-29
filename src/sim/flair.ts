@@ -1,9 +1,9 @@
 import type { Flourish, Handle } from '../config.ts';
-import { DRIBBLE, FLAIR, HANDLES, STEAL } from '../config.ts';
+import { BALL, DRIBBLE, FLAIR, HANDLES, STEAL } from '../config.ts';
 import { isHandMove, speedOf } from './movement.ts';
 import type { Rng } from './rng.ts';
 import type { PlayerState } from './types.ts';
-import { clamp01, lerp, smooth } from './vec.ts';
+import { clamp, clamp01, lerp, smooth } from './vec.ts';
 
 /** Playing with the ball: which bounce is more than a bounce, and where the ball is on the way. */
 
@@ -19,12 +19,15 @@ export function flourishTime(p: PlayerState, kind: Flourish): number {
   return lerp(jogs, Math.min(jogs, DRIBBLE.periodGuarded), p.guarded);
 }
 
+/** A height of the ball in the hand for somebody this tall: long legs bounce it higher. */
+export const onLegs = (p: PlayerState, height: number): number => height + (height - BALL.radius) * (p.body.size - 1);
+
 /** Height of the ball in the hand before it. */
 export function flourishHeight(p: PlayerState, kind: Flourish): number {
   const low = FLAIR.kinds[kind].height * handleOf(p).height;
   // On a jog nobody is down there: the ball has to come up to the hand.
   const height = lerp(low, Math.max(low, FLAIR.jogging), clamp01((speedOf(p) - 0.8) / (DRIBBLE.runsAt - 0.8)));
-  return lerp(height, Math.min(height, DRIBBLE.heightGuarded), p.guarded);
+  return onLegs(p, lerp(height, Math.min(height, DRIBBLE.heightGuarded), p.guarded));
 }
 
 /** Up to here the bounce has only begun: the hand has the ball. */
@@ -51,14 +54,18 @@ export function flourishSide(kind: Flourish, t: number): number {
   return t < lands ? lerp(inside, out, smooth((t - turns) / (lands - turns))) : lerp(out, 1, smooth((t - lands) / (1 - lands)));
 }
 
-/** From here on a hand can get at the ball: 0 in the dribbler's hand, 1 on the floor. */
+/** Nobody's ball is easier to get at than this, and nobody's safer. */
+const LOOSE = { least: 0.62, most: 0.92 };
+
+/** From here on a hand can get at the ball: 0 in the dribbler's hand, 1 on the floor. Sooner with a high dribble, later with a careful one. */
 export function looseFrom(p: PlayerState): number {
   const [from, guarded] = p.flourish
     ? [FLAIR.kinds[p.flourish].loose, STEAL.playingAt]
     : isHandMove(p)
       ? [STEAL.exposedAt, STEAL.crossingAt]
       : [STEAL.exposedAt, STEAL.guardedAt];
-  return lerp(from, guarded, p.cover);
+  const loose = lerp(from, guarded, p.cover);
+  return clamp(loose / p.body.exposed, Math.min(loose, LOOSE.least), Math.max(loose, LOOSE.most));
 }
 
 /** There is no time for it, or no need. `gap` is the distance to the defender. */

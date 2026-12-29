@@ -1,4 +1,4 @@
-import { CROSSOVER, GUARD_HELP, MOVE } from '../config.ts';
+import { CROSSOVER, GUARD_HELP } from '../config.ts';
 import { STEP } from '../sim/game.ts';
 import type { Game } from '../sim/game.ts';
 import { isHandMove } from '../sim/movement.ts';
@@ -61,7 +61,7 @@ export class Guarding {
     strength *= 1 - clamp01((this.insists - from) / (to - from));
     if (strength === 0) return;
 
-    const top = input.sprint ? MOVE.sprintSpeed : MOVE.runSpeed;
+    const top = input.sprint ? me.body.sprint : me.body.run;
     const share = (strength * GUARD_HELP.along) / Math.max(1, pace / top);
     const runAcross = (run.x * sx + run.z * sz) * share;
     const runAlong = (run.x * ax + run.z * az) * share;

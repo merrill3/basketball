@@ -1,6 +1,6 @@
 import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, REVERSE, SHOT, SIM, SPIN, STEAL, STEP_BACK } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
-import { beginBounce, flourishHeight, flourishPhase, flourishRise, flourishSide, flourishTime } from './flair.ts';
+import { beginBounce, onLegs, flourishHeight, flourishPhase, flourishRise, flourishSide, flourishTime } from './flair.ts';
 import { isHandMove, speedOf } from './movement.ts';
 import type { BallState, Cross, Form, PlayerState, ShotAttempt } from './types.ts';
 import type { Vec3 } from './vec.ts';
@@ -42,7 +42,7 @@ const rhythmOf = (p: PlayerState): number => {
 export function dribblePeriod(p: PlayerState): number {
   if (p.flourish) return flourishTime(p, p.flourish) * pullOf(p, flourishTime(p, p.flourish) * flourishRise(p.flourish));
   const speed = speedOf(p);
-  const run = lerp(DRIBBLE.periodRunning, DRIBBLE.periodSprinting, clamp01(speed / MOVE.sprintSpeed));
+  const run = lerp(DRIBBLE.periodRunning, DRIBBLE.periodSprinting, clamp01(speed / p.body.sprint));
   const free = lerp(DRIBBLE.periodStanding * rhythmOf(p), run, clamp01(speed / DRIBBLE.runsAt));
   const switches = p.handSide === p.ballHand ? 1 : DRIBBLE.switchPeriod;
   const period = lerp(free, DRIBBLE.periodGuarded, p.guarded) * switches * riseTo(p);
@@ -77,9 +77,9 @@ function riseTo(p: PlayerState): number {
 
 /** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
 function dribbleTop(p: PlayerState): number {
-  if (p.action === 'crossover') return DRIBBLE.lowHeight;
-  if (p.action === 'spin') return DRIBBLE.spinHeight;
-  if (p.action === 'hesitation') return DRIBBLE.hangHeight;
+  if (p.action === 'crossover') return onLegs(p, DRIBBLE.lowHeight);
+  if (p.action === 'spin') return onLegs(p, DRIBBLE.spinHeight);
+  if (p.action === 'hesitation') return onLegs(p, DRIBBLE.hangHeight);
   // Off the floor the ball already goes where the next bounce begins.
   const kind = p.dribblePhase < DRIBBLE.floorAt ? p.flourish : p.coming;
   // Only a hard push gets it over the head.
@@ -88,9 +88,9 @@ function dribbleTop(p: PlayerState): number {
 
 /** The same for a plain bounce. */
 function freeTop(p: PlayerState): number {
-  const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / MOVE.sprintSpeed));
+  const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / p.body.sprint));
   const top = lerp(free, DRIBBLE.heightGuarded, p.guarded);
-  return Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2);
+  return onLegs(p, Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2));
 }
 
 /**
@@ -224,8 +224,8 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
     target.y = lerp(ball.carryFrom.y, target.y, k) + ball.carryVel.y * give + ball.carryArc * 4 * t * (1 - t);
     target.z = lerp(ball.carryFrom.z, target.z, k) + ball.carryVel.z * give;
     if (!p.shot) {
-      goAround(ball, ball.hold, k, target);
-      passShoulders(target);
+      goAround(ball, ball.hold, k, target, p.body.size);
+      passShoulders(target, p.body.size);
     } else gatherAround(ball, p, t, target);
   }
   strayFrom(ball, p, target, dt);
@@ -269,7 +269,7 @@ function shorterSide(from: Vec3, to: Vec3, p: PlayerState): 1 | -1 {
 }
 
 /** Bends the way of a carried ball around the body. `k` is how far along the way it is. */
-function goAround(ball: BallState, to: Vec3, k: number, at: Vec3): void {
+function goAround(ball: BallState, to: Vec3, k: number, at: Vec3, size: number): void {
   const { carryFrom: from, carrySide: side } = ball;
   const dx = to.x - from.x;
   const dz = to.z - from.z;
@@ -281,7 +281,7 @@ function goAround(ball: BallState, to: Vec3, k: number, at: Vec3): void {
   if (between <= 0) return;
   const nx = -dz / length;
   const nz = dx / length;
-  const missing = CLEAR_OF_CHEST - (from.x * nx + from.z * nz) * side;
+  const missing = CLEAR_OF_CHEST * size - (from.x * nx + from.z * nz) * side;
   if (missing <= 0) return;
   const bend = smooth(k < middle ? k / middle : (1 - k) / (1 - middle)) * missing * between * side;
   at.x += nx * bend;
@@ -296,7 +296,7 @@ function gatherAround(ball: BallState, p: PlayerState, t: number, at: Vec3): voi
   const { carryFrom: from } = ball;
   const ahead = from.x * forwardX(p.facing) + from.z * forwardZ(p.facing);
   const aside = Math.abs(from.x * rightX(p.facing) + from.z * rightZ(p.facing));
-  if (ahead < 0.1) goAround(ball, ball.hold, smooth(t), at);
+  if (ahead < 0.1) goAround(ball, ball.hold, smooth(t), at, p.body.size);
   const under = (1 - smooth((aside - 0.1) / 0.15)) * (1 - smooth((ahead - 0.05) / 0.15)) * (1 - smooth((from.y - 0.45) / 0.25));
   at.y = lerp(at.y, lerp(from.y, ball.hold.y, smooth((t - 0.4) / 0.6)), under);
 }
@@ -305,8 +305,8 @@ function gatherAround(ball: BallState, p: PlayerState, t: number, at: Vec3): voi
 const SHOULDERS = { height: 1.42, spread: 0.45, room: 0.5 };
 
 /** A ball on its way down from a rebound, or up from the floor, swings out in front of the shoulders. */
-function passShoulders(at: Vec3): void {
-  const room = SHOULDERS.room * (1 - smooth(Math.abs(at.y - SHOULDERS.height) / SHOULDERS.spread));
+function passShoulders(at: Vec3, size: number): void {
+  const room = SHOULDERS.room * size * (1 - smooth(Math.abs(at.y - SHOULDERS.height * size) / (SHOULDERS.spread * size)));
   const far = Math.hypot(at.x, at.z);
   if (far >= room || far < 0.02) return;
   at.x *= room / far;
@@ -341,7 +341,7 @@ function strayFrom(ball: BallState, p: PlayerState, at: Vec3, dt: number): void 
   at.x += stray.x * share;
   at.z += stray.z * share;
   const after = Math.hypot(at.x, at.z);
-  const least = Math.min(before, CLEAR_OF_LEGS);
+  const least = Math.min(before, CLEAR_OF_LEGS * p.body.size);
   if (after < least && after > 1e-6) {
     at.x *= least / after;
     at.z *= least / after;
@@ -361,8 +361,9 @@ function keepOffBoard(pos: Vec3, oldY: number, oldZ: number): void {
   else pos.z = oldZ > (front + back) / 2 ? Math.max(pos.z, front) : Math.min(pos.z, back);
 }
 
-/** Where the hands hold the ball, relative to the feet. */
+/** Where the hands hold the ball, relative to the feet. On a taller body everything is that much longer. */
 function holdOffset(p: PlayerState, out: Vec3): Vec3 {
+  const { size } = p.body;
   let forward: number;
   let side: number;
   let up: number;
@@ -407,7 +408,7 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     up = p.airborne ? lerp(1.1, 1.95, clamp01(p.pos.y / 0.7)) : 1.1;
   } else {
     const s = exposure(p);
-    const speed = clamp01(speedOf(p) / MOVE.sprintSpeed);
+    const speed = clamp01(speedOf(p) / p.body.sprint);
     const ahead = lerp(DRIBBLE.forwardStanding, DRIBBLE.forwardSprinting, speed);
     const tucked = lerp(ahead, DRIBBLE.forwardGuarded, p.guarded);
     // On its way to the other hand the ball passes the body, never through it.
@@ -433,14 +434,15 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       const crosses = p.spinCross && t < SPIN.crossUntil ? 1 - Math.abs(p.handSide) ** 4 : 0;
       forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), Math.max(s, crosses));
     }
-    up = BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s);
+    // The height of a bounce is that of the hand already.
+    up = (BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s)) / size;
   }
 
   return set(
     out,
-    forwardX(p.facing) * forward + rightX(p.facing) * side,
-    up,
-    forwardZ(p.facing) * forward + rightZ(p.facing) * side,
+    (forwardX(p.facing) * forward + rightX(p.facing) * side) * size,
+    up * size,
+    (forwardZ(p.facing) * forward + rightZ(p.facing) * side) * size,
   );
 }
 
@@ -503,7 +505,7 @@ export const canSwitch = (p: PlayerState): boolean => p.dribblePhase < 0.12;
 export function slamPoint(p: PlayerState, errorX: number, errorZ: number): Vec3 {
   const x = RIM_CENTER.x + errorX - p.pos.x;
   const z = RIM_CENTER.z + errorZ - p.pos.z;
-  const k = Math.min(1, FINISH.dunkReach / Math.max(1e-6, Math.hypot(x, z)));
+  const k = Math.min(1, (FINISH.dunkReach * p.body.size) / Math.max(1e-6, Math.hypot(x, z)));
   return { x: p.pos.x + x * k, y: RIM_CENTER.y + 0.2, z: p.pos.z + z * k };
 }
 
@@ -517,7 +519,7 @@ function armOut(p: PlayerState): number {
 export function blockingHand(p: PlayerState, ball: Vec3, out: Vec3): Vec3 {
   let x = ball.x - p.pos.x;
   let z = ball.z - p.pos.z;
-  const y = Math.max(BLOCK.lowest, ball.y - p.pos.y - BLOCK.shoulder);
+  const y = Math.max(BLOCK.lowest * p.body.size, ball.y - p.pos.y - p.body.shoulder);
   const away = Math.hypot(x, z);
   const most = radians(BLOCK.aside);
   const angle = away > 1e-6 ? wrapAngle(yawOf(x, z) - p.facing) : 0;
@@ -529,8 +531,8 @@ export function blockingHand(p: PlayerState, ball: Vec3, out: Vec3): Vec3 {
     x = lerp(x, forwardX(p.facing + turned) * far, k);
     z = lerp(z, forwardZ(p.facing + turned) * far, k);
   }
-  const k = Math.min(1, (BLOCK.arm * armOut(p)) / Math.hypot(x, y, z));
-  return set(out, p.pos.x + x * k, p.pos.y + BLOCK.shoulder + y * k, p.pos.z + z * k);
+  const k = Math.min(1, (p.body.arm * armOut(p)) / Math.hypot(x, y, z));
+  return set(out, p.pos.x + x * k, p.pos.y + p.body.shoulder + y * k, p.pos.z + z * k);
 }
 
 /** Whether the shooter's head or shoulders are between a defender's shoulder and the ball. */
@@ -543,7 +545,7 @@ export function bodyBetween(p: PlayerState, ball: Vec3, shooter: PlayerState): b
   const bz = shooter.pos.z - p.pos.z;
   const t = (bx * dx + bz * dz) / length;
   if (t <= 0 || t >= 1 || Math.hypot(bx - dx * t, bz - dz * t) > 0.2) return false;
-  return lerp(p.pos.y + BLOCK.shoulder, ball.y, t) < shooter.pos.y + MOVE.bodyHeight - 0.05;
+  return lerp(p.pos.y + p.body.shoulder, ball.y, t) < shooter.pos.y + shooter.body.height - 0.05;
 }
 
 /** The ring and the net hang between a hand and the ball: nobody reaches through them. */
@@ -554,7 +556,7 @@ export function netBetween(p: PlayerState, ball: Vec3): boolean {
   if (length < 1e-6) return false;
   const t = -(p.pos.x * dx + p.pos.z * dz) / length;
   if (t <= 0 || t >= 1 || Math.hypot(p.pos.x + dx * t, p.pos.z + dz * t) > HOOP.rimRadius) return false;
-  const y = lerp(p.pos.y + BLOCK.shoulder, ball.y, t);
+  const y = lerp(p.pos.y + p.body.shoulder, ball.y, t);
   return y > HOOP.rimHeight - HOOP.netLength && y < HOOP.rimHeight + HOOP.rimTube;
 }
 
@@ -603,8 +605,8 @@ export function hasWayToRim(from: Vec3, kind: 'layup' | 'dunk'): boolean {
   return Math.abs(x) > HOOP.boardHalfWidth + BALL.radius;
 }
 
-/** The dribbler's body stands between a reaching hand and the ball. */
-export function isShielded(from: Flat, ball: Flat, body: Flat, cover: number): boolean {
+/** The dribbler's body, which is this wide, stands between a reaching hand and the ball. */
+export function isShielded(from: Flat, ball: Flat, body: Flat, cover: number, radius: number): boolean {
   const dx = ball.x - from.x;
   const dz = ball.z - from.z;
   const bx = body.x - from.x;
@@ -612,7 +614,7 @@ export function isShielded(from: Flat, ball: Flat, body: Flat, cover: number): b
   const d = Math.hypot(dx, dz);
   if (d < 1e-6) return false;
   const along = (bx * dx + bz * dz) / d;
-  return along > 0 && along < d && Math.abs(bx * dz - bz * dx) / d < lerp(STEAL.shield, STEAL.guardedShield, cover);
+  return along > 0 && along < d && Math.abs(bx * dz - bz * dx) / d < lerp(STEAL.shield, STEAL.guardedShield, cover) * (radius / MOVE.bodyRadius);
 }
 
 /** The backboard is between a player and something at the height of the ball. */

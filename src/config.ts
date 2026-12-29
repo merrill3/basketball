@@ -7,9 +7,9 @@
  * After a change to shooting, defense or the opponent, `npm run sim` prints the
  * new shot percentages and win rates.
  *
- * Both players always use the same values. The opponent has no section of its
- * own for speed, jumping or shooting accuracy: difficulty only changes how it
- * sees, decides and times things (see OPPONENT at the bottom).
+ * The rules are the same for both players. What differs between people is their body: height, weight and a few
+ * talents (BUILDS), and speed, reach and jump follow from those in the same way for everybody, you included.
+ * The computer gets nothing on top: OPPONENT at the bottom only says how it sees, decides and times things.
  */
 
 /* ------------------------------------------------------------------ */
@@ -275,6 +275,64 @@ export const MOVE = {
   bumpNoSprint: 0.32,
 };
 
+/**
+ * What a player brings along. Height and weight come first, and most of what a body can do follows from them the
+ * way it does for real players: see src/sim/body.ts for the rules and BODY for how strong each effect is.
+ * The rest says how this person differs from others of that size. 0.5 is usual, 0 and 1 are far from it.
+ */
+export interface Build {
+  /** In meters and in kilograms. */
+  height: number;
+  mass: number;
+  /** Length of the arms compared to others of this height. */
+  arms: number;
+  /** How high they jump, how quick the first step and the turns are, how strong the upper body is, and how long the breath lasts. */
+  spring: number;
+  quick: number;
+  strength: number;
+  engine: number;
+  /** How well they look after the ball. */
+  handling: number;
+}
+
+/** The numbers above in MOVE, and those in JUMP, BLOCK and so on, are those of a player of this size. */
+export const USUAL: Build = { height: 1.92, mass: 88, arms: 1, spring: 0.5, quick: 0.5, strength: 0.5, engine: 0.5, handling: 0.5 };
+
+/** How much size matters. Each is a power: 0 would be nothing at all, 1 in proportion. */
+export const BODY = {
+  /** Jump height: heavier is lower, and pounds that the height does not explain cost more. */
+  jumpMass: -0.25,
+  jumpStout: -0.5,
+  /**
+   * Top speed. Real differences are more than twice as big. But whoever has the ball is only 6% slower than their
+   * defender, and all of defense lives from that. It never differs by more than `mostSpeed` either way.
+   */
+  speedMass: -0.12,
+  mostSpeed: 0.05,
+  /** Getting going, and stopping and turning. This is where weight can be seen: a heavy body needs a third more room to stop than a light one. */
+  startMass: -0.35,
+  stopMass: -0.5,
+  /** Breath that a sprint or a jump costs. */
+  effortMass: 0.3,
+  /** Shoving: a shoulder moves somebody by the square root of the difference in strength, within these. */
+  shoveLeast: 0.75,
+  shoveMost: 1.3,
+  /** Two who push at each other: the stronger one gains ground at this many m/s times the share they are stronger by. */
+  gainsGround: 2,
+  /** What the skills above add between 0 and 1. */
+  spring: 0.2,
+  quickSpeed: 0.06,
+  quickStart: 0.16,
+  strength: 0.3,
+  engine: 0.3,
+  handling: 0.4,
+  /** A hand counts for this much more in front of a shooter for every meter it gets above the usual, within this share. */
+  overTheTop: 1,
+  overTheTopMost: 0.25,
+  /** Share of a longer arm that shows when reaching around somebody for the ball. */
+  poke: 0.6,
+};
+
 export const DRIBBLE = {
   /** Where the ball bounces: this far to the side of the body, and this far in front. */
   side: 0.36,
@@ -457,6 +515,8 @@ export const SHOT = {
 
 /** Shots near the rim on the move become a layup or a dunk. */
 export const FINISH = {
+  /** Only somebody whose hand gets this high at the top of a running jump dunks. The ring is at 3.05 m. */
+  dunkTouch: 3.45,
   /** Largest distance from the hoop at which a moving shot becomes a layup. */
   range: 3.1,
   /** You must be moving toward the hoop at least this fast. */
@@ -1180,6 +1240,22 @@ export const TACTICS = {
   showStamina: 40,
   /** Time it takes to swing the stick around to a new direction. */
   stickTime: 0.045,
+};
+
+/** Everybody who can stand on the court. */
+export type Who = 'you' | Rival;
+
+/** How tall and how heavy everybody is, and what they make of it. */
+export const BUILDS: Record<Who, Build> = {
+  /** The size that everything was tuned for, so your own timing stays what it is. */
+  you: USUAL,
+  bot: USUAL,
+  /** All arms and legs, and nothing to push with yet. */
+  tymko: { height: 1.86, mass: 68, arms: 1.02, spring: 0.45, quick: 0.5, strength: 0.2, engine: 0.45, handling: 0.6 },
+  /** The smallest, and gone before you have turned. The ring is out of reach, even on the run. */
+  lesia: { height: 1.78, mass: 66, arms: 1, spring: 0.25, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85 },
+  /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
+  ostap: { height: 2.02, mass: 112, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.45, handling: 0.45 },
 };
 
 export const OPPONENT: Record<Rival, OpponentTuning> = {

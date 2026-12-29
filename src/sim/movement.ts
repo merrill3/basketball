@@ -1,4 +1,5 @@
-import { COURT, FLAIR, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
+import { BODY, COURT, FLAIR, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
+import { USUAL_BODY } from './body.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
@@ -27,6 +28,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     cross: 'front',
     crosses: 0,
     handle: 'calm',
+    body: USUAL_BODY,
     flourish: null,
     flourishFor: 0,
     landed: 0,
@@ -104,11 +106,11 @@ export const isHandMove = ({ action }: PlayerState): boolean =>
 
 export const speedOf = (p: PlayerState): number => Math.hypot(p.vel.x, p.vel.z);
 
-/** Top speed right now. The same for both players in the same situation. */
+/** Top speed right now. The same for two bodies of the same kind in the same situation. */
 export function topSpeed(p: PlayerState, hasBall: boolean): number {
-  let speed = p.sprinting ? MOVE.sprintSpeed : MOVE.runSpeed;
+  let speed = p.sprinting ? p.body.sprint : p.body.run;
   if (hasBall) speed *= p.burst > 0 ? HESITATION.withBall : MOVE.withBallFactor;
-  if (p.action === 'stumble') speed = MOVE.runSpeed * STUMBLE.speedFactor;
+  if (p.action === 'stumble') speed = p.body.run * STUMBLE.speedFactor;
   else if (p.action === 'land') speed *= p.actionLength > JUMP.landTime ? JUMP.followSpeed : JUMP.landSpeed;
   return speed;
 }
@@ -155,15 +157,15 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
 
     // Caught on the wrong foot, the legs cannot push back as hard as they would like.
     const wrong = p.cutTime > 0 && dx * p.cutX + dz * p.cutZ < 0 ? p.caught * FLAIR.heavy : 0;
-    const grip = (p.action === 'stumble' ? STUMBLE.grip : 1) * (1 - wrong);
-    const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
-    const start = lerp(MOVE.accel, MOVE.sprintAccel, p.burst > 0 ? 0 : smooth((speed / running - 0.7) / 0.3)) * legsOf(p) * (1 - wrong);
+    const grip = (p.action === 'stumble' ? STUMBLE.grip : 1) * (1 - wrong) * p.body.stop;
+    const running = p.body.run * (hasBall ? MOVE.withBallFactor : 1);
+    const start = lerp(MOVE.accel, MOVE.sprintAccel, p.burst > 0 ? 0 : smooth((speed / running - 0.7) / 0.3)) * legsOf(p) * (1 - wrong) * p.body.start;
     const back = clamp01(-(wx * ux + wz * uz));
     const brake = lerp(MOVE.brake, MOVE.brakeBack, back) * grip;
     // Feet that stand still while a body leans on them hold with all they have, however slowly they slide.
     const digsIn = p.touched > 0 && length < 0.1;
     const alongStep = digsIn ? clamp(along, -brake * dt, 0) : push(along, along < 0 ? brake : start, dt);
-    const sprintShare = clamp01((speed - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
+    const sprintShare = clamp01((speed - p.body.run) / (p.body.sprint - p.body.run));
     const sideStep = push(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip, dt);
     p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
     p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);
@@ -189,17 +191,17 @@ export function stopAtLines(p: PlayerState, wx: number, wz: number, dt: number):
 /** Speed toward a line that the feet take off, so that a slide ends in front of it. */
 function overrun(p: PlayerState, room: number, speed: number, wanted: number, dt: number): number {
   if (speed <= 0 || (wanted > 0.1 && p.catchCare <= 0)) return 0;
-  return clamp(speed - safeToward(room), 0, MOVE.lineBrake * dt);
+  return clamp(speed - safeToward(p, room), 0, MOVE.lineBrake * dt);
 }
 
 /** The highest speed from which the feet still stop `room` meters on, in front of a line. */
-const safeToward = (room: number): number => Math.sqrt(2 * MOVE.brake * Math.max(0, room - MOVE.lineRoom));
+const safeToward = (p: PlayerState, room: number): number => Math.sqrt(2 * MOVE.brake * p.body.stop * Math.max(0, room - MOVE.lineRoom));
 
 /** Keeps a dash that the stick does not steer from going over a line. */
 export function dashInside(p: PlayerState): void {
   const x = p.pos.x < 0 ? -1 : 1;
-  p.wantX = x * Math.min(x * p.wantX, safeToward(COURT.halfWidth - x * p.pos.x));
-  p.wantZ = clamp(p.wantZ, -safeToward(p.pos.z - COURT.baselineZ), safeToward(COURT.topZ - p.pos.z));
+  p.wantX = x * Math.min(x * p.wantX, safeToward(p, COURT.halfWidth - x * p.pos.x));
+  p.wantZ = clamp(p.wantZ, -safeToward(p, p.pos.z - COURT.baselineZ), safeToward(p, COURT.topZ - p.pos.z));
 }
 
 /** Sets the speed of a crossover that ends in front of the lines, unless the stick pushes over one. */
@@ -207,9 +209,9 @@ export function crossInside(p: PlayerState, input: PlayerInput): void {
   p.wantX = p.dashX;
   p.wantZ = p.dashZ;
   const x = p.dashX < 0 ? -1 : 1;
-  if (x * input.moveX < 0.1) p.wantX = x * Math.min(x * p.dashX, safeToward(COURT.halfWidth - x * p.pos.x));
-  if (-input.moveZ < 0.1) p.wantZ = Math.max(p.wantZ, -safeToward(p.pos.z - COURT.baselineZ));
-  if (input.moveZ < 0.1) p.wantZ = Math.min(p.wantZ, safeToward(COURT.topZ - p.pos.z));
+  if (x * input.moveX < 0.1) p.wantX = x * Math.min(x * p.dashX, safeToward(p, COURT.halfWidth - x * p.pos.x));
+  if (-input.moveZ < 0.1) p.wantZ = Math.max(p.wantZ, -safeToward(p, p.pos.z - COURT.baselineZ));
+  if (input.moveZ < 0.1) p.wantZ = Math.min(p.wantZ, safeToward(p, COURT.topZ - p.pos.z));
 }
 
 /** Whoever catches the ball in the air above the court also comes down on it, whatever pushes them. */
@@ -236,7 +238,7 @@ export function runOut(p: PlayerState, to: { x: number; z: number } | null, dt: 
   const dz = p.wantZ - p.vel.z;
   const missing = Math.hypot(dx, dz);
   if (missing < 1e-6) return;
-  const r = MOVE.bodyRadius + 0.1;
+  const r = p.body.radius + 0.1;
   const inFrontOf = (room: number, speed: number): number => (speed > 0 ? speed ** 2 / (2 * Math.max(0.05, room)) : 0);
   const most = Math.max(
     MOVE.runOut,
@@ -250,7 +252,7 @@ export function runOut(p: PlayerState, to: { x: number; z: number } | null, dt: 
 }
 
 /** Slows to a stop without any input. */
-export function coast(p: PlayerState, dt: number, rate = MOVE.brake): void {
+export function coast(p: PlayerState, dt: number, rate = MOVE.brake * p.body.stop): void {
   const speed = speedOf(p);
   if (speed < 1e-6) return;
   const k = Math.max(0, speed - rate * dt) / speed;
@@ -268,11 +270,12 @@ export function turnToward(p: PlayerState, yaw: number, dt: number, pushed = fal
   // Nearly the other way around: whoever is turning already goes on the same way.
   if (Math.abs(left) > 2.6 && left * p.turning < 0) left += Math.sign(p.turning) * Math.PI * 2;
   const most = radians(p.comesAround > 0 ? Math.min(turn.most, TRICKS.comeAround.most) : turn.most);
-  const stop = radians(turn.stop);
+  const agile = lerp(1, p.body.stop, 0.5);
+  const stop = radians(turn.stop) * agile;
   const far = Math.abs(left);
   const wanted = Math.sign(left) * Math.min(most, far * (ease ?? turn.ease), Math.sqrt(1.6 * stop * far));
   const faster = Math.abs(wanted) > Math.abs(p.turning) && wanted * p.turning >= 0;
-  const change = (faster ? radians(turn.start) : stop) * dt;
+  const change = (faster ? radians(turn.start) * agile : stop) * dt;
   p.turning += clamp(wanted - p.turning, -change, change);
   p.facing = wrapAngle(p.facing + p.turning * dt);
 }
@@ -283,7 +286,7 @@ export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): v
   const shaken = p.bumped > MOVE.bumpTime - MOVE.bumpNoSprint;
   p.sprinting = input.sprint && moving && grounded && !p.winded && p.stamina > 0 && !shaken;
   if (p.sprinting) {
-    p.stamina -= STAMINA.sprintDrain * dt;
+    p.stamina -= STAMINA.sprintDrain * p.body.effort * dt;
     if (p.stamina <= 0) {
       p.stamina = 0;
       p.winded = true;
@@ -297,7 +300,7 @@ export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): v
 }
 
 export function spendStamina(p: PlayerState, amount: number): void {
-  p.stamina = Math.max(0, p.stamina - amount);
+  p.stamina = Math.max(0, p.stamina - amount * p.body.effort);
   if (p.stamina <= 0) p.winded = true;
 }
 
@@ -331,7 +334,7 @@ function catchAt(p: PlayerState, axis: 'x' | 'z', fence: number, way: 1 | -1): v
 
 /** Bodies stop at the fence and at the pole. */
 export function stayInYard(p: PlayerState): void {
-  const r = MOVE.bodyRadius;
+  const r = p.body.radius;
   catchAt(p, 'x', FENCE.x - r, 1);
   catchAt(p, 'x', r - FENCE.x, -1);
   catchAt(p, 'z', FENCE.maxZ - r, 1);
@@ -372,8 +375,8 @@ export function walkTo(p: PlayerState, x: number, z: number, pace: number, foe: 
       wz = tz / length;
       return true;
     };
-    if (!around(foe.pos.x, foe.pos.z, MOVE.bodyRadius * 2 + 0.25)) {
-      around(0, HOOP.poleZ, MOVE.bodyRadius + HOOP.poleRadius + 0.2);
+    if (!around(foe.pos.x, foe.pos.z, p.body.radius + foe.body.radius + 0.25)) {
+      around(0, HOOP.poleZ, p.body.radius + HOOP.poleRadius + 0.2);
     }
   }
   const speed = Math.min(pace, gap * 4.5, Math.sqrt(2 * MOVE.walkBrake * gap));
@@ -401,14 +404,14 @@ const MEET = 0.3;
  * instead of cut off, and whoever comes past at an angle slides along. Whoever
  * stands still holds their ground, the defender before the ball handler, and a
  * defender who runs into someone in the air bounces off. Otherwise both give way
- * equally. Returns how hard the ball handler ran into a defender who was in the way, or 0.
+ * equally, as far as they are equally strong. Returns how hard the ball handler ran into a defender who was in the way, or 0.
  */
 export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null, dt: number): number {
   if (Math.abs(a.pos.y - b.pos.y) > 1.3) return 0;
   const dx = b.pos.x - a.pos.x;
   const dz = b.pos.z - a.pos.z;
   const d = Math.hypot(dx, dz);
-  const solid = MOVE.bodyRadius * 2;
+  const solid = a.body.radius + b.body.radius;
   const reach = solid + MOVE.bodyGive;
   if (d >= reach) return 0;
   a.touched = CONTACT_TIME;
@@ -438,6 +441,9 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
       if (holder) giveA = holder === a ? 1 - hold : hold;
     }
   }
+  // The stronger one gives less ground, whatever else is going on. Whoever gives none still gives none.
+  const [strongA, strongB] = [a.body.strength, b.body.strength];
+  giveA = (giveA * strongB) / (giveA * strongB + (1 - giveA) * strongA);
   const giveB = 1 - giveA;
 
   let hit = 0;
@@ -461,7 +467,8 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   if (pushes(a) && pushes(b)) {
     // Chest to chest, both with all they have: whoever is stronger gains ground slowly.
     const drift = ((a.vel.x + b.vel.x) * nx + (a.vel.z + b.vel.z) * nz) / 2;
-    const held = drift * (1 - Math.exp(-MOVE.contactLock * depth * dt));
+    const gains = (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
+    const held = (drift - gains) * (1 - Math.exp(-MOVE.contactLock * depth * dt));
     a.vel.x -= nx * held;
     a.vel.z -= nz * held;
     b.vel.x -= nx * held;

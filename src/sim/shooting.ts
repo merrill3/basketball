@@ -1,5 +1,6 @@
 import { CONTEST, COURT, FINISH, FLOATER, REVERSE, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
+import { overTheTop } from './body.ts';
 import { RIM_CENTER } from './court.ts';
 import type { Rng } from './rng.ts';
 import type { Form, PlayerState, Pressure, ShotKind, Timing } from './types.ts';
@@ -31,8 +32,8 @@ export function coverOf(
 
 /**
  * How closely a shooter is guarded, 0 to 1: distance to the defender, whether
- * the defender is between the shooter and the hoop, and whether their hands
- * are up in the air.
+ * the defender is between the shooter and the hoop, whether their hands
+ * are up in the air, and how far over the ball those get.
  */
 export function contestLevel(shooter: PlayerState, defender: PlayerState): number {
   const behind = behindOf(shooter.shot?.kind ?? null, defender.airborne);
@@ -44,7 +45,7 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
     hands = lerp(CONTEST.standing, CONTEST.jumping, clamp01(defender.pos.y / 0.4));
     if (defender.bit) hands *= SHOT.bitPressure;
   }
-  return clamp01(near * front * hands * shieldOf(shooter, defender));
+  return clamp01(near * front * hands * overTheTop(shooter.body, defender.body) * shieldOf(shooter, defender));
 }
 
 /** The ring is between a reverse layup and whoever stayed on the other side of it. */

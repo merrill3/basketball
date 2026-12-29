@@ -9,20 +9,18 @@ import {
   HAND_MOVES,
   HESITATION,
   JUMP,
-  MOVE,
   OPPONENT,
-  REBOUND,
-  REBOUND_HELP,
   REVERSE,
   SHOT,
   SHOULDER,
   SPIN,
-  STEAL,
   STEP_BACK,
   TACTICS,
   FLAIR,
 } from '../config.ts';
 import type { Rival, OpponentTuning } from '../config.ts';
+import type { Body } from './body.ts';
+import { girth, overTheTop, USUAL_BODY } from './body.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import { looseFrom } from './flair.ts';
 import type { Game } from './game.ts';
@@ -31,6 +29,7 @@ import { dribblePeriod, exposure, exposureAt, isShielded } from './hands.ts';
 import { meetBall, riseTime } from './intercept.ts';
 import { speedOf } from './movement.ts';
 import { Rng } from './rng.ts';
+import { apexTimeOf } from './shooting.ts';
 import type { Action, PlayerId, PlayerInput, PlayerState, ShotKind, Trick } from './types.ts';
 import { idleInput, other } from './types.ts';
 import { clamp, clamp01, lerp } from './vec.ts';
@@ -87,6 +86,8 @@ export class Opponent {
   private readonly out = idleInput();
   private readonly memory: Sight[] = [];
   private readonly delay: number;
+  /** The other player's: anybody can see how tall and wide they are. */
+  private foe: Body = USUAL_BODY;
 
   private clock = 0;
   private startsAt = 0;
@@ -187,6 +188,7 @@ export class Opponent {
     }
 
     const me = game.players[this.id];
+    this.foe = game.players[other(this.id)].body;
     const mine = game.ball.owner === this.id;
     // Every new loose ball has to be read again.
     if (mine || seen.hasBall) this.readShot = false;
@@ -426,13 +428,13 @@ export class Opponent {
   private expectedContest(me: PlayerState, foe: { x: number; z: number }, rush: number): number {
     const dx = foe.x - me.pos.x;
     const dz = foe.z - me.pos.z;
-    const closing = 0.2 + 0.55 * this.tuning.anticipation + rush * TACTICS.releaseTime;
+    const closing = 0.2 + 0.55 * this.tuning.anticipation + rush * (TACTICS.releaseTime + (apexTimeOf(me.body.jump) - apexTimeOf(JUMP.speed)));
     const gap = Math.max(0, Math.hypot(dx, dz) - closing);
     const near = 1 - clamp01((gap - CONTEST.near) / (CONTEST.far - CONTEST.near));
     const d = Math.max(0.1, hoopDistance(me.pos));
     const front = gap < 0.05 ? 1 : -(dx * me.pos.x + dz * me.pos.z) / (Math.hypot(dx, dz) * d);
     // Defenders do not always get a hand up in time, but one who comes running usually does.
-    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * lerp(0.5, 0.9, clamp01(rush / 3));
+    return near * lerp(CONTEST.behind, 1, clamp01(front + 0.4)) * lerp(0.5, 0.9, clamp01(rush / 3)) * overTheTop(me.body, this.foe);
   }
 
   /** Speed at which the defender comes at it, as far as this opponent takes notice. */
@@ -596,7 +598,7 @@ export class Opponent {
     const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
     // Someone close enough to meet a dunk at the rim: lay it up early instead.
     const guarded = lane.ahead > -0.9 && lane.ahead < d + 0.3 && Math.abs(lane.off) < 0.9;
-    const layup = this.laysUp || (guarded && this.seesBlocker);
+    const layup = this.laysUp || !me.body.dunks || (guarded && this.seesBlocker);
     const from = layup ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
     if (d < from && !(layup && toward >= FINISH.dunkSpeed) && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
       this.press(me, foe);
@@ -606,7 +608,7 @@ export class Opponent {
     let tz = 0;
     if (lane.ahead > 0.1 && lane.ahead < d - 0.4 && Math.abs(lane.off) < 1) {
       // Go around: aim past the defender's shoulder.
-      const wide = 1.05;
+      const wide = 1.05 + girth(me.body, this.foe);
       tx = foe.x + -lane.uz * this.side * wide;
       tz = foe.z + lane.ux * this.side * wide;
     }
@@ -629,9 +631,9 @@ export class Opponent {
     const dx = foe.x - me.pos.x;
     const dz = foe.z - me.pos.z;
     const gap = Math.max(0.01, Math.hypot(dx, dz));
-    if (gap > SHOULDER.range + 0.4) this.met = false;
+    if (gap > SHOULDER.range + girth(me.body, this.foe) + 0.4) this.met = false;
     if (this.plan !== 'drive') return false;
-    if (!this.met && gap < SHOULDER.range + 0.1 && this.lane(me, foe).ahead > 0.3) {
+    if (!this.met && gap < SHOULDER.range + girth(me.body, this.foe) + 0.1 && this.lane(me, foe).ahead > 0.3) {
       this.met = true;
       const ready = me.shoulderCooldown <= 0 && me.stamina > TACTICS.showStamina;
       if (ready && this.rng.chance(this.tuning.shoulderChance)) this.leanUntil = this.clock + TACTICS.leanTime;
@@ -847,7 +849,7 @@ export class Opponent {
   /** Moves toward a point, slowing down in time to stop on it. */
   private goTo(me: PlayerState, x: number, z: number, leadX = 0, leadZ = 0, hurry = false): void {
     const { out } = this;
-    const top = hurry ? MOVE.sprintSpeed : MOVE.runSpeed;
+    const top = hurry ? me.body.sprint : me.body.run;
     let wx = (x - me.pos.x) * 5.5 + leadX;
     let wz = (z - me.pos.z) * 5.5 + leadZ;
     const want = Math.hypot(wx, wz);
@@ -857,7 +859,7 @@ export class Opponent {
     }
     out.moveX = wx / top;
     out.moveZ = wz / top;
-    out.sprint = hurry && want > MOVE.runSpeed * 0.95;
+    out.sprint = hurry && want > me.body.run * 0.95;
   }
 
   /** Whoever was just fooled falls for the next change of direction less often. */
@@ -987,7 +989,7 @@ export class Opponent {
         run.x * lead,
         run.z * lead,
         // Sprint to stay in front of a drive, or to close out on open space.
-        (Math.hypot(seen.vx, seen.vz) > MOVE.runSpeed * 0.95 || gap > room + 0.8) && me.stamina > 12,
+        (Math.hypot(seen.vx, seen.vz) > me.body.run * 0.95 || gap > room + 0.8) && me.stamina > 12,
       );
     }
 
@@ -996,21 +998,21 @@ export class Opponent {
 
   /** Someone comes straight in with their body: a good defender stops their feet and takes it. */
   private brace(me: PlayerState, seen: Sight, gap: number): boolean {
-    if (gap > SHOULDER.range + 0.5) this.met = false;
+    if (gap > SHOULDER.range + girth(me.body, this.foe) + 0.5) this.met = false;
     const at = (seen.vx * (me.pos.x - seen.x) + seen.vz * (me.pos.z - seen.z)) / Math.max(0.1, gap);
-    if (!this.met && gap < SHOULDER.range + 0.25 && (me.touched > 0 || at > 1)) {
+    if (!this.met && gap < SHOULDER.range + girth(me.body, this.foe) + 0.25 && (me.touched > 0 || at > 1)) {
       this.met = true;
       if (this.rng.chance(this.tuning.braceChance)) this.braceUntil = this.clock + this.rng.range(...TACTICS.braceTime);
     }
     // It holds its ground for as long as they push into it, and lets go once they turn off or back out.
     const past = Math.hypot(seen.vx, seen.vz) - Math.abs(at);
-    if (past > TACTICS.turnedOff || gap > SHOULDER.range + 0.35) this.braceUntil = 0;
+    if (past > TACTICS.turnedOff || gap > SHOULDER.range + girth(me.body, this.foe) + 0.35) this.braceUntil = 0;
     return this.clock < this.braceUntil && hoopDistance(me.pos) < Math.hypot(seen.x, seen.z);
   }
 
   private maybeSteal(me: PlayerState, seen: Sight, gap: number): void {
     const { rng, tuning, out } = this;
-    if (seen.playTime < TACTICS.settles || gap > STEAL.reach + 0.45 || me.stealCooldown > 0 || me.stamina < 18) return;
+    if (seen.playTime < TACTICS.settles || gap > me.body.poke + 0.45 || me.stealCooldown > 0 || me.stamina < 18) return;
     if (rng.chance(tuning.stealRate * STEP)) {
       if (rng.chance(tuning.stealPatience)) {
         this.eyesBallUntil = this.clock + rng.range(...TACTICS.eyesBall);
@@ -1026,8 +1028,8 @@ export class Opponent {
       if (exposureAt(phase) < seen.loose) return;
       const ahead = tuning.reaction * tuning.anticipation;
       const ball = { x: seen.ballX + seen.vx * ahead, z: seen.ballZ + seen.vz * ahead };
-      if (Math.hypot(ball.x - me.pos.x, ball.z - me.pos.z) > STEAL.reach - 0.1) return;
-      if (isShielded(me.pos, ball, this.guess(seen), seen.cover)) return;
+      if (Math.hypot(ball.x - me.pos.x, ball.z - me.pos.z) > me.body.poke - 0.1) return;
+      if (isShielded(me.pos, ball, this.guess(seen), seen.cover, this.foe.radius)) return;
       this.eyesBallUntil = 0;
       out.steal = true;
     }
@@ -1036,7 +1038,7 @@ export class Opponent {
   /** Steps back into the court, out of the way of a ball that should not be touched. */
   private keepClear(me: PlayerState, x: number, z: number): void {
     const d = Math.max(0.1, Math.hypot(me.pos.x - x, me.pos.z - z));
-    if (d > REBOUND.airReach + 0.7) return;
+    if (d > me.body.airGrab + 0.7) return;
     const inX = clamp(me.pos.x + (me.pos.x - x) / d, 0.6 - COURT.halfWidth, COURT.halfWidth - 0.6);
     const inZ = clamp(me.pos.z + (me.pos.z - z) / d, COURT.baselineZ + 0.6, COURT.topZ - 0.6);
     this.goTo(me, inX, inZ, 0, 0, true);
@@ -1080,7 +1082,7 @@ export class Opponent {
     this.goTo(me, bx, bz, 0, 0, true);
 
     // Up in the air is the first place to get it: jump in time.
-    const rise = riseTime(y - REBOUND_HELP.hands);
+    const rise = riseTime(me, y);
     if (wait !== null && rise !== null && rise > 0 && wait <= rise + JUMP.gather + STEP && me.stamina > 8) {
       if (rng.chance(tuning.reboundRead * STEP * 25)) this.jumpSteps = 2;
     }
