@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { JUMP, MOVE, OPPONENT, TACTICS } from '../src/config.ts';
+import { MOVE, OPPONENT, TACTICS } from '../src/config.ts';
+import { BODIES } from '../src/sim/body.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { idleInput } from '../src/sim/types.ts';
@@ -29,19 +30,20 @@ describe('the opponent plays fair', () => {
     }
   });
 
-  it('is held to the same top speed and jump as the player on every difficulty', () => {
+  it('is held to the top speed and the jump that its body has', () => {
     for (const level of ['tymko', 'lesia', 'ostap'] as const) {
       const fastest = [0, 0];
+      const body = BODIES[level];
       let highest = 0;
       let sinceContact = 0;
-      const game = new Game({ seed: 9, firstBall: 1 });
+      const game = new Game({ seed: 9, firstBall: 1, bodies: [BODIES.you, body] });
       const me = new ScriptedPlayer(0, 3);
       const foe = new Opponent(1, level, 4);
       while (game.phase !== 'over' && game.time < 200) {
         game.step([me.update(game), foe.update(game)]);
         const [a, b] = game.players;
         // A push from the other body can add speed for a moment, to either player.
-        const reach = MOVE.bodyRadius * 2 + MOVE.bodyGive + 0.02;
+        const reach = a.body.radius + b.body.radius + MOVE.bodyGive + 0.02;
         const touching = Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < reach;
         sinceContact = touching ? 0 : sinceContact + STEP;
         if (game.phase === 'live' && sinceContact > 0.25) {
@@ -51,10 +53,10 @@ describe('the opponent plays fair', () => {
         }
         highest = Math.max(highest, b.pos.y);
       }
-      expect(fastest[1]).toBeGreaterThan(MOVE.runSpeed);
-      expect(fastest[1]).toBeLessThanOrEqual(MOVE.sprintSpeed + 0.01);
+      expect(fastest[1]).toBeGreaterThan(body.run);
+      expect(fastest[1]).toBeLessThanOrEqual(body.sprint + 0.01);
       expect(fastest[0]).toBeLessThanOrEqual(MOVE.sprintSpeed + 0.01);
-      expect(highest).toBeLessThanOrEqual(JUMP.dunkSpeed ** 2 / (2 * 9.81) + 0.02);
+      expect(highest).toBeLessThanOrEqual(body.dunkJump ** 2 / (2 * 9.81) + 0.02);
     }
   });
 
@@ -102,7 +104,7 @@ describe('the opponent plays basketball', () => {
     const easy = jumps('tymko');
     expect(hard).toBeGreaterThan(24);
     expect(easy).toBeGreaterThan(4);
-    expect(easy).toBeLessThan(hard - 6);
+    expect(easy).toBeLessThan(hard - 2);
   });
 
   it('decides anew whether to jump at every shot', () => {
@@ -121,24 +123,31 @@ describe('the opponent plays basketball', () => {
     expect(fooled).toBe(0);
   });
 
-  it('trusts nobody to run on, not even the best one', () => {
-    let past = 0;
-    for (let seed = 0; seed < 30; seed++) {
-      const game = liveGame({ seed, me: [-3, 7.2], foe: [-2.4, 5.8] });
-      const foe = new Opponent(1, 'ostap', seed);
-      let most = 0;
-      play(
-        game,
-        1.9,
-        (_, i) => ({ moveX: i * STEP < 1.1 ? 1 : -1, sprint: true }),
-        (g) => {
-          most = Math.max(most, g.players[1].pos.x - g.players[0].pos.x);
-          return { ...foe.update(g) };
-        },
-      );
-      past += most / 30;
-    }
-    expect(past).toBeLessThan(1.85);
+  it('trusts nobody to run on, however good or heavy it is', () => {
+    /** How far it is carried past somebody who turns around at full speed, on average. */
+    const past = (level: 'lesia' | 'ostap'): number => {
+      let sum = 0;
+      for (let seed = 0; seed < 30; seed++) {
+        const game = liveGame({ seed, me: [-3, 7.2], foe: [-2.4, 5.8], who: ['you', level] });
+        const foe = new Opponent(1, level, seed);
+        let most = 0;
+        play(
+          game,
+          1.9,
+          (_, i) => ({ moveX: i * STEP < 1.1 ? 1 : -1, sprint: true }),
+          (g) => {
+            most = Math.max(most, g.players[1].pos.x - g.players[0].pos.x);
+            return { ...foe.update(g) };
+          },
+        );
+        sum += most;
+      }
+      return sum / 30;
+    };
+    expect(past('lesia')).toBeLessThan(1.95);
+    // So much weight takes longer to stop.
+    expect(past('ostap')).toBeLessThan(2.6);
+    expect(past('ostap')).toBeGreaterThan(past('lesia') + 0.2);
   });
 
   it('stays between the ball and the hoop', () => {

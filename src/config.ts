@@ -516,7 +516,7 @@ export const SHOT = {
 /** Shots near the rim on the move become a layup or a dunk. */
 export const FINISH = {
   /** Only somebody whose hand gets this high at the top of a running jump dunks. The ring is at 3.05 m. */
-  dunkTouch: 3.45,
+  dunkTouch: 3.5,
   /** Largest distance from the hoop at which a moving shot becomes a layup. */
   range: 3.1,
   /** You must be moving toward the hoop at least this fast. */
@@ -1255,7 +1255,7 @@ export const BUILDS: Record<Who, Build> = {
   /** The smallest, and gone before you have turned. The ring is out of reach, even on the run. */
   lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
-  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.15, strength: 0.9, engine: 0.3, handling: 0.45 },
+  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.45 },
 };
 
 export const OPPONENT: Record<Rival, OpponentTuning> = {
@@ -1373,13 +1373,13 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
   },
   ostap: {
     handle: 'heavy',
-    reaction: 0.21,
-    anticipation: 0.6,
+    reaction: 0.215,
+    anticipation: 0.5,
     timingSpread: 0.075,
     thinkTime: 0.14,
     patience: [0.4, 1.3],
     mistakeChance: 0.25,
-    biteChance: 0.35,
+    biteChance: 0.32,
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],

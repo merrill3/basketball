@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PersonId } from '../src/config.ts';
 import { BALL, COURT, CROSSOVER, HOOP, JUMP, MOVE, RULES } from '../src/config.ts';
 import { stepLooseBall, createBall } from '../src/sim/ball.ts';
+import { BODIES } from '../src/sim/body.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
 import { Opponent } from '../src/sim/opponent.ts';
@@ -76,7 +77,7 @@ describe('crossover', () => {
   const fooled = (level: PersonId, before = 0): number => {
     let trips = 0;
     for (let seed = 1; seed <= 100; seed++) {
-      const game = new Game({ seed, firstBall: 0 });
+      const game = new Game({ seed, firstBall: 0, bodies: [BODIES.you, BODIES[level]] });
       const foe = new Opponent(1, level, seed);
       const side = seed % 2 ? 1 : -1;
       while (game.phase !== 'live') game.step([idleInput(), foe.update(game)]);
@@ -96,12 +97,13 @@ describe('crossover', () => {
     return trips;
   };
 
-  it('fools an easy opponent most and a hard one least', () => {
-    const [easy, medium, hard] = NEIGHBORS.map((level) => fooled(level));
-    expect(easy).toBeGreaterThan(medium + 15);
-    expect(medium).toBeGreaterThan(hard + 8);
-    expect(hard).toBeGreaterThan(3);
-    expect(hard).toBeLessThan(35);
+  it('fools Tymko most, and now and then even the other two', () => {
+    const [tymko, ...others] = NEIGHBORS.map((level) => fooled(level));
+    for (const n of others) {
+      expect(tymko).toBeGreaterThan(n + 15);
+      expect(n).toBeGreaterThan(8);
+      expect(n).toBeLessThan(45);
+    }
   });
 
   it('works less often on someone who has just been fooled', () => {

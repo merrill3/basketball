@@ -1,3 +1,5 @@
+import type { Who } from '../../src/config.ts';
+import { BODIES } from '../../src/sim/body.ts';
 import { Game, STEP } from '../../src/sim/game.ts';
 import { exposure } from '../../src/sim/hands.ts';
 import type { GameRules } from '../../src/sim/rules.ts';
@@ -13,11 +15,13 @@ export interface Setup {
   me?: [number, number];
   foe?: [number, number];
   rules?: GameRules;
+  /** Who the two are. Without it both have the usual body. */
+  who?: [Who, Who];
 }
 
 /** A game that is already in play, with both players where the test needs them. */
 export function liveGame(setup: Setup = {}): Game {
-  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0, rules: setup.rules });
+  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0, rules: setup.rules, bodies: setup.who && [BODIES[setup.who[0]], BODIES[setup.who[1]]] });
   const idle = idleInput();
   for (let i = 0; i < 600 && game.phase !== 'live'; i++) game.step([idle, idle]);
   if (game.phase !== 'live') throw new Error('the game never went live');
