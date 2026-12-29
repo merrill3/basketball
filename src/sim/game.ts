@@ -283,6 +283,7 @@ export class Game {
       each.noGrab = 0;
       each.jumpBuffer = 0;
       each.forDunk = false;
+      each.sinceRanFor = Infinity;
       each.stealBuffer = 0;
       each.crossoverBuffer = 0;
       each.cutTime = 0;
@@ -449,6 +450,7 @@ export class Game {
     p.guarded += ((hasBall ? this.threatTo(p) : 0) - p.guarded) * Math.min(1, STEP / 0.1);
     p.stealBuffer = stealDown ? CONTROLS.inputBuffer : Math.max(0, p.stealBuffer - STEP);
     p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
+    this.rememberRun(p, hasBall, pushed);
     // Holding the key keeps the jump waiting until the body is ready for it.
     if (shootDown) {
       p.jumpBuffer = CONTROLS.inputBuffer;
@@ -465,7 +467,7 @@ export class Game {
     if (hasBall && p.action === 'free' && (p.forDunk || (p.jumpBuffer > 0 && p.forFinish && this.shotAhead(p.id) === 'dunk'))) {
       // It is going to be a dunk: the run goes on by itself, and the thumb is free to pick which one.
       // The turn toward the hoop may cost a little speed, and somebody may step in: it goes on all the same.
-      if (p.jumpBuffer > 0 && p.catchPause <= 0 && this.almostDunks(p)) p.forDunk = true;
+      if (p.jumpBuffer > 0 && p.catchPause <= 0 && (this.almostDunks(p) || this.liftedFrom(p) === 'dunk')) p.forDunk = true;
       this.readTrick(p, input);
       input = straightAt(input, p);
     }
@@ -484,7 +486,7 @@ export class Game {
           this.windDown(p, hasBall);
           break;
         }
-        steer(p, input, hasBall, STEP);
+        steer(p, this.runsOut(p, input), hasBall, STEP);
         this.faceNaturally(p, hasBall);
         if (hasBall) this.switchHandNaturally(p);
         this.lean(p, hasBall);
@@ -757,7 +759,41 @@ export class Game {
   /** What a press on Shoot would turn into right now. */
   shotAhead(id: PlayerId): ShotKind {
     const p = this.players[id];
-    return this.almostDunks(p) ? 'dunk' : this.kindOf(p);
+    if (this.almostDunks(p)) return 'dunk';
+    const kind = this.kindOf(p);
+    if (kind === 'dunk') return kind;
+    const was = this.liftedFrom(p);
+    return was === 'jumper' ? kind : was;
+  }
+
+  /** Whoever lifts the thumb slows down at once. What the run was good for until then is what the press is meant for. */
+  private rememberRun(p: PlayerState, hasBall: boolean, pushed: number): void {
+    if (!hasBall || p.action !== 'free') p.sinceRanFor = Infinity;
+    else {
+      const lifted = pushed < 0.2;
+      if (!lifted || p.sinceRanFor === 0) p.ranFor = this.almostDunks(p) ? 'dunk' : this.kindOf(p);
+      p.sinceRanFor = lifted ? p.sinceRanFor + STEP : 0;
+    }
+  }
+
+  /** Nobody stops dead right in front of the hoop: a run at it goes on for a last step. */
+  private runsOut(p: PlayerState, input: PlayerInput): PlayerInput {
+    const lifted = p.sinceRanFor > 0 && p.sinceRanFor <= FINISH.lifted.step && p.ranFor !== 'jumper';
+    if (!lifted || Math.hypot(input.moveX, input.moveZ) > 0.2) return input;
+    const speed = Math.max(0.01, speedOf(p));
+    return { ...input, moveX: p.vel.x / speed, moveZ: p.vel.z / speed, sprint: speed > MOVE.runSpeed };
+  }
+
+  /** The dunk or layup that a run still counts as, a moment after the thumb went up. */
+  private liftedFrom(p: PlayerState): ShotKind {
+    if (p.sinceRanFor === 0 || p.sinceRanFor > FINISH.lifted.time || p.ranFor === 'jumper') return 'jumper';
+    const d = hoopDistance(p.pos);
+    const least = p.ranFor === 'dunk' ? FINISH.dunkSpeed : FINISH.minSpeed;
+    if (d > FINISH.dunkFrom || towardHoop(p) < least * FINISH.lifted.speed) return 'jumper';
+    if (p.ranFor === 'layup') return d <= FINISH.range && hasWayToRim(p.pos, 'layup') ? 'layup' : 'jumper';
+    const room = d >= FINISH.dunkMinRange && p.stamina >= FINISH.dunkStamina && !this.wallAhead(p);
+    if (room && hasWayToRim(p.pos, 'dunk')) return 'dunk';
+    return d <= FINISH.range ? 'layup' : 'jumper';
   }
 
   /** The way there decides about the kind of shot. */
@@ -766,8 +802,10 @@ export class Game {
     const toward = towardHoop(p);
     // The feet leave the ground a moment later, a bit farther on.
     const from = set(this.spot, p.pos.x + p.vel.x * FINISH.lastStep, 0, p.pos.z + p.vel.z * FINISH.lastStep);
+    // Once it is going to be a dunk, a short way to the ring needs less of a run.
+    const run = FINISH.dunkSpeed * (p.forDunk ? Math.min(1, d / FINISH.dunkMaxRange) : 1);
     if (
-      toward >= FINISH.dunkSpeed &&
+      toward >= run &&
       d >= FINISH.dunkMinRange &&
       d <= FINISH.dunkMaxRange &&
       p.stamina >= FINISH.dunkStamina &&
@@ -870,7 +908,13 @@ export class Game {
     }
     if (!p.forDunk) return false;
     if (hasBall) {
-      if (this.kindOf(p) !== 'jumper') return false;
+      const kind = this.kindOf(p);
+      const picksUp = kind !== 'dunk' && hoopDistance(p.pos) > FINISH.lifted.until && p.stamina >= FINISH.dunkStamina;
+      if (picksUp && towardHoop(p) > FINISH.minSpeed * FINISH.lifted.speed && !this.wallAhead(p)) {
+        p.jumpBuffer = CONTROLS.inputBuffer;
+        return true;
+      }
+      if (kind !== 'jumper') return false;
       // Somebody stepped in, but it is still a way to a layup.
       if (hoopDistance(p.pos) > FINISH.range && towardHoop(p) > FINISH.minSpeed) {
         p.jumpBuffer = CONTROLS.inputBuffer;

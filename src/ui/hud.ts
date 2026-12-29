@@ -2,7 +2,7 @@ import { FEEL, SHOT, STAMINA } from '../config.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
 import type { Form, GameEvent, ShotFlight } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
-import { BEHIND, missingFrom } from '../render/guard.ts';
+import { BEHIND, TooSoon, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -71,6 +71,7 @@ export class Hud {
   private readonly feedbackSlight = byId('feedback-slight');
   private readonly feedbackWord = byId('feedback-word');
   private readonly feedbackPressure = byId('feedback-pressure');
+  private readonly tooSoon = new TooSoon();
   private messageLeft = 0;
 
   constructor() {
@@ -112,6 +113,7 @@ export class Hud {
     const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
     if (this.takeBack.hidden === mustClear) this.takeBack.hidden = !mustClear;
 
+    this.tooSoon.watch(view, dt);
     for (const e of events) this.react(e, view);
     if (this.messageLeft > 0) {
       this.messageLeft -= dt;
@@ -123,8 +125,8 @@ export class Hud {
     switch (e.type) {
       case 'shot':
         if (e.player === 0) this.showShot(e.shot);
-        // A dunk explains itself, and a block has its own message.
-        else if (e.shot.kind !== 'dunk' && !e.shot.blocked) this.showDefense(e.shot, view);
+        // A block has its own message.
+        else if (!e.shot.blocked) this.showDefense(e.shot, view);
         break;
       case 'block':
         if (e.player === 1) this.showFeedback('Blocked', 'Smothered', 'blocked');
@@ -174,10 +176,13 @@ export class Hud {
   /** What your defense did to their shot, and the one thing that was missing most. */
   private showDefense(shot: ShotFlight, view: GameView): void {
     const good = shot.pressure === 'smothered';
-    const why = good ? '' : missingFrom(view);
+    const missing = good ? '' : missingFrom(view, this.tooSoon.explains);
+    // Near enough to bother them, so it was not far.
+    const why = shot.pressure === 'contested' && missing === 'Too far away' ? 'A step too far away' : missing;
     // From behind you hardly bother them.
     const open = shot.pressure === 'open' || why === BEHIND;
-    this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
+    if (shot.kind === 'dunk') this.announce('They dunked', why, 'bad');
+    else this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
   }
 
   /** Why the shot did what it did: timing, pressure, and range when it was too far. */

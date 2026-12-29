@@ -170,6 +170,9 @@ export interface PlayerState {
   jumpBuffer: number;
   /** That press was for a dunk. It waits until they are close enough, also when the key is up again. */
   forDunk: boolean;
+  /** What a run at the hoop was good for while the stick was still pushed, and the seconds since then. */
+  ranFor: ShotKind;
+  sinceRanFor: number;
   /** That press was for a layup or a dunk, as the button said. */
   forFinish: boolean;
   stealBuffer: number;

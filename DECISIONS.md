@@ -22,6 +22,9 @@ are in [`src/config.ts`](src/config.ts).
 - After a tie at the end of the clock, whoever did not have the first ball of the game gets it, and the
   next basket wins. The shot clock never shows more than what is left of the game.
 - With 14 seconds left and one long shot behind, the neighbors go looking for that long shot.
+- An opponent who is behind late in a game with a clock shoots from outside, and one who is ahead lets time run.
+- With less than 0.7 s left a new play would be over before a shot, so the game ends there. The message says
+  when a shot came too late.
 - Longer games give luck less room, so Ostap wins more of them than of games to 11.
 - You get the first ball. In a rematch, whoever lost gets it.
 - Ring height, arc and width are those of a real court. The far line is 11 m from
@@ -166,6 +169,8 @@ are in [`src/config.ts`](src/config.ts).
   layup: a euro step takes a clear push to the side with room for two steps, and none leads behind the board.
 - The reverse comes up only where it pays: from 3 m or farther. Closer in, a layup is there sooner.
 - They only come up when a defender is close enough to matter. A dunk always goes before them.
+- Most thumbs leave the stick just before they press. For 0.35 s after that a run still counts as the dunk or
+  layup it was, and it goes on for one more step. Before, the dunk was gone after 0.05 s. The opponents get the same.
 - All three count as layups on the results screen.
 - A floater leaves the hand before the top of a normal jump, so it is hard to block, and scatters a little more.
 - A euro step takes the longest. It beats whoever jumps at the first step; whoever waits for the second can still
@@ -235,7 +240,8 @@ are in [`src/config.ts`](src/config.ts).
 - In a tall window the camera comes closer and looks lower, so the players are not
   tiny and stay above the thumbs. The stamina hangs below your score.
 - The buttons stay plain and round, with a word and no picture.
-- The big one turns red while a press would be a dunk.
+- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot.
+  While the ball is loose it only gets a light edge, so that you see that your press counted.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.
 - A palm that rests on the left half does not hold the stick: the next finger takes
@@ -264,7 +270,10 @@ are in [`src/config.ts`](src/config.ts).
 - The game pauses itself when its window loses focus.
 - Difficulty, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
-- A player or a ball hidden behind a body shows through it.
+- A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
+  the shirt in front, and nobody could tell who was who.
+- A jump before they even begin to shoot is named as what it is, also when they dunk.
+- "Smothered" is written large: it is why a perfect shot misses.
 - After the game the winner walks to the middle, in front of their lit block.
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On

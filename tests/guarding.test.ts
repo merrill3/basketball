@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK, CALL, CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
 import { Guarding } from '../src/input/guarding.ts';
-import { canReachFor, guardOf, missingFrom } from '../src/render/guard.ts';
+import { STEP } from '../src/sim/game.ts';
+import { TooSoon, canReachFor, guardOf, missingFrom } from '../src/render/guard.ts';
 import type { GameView, PlayerView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import type { Game } from '../src/sim/game.ts';
@@ -309,6 +310,32 @@ describe('what you see on defense', () => {
     expect(said(6, { action: 'stumble' })).toBe('Off balance');
     expect(said(4.2, {})).toBe('Too far away');
     expect(said(8, {})).toBe('You were behind them');
+  });
+
+  it('says so when you went up before they even began to shoot, however far away you are by then', () => {
+    const jumped = (at: number): string => {
+      const game = liveGame({ offense: 1, me: [0, 5.8], foe: [0, 7] });
+      const views = new ViewBuffer(game);
+      const tooSoon = new TooSoon();
+      let said = '';
+      play(
+        game,
+        2.5,
+        (_, i) => ({ shoot: i >= at && i < at + 12 }),
+        (g, i) => ({ shoot: i >= 100 && (!g.players[1].shot || g.players[1].actionTime < 0.33) }),
+        (g, seen) => {
+          views.capture(g);
+          const view = views.sample(1);
+          tooSoon.watch(view, STEP);
+          if (find(seen, 'shot')) said = missingFrom(view, tooSoon.explains);
+          return said !== '';
+        },
+      );
+      return said;
+    };
+    expect(jumped(10)).toBe('Jumped too early');
+    expect(jumped(60)).toBe('Jumped too early');
+    expect(jumped(118)).not.toBe('Jumped too early');
   });
 
   it('marks a spot from which a jump really smothers the shot, and nothing else', () => {

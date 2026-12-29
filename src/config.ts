@@ -463,6 +463,12 @@ export const FINISH = {
   dunkMaxRange: 2.6,
   /** Press Shoot on a sprint at the hoop from this far, and you run on until you are close enough to dunk. */
   dunkFrom: 3.6,
+  /**
+   * A thumb is mostly lifted from the stick just before it presses. For this many seconds after that the run still counts
+   * as what it was, a dunk or a layup, as long as this share of the speed is left. The run itself goes on for
+   * one more step, in seconds. A dunk picks up speed again by itself, until it is this close to the hoop.
+   */
+  lifted: { time: 0.35, step: 0.16, speed: 0.4, until: 1.4 },
   /** Layups forgive more than jump shots. */
   perfectWindow: 0.085,
   offStep: 0.03,

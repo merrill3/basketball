@@ -77,8 +77,8 @@ body[data-controls='touch'] {
 }
 
 #pad-hand[data-move='shoulder'] {
-  background: var(--chalk);
-  color: var(--umber);
+  border-color: var(--you);
+  color: var(--you-light);
   font-size: calc(12 * var(--t));
 }
 
@@ -88,9 +88,14 @@ body[data-controls='touch'] {
   color: var(--chalk);
 }
 
-/* Now it counts: they go up for a shot, or nobody has the ball. */
+/* Now it counts: they go up for a shot. */
 #pad-shoot.now {
   background: var(--chalk);
+}
+
+/* Nobody has the ball. Only a press fills the button, so that you see that it counted. */
+#pad-shoot.loose {
+  border: calc(5 * var(--t)) solid var(--chalk);
 }
 
 /* Nothing to reach for: too far away, or the ball is in both of their hands. */
@@ -103,6 +108,7 @@ body[data-controls='touch'] {
 #pad .held:not(#pad-stick) {
   background: var(--chalk);
   color: var(--umber);
+  transform: scale(0.92);
 }
 
 /* The ring is where a sprint begins: see TOUCH.ring in src/config.ts. */

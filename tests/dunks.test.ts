@@ -134,3 +134,42 @@ describe('dunks', () => {
     for (const form of ['tomahawk', 'mill', 'behind', 'around']) expect(forms).toContain(form);
   });
 });
+
+describe('A thumb that is lifted just before it presses', () => {
+  /** A sprint at the hoop. The thumb goes up at `lift` meters, and the press comes `wait` seconds later. */
+  const lifted = (id: PlayerId, lift: number, wait: number, wall = false): { said: string; shot: ShotFlight | undefined } => {
+    const from: [number, number] = [0.5, 7];
+    const away: [number, number] = wall ? [0.1, 1] : [-6, 9];
+    const game = liveGame({ offense: id, me: id === 0 ? from : away, foe: id === 0 ? away : from });
+    const p = game.players[id];
+    let up = -1;
+    let said = '';
+    const run = (_: typeof game, i: number): object => {
+      const d = Math.hypot(p.pos.x, p.pos.z);
+      if (up < 0 && d < lift) up = i;
+      if (up < 0) return { moveX: -p.pos.x / d, moveZ: -p.pos.z / d, sprint: true };
+      const pressed = i >= up + wait / STEP && i < up + (wait + 0.08) / STEP;
+      if (pressed && !said) said = game.shotAhead(id);
+      return { shoot: pressed };
+    };
+    const seen = play(game, 4, id === 0 ? run : undefined, id === 1 ? run : undefined, (_, s) => find(s, 'shot') !== undefined);
+    return { said, shot: find(seen, 'shot')?.shot };
+  };
+
+  it('still gets the dunk that the button promised, for both players', () => {
+    for (const id of [0, 1] as const) {
+      for (const lift of [3.3, 2.8, 2.3]) {
+        for (const wait of [0, 0.05, 0.1, 0.15, 0.2]) {
+          const { said, shot } = lifted(id, lift, wait);
+          expect(said, `${id}: lifted at ${lift} m, pressed ${wait} s later`).toBe('dunk');
+          expect(shot?.kind, `${id}: lifted at ${lift} m, pressed ${wait} s later`).toBe('dunk');
+        }
+      }
+    }
+  });
+
+  it('stops for a jump shot when the press takes longer, and gets no dunk through a defender', () => {
+    expect(lifted(0, 3.3, 0.6).said).toBe('jumper');
+    expect(lifted(0, 3.3, 0.15, true).shot?.kind).not.toBe('dunk');
+  });
+});

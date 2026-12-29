@@ -43,16 +43,41 @@ export function canReachFor(view: GameView): boolean {
   return Math.hypot(ball.x - you.x, ball.z - you.z) < STEAL.reach + LUNGE;
 }
 
+/** An early jump still explains their shot when it comes this many seconds later. */
+const EXPLAINS = 1.7;
+
+/** Remembers whether you went up before they even began to shoot. By the time the ball leaves their hands you have long landed. */
+export class TooSoon {
+  private up = false;
+  private ago = Infinity;
+
+  watch(view: GameView, dt: number): void {
+    const [you, foe] = view.players;
+    this.ago += dt;
+    if (you.airborne && !this.up) {
+      const waiting = view.phase === 'live' && foe.hasBall && foe.shotKind === null && foe.action !== 'fake' && !you.bit;
+      this.ago = waiting ? 0 : Infinity;
+    }
+    this.up = you.airborne;
+  }
+
+  get explains(): boolean {
+    return this.ago < EXPLAINS;
+  }
+}
+
 /** The one thing that kept your defense from counting more, in the moment the ball leaves their hands. */
-export function missingFrom(view: GameView): string {
+export function missingFrom(view: GameView, tooSoon = false): string {
   const [you, foe] = view.players;
   const { near, front } = coverOf(foe.x, foe.z, you.x, you.z, behindOf(foe.shotKind, you.airborne));
   if (you.action === 'stumble') return 'Off balance';
   if (you.bit && you.airborne) return 'Fell for the fake';
+  if (tooSoon) return 'Jumped too early';
   const hands = lerp(CONTEST.standing, 1, you.airborne ? clamp01(you.y / HAND_COUNTS) : 0);
   if (Math.min(near, hands) >= front) return BEHIND;
+  const gap = Math.hypot(you.x - foe.x, you.z - foe.z);
+  if (you.action === 'gather' && gap < BLOCK.leapRange) return 'Jumped too late';
   if (near <= hands) return 'Too far away';
-  if (you.action === 'gather') return 'Jumped too late';
   if (!you.airborne) return you.action === 'land' ? 'Jumped too early' : 'No hand up';
   return you.vy > 0 ? 'Jumped too late' : 'Jumped too early';
 }
