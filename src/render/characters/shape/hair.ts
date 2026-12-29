@@ -1,6 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import { BONE, HAIR_BONE, HAIR_BONES } from '../bones.ts';
+import { clumps } from './anatomy.ts';
 import { AROUND, CROWN, darker, onHead } from './head.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Sculpt, Skin } from './sculpt.ts';
@@ -50,7 +51,7 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
       return { ...p, y: p.y + (t > 0.5 ? thick * t + quiff * front * 0.8 : 0) };
     });
   const rows = [row(0, 0.001), row(0.04, thick * 0.8), row(0.4, thick), row(0.78, thick), row(0.97, thick * 0.6)];
-  sculpt.skin(rows, [paint, paint, paint, paint, paint], { end: true });
+  sculpt.skin(rows, [paint, paint, paint, paint, paint], { end: true, relief: clumps, soft: 0.6 });
 }
 
 /** Sits level above the ears and a little lower at the back. */
@@ -58,7 +59,8 @@ function headband(sculpt: Sculpt, paint: number): void {
   const row = (y: number, off: number): Corner[] =>
     AROUND.map((a, i) => onHead(i, y + 0.012 * Math.cos((a * Math.PI) / 180), off));
   const rows = [row(1.826, 0.004), row(1.828, 0.019), row(1.854, 0.02), row(1.858, 0.004)];
-  sculpt.skin(rows, [paint, paint, paint, paint]);
+  // Terry cloth: faintly ribbed.
+  sculpt.skin(rows, [paint, paint, paint, paint], { across: 4, tone: (_, turn) => 1 - 0.05 * Math.abs(Math.sin(turn * 75)) });
 }
 
 /** Two strands that cross over and over, thinner toward the end, tied off with a loose tuft. */

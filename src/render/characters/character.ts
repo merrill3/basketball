@@ -26,7 +26,7 @@ export class Character {
     const rig = new Rig(hair);
     this.mover = new Mover(rig, hair, STYLES[look]);
 
-    const body = skinned(bodyOf(outfit), bodyMaterial(team), rig.skeleton);
+    const body = skinned(bodyOf(outfit), bodyMaterial(team, outfit.fine), rig.skeleton);
     body.castShadow = true;
     body.receiveShadow = true;
     body.renderOrder = DRAW_ORDER.body;

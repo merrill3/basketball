@@ -2,6 +2,8 @@ import { Vector3 } from 'three';
 import { clamp01 } from '../../../sim/vec.ts';
 import { BONE, JOINT, SIDES, limbBone, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
+import { jerseyFolds, shortsFolds } from './anatomy.ts';
+import { lay } from './fine.ts';
 import { skinOf } from './limbs.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Outline, Ring, Sculpt, Skin } from './sculpt.ts';
@@ -97,10 +99,10 @@ export function shirt(sculpt: Sculpt, outfit: Outfit): void {
     ring(1.65, 0.078, 0.053, 0.072, withShoulder(0.2), tee ? dark : trim, scoop(neck)),
     ring(1.61, 0.064, 0.045, 0.055, withShoulder(0.1), dark, scoop(neck)),
   ];
-  sculpt.loft(TRUNK, rings);
+  const surface = sculpt.loft(TRUNK, rings, { across: 5, every: 0.017, relief: jerseyFolds, hollows: 0.8 });
   if (tee) for (const side of SIDES) sleeve(sculpt, side, outfit);
   if (sculpt.rough) return;
-  if (outfit.number) number(sculpt, outfit.number, trim, rings.map((r) => sculpt.ring(TRUNK, r)));
+  if (outfit.number) number(sculpt, outfit.number, trim, sculpt.fine ? surface : rings.map((r) => sculpt.ring(TRUNK, r)));
   if (!tee) for (const side of SIDES) if (!outfit.sleeves[side]) armHole(sculpt, side, outfit);
 }
 
@@ -111,17 +113,23 @@ const sideBare =
     column === 2 || column === 7 ? outfit.skin : outfit.shirt;
 
 /** The number on the back, as strokes that lie on the cloth. */
-function number(sculpt: Sculpt, text: string, paint: number, surface: Corner[][]): void {
+function number(sculpt: Sculpt, text: string, paint: number, surface: readonly Corner[][]): void {
   const [top, bottom, width, gap] = [1.5, 1.27, 0.042, 0.108];
   const toward = new Vector3(0, 0, 1);
-  const levels = [bottom, ...surface.map((r) => r[BACK].y).filter((y) => y > bottom + 0.01 && y < top - 0.01), top];
+  const heights = sculpt.fine ? [1.285, 1.3, 1.315, 1.33, 1.345, 1.36, 1.375, 1.39, 1.405, 1.42, 1.435, 1.45, 1.465, 1.485] : surface.map((r) => r[BACK].y);
+  const levels = [bottom, ...heights.filter((y) => y > bottom + 0.01 && y < top - 0.01), top];
   text.split('').forEach((digit, i) => {
     if (digit !== '1') throw new Error(`no strokes for the digit ${digit}`);
     const x = (i - (text.length - 1) / 2) * gap + 0.008;
-    const on = (dx: number, y: number): Corner => onBack(surface, x + dx, y, 0.007);
+    const on = (dx: number, y: number): Corner =>
+      sculpt.fine ? lay(surface, x + dx, y, 0.005, toward) : onBack(surface, x + dx, y, 0.007);
     for (let l = 0; l + 1 < levels.length; l++) {
       const [y0, y1] = [levels[l], levels[l + 1]];
-      sculpt.patch([on(-width / 2, y0), on(width / 2, y0), on(width / 2, y1), on(-width / 2, y1)], paint, toward);
+      const parts = sculpt.fine ? 3 : 1;
+      for (let p = 0; p < parts; p++) {
+        const [x0, x1] = [(p / parts - 0.5) * width, ((p + 1) / parts - 0.5) * width];
+        sculpt.patch([on(x0, y0), on(x1, y0), on(x1, y1), on(x0, y1)], paint, toward);
+      }
     }
     // Seen from behind, the flag of the 1 points left.
     sculpt.patch([on(-width / 2, top), on(-width / 2, top - 0.052), on(-width * 1.25, top - 0.078), on(-width * 1.25, top - 0.036)], paint, toward);
@@ -129,10 +137,10 @@ function number(sculpt: Sculpt, text: string, paint: number, surface: Corner[][]
 }
 
 /** A point on the back of the shirt, lifted off it by a hair. */
-function onBack(surface: Corner[][], x: number, y: number, off: number): Corner {
+function onBack(surface: readonly Corner[][], x: number, y: number, off: number): Corner {
   const above = Math.max(1, surface.findIndex((r, i) => i > 3 && r[BACK].y >= y));
   const [low, high] = [surface[above - 1], surface[above]];
-  const across = (ring: Corner[]): number => {
+  const across = (ring: readonly Corner[]): number => {
     const edge = x >= 0 ? ring[BACK - 1] : ring[BACK + 1];
     return ring[BACK].z + (edge.z - ring[BACK].z) * (x / edge.x);
   };
@@ -155,7 +163,9 @@ function armHole(sculpt: Sculpt, side: Side, outfit: Outfit): void {
       skin,
     }));
   const k = 0.9 + outfit.trunk * 0.1;
-  const rings = [at(-0.02, 1.02 * k), at(0.014, 1.02 * k), at(0.016, 0.9 * k), at(-0.01, 0.84 * k)];
+  // The finer one is a narrow binding.
+  const out = sculpt.fine ? 0.006 : 0.014;
+  const rings = [at(-0.02, 1.02 * k), at(out, 1.02 * k), at(out + 0.002, 0.9 * k), at(-0.01, 0.84 * k)];
   sculpt.skin(rings, [outfit.trim, outfit.trim, outfit.shirtDark, outfit.shirtDark]);
 }
 
@@ -199,7 +209,7 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
     seat(0.98, 0.158, 0.108, 0.124),
     seat(0.9, 0.166, 0.112, 0.13),
     seat(0.855, 0.12, 0.095, 0.105),
-  ], { end: true });
+  ], { end: true, across: 2 });
 
   const wide = 0.75 + 0.25 * outfit.limbs;
   for (const side of SIDES) {
@@ -227,7 +237,7 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
       at(0.606, 0.111, 0.114, own, outfit.shorts, OVER_LEGS),
       at(0.608, 0.109, 0.101, own, 0x241d1a),
       at(0.72, 0.1, 0.07, skinOf(side, { thigh: 1 }), 0x241d1a),
-    ]);
+    ], { relief: (p) => shortsFolds(s * (p.x - s * 0.106), p.y, p.z) * (p.y > 0.6 ? 1 : 0) });
   }
 }
 
@@ -246,5 +256,8 @@ export function neck(sculpt: Sculpt, outfit: Outfit): void {
     at(1.642, 0.068, 0.054, 0.056, 0.016, [[BONE.chest, 0.4], [BONE.neck, 0.6]]),
     at(1.68, 0.057, 0.054, 0.057, 0.016, [[BONE.neck, 1]]),
     at(1.735, 0.057, 0.052, 0.062, 0.012, [[BONE.neck, 0.4], [BONE.head, 0.6]]),
-  ]);
+  ], {
+    // The jaw keeps the light off the throat.
+    tone: ({ y, z }) => 1 - 0.3 * Math.min(1, Math.max(0, (y - 1.62) / 0.06)) * (z < 0.02 ? 1 : 0.4),
+  });
 }

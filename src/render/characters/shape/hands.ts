@@ -1,8 +1,10 @@
 import { JOINT, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
 import { skinOf } from './limbs.ts';
+import { flushed } from './anatomy.ts';
 import type { Outfit } from './outfits.ts';
-import type { Corner, Outline, Sculpt, Skin } from './sculpt.ts';
+import type { Corner, Outline, Ring, Sculpt, Skin } from './sculpt.ts';
+import { round } from './sculpt.ts';
 
 /** A flat palm: the thumb side is at the front, the inside of the hand looks at the body. */
 const PALM: Outline = [
@@ -52,7 +54,7 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     slice(0.062, 0.02, 0.05, 0.001),
     slice(0.1, 0.017, 0.05),
     slice(0.112, 0.012, 0.044),
-  ], { end: true });
+  ], { end: true, flush: flushed });
   if (sculpt.rough) return;
 
   const base = skinOf(side, { fingers: 1 });
@@ -69,6 +71,10 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
       skin,
       paint,
     });
+    if (sculpt.fine) {
+      fineFinger(sculpt, (down, k, own) => at(down, k, own, outfit.skin), length, base, tip);
+      return;
+    }
     const wrap = taped ? (outfit.tapedFingers ?? outfit.skin) : outfit.skin;
     sculpt.loft(SQUARE, [
       at(0, 1, base, outfit.skin),
@@ -78,6 +84,22 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     ], { end: true });
   });
   thumb(sculpt, side, outfit.skin, size, whole);
+}
+
+/** Round, with knuckles and a tapered tip, and no thicker than the simple one, so it does not sink into the ball. */
+function fineFinger(sculpt: Sculpt, at: (down: number, k: number, skin: Skin) => Ring, length: number, base: Skin, tip: Skin): void {
+  const joint = JOINT.knuckles.y - JOINT.fingerJoint.y;
+  const ring = (down: number, k: number, own: Skin): Ring => at(down, k * 0.88, own);
+  sculpt.loft(round(6), [
+    ring(-0.008, 0.9, base),
+    ring(0.004, 1.08, base),
+    ring(0.024, 0.96, base),
+    ring(joint - 0.005, 1.06, base),
+    ring(joint + 0.006, 1.02, tip),
+    ring(length * 0.8, 0.9, tip),
+    ring(length * 0.95, 0.74, tip),
+    ring(length, 0.45, tip),
+  ], { end: true, across: 1, every: 0.05, flush: flushed });
 }
 
 /** Leaves the palm near the wrist and points forward and down. */
@@ -101,5 +123,5 @@ function thumb(sculpt: Sculpt, side: Side, paint: number, size: number, skin: Sk
       skin,
     }));
   });
-  sculpt.skin(rings, rings.map(() => paint), { end: true });
+  sculpt.skin(rings, rings.map(() => paint), { end: true, across: 2 });
 }

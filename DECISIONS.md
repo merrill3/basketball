@@ -156,6 +156,16 @@ are in [`src/config.ts`](src/config.ts).
 - Nobody blocks a ball through the ring and the net any more, whatever the shot was.
 - Lesia likes the floater and the reverse, Ostap the euro step, Tymko rarely does any of them.
 
+## How they look
+
+- On trial: your own player is sculpted finer than the others (`fine` in `outfits.ts`), with rounded
+  muscles, folds in the cloth, a nose, lips and eyelids, single fingers and laces. The three neighbors
+  and the crowd stay cut from flat faces until that is decided.
+- The finer figure runs through the same rings as the simple one. Joints, reach, grip on the ball and
+  the outline behind another player are the same, so nothing about the game changes.
+- It is still painted and made in code: no pictures, no scans, no outside models. Strokes of slightly
+  different color stay visible, and paint gathers in the hollows.
+
 ## How they move
 
 - No motion capture and no video of real players. The numbers come from published

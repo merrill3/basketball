@@ -1,7 +1,10 @@
 import { Vector3 } from 'three';
 import { BONE, SIDES, signOf } from '../bones.ts';
+import { faceBones, flushed } from './anatomy.ts';
+import { lay } from './fine.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Outline, Ring, Sculpt, Skin } from './sculpt.ts';
+import { round } from './sculpt.ts';
 
 const SKULL: Skin = [[BONE.head, 1]];
 
@@ -51,7 +54,7 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
   const { skin } = outfit;
   const shade = darker(skin, 0.86);
   const scalp = outfit.hairstyle === 'shaved' ? darker(skin, 0.8) : skin;
-  sculpt.loft(
+  const surface = sculpt.loft(
     FACE,
     HEAD.map(([y, width, front, back]): Ring => ({
       y,
@@ -61,9 +64,21 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
       skin: SKULL,
       paint: y > 1.86 ? scalp : skin,
     })),
-    { start: true, end: true },
+    {
+      start: true,
+      end: true,
+      every: 0.012,
+      relief: faceBones,
+      flush: flushed,
+      // The shadow of a beard along the jaw.
+      tone: ({ y, z }) => 1 - 0.09 * Math.min(1, Math.max(0, (1.745 - y) / 0.03)) * (z < 0.03 ? 1 : 0),
+    },
   );
   if (sculpt.rough) return;
+  if (sculpt.fine) {
+    fineFace(sculpt, outfit, surface);
+    return;
+  }
 
   // Nose
   const bridge = { x: 0, y: 1.816, z: -0.098, skin: SKULL };
@@ -87,6 +102,89 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
 
   function on(x: number): Corner {
     return onFace(x, 1.737, 0.003);
+  }
+}
+
+/** Nose, eyes, brows, lips and ears for a head that has bones under its skin. */
+function fineFace(sculpt: Sculpt, outfit: Outfit, surface: readonly Corner[][]): void {
+  const { skin } = outfit;
+  const front = new Vector3(0, 0, -1);
+  const at = (y: number, width: number, reach: number): Ring => ({
+    y,
+    z: -0.085,
+    width,
+    front: reach,
+    back: 0.004,
+    skin: SKULL,
+    paint: skin,
+  });
+  sculpt.loft(round(6), [
+    at(1.828, 0.0075, 0.014),
+    at(1.812, 0.007, 0.022),
+    at(1.795, 0.0085, 0.031),
+    at(1.78, 0.0115, 0.0405),
+    at(1.771, 0.0155, 0.042),
+    at(1.763, 0.017, 0.033),
+    at(1.76, 0.012, 0.018),
+  ], { end: true, every: 0.008, across: 2, flush: flushed, tone: ({ y }) => (y < 1.765 ? 0.72 : 1) });
+
+  for (const side of SIDES) {
+    const s = signOf(side);
+    /** A strip that lies on the face, from the nose outward: x, lower and upper edge. */
+    const strip = (points: readonly (readonly [x: number, low: number, high: number])[], off: number, paint: number): void => {
+      for (let i = 0; i + 1 < points.length; i++) {
+        const [a, b] = [points[i], points[i + 1]];
+        const on = (x: number, y: number): Corner => lay(surface, s * x, y, off, front);
+        sculpt.patch([on(a[0], a[1]), on(b[0], b[1]), on(b[0], b[2]), on(a[0], a[2])], paint, front);
+      }
+    };
+    const open = outfit.eyes * 0.0058;
+    const eye = 1.8035;
+    strip([
+      [0.0175, eye - 0.001, eye],
+      [0.025, eye - open * 0.8, eye + open * 0.8],
+      [0.033, eye - open, eye + open],
+      [0.041, eye - open * 0.7, eye + open * 0.8],
+      [0.0485, eye + 0.0005, eye + 0.0015],
+    ], 0.0012, 0xc9b8a4);
+    strip([
+      [0.0275, eye - open * 0.75, eye + open * 0.95],
+      [0.0325, eye - open * 1, eye + open],
+      [0.0375, eye - open * 0.75, eye + open * 0.95],
+    ], 0.002, 0x2a1c16);
+    // The upper lid with its lashes is the darkest line of a face.
+    strip([
+      [0.0165, eye - 0.0005, eye + 0.001],
+      [0.025, eye + open * 0.7, eye + open * 0.7 + 0.0028],
+      [0.033, eye + open * 0.9, eye + open * 0.9 + 0.0032],
+      [0.041, eye + open * 0.65, eye + open * 0.65 + 0.0032],
+      [0.0505, eye - 0.0005, eye + 0.0025],
+    ], 0.0026, 0x231a18);
+    strip([
+      [0.0125, 1.8225, 1.8295],
+      [0.022, 1.8245, 1.8325],
+      [0.036, 1.8275, 1.8345],
+      [0.048, 1.827, 1.831],
+      [0.057, 1.8225, 1.8245],
+    ], 0.0025, outfit.hair);
+    const mouth = 1.7385;
+    strip([
+      [0, mouth - 0.0008, mouth + 0.0052],
+      [0.006, mouth - 0.0004, mouth + 0.0062],
+      [0.015, mouth, mouth + 0.0038],
+      [0.0235, mouth, mouth + 0.0008],
+    ], 0.002, darker(skin, 0.68));
+    strip([
+      [0, mouth - 0.0085, mouth - 0.0008],
+      [0.009, mouth - 0.0078, mouth - 0.0004],
+      [0.0235, mouth - 0.0006, mouth],
+    ], 0.0022, darker(skin, 0.82));
+    strip([
+      [0, mouth - 0.0014, mouth + 0.0002],
+      [0.014, mouth - 0.001, mouth + 0.0006],
+      [0.0245, mouth - 0.0002, mouth + 0.001],
+    ], 0.003, darker(skin, 0.4));
+    ear(sculpt, s, skin, darker(skin, 0.86));
   }
 }
 

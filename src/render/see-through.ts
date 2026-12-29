@@ -49,10 +49,11 @@ function countAsCloser(material: Material, meters: string, inputs = ''): void {
   material.customProgramCacheKey = () => meters;
 }
 
-export function bodyMaterial(team: Team): MeshLambertMaterial {
+/** `fine` bodies bring their own rounded light, the others show their facets. */
+export function bodyMaterial(team: Team, fine = false): MeshLambertMaterial {
   const material = new MeshLambertMaterial({
     vertexColors: true,
-    flatShading: true,
+    flatShading: !fine,
     stencilWrite: true,
     stencilRef: MARK[team],
     stencilZPass: ReplaceStencilOp,

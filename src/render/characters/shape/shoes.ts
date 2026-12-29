@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { JOINT, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
 import { skinOf } from './limbs.ts';
@@ -55,7 +56,7 @@ export function shoe(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     // A tab of color at the heel.
     return slice === 1 && (column === 3 || column === 7) ? accent : upper;
   };
-  sculpt.skin(rings, rings.map((_, i) => paint(i)), { start: true, end: true });
+  sculpt.skin(rings, rings.map((_, i) => paint(i)), { start: true, end: true, across: 2 });
   if (sculpt.rough) return;
 
   const collar = skinOf(side, { foot: 1 });
@@ -75,5 +76,30 @@ export function shoe(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     at(0.163, 0.044, 0.049, 0.056, upper),
     at(0.158, 0.036, 0.04, 0.046, upper),
     at(0.12, 0.034, 0.038, 0.044, upper),
-  ]);
+  ], { across: 2 });
+  if (sculpt.fine) laces(sculpt, side, outfit, size);
+}
+
+/** Bars across the instep: distance in front of the ankle, height, half width. */
+const LACES = [
+  [0.05, 0.1225, 0.0205],
+  [0.064, 0.1115, 0.021],
+  [0.078, 0.1005, 0.0215],
+  [0.092, 0.093, 0.022],
+] as const;
+
+function laces(sculpt: Sculpt, side: Side, outfit: Outfit, size: number): void {
+  const s = signOf(side);
+  const skin = skinOf(side, { foot: 1 });
+  const up = new Vector3(0, 1, -0.6);
+  const { x, z } = JOINT.ankle;
+  for (const [ahead, y, half] of LACES) {
+    const on = (u: number, forward: number): Corner => ({
+      x: s * x + u * half,
+      y: y - forward * 0.75 - Math.abs(u) * 0.004,
+      z: z - (ahead + forward) * size,
+      skin,
+    });
+    sculpt.patch([on(-1, 0), on(0, 0), on(1, 0), on(1, 0.0065), on(0, 0.0065), on(-1, 0.0065)], outfit.shoes.sole, up);
+  }
 }

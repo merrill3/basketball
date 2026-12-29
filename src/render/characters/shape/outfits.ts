@@ -13,6 +13,8 @@ export interface Sock {
 }
 
 export interface Outfit {
+  /** Rounded, with muscles, folds and a finer face. Without it the figure is cut from flat faces. */
+  fine?: boolean;
   /** Thickness compared to the average body. Length never changes: everyone reaches equally far. */
   limbs: number;
   trunk: number;
@@ -57,6 +59,7 @@ const UMBER = 0x3f3029;
 /** The four players. The jersey colors come from the palette and stay the first thing you see. */
 export const OUTFITS: Record<Look, Outfit> = {
   you: {
+    fine: true,
     limbs: 1.04,
     trunk: 1,
     belly: 1,

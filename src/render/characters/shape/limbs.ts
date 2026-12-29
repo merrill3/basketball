@@ -1,3 +1,4 @@
+import { armMuscles, flushed, legMuscles, sockRolls } from './anatomy.ts';
 import { JOINT, limbBone, signOf } from '../bones.ts';
 import type { LIMB, Side } from '../bones.ts';
 import type { Outfit } from './outfits.ts';
@@ -119,7 +120,11 @@ export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const cloth = sleeve ? Math.max(top, sleeve.from) : wrist;
   if (cloth > top) {
     const bare = stretch(ARM, [top, sleeve ? cloth + 0.02 : wrist]);
-    sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, paint: () => skin }), { start: true });
+    sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, paint: () => skin }), {
+      start: true,
+      relief: armMuscles,
+      flush: flushed,
+    });
   }
   if (!sleeve) return;
   const covered = stretch(ARM, [cloth, 0.572]);
@@ -139,7 +144,8 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   sculpt.loft(
     LEG_SHAPE,
     rings(stretch(LEG, [LEG[0].down, cuff + 0.02]), side, JOINT.hip, { amount, paint: () => skin }),
-    { start: true },
+    // Dark up inside the shorts.
+    { start: true, relief: legMuscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - 0.57) / 0.08)) },
   );
 
   const cuts = [cuff, cuff + 0.034];
@@ -155,6 +161,7 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   };
   sculpt.loft(LEG_SHAPE, rings(stretch(LEG, cuts), side, JOINT.hip, { amount, off: 0.006, paint }), {
     start: true,
+    relief: (at) => legMuscles(at) + sockRolls(at.y),
   });
   if (outfit.kneePads !== undefined) kneePad(sculpt, side, outfit.kneePads);
 }

@@ -33,6 +33,28 @@ export interface Ring {
   lift?: (column: number) => number;
 }
 
+export interface Ends {
+  start?: boolean;
+  end?: boolean;
+}
+
+/** What only the finer chisel can do, see `fine.ts`. The simple figure ignores it. `turn` is the place around the ring, 0..1. */
+export interface Detail {
+  /** Finer columns for each column, and meters between finer rings. */
+  across?: number;
+  every?: number;
+  /** 0 shows every facet, 1 none. */
+  soft?: number;
+  /** Raises or sinks the surface, in meters: muscles, folds, brows. */
+  relief?: (at: Readonly<Corner>, turn: number) => number;
+  /** Lightens or darkens the paint, 1 is as it is. */
+  tone?: (at: Readonly<Corner>, turn: number) => number;
+  /** How much paint gathers in the hollows, 1 as on skin. */
+  hollows?: number;
+  /** How much blood shows through the skin, 0..1. */
+  flush?: (at: Readonly<Corner>) => number;
+}
+
 /** One color, or one for each face around the band. */
 export type Paint = number | ((column: number) => number);
 
@@ -46,11 +68,15 @@ export const round = (points: number): Outline =>
 const color = new Color();
 /** How much lighter or darker single faces get, so big flat areas do not look like plastic. */
 const VARY = 0.02;
+/** What blood under the skin takes away from its color. */
+const FLUSH = { green: 0.2, blue: 0.24 };
 
 /** Collects painted faces and turns them into one skinned shape. */
 export class Sculpt {
   /** A rough version has half the rings and no details. Enough for a flat outline. */
   readonly rough: boolean;
+  /** Rounded, with muscles and folds. */
+  readonly fine: boolean = false;
   private readonly positions: number[] = [];
   private readonly normals: number[] = [];
   private readonly colors: number[] = [];
@@ -78,17 +104,24 @@ export class Sculpt {
     const nz = ux * vy - uy * vx;
     const size = Math.hypot(nx, ny, nz);
     if (size < 1e-9) return;
+    this.mix(paint);
+    for (const p of [a, b, c]) this.corner(p, nx / size, ny / size, nz / size);
+  }
+
+  /** Gets the paint for the next face ready. */
+  protected mix(paint: number): void {
     const noise = Math.abs((Math.sin(this.triangles * 12.9898) * 43758.5453) % 1);
     color.set(paint).multiplyScalar(1 + VARY * (noise * 2 - 1));
-    for (const p of [a, b, c]) {
-      this.positions.push(p.x, p.y, p.z);
-      this.normals.push(nx / size, ny / size, nz / size);
-      this.colors.push(color.r, color.g, color.b);
-      this.overs.push(p.over ?? 0);
-      for (let i = 0; i < 4; i++) {
-        this.bones.push(p.skin[i]?.[0] ?? 0);
-        this.shares.push(p.skin[i]?.[1] ?? 0);
-      }
+  }
+
+  protected corner(p: Corner, nx: number, ny: number, nz: number, tone = 1, flush = 0): void {
+    this.positions.push(p.x, p.y, p.z);
+    this.normals.push(nx, ny, nz);
+    this.colors.push(color.r * tone, color.g * tone * (1 - FLUSH.green * flush), color.b * tone * (1 - FLUSH.blue * flush));
+    this.overs.push(p.over ?? 0);
+    for (let i = 0; i < 4; i++) {
+      this.bones.push(p.skin[i]?.[0] ?? 0);
+      this.shares.push(p.skin[i]?.[1] ?? 0);
     }
   }
 
@@ -104,20 +137,16 @@ export class Sculpt {
   }
 
   /** Stretches a surface over a row of rings, as in a paper lantern. */
-  loft(outline: Outline, rings: readonly Ring[], ends: { start?: boolean; end?: boolean } = {}): void {
-    this.skin(
+  loft(outline: Outline, rings: readonly Ring[], ends: Ends & Detail = {}): readonly Corner[][] {
+    return this.skin(
       rings.map((r) => this.ring(outline, r)),
       rings.map((r) => r.paint),
       ends,
     );
   }
 
-  /** The same for rings whose corners are already in place. */
-  skin(
-    allRings: readonly Corner[][],
-    allPaints: readonly Paint[],
-    ends: { start?: boolean; end?: boolean } = {},
-  ): void {
+  /** The same for rings whose corners are already in place. Returns the surface as it was drawn. */
+  skin(allRings: readonly Corner[][], allPaints: readonly Paint[], ends: Ends & Detail = {}): readonly Corner[][] {
     const kept = <T>(all: readonly T[]): readonly T[] =>
       this.rough ? all.filter((_, i) => i % 2 === 0 || i === all.length - 1) : all;
     const rings = kept(allRings);
@@ -157,6 +186,7 @@ export class Sculpt {
       if (outside >= 0) this.triangle(a, b, c, shade);
       else this.triangle(a, c, b, shade);
     }
+    return rings;
   }
 
   /** A flat patch with three or more corners, seen from the side it is `toward`. */
@@ -192,7 +222,7 @@ export class Sculpt {
   }
 }
 
-function middleOf(ring: readonly Corner[]): Corner {
+export function middleOf(ring: readonly Corner[]): Corner {
   const m: Corner = { x: 0, y: 0, z: 0, skin: ring[0].skin };
   for (const c of ring) {
     m.x += c.x / ring.length;

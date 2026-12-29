@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { SIDES } from '../bones.ts';
+import { FineSculpt } from './fine.ts';
 import { hair } from './hair.ts';
 import { hand } from './hands.ts';
 import { head } from './head.ts';
@@ -11,7 +12,7 @@ import { neck, shirt, shorts } from './torso.ts';
 
 /** The whole figure as one skinned shape. The rough one only serves for a flat outline. */
 export function bodyOf(outfit: Outfit, rough = false): BufferGeometry {
-  const sculpt = new Sculpt(rough);
+  const sculpt = outfit.fine && !rough ? new FineSculpt() : new Sculpt(rough);
   shirt(sculpt, outfit);
   shorts(sculpt, outfit);
   neck(sculpt, outfit);
