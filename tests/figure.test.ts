@@ -353,7 +353,7 @@ describe('figures', () => {
         }
       });
     }
-    for (const what of ['you between', 'you behind', 'you inOut', 'easy high', 'easy behind', 'medium front', 'medium between', 'hard pound', 'hard behind'])
+    for (const what of ['you between', 'you behind', 'you inOut', 'tymko high', 'tymko behind', 'lesia front', 'lesia between', 'ostap pound', 'ostap behind'])
       expect(seen).toContain(what);
   });
 
