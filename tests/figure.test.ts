@@ -1,9 +1,10 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { COURT, SPIN } from '../src/config.ts';
+import { BALL, COURT, HANDLES, OPPONENT, SPIN } from '../src/config.ts';
 import type { Side } from '../src/render/characters/bones.ts';
 import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
+import type { Style } from '../src/render/characters/motion/style.ts';
 import { STYLES } from '../src/render/characters/motion/style.ts';
 import { hairJoints } from '../src/render/characters/shape/hair.ts';
 import { OUTFITS } from '../src/render/characters/shape/outfits.ts';
@@ -25,8 +26,12 @@ const UP = new Vector3(0, 1, 0);
 /** The moving bones of one player, without the skin. */
 class Figure {
   private readonly rig = new Rig(HAIR);
-  readonly mover = new Mover(this.rig, HAIR, STYLES.you);
+  readonly mover: Mover;
   private me!: PlayerView;
+
+  constructor(style: Style = STYLES.you) {
+    this.mover = new Mover(this.rig, HAIR, style);
+  }
 
   update(view: GameView, id: PlayerId, events: readonly GameEvent[]): void {
     this.me = view.players[id];
@@ -54,9 +59,10 @@ function film(
   seconds: number,
   keys: readonly [Keys, Keys],
   show: (figures: readonly [Figure, Figure], view: GameView, time: number, events: readonly GameEvent[]) => void,
+  style?: Style,
 ): void {
   const views = new ViewBuffer(game);
-  const figures = [new Figure(), new Figure()] as const;
+  const figures = [new Figure(style), new Figure()] as const;
   for (let i = 0; i < seconds * FPS && game.phase !== 'over'; i++) {
     const events: GameEvent[] = [];
     for (let k = 0; k < STEPS; k++) {
@@ -236,16 +242,27 @@ describe('figures', () => {
       const turn = (degrees * Math.PI) / 180;
       const keys: Keys = (t) => (t < letGo ? { moveX: Math.sin(turn), moveZ: Math.cos(turn), sprint: true } : {});
       let steps = 0;
+      let all = 0;
+      let played = 0;
+      let hand = 0;
       const up = [false, false];
-      film(game, letGo + 5, [keys, nothing], ([me], _, time) => {
+      film(game, letGo + 5, [keys, nothing], ([me], view, time) => {
+        // Only a ball that goes to the other hand needs the feet to move, apart for it or the other one ahead.
+        const p = view.players[0];
+        if (p.coming || p.flourish || p.ballHand !== hand) played = time;
+        hand = p.ballHand;
         for (const side of SIDES) {
           const { y } = me.at(limbBone(side, 'toes'));
-          if (up[side] && y < 0.01 && time > letGo + 2) steps++;
+          if (up[side] && y < 0.01 && time > letGo + 2) {
+            all++;
+            if (time > played + 0.5) steps++;
+          }
           up[side] = y >= 0.01;
         }
       });
       expect(game.phase).toBe('live');
       expect(steps).toBeLessThan(4);
+      expect(all).toBeLessThan(9);
     }
   });
 
@@ -286,6 +303,58 @@ describe('figures', () => {
       // The ball's own radius, and a little for the leg.
       expect(nearest, `toward ${moveX}, ${moveZ}`).toBeGreaterThan(0.14);
     }
+  });
+
+  it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
+    const seen = new Set<string>();
+    for (const look of ['you', 'easy', 'medium', 'hard'] as const) {
+      const handle = look === 'you' ? 'calm' : OPPONENT[look].handle;
+      HANDLES[handle].routines.forEach((routine, i) => {
+        for (const jog of [0, 0.5]) {
+          const game = liveGame({ seed: i * 7 + 1, me: [0, 8], foe: [0, 5.2] });
+          const [p] = game.players;
+          p.handle = handle;
+          let frames = 0;
+          let touches = 0;
+          let last: Vector3 | null = null;
+          const keys: Keys = (t) => {
+            // The same one all the time, with one plain bounce in between.
+            if (p.routine.length === 0) p.plain = 9;
+            if (p.coming === null && p.flourish === null && p.routine.length === 0 && t > 0.4) [p.routine, p.routineDone] = [routine, 0];
+            return { moveX: Math.sin(t * 1.6) > 0 ? jog : -jog };
+          };
+          film(
+            game,
+            4,
+            [keys, nothing],
+            ([me], view) => {
+              const v = view.players[0];
+              const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+              const way = last ? ball.distanceTo(last) : 0;
+              last = ball;
+              if (!v.flourish || v.action !== 'free') return;
+              const what = `${look} ${v.flourish} at ${v.flourishFor}`;
+              seen.add(`${look} ${v.flourish}`);
+              // No faster than a hard crossover, in m/s.
+              expect(way * FPS, what).toBeLessThan(13);
+              if (v.dribblePhase < 0.05) expect(Math.min(...SIDES.map((side) => me.palm(side).distanceTo(ball))), what).toBeLessThan(0.24);
+              expect(me.at(BONE.head).distanceTo(ball), what).toBeGreaterThan(0.22);
+              const legs = SIDES.map((side) => {
+                const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+                return Math.min(fromLine(ball, hip, knee), fromLine(ball, knee, ankle));
+              });
+              frames++;
+              if (Math.min(...legs) < BALL.radius) touches++;
+            },
+            STYLES[look],
+          );
+          // It may brush a leg now and then, not go through one.
+          expect(touches / Math.max(1, frames), `${look} ${routine.join(' ')} ${jog}`).toBeLessThan(0.12);
+        }
+      });
+    }
+    for (const what of ['you between', 'you behind', 'you inOut', 'easy high', 'easy behind', 'medium front', 'medium between', 'hard pound', 'hard behind'])
+      expect(seen).toContain(what);
   });
 
   it('pull the ball around tight in a spin, and bounce it ahead of their legs', () => {

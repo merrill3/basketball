@@ -1,3 +1,4 @@
+import type { Flourish, HandleName } from '../config.ts';
 import type { Vec3 } from './vec.ts';
 
 /** 0 is the human player, 1 is the opponent. The rules treat both the same. */
@@ -108,6 +109,8 @@ export type Trick = 'tomahawk' | 'behind' | 'around';
 /** Ways to bring the ball to the other hand. */
 export type Cross = 'front' | 'between' | 'behind';
 
+export type { Flourish, HandleName };
+
 export interface PlayerState {
   id: PlayerId;
   /** Position of the feet. y is height above the ground. */
@@ -137,6 +140,21 @@ export interface PlayerState {
   /** The way the ball takes to the other hand in a crossover, and how many there were. */
   cross: Cross;
   crosses: number;
+  /** Plays with the ball like this. */
+  handle: HandleName;
+  /** What this bounce is, if it is more than a bounce, for how many seconds it has been on its way, and what the next one is going to be. */
+  flourish: Flourish | null;
+  flourishFor: number;
+  coming: Flourish | null;
+  /** The routine it belongs to, how many of it are done, and how many plain bounces there will be before the next routine. */
+  routine: readonly Flourish[];
+  routineDone: number;
+  plain: number;
+  /** Seconds since the ball came off the floor behind the back, between the legs or out of an in-and-out. */
+  sinceOut: number;
+  /** 0..1: how much a crossover on the beat has caught this defender on the wrong foot, and how much they expect the next one. */
+  caught: number;
+  wary: number;
   /** Seconds spent moving away from the dribbling hand, for the natural hand switch. */
   awayTime: number;
   /** Has the ball in both hands and has not started to dribble. Nobody can reach it. */
@@ -314,7 +332,8 @@ export type GameEvent =
   | { type: 'reach'; player: PlayerId }
   | { type: 'steal'; player: PlayerId }
   | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder'; length: number }
-  | { type: 'crossover'; player: PlayerId; side: 1 | -1 }
+  /** `caught`: 0..1, how much the other one was on the wrong foot, because it came on the beat. */
+  | { type: 'crossover'; player: PlayerId; side: 1 | -1; caught: number }
   /** A spin, a step back or a hesitation has begun. */
   | { type: 'move'; player: PlayerId; move: 'spin' | 'stepBack' | 'hesitation' }
   | { type: 'fake'; player: PlayerId }

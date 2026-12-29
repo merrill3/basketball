@@ -1,0 +1,118 @@
+import type { Flourish, Handle } from '../config.ts';
+import { DRIBBLE, FLAIR, HANDLES, STEAL } from '../config.ts';
+import { speedOf } from './movement.ts';
+import type { Rng } from './rng.ts';
+import type { PlayerState } from './types.ts';
+import { clamp01, lerp, smooth } from './vec.ts';
+
+/** Playing with the ball: which bounce is more than a bounce, and where the ball is on the way. */
+
+export const handleOf = (p: PlayerState): Handle => HANDLES[p.handle];
+
+const changesHands = (kind: Flourish): kind is 'between' | 'behind' | 'front' =>
+  kind === 'between' || kind === 'behind' || kind === 'front';
+
+/** Seconds that this one takes. On a jog it goes with the steps, and next to a defender it has to be quick. */
+export function flourishTime(p: PlayerState, kind: Flourish): number {
+  const time = FLAIR.kinds[kind].time * handleOf(p).pace;
+  const jogs = lerp(time, DRIBBLE.periodRunning, 0.5 * clamp01(speedOf(p) / DRIBBLE.runsAt));
+  return lerp(jogs, Math.min(jogs, DRIBBLE.periodGuarded), p.guarded);
+}
+
+/** Height of the ball in the hand before it. */
+export function flourishHeight(p: PlayerState, kind: Flourish): number {
+  const low = FLAIR.kinds[kind].height * handleOf(p).height;
+  // On a jog nobody is down there: the ball has to come up to the hand.
+  const height = lerp(low, Math.max(low, FLAIR.jogging), clamp01((speedOf(p) - 0.8) / (DRIBBLE.runsAt - 0.8)));
+  return lerp(height, Math.min(height, DRIBBLE.heightGuarded), p.guarded);
+}
+
+/** Up to here the bounce has only begun: the hand has the ball. */
+const IN_HAND = 0.06;
+
+/** How far the bounce itself is, 0..1, when the whole thing is this far along. */
+export function flourishPhase(kind: Flourish, t: number): number {
+  const { carry } = FLAIR.kinds[kind];
+  return t < carry ? IN_HAND * (t / carry) : lerp(IN_HAND, 1, (t - carry) / (1 - carry));
+}
+
+/** An in-and-out: in to this share of the way to the side, out past it, and back. */
+const IN_AND_OUT = { in: 0.28, out: 1.28, turns: 0.36, lands: 0.7 };
+
+/** Which side of the body the ball is on then: 1 where the hand is that has it in the end, -1 on the other side. */
+export function flourishSide(kind: Flourish, t: number): number {
+  if (changesHands(kind)) return lerp(-1, 1, smooth((t - 0.02) / 0.88));
+  if (kind !== 'inOut') return 1;
+  const { in: inside, out, turns, lands } = IN_AND_OUT;
+  if (t < turns) return lerp(1, inside, smooth(t / turns));
+  return t < lands ? lerp(inside, out, smooth((t - turns) / (lands - turns))) : lerp(out, 1, smooth((t - lands) / (1 - lands)));
+}
+
+/** From here on a hand can get at the ball: 0 in the dribbler's hand, 1 on the floor. */
+export const looseFrom = (p: PlayerState): number => (p.flourish ? FLAIR.kinds[p.flourish].loose : STEAL.exposedAt);
+
+/** There is no time for it, or no need. `gap` is the distance to the defender. */
+const mayPlay = (p: PlayerState): boolean =>
+  p.action === 'free' && !p.holding && !p.sprinting && !p.winded && !p.backTurned && !p.leans && p.burst <= 0;
+
+const fits = (p: PlayerState, kind: Flourish, gap: number): boolean =>
+  speedOf(p) < FLAIR.kinds[kind].most && gap > FLAIR.kinds[kind].room;
+
+function rest(p: PlayerState, rng: Rng): void {
+  const [least, most] = handleOf(p).rest;
+  p.routine = [];
+  p.routineDone = 0;
+  p.plain = least + Math.floor(rng.next() * (most - least + 1)) + (speedOf(p) > DRIBBLE.runsAt ? FLAIR.running : 0);
+}
+
+/** The ball is on the floor: decides what the next bounce is going to be. */
+export function planBounce(p: PlayerState, gap: number, rng: Rng): void {
+  const may = mayPlay(p);
+  p.coming = null;
+  if (p.routine.length > 0) {
+    const next = p.routine[p.routineDone];
+    if (next && may && fits(p, next, gap)) {
+      p.coming = next;
+      p.routineDone++;
+    } else rest(p, rng);
+    return;
+  }
+  if (p.plain > 0) p.plain--;
+  if (p.plain > 0 || !may) return;
+  const ready = handleOf(p).routines.filter(([first]) => fits(p, first, gap));
+  if (ready.length === 0) return;
+  p.routine = ready[Math.floor(rng.next() * ready.length)];
+  p.routineDone = 1;
+  p.coming = p.routine[0];
+}
+
+/** The ball is in the hand again: the next bounce begins. */
+export function beginBounce(p: PlayerState): void {
+  p.flourish = p.coming;
+  p.flourishFor = 0;
+  p.coming = null;
+  if (p.flourish === null) return;
+  p.awayTime = 0;
+  p.cross = changesHands(p.flourish) ? p.flourish : 'front';
+  if (changesHands(p.flourish)) p.ballHand = p.ballHand > 0 ? -1 : 1;
+}
+
+/** Whether the ball that has just hit the floor comes out from somewhere: a crossover from there is on the beat. */
+export const comesOut = (p: PlayerState): boolean =>
+  p.flourish === 'inOut' || (p.cross !== 'front' && p.handSide * p.ballHand < 0.95);
+
+/** Something else has begun, or the ball is gone. */
+export function stopPlaying(p: PlayerState): void {
+  p.flourish = p.coming = null;
+  if (p.routine.length > 0) {
+    p.routine = [];
+    p.plain = handleOf(p).rest[0];
+  }
+}
+
+/** 0..1: how much a crossover on the beat catches this defender. */
+export function caughtBy(foe: PlayerState, gap: number): number {
+  const near = 1 - clamp01((gap - FLAIR.full) / (FLAIR.none - FLAIR.full));
+  const feet = foe.setFor > FLAIR.setAfter ? FLAIR.set : 1;
+  return near * feet * lerp(1, FLAIR.least, foe.wary);
+}

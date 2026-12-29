@@ -802,6 +802,93 @@ export const CALL = {
   front: 0.4,
 };
 
+/** Ways to play with the ball on the spot or on a jog: through the legs, behind the back, low in front, in and back out, hard down, and way up. */
+export type Flourish = 'between' | 'behind' | 'front' | 'inOut' | 'pound' | 'high';
+
+export interface FlourishTuning {
+  /** Seconds from hand to hand, height of the ball in the hand, and the share of the time that the hand keeps it before it goes down. */
+  time: number;
+  height: number;
+  carry: number;
+  /** Up to this speed in m/s, and with a defender no closer than this. */
+  most: number;
+  room: number;
+  /** A steal works once the ball is this far out of the hand: less than STEAL.exposedAt, so it is easier to reach. */
+  loose: number;
+}
+
+/**
+ * What dribblers do with the ball on their own while they size somebody up: nobody presses anything for it, and it
+ * never holds up a press. By itself it does nothing to a defender. But a crossover that comes just as the ball comes out from
+ * between the legs, from behind the back or out of an in-and-out catches them with their weight on the wrong foot.
+ */
+export const FLAIR = {
+  kinds: {
+    between: { time: 0.5, height: 0.62, carry: 0.08, most: 3.6, room: 1.05, loose: 0.36 },
+    behind: { time: 0.56, height: 0.74, carry: 0.3, most: 4.4, room: 1.05, loose: 0.38 },
+    front: { time: 0.44, height: 0.56, carry: 0.06, most: 3.6, room: 1.75, loose: 0.26 },
+    inOut: { time: 0.56, height: 0.72, carry: 0.36, most: 4.4, room: 1.5, loose: 0.32 },
+    pound: { time: 0.46, height: 0.8, carry: 0.05, most: 3.8, room: 1.05, loose: 0.42 },
+    high: { time: 0.98, height: 1.5, carry: 0.03, most: 1.6, room: 2.2, loose: 0.3 },
+  } as Record<Flourish, FlourishTuning>,
+  /** On a jog the body is up, so the ball comes up to at least this height in the hand. */
+  jogging: 0.84,
+  /** On the run there are this many plain bounces more between two of them. */
+  running: 2,
+  /** On the beat is a crossover at most this many seconds after the ball has come off the floor, on its way into the hand. */
+  beat: 0.36,
+  /**
+   * What that does to a defender who is near (all of it up to `full` meters, nothing from `none` on): until the
+   * time to read the crossover is over, their legs push this much less hard against the way that is wrong now.
+   */
+  full: 2.2,
+  none: 3.2,
+  heavy: 0.55,
+  /** Feet that have been set for this many seconds are hard to catch: only this share of it is left. */
+  setAfter: 0.15,
+  set: 0.35,
+  /** Whoever was caught is on their guard: every time takes away this much of the next, down to `least`, and it is forgotten after so many seconds. */
+  wary: 0.35,
+  least: 0.4,
+  forget: 24,
+};
+
+export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy';
+
+/**
+ * How somebody plays with the ball: what follows what, how many plain bounces there are in between, and how long and how high
+ * each of them is, times the usual. The rules above are the same for everybody.
+ */
+export interface Handle {
+  routines: readonly (readonly Flourish[])[];
+  rest: readonly [number, number];
+  pace: number;
+  height: number;
+}
+
+export const HANDLES: Record<HandleName, Handle> = {
+  /** Unhurried and clean. */
+  calm: {
+    routines: [['between'], ['between', 'front'], ['between', 'behind'], ['inOut', 'front'], ['between', 'between'], ['behind']],
+    rest: [2, 3], pace: 1, height: 1,
+  },
+  /** All show: twice around the back, up over the head, and long pauses in between. */
+  showy: {
+    routines: [['behind', 'behind'], ['high', 'between'], ['between', 'between', 'behind'], ['inOut', 'inOut'], ['high', 'front']],
+    rest: [2, 4], pace: 1.1, height: 1.1,
+  },
+  /** Low and quick, three in a row. */
+  quick: {
+    routines: [['front', 'front', 'between'], ['between', 'behind', 'front'], ['inOut', 'front', 'between'], ['between', 'front'], ['behind', 'between', 'between']],
+    rest: [1, 2], pace: 0.8, height: 0.82,
+  },
+  /** Pounds the ball like a drum, and then changes hands once. */
+  heavy: {
+    routines: [['pound', 'pound', 'between'], ['pound', 'between'], ['between', 'pound'], ['pound', 'behind'], ['pound', 'front']],
+    rest: [1, 3], pace: 1.06, height: 1.04,
+  },
+};
+
 export const STEAL = {
   /** When the hand is out, after pressing the key. */
   activeFrom: 0.05,
@@ -916,6 +1003,8 @@ export const RULES = {
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface OpponentTuning {
+  /** How it plays with the ball. */
+  handle: HandleName;
   /** Seconds before it notices what you and the ball are doing. */
   reaction: number;
   /** How well it predicts through that delay: 0 not at all, 1 fully. */
@@ -944,6 +1033,8 @@ export interface OpponentTuning {
   crossoverChance: number;
   /** Chance to change direction with a crossover while it looks for a way in, where you can see it coming. */
   showChance: number;
+  /** Chance that it waits with a crossover until its own ball comes out from between the legs, if that is about to happen. */
+  onBeat: number;
   /**
    * Chance that it spins around you or steps back when you meet its drive, and that it hesitates on the way to you.
    * This is where each of them has a favorite.
@@ -992,6 +1083,8 @@ export const TACTICS = {
   /** What a basket that does not save it is still worth then, and what holding the ball is worth when it wins the game. */
   tooLittle: 0.1,
   sitsOnIt: 1.6,
+  /** What it adds to waiting that it is in the middle of playing with the ball. A good opening is still worth more. */
+  inRhythm: 0.12,
   /** Room it gives you on defense, in meters: close to the hoop, where you can shoot, and far out. */
   roomInside: 0.92,
   roomShooter: 1.18,
@@ -1058,6 +1151,7 @@ export const TACTICS = {
 
 export const OPPONENT: Record<Difficulty, OpponentTuning> = {
   easy: {
+    handle: 'showy',
     reaction: 0.36,
     anticipation: 0.15,
     timingSpread: 0.095,
@@ -1072,6 +1166,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.2,
     crossoverChance: 0.25,
     showChance: 0.3,
+    onBeat: 0.05,
     spinChance: 0.1,
     stepBackChance: 0.08,
     hesitationChance: 0.6,
@@ -1093,6 +1188,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     pathRead: 0.72,
   },
   medium: {
+    handle: 'quick',
     reaction: 0.27,
     anticipation: 0.4,
     timingSpread: 0.054,
@@ -1107,6 +1203,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.6,
     crossoverChance: 0.5,
     showChance: 0.4,
+    onBeat: 0.15,
     spinChance: 0.1,
     stepBackChance: 0.45,
     hesitationChance: 0.2,
@@ -1128,6 +1225,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     pathRead: 0.9,
   },
   hard: {
+    handle: 'heavy',
     reaction: 0.2,
     anticipation: 0.85,
     timingSpread: 0.038,
@@ -1142,6 +1240,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.92,
     crossoverChance: 0.65,
     showChance: 0.45,
+    onBeat: 0.35,
     spinChance: 0.36,
     stepBackChance: 0.2,
     hesitationChance: 0.25,

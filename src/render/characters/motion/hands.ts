@@ -65,6 +65,8 @@ const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
  */
 const TRAIL = { share: 0.42, rate: 11, loose: 0.42, most: 0.15 };
 
+/** In an in-and-out the hand rolls over the top of the ball between these two shares of the way. */
+const ROLLS = { from: 0.2, over: 0.3 };
 /**
  * The low hand of a guard goes along with the dribble: from this near, this far from the shoulder and no more,
  * between these heights over the ground, and a moment late. In meters and 1/seconds.
@@ -482,7 +484,15 @@ export class Hands {
       else mix(GRIPS.dunkUnder, GRIPS.dunkOver, smooth((t - 0.6) / 0.35));
     } else if (!me.dribbling) mix(GRIPS.hold, GRIPS.hold, 0);
     else if (this.sinceCatch < TWO_HANDS) mix(GRIPS.hold, GRIPS.dribble, main ? smooth(this.sinceCatch / TWO_HANDS) : 0);
-    else mix(GRIPS.dribble, me.cross === 'behind' ? GRIPS.wrap : GRIPS.cross, me.action === 'crossover' ? 1 : 0);
+    else if (me.flourish === 'inOut') {
+      // In with the palm outside, over the top, and out with the palm inside.
+      const t01 = me.flourishFor;
+      if (t01 < ROLLS.over) mix(GRIPS.dribble, GRIPS.cross, smooth(t01 / 0.12) * (1 - smooth((t01 - ROLLS.from) / (ROLLS.over - ROLLS.from))));
+      else mix(GRIPS.roll, GRIPS.dribble, 1 - smooth((t01 - ROLLS.over) / 0.1) * (1 - smooth((t01 - 0.5) / 0.3)));
+    } else {
+      const plays = me.flourish === 'between' || me.flourish === 'behind' || me.flourish === 'front' ? 1 - smooth((me.flourishFor - 0.72) / 0.25) : 0;
+      mix(GRIPS.dribble, me.cross === 'behind' ? GRIPS.wrap : GRIPS.cross, me.action === 'crossover' ? 1 : plays);
+    }
   }
 
   /** The point of the ring closest to the player, a little below the metal where the palm goes. */

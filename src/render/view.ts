@@ -3,7 +3,7 @@ import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
 import type { GameRules } from '../sim/rules.ts';
 import { STREET_RULES } from '../sim/rules.ts';
-import type { Action, Cross, Finish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import type { Action, Cross, Finish, Flourish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, STAMINA } from '../config.ts';
 
@@ -47,6 +47,10 @@ export interface PlayerView {
   dribblePeriod: number;
   /** The way the ball takes to the other hand in a crossover. */
   cross: Cross;
+  /** Playing with the ball: what this bounce is, how far along it is, 0..1, and what the next one is going to be. */
+  flourish: Flourish | null;
+  flourishFor: number;
+  coming: Flourish | null;
   /** Set from the start of a shot until landing. */
   shotKind: ShotKind | null;
   /** Jumped at a fake. */
@@ -146,6 +150,9 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   dribblePhase: 0,
   dribblePeriod: DRIBBLE.periodStanding,
   cross: 'front',
+  flourish: null,
+  flourishFor: 0,
+  coming: null,
   shotKind: null,
     bit: false,
   shotForm: 'jumper',
@@ -271,6 +278,9 @@ export class ViewBuffer {
       o.dribblePhase = p.dribblePhase;
       o.dribblePeriod = dribblePeriod(p);
       o.cross = p.cross;
+      o.flourish = p.flourish;
+      o.flourishFor = p.flourishFor;
+      o.coming = p.coming;
       o.ballDown = exposure(p);
       o.stamina = p.stamina / STAMINA.max;
       o.winded = p.winded;

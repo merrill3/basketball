@@ -1,5 +1,6 @@
 /** Plays whole games without graphics. Used by the balance report and the tests. */
-import type { Difficulty, OpponentTuning } from '../src/config.ts';
+import type { Difficulty, HandleName, OpponentTuning } from '../src/config.ts';
+import { OPPONENT } from '../src/config.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import type { GameRules } from '../src/sim/rules.ts';
 import { Opponent } from '../src/sim/opponent.ts';
@@ -29,8 +30,9 @@ export function playMatch(
   firstBall: PlayerId,
   onEvent?: (e: GameEvent, game: Game) => void,
   rules?: GameRules,
+  handles?: readonly [HandleName, HandleName],
 ): MatchResult {
-  const game = new Game({ seed, firstBall, rules });
+  const game = new Game({ seed, firstBall, rules, handles });
   const counts: Record<string, number> = {};
   const limit = (MAX_MINUTES * 60) / STEP;
   for (let i = 0; i < limit && game.phase !== 'over'; i++) {
@@ -59,5 +61,6 @@ export function scriptedMatch(seed: number, level: Difficulty | OpponentTuning, 
     (seed % 2) as PlayerId,
     undefined,
     rules,
+    ['calm', (typeof level === 'string' ? OPPONENT[level] : level).handle],
   );
 }

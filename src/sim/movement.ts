@@ -1,4 +1,4 @@
-import { COURT, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
+import { COURT, FLAIR, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
@@ -26,6 +26,16 @@ export function createPlayer(id: PlayerId): PlayerState {
     bounces: 0,
     cross: 'front',
     crosses: 0,
+    handle: 'calm',
+    flourish: null,
+    flourishFor: 0,
+    coming: null,
+    routine: [],
+    routineDone: 0,
+    plain: 1,
+    sinceOut: Infinity,
+    caught: 0,
+    wary: 0,
     awayTime: 0,
     holding: false,
     guarded: 0,
@@ -139,9 +149,11 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     const sz = dz - along * uz;
     const side = Math.hypot(sx, sz);
 
-    const grip = p.action === 'stumble' ? STUMBLE.grip : 1;
+    // Caught on the wrong foot, the legs cannot push back as hard as they would like.
+    const wrong = p.cutTime > 0 && dx * p.cutX + dz * p.cutZ < 0 ? p.caught * FLAIR.heavy : 0;
+    const grip = (p.action === 'stumble' ? STUMBLE.grip : 1) * (1 - wrong);
     const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
-    const start = lerp(MOVE.accel, MOVE.sprintAccel, p.burst > 0 ? 0 : smooth((speed / running - 0.7) / 0.3)) * legsOf(p);
+    const start = lerp(MOVE.accel, MOVE.sprintAccel, p.burst > 0 ? 0 : smooth((speed / running - 0.7) / 0.3)) * legsOf(p) * (1 - wrong);
     const back = clamp01(-(wx * ux + wz * uz));
     const brake = lerp(MOVE.brake, MOVE.brakeBack, back) * grip;
     // Feet that stand still while a body leans on them hold with all they have, however slowly they slide.

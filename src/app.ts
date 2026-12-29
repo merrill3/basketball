@@ -1,5 +1,5 @@
 import type { Difficulty } from './config.ts';
-import { FEEL, GAME_LENGTHS, RULES, SCORING } from './config.ts';
+import { FEEL, GAME_LENGTHS, OPPONENT, RULES, SCORING } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
@@ -254,6 +254,7 @@ export class App {
       this.views = new ViewBuffer(this.game);
     }
     this.opponent = this.newOpponent();
+    this.game.players[this.opponent.id].handle = OPPONENT[level].handle;
     this.events.length = 0;
     this.slowLeft = 0;
     this.overFor = 0;

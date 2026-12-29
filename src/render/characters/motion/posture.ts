@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
-import { FINISH, JUMP, MOVE, SHOT, SIM } from '../../../config.ts';
+import { FINISH, DRIBBLE, JUMP, MOVE, SHOT, SIM } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
-import type { Form } from '../../../sim/types.ts';
+import type { Cross, Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
 import type { Moment } from './moment.ts';
 import { Moment as Seen } from './moment.ts';
@@ -63,6 +63,9 @@ const STAY_LOW = { time: 0.32, share: 0.75 };
 const CROSSES = { front: STANCES.cross, between: STANCES.between, behind: STANCES.behind };
 const MOVES = { spin: STANCES.spin, stepBack: STANCES.stepBack, hesitation: STANCES.hesitate };
 type Moves = keyof typeof MOVES;
+/** Playing with the ball, the body goes down into the change of hands before the ball does, by this share, and comes back up from this point on. */
+const PLAY = { before: 0.55, up: 0.7 };
+const isCross = (kind: string | null): kind is Cross => kind !== null && kind in CROSSES;
 const isMove = (action: string): action is Moves => action in MOVES;
 
 type Track = readonly (readonly [time: number, stance: Stances])[];
@@ -327,7 +330,7 @@ export class Posture {
       aim[P.crouch] += style.low * clamp01(aim[P.crouch] / 0.1);
       aim[P.chestPitch] += style.slouch;
       aim[P.feetWidth] += style.wide;
-      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) ? RATE.snap : RATE.move;
+      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) || me.flourish || me.coming ? RATE.snap : RATE.move;
       if (mood.apply(aim, m)) rate = RATE.calm;
     }
     const deep = this.pose[P.crouch];
@@ -400,6 +403,7 @@ export class Posture {
       if (me.dribbling) blend(aim, STANCES.dribble[hand], this.alert);
       blend(aim, STANCES.drive[hand], pace);
       if (me.dribbling) this.protect(m, hand, 1 - rush);
+      if (me.dribbling && me.action === 'free') this.play(m, hand);
       if (me.action === 'crossover') blend(aim, CROSSES[me.cross][hand], 0.9);
       else if (isMove(me.action)) blend(aim, MOVES[me.action][hand], 0.92);
       else if (me.action === 'shoulder') blend(aim, STANCES.shoulder[hand], 0.95);
@@ -439,6 +443,15 @@ export class Posture {
 
     this.turnHips(m, pace, hips);
     this.faceTheBall(m);
+  }
+
+  /** Down into a change of hands that nobody asked for, and up again. */
+  private play(m: Moment, hand: Side): void {
+    const { flourish, flourishFor, coming, dribblePhase } = m.me;
+    if (isCross(flourish)) blend(this.aim, CROSSES[flourish][hand], this.style.sink * (1 - smooth((flourishFor - PLAY.up) / (1 - PLAY.up))));
+    if (!isCross(coming)) return;
+    const other: Side = hand === 1 ? 0 : 1;
+    blend(this.aim, CROSSES[coming][other], this.style.sink * PLAY.before * smooth((dribblePhase - DRIBBLE.floorAt) / (1 - DRIBBLE.floorAt)));
   }
 
   /** With a defender within reach the body closes around the ball, and the off arm goes between the two. */

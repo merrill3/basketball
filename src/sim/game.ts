@@ -7,6 +7,7 @@ import {
   DRIBBLE,
   EURO,
   FINISH,
+  FLAIR,
   FINISH_MOVES,
   FLOATER,
   HAND_MOVES,
@@ -67,6 +68,7 @@ import {
   walkTo,
   topSpeed,
 } from './movement.ts';
+import { caughtBy, comesOut, looseFrom, planBounce, stopPlaying } from './flair.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
 import { STREET_RULES } from './rules.ts';
@@ -86,6 +88,7 @@ import type {
   Finish,
   Form,
   GameEvent,
+  HandleName,
   HandMove,
   Phase,
   PlayerId,
@@ -151,6 +154,8 @@ export interface GameOptions {
   firstBall?: PlayerId;
   /** What is played for. Without it: first to eleven. */
   rules?: GameRules;
+  /** How the two play with the ball. */
+  handles?: readonly [HandleName, HandleName];
   /** Hold both players on their marks until `begin` is called, for a title screen. */
   waitForStart?: boolean;
 }
@@ -161,6 +166,8 @@ export interface GameOptions {
  */
 export class Game {
   readonly rng: Rng;
+  /** Decides how the two play with the ball, and nothing else. */
+  private readonly whims: Rng;
   readonly players: [PlayerState, PlayerState] = [createPlayer(0), createPlayer(1)];
   readonly ball: BallState;
   readonly score: [number, number] = [0, 0];
@@ -202,6 +209,7 @@ export class Game {
 
   constructor(options: GameOptions) {
     this.rng = new Rng(options.seed);
+    this.whims = new Rng(options.seed ^ 0x2f6e2b1);
     this.waiting = options.waitForStart ?? false;
     this.rules = options.rules ?? STREET_RULES;
     this.clock = this.rules.seconds;
@@ -213,6 +221,7 @@ export class Game {
       const mark = this.markFor(p.id);
       set(p.pos, mark.x, 0, mark.z);
       p.facing = p.id === this.offense ? 0 : Math.PI;
+      p.handle = options.handles?.[p.id] ?? 'calm';
     }
     putInHands(this.ball, this.players[this.offense]);
   }
@@ -288,6 +297,10 @@ export class Game {
       each.stealBuffer = 0;
       each.crossoverBuffer = 0;
       each.cutTime = 0;
+      each.caught = 0;
+      each.sinceOut = Infinity;
+      stopPlaying(each);
+      each.plain = 0;
       each.burst = 0;
       each.sinceRun = Infinity;
       each.pulls = 0;
@@ -426,6 +439,8 @@ export class Game {
     p.burst = hasBall ? Math.max(0, p.burst - STEP) : 0;
     p.sinceRun = Math.hypot(input.moveX, input.moveZ) > 0.2 && speedOf(p) > HESITATION.from ? 0 : p.sinceRun + STEP;
     p.crossoverCooldown = Math.max(0, p.crossoverCooldown - STEP);
+    p.sinceOut += STEP;
+    p.wary = Math.max(0, p.wary - STEP / FLAIR.forget);
     const pushed = Math.hypot(input.moveX, input.moveZ);
     const held = Math.hypot(p.heldX, p.heldZ);
     const same = pushed < 0.2 || held < 0.2 ? pushed < 0.2 && held < 0.2 : input.moveX * p.heldX + input.moveZ * p.heldZ > HAND_MOVES.still * pushed * held;
@@ -716,6 +731,8 @@ export class Game {
    * outside hand while moving across, otherwise the hand away from the baseline.
    */
   private switchHandNaturally(p: PlayerState): void {
+    // Busy with it already.
+    if (p.flourish || (p.routine.length > 0 && p.guarded <= 0.4)) return;
     const axis = this.acrossAxis(p);
     const across = p.vel.x * axis.x + p.vel.z * axis.z;
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z;
@@ -1358,10 +1375,14 @@ export class Game {
     spendStamina(p, STAMINA.crossoverCost);
     this.setAction(p, 'crossover', CROSSOVER.time);
     beginCarry(this.ball, p, 0.07);
-    this.events.push({ type: 'crossover', player: p.id, side });
-
     const foe = this.players[other(p.id)];
-    if (flatDistance(p.pos, foe.pos) > CROSSOVER.range) return;
+    const gap = flatDistance(p.pos, foe.pos);
+    const caught = p.sinceOut < FLAIR.beat && this.phase === 'live' ? caughtBy(foe, gap) : 0;
+    p.sinceOut = Infinity;
+    this.events.push({ type: 'crossover', player: p.id, side, caught });
+    if (gap > CROSSOVER.range) return;
+    foe.caught = caught;
+    if (caught > 0) foe.wary = Math.min(1, foe.wary + FLAIR.wary);
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = -axis.x * side;
     foe.cutZ = -axis.z * side;
@@ -1445,6 +1466,7 @@ export class Game {
   private wrongFoot(p: PlayerState, x: number, z: number): void {
     const foe = this.players[other(p.id)];
     if (flatDistance(p.pos, foe.pos) > CROSSOVER.range) return;
+    foe.caught = 0;
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = x;
     foe.cutZ = z;
@@ -1723,7 +1745,7 @@ export class Game {
     const foe = this.players[other(p.id)];
     if (ball.owner !== foe.id) return false;
     if (foe.action !== 'free' && foe.action !== 'shoulder' && !isHandMove(foe)) return false;
-    if (exposure(foe) < STEAL.exposedAt) return false;
+    if (exposure(foe) < looseFrom(foe)) return false;
     const dx = ball.pos.x - p.pos.x;
     const dz = ball.pos.z - p.pos.z;
     const d = Math.hypot(dx, dz);
@@ -1775,9 +1797,15 @@ export class Game {
       p.dribblePhase = 0;
       p.handSide = p.ballHand;
       p.cross = 'front';
+      stopPlaying(p);
     } else if (settled && dribble(p, STEP)) {
       this.events.push({ type: 'dribble', player: p.id, x: ball.pos.x, z: ball.pos.z, low });
+      if (p.action === 'free') {
+        if (comesOut(p)) p.sinceOut = 0;
+        if (this.phase === 'live') planBounce(p, flatDistance(p.pos, this.players[other(p.id)].pos), this.whims);
+      }
     }
+    if (p.action !== 'free') stopPlaying(p);
     carryBall(ball, p, STEP);
   }
 

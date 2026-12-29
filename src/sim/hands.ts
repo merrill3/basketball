@@ -1,5 +1,6 @@
 import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, REVERSE, SHOT, SPIN, STEAL, STEP_BACK } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
+import { beginBounce, flourishHeight, flourishPhase, flourishSide, flourishTime } from './flair.ts';
 import { isHandMove, speedOf } from './movement.ts';
 import type { BallState, Cross, Form, PlayerState, ShotAttempt } from './types.ts';
 import type { Vec3 } from './vec.ts';
@@ -39,11 +40,18 @@ const rhythmOf = (p: PlayerState): number => {
 
 /** Seconds for this bounce of the dribble: slow with time and room, in step with a run, quick next to a defender. */
 export function dribblePeriod(p: PlayerState): number {
+  if (p.flourish) return flourishTime(p, p.flourish);
   const speed = speedOf(p);
   const run = lerp(DRIBBLE.periodRunning, DRIBBLE.periodSprinting, clamp01(speed / MOVE.sprintSpeed));
   const free = lerp(DRIBBLE.periodStanding * rhythmOf(p), run, clamp01(speed / DRIBBLE.runsAt));
   const switches = p.handSide === p.ballHand ? 1 : DRIBBLE.switchPeriod;
-  return lerp(free, DRIBBLE.periodGuarded, p.guarded) * switches;
+  return lerp(free, DRIBBLE.periodGuarded, p.guarded) * switches * riseTo(p);
+}
+
+/** On the way up to a flourish that starts low the ball is in the hand sooner, and for a high one later. */
+function riseTo(p: PlayerState): number {
+  if (!p.coming || p.dribblePhase < DRIBBLE.floorAt) return 1;
+  return clamp(Math.sqrt((flourishHeight(p, p.coming) - BALL.radius) / (freeTop(p) - BALL.radius)), 0.75, 1.3);
 }
 
 /** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
@@ -51,6 +59,13 @@ function dribbleTop(p: PlayerState): number {
   if (p.action === 'crossover') return DRIBBLE.lowHeight;
   if (p.action === 'spin') return DRIBBLE.spinHeight;
   if (p.action === 'hesitation') return DRIBBLE.hangHeight;
+  // Off the floor the ball already goes where the next bounce begins.
+  const kind = p.dribblePhase < DRIBBLE.floorAt ? p.flourish : p.coming;
+  return kind ? flourishHeight(p, kind) : freeTop(p);
+}
+
+/** The same for a plain bounce. */
+function freeTop(p: PlayerState): number {
   const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / MOVE.sprintSpeed));
   const top = lerp(free, DRIBBLE.heightGuarded, p.guarded);
   return Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2);
@@ -68,9 +83,10 @@ const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
 
 /**
  * Through the legs the ball comes from in front and goes on under the front thigh: this far behind the middle of the body on the
- * other side, from this share of the way there. It is brought back to the front when the bounce is this far along.
+ * other side, from this share of the way there. It is brought back to the front when the bounce is this far along, and with
+ * more time for it when nobody has asked for the change of hands.
  */
-const UNDER = { ahead: 0.32, behind: -0.13, from: 0.55, front: [0.7, 0.88] };
+const UNDER = { ahead: 0.32, behind: -0.13, from: 0.55, front: [0.7, 0.88], slowly: [0.62, 1] };
 
 /** The way of the ball in a jump shot, by the share of the time to the top of the jump, in meters above and ahead of the feet. */
 const JUMPER = {
@@ -363,8 +379,9 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     const { middle, bend } = WAYS[p.cross];
     const between = lerp(middle, tucked, Math.abs(p.handSide) ** bend);
     const there = p.handSide * p.ballHand;
-    if (p.cross === 'between' && there < 1) {
-      const [low, high] = UNDER.front;
+    const plays = p.flourish === 'between';
+    if (p.cross === 'between' && (there < 1 || plays)) {
+      const [low, high] = plays ? UNDER.slowly : UNDER.front;
       const up = p.action === 'crossover' ? 0 : smooth((p.dribblePhase - low) / (high - low));
       forward =
         there < 0
@@ -418,13 +435,24 @@ export function dribble(p: PlayerState, dt: number): boolean {
     // The ball hangs in the hand.
     p.dribblePhase = 0;
     p.handSide += (p.ballHand - p.handSide) * Math.min(1, dt * 14);
+  } else if (p.flourish) {
+    p.flourishFor = Math.min(1, p.flourishFor + dt / dribblePeriod(p));
+    p.dribblePhase = Math.max(p.dribblePhase, flourishPhase(p.flourish, p.flourishFor));
+    p.handSide = flourishSide(p.flourish, p.flourishFor) * p.ballHand;
+    if (p.flourishFor >= 1) {
+      p.dribblePhase = 0;
+      beginBounce(p);
+    }
   } else {
     p.dribblePhase += dt / dribblePeriod(p);
     // To the other hand the ball goes through the floor as well, not through the air.
     const across = p.dribblePhase >= 1 ? 1 : smooth((p.dribblePhase - 0.02) / 0.86);
     const side = lerp(-p.ballHand, p.ballHand, across);
     if ((side - p.handSide) * p.ballHand > 0) p.handSide = side;
-    if (p.dribblePhase >= 1) p.dribblePhase -= 1;
+    if (p.dribblePhase >= 1) {
+      p.dribblePhase -= 1;
+      beginBounce(p);
+    }
   }
   const lands = before < floorAt && p.dribblePhase >= floorAt;
   if (lands) p.bounces++;

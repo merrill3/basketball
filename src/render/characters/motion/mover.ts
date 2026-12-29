@@ -38,7 +38,12 @@ const TOUCH_DOWN = 0.15;
 /** Slower than this a jump goes off both feet, in m/s: layups and dunks, and jumps without the ball. */
 const BOTH_FEET = { finish: 2.9, jump: 2.4 };
 /** A ball through the legs: meters between the feet, front to back, when the ball is there as a share of the move, and how far it must be past the middle before they close. */
-const PARTED = { apart: 0.66, halfway: 0.5, past: 0.1 };
+const PARTED = { apart: 0.66, halfway: 0.5, past: 0.1, first: 0.08 };
+/**
+ * Playing with the ball: how far the hips go to the side with it, in meters, and hips and chest lean and turn, in radians. How fast, in 1/seconds,
+ * and up to which part of an in-and-out they go in. A hard pound takes the knees, the back and the shoulder down with it.
+ */
+const SELL = { shift: 0.06, hips: 0.05, chest: 0.13, turn: 0.1, rate: 17, turns: 0.33, pound: [0.05, 0.08, 0.09] };
 /** The second foot of a euro step is down this many seconds before the last bend of the knee. */
 const CUT_EARLY = 0.03;
 /** Up and down, side to side, ahead and back, and turning of the hips while running. */
@@ -118,6 +123,7 @@ export class Mover {
   private landing = 0;
   private sinceLanding = SQUASH;
   private readonly drop = new Spring();
+  private readonly sells = new Spring();
   private readonly sink = new Spring();
   /** How much higher the hips stay because the feet are close together. */
   private readonly tall = new Spring();
@@ -243,7 +249,7 @@ export class Mover {
     this.hands.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
-    for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
+    for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.sells, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
     this.lastYaw = this.moment.yaw;
     this.running = 0;
     this.weight = 1;
@@ -320,6 +326,13 @@ export class Mover {
   private partLegs(me: PlayerView): void {
     const { ground: g } = this;
     g.split = 0;
+    if (me.coming === 'between' && me.dribbling) {
+      // The feet go apart while the ball is still on its way up before it.
+      g.split = me.ballHand > 0 ? -1 : 1;
+      g.splitBy = PARTED.apart;
+      g.splitIn = (1 - me.dribblePhase) * me.dribblePeriod + PARTED.first;
+      return;
+    }
     if (me.cross !== 'between' || !me.dribbling || me.handSide * me.ballHand > PARTED.past) return;
     const move = me.action === 'crossover';
     g.split = me.ballHand > 0 ? 1 : -1;
@@ -376,6 +389,7 @@ export class Mover {
     const speed = Math.max(0.5, me.speed);
     pose[P.shiftX] += (m.velocity.x / speed) * surge;
     pose[P.shiftZ] += (m.velocity.z / speed) * surge;
+    this.sell(m, pose);
     this.leanInto(m, pose);
     this.fly(m, pose);
     this.stretch(m, pose);
@@ -442,6 +456,28 @@ export class Mover {
     pose[P.chestPitch] -= jz * 1.6;
     this.mood.liven(pose, dt);
     return pose;
+  }
+
+  /** The shoulders and the hips go along with the ball, a little ahead of it: that is what a defender looks at. */
+  private sell(m: Moment, pose: Pose): void {
+    const { me, dt } = m;
+    let way = 0;
+    if (me.dribbling && me.action === 'free' && m.view.phase === 'live') {
+      const t = me.flourishFor;
+      if (me.flourish === 'inOut') way = t < SELL.turns ? -me.ballHand : t < 0.8 ? me.ballHand * 0.6 : 0;
+      else if (me.flourish === 'between' || me.flourish === 'behind' || me.flourish === 'front') way = t < 0.2 ? -me.ballHand * 0.5 : t < 0.8 ? me.ballHand : 0;
+      if (me.coming === 'inOut' || me.coming === 'pound' || me.coming === 'high') way *= 0.5;
+      else if (me.coming) way = me.ballHand * 0.6;
+    }
+    const lean = this.sells.update(way * this.style.sells, SELL.rate, dt);
+    pose[P.shiftX] += lean * SELL.shift;
+    pose[P.hipRoll] += lean * SELL.hips;
+    pose[P.chestRoll] += lean * SELL.chest;
+    pose[P.chestYaw] -= lean * SELL.turn;
+    const pounds = me.flourish === 'pound' && me.dribbling && me.action === 'free' ? me.ballDown : 0;
+    pose[P.crouch] += pounds * SELL.pound[0];
+    pose[P.chestPitch] += pounds * SELL.pound[1];
+    pose[P.chestRoll] += pounds * SELL.pound[2] * me.ballHand;
   }
 
   /** The whole body tips into a change of speed, the legs bend to push, and a quick turn winds up the back. */
@@ -607,7 +643,7 @@ export class Mover {
     else if (over) goal.set(0, 0.6, -1.6);
     else if (mood.share > 0.5) goal.set(0, 1.9, -5).lerp(foeAt, mood.stares ? 1 : 0);
     else if (me.shotKind !== null || this.posture.held > 0) goal.copy(m.ring);
-    else if (me.hasBall) goal.copy(m.ring).setY(1.9).lerp(foeAt, me.action === 'crossover' ? 0.7 : 0.45);
+    else if (me.hasBall) goal.copy(m.ring).setY(1.9).lerp(foeAt, me.action === 'crossover' || me.flourish ? 0.7 : 0.45);
     else goal.copy(m.ball);
     // The eyes are where the body wants to go before it gets there.
     if (!over && me.shotKind === null && !me.airborne) goal.addScaledVector(m.want, me.hasBall ? 0.4 : 0.15);

@@ -20,9 +20,11 @@ import {
   STEAL,
   STEP_BACK,
   TACTICS,
+  FLAIR,
 } from '../config.ts';
 import type { Difficulty, OpponentTuning } from '../config.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
+import { looseFrom } from './flair.ts';
 import type { Game } from './game.ts';
 import { STEP } from './game.ts';
 import { dribblePeriod, exposure, exposureAt, isShielded } from './hands.ts';
@@ -48,6 +50,8 @@ interface Sight {
   stepping: boolean;
   hasBall: boolean;
   ballDown: number;
+  /** It is within reach of a hand from here on. */
+  loose: number;
   period: number;
   dribblePhase: number;
   ballX: number;
@@ -87,6 +91,7 @@ export class Opponent {
   private side: 1 | -1 = 1;
   private legEnds = 0;
   private triedCrossover = false;
+  private sawOut = false;
   private slowTime = 0;
   private seesBlocker = false;
   /** The finish it is going for right now, until when, and whether it has thought about one on this drive. */
@@ -263,6 +268,7 @@ export class Opponent {
     now.shotKind = foe.shot?.kind ?? (now.faking && foe.actionTime < SHOT.fakeTime / 2 ? 'jumper' : null);
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
+    now.loose = looseFrom(foe);
     now.period = dribblePeriod(foe);
     now.dribblePhase = foe.dribblePhase;
     now.ballX = ball.pos.x;
@@ -476,6 +482,7 @@ export class Opponent {
 
     // Holding on is worth less as the clock runs down.
     let wait = left > 8 ? 0.8 : left > 3 ? lerp(0.42, 0.8, (left - 3) / 5) : lerp(0, 0.42, left / 3);
+    if (me.routine.length > 0 && left > 5) wait += TACTICS.inRhythm;
     if (this.canSitOnIt(game)) wait = TACTICS.sitsOnIt;
     // Inside the arc there is nothing left to win: back out first.
     else if (needsLong && !isBeyondArc(me.pos.x, me.pos.z)) wait = Math.max(wait, 0.4);
@@ -537,6 +544,22 @@ export class Opponent {
     const hold = clamp((d - 7.15) * 0.9, -1, 1);
     out.moveX = rightX * this.side * 0.72 + lane.ux * hold;
     out.moveZ = rightZ * this.side * 0.72 + lane.uz * hold;
+
+    // The ball has just come out from between the legs, and the defender is close enough to be caught by it.
+    if (me.sinceOut > STEP && me.sinceOut < FLAIR.beat && !this.sawOut) {
+      this.sawOut = true;
+      const near = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < FLAIR.full;
+      if (near && me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina && rng.chance(tuning.onBeat)) {
+        const across = me.vel.x * rightX + me.vel.z * rightZ;
+        out.crossover = true;
+        // It goes back against its own way, or to the empty hand.
+        if (Math.abs(across) > 1.5) this.side = across > 0 ? -1 : 1;
+        else this.side = me.ballHand > 0 ? -1 : 1;
+        this.plan = 'drive';
+        this.nextThought = this.clock + 0.35;
+        return;
+      }
+    } else if (me.sinceOut >= FLAIR.beat) this.sawOut = false;
 
     // The defender slides along at speed: cut back the other way.
     const slide = (seen.vx * rightX + seen.vz * rightZ) * this.side;
@@ -982,7 +1005,7 @@ export class Opponent {
     if (rng.chance(tuning.stealPatience)) {
       // Wait until the ball will be low, near and not behind the dribbler when the hand arrives.
       const phase = (seen.dribblePhase + (tuning.reaction + 0.09) / seen.period) % 1;
-      if (exposureAt(phase) < STEAL.exposedAt) return;
+      if (exposureAt(phase) < seen.loose) return;
       const ahead = tuning.reaction * tuning.anticipation;
       const ball = { x: seen.ballX + seen.vx * ahead, z: seen.ballZ + seen.vz * ahead };
       if (Math.hypot(ball.x - me.pos.x, ball.z - me.pos.z) > STEAL.reach - 0.1) return;

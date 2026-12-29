@@ -21,6 +21,8 @@ export const GRIPS = {
   cross: { from: [0.74, 0.66, -0.12], fingers: [-0.2, -0.6, 0.75], elbow: [1, 0.15, -0.6], curl: 0.22 },
   /** Around the back: the palm outside and behind the ball, the fingers down, the elbow out to the side. */
   wrap: { from: [0.7, 0.35, -0.62], fingers: [-0.35, -0.9, 0.1], elbow: [1, 0.25, -0.35], curl: 0.28 },
+  /** Over the top of the ball to its inner side, to send it back out. */
+  roll: { from: [-0.6, 0.78, -0.1], fingers: [0.15, 0, 1], elbow: [0.9, 0.35, -0.7], curl: 0.22 },
   /** Both hands on the sides of the ball. */
   hold: { from: [0.95, -0.12, -0.28], fingers: [0.1, 0.4, 0.95], elbow: [1, -0.3, -0.15], curl: 0.2 },
   /** The shooting hand: behind the ball at the waist, under it at the forehead, behind it at the top. */

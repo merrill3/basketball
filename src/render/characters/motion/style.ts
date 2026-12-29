@@ -22,6 +22,9 @@ export interface Style {
   /** How fast the body changes its stance, and how far loose arms swing past, both times the usual. */
   quick: number;
   loose: number;
+  /** Playing with the ball: how much of the way down they go for it, 0..1, and how far the shoulders go along, times the usual. */
+  sink: number;
+  sells: number;
   /** How fast the head turns, in 1/seconds, and seconds between two changes of the leg they rest on. */
   look: number;
   rest: number;
@@ -37,7 +40,7 @@ export interface Style {
 
 const you: Style = {
   hold: 0.34, kick: 0.07, low: 0, slouch: 0, wide: 0, bulk: 0,
-  bob: 1, roll: 1.1, twist: 1, swing: 1, quick: 1, loose: 1, look: 13, rest: 3.1,
+  bob: 1, roll: 1.1, twist: 1, swing: 1, quick: 1, loose: 1, sink: 0.72, sells: 1, look: 13, rest: 3.1,
   pleased: [SHOWS.pump], thrilled: [SHOWS.roar, SHOWS.roof, SHOWS.sky], stuffed: [SHOWS.wag], beaten: SHOWS.sigh,
   won: [SHOWS.cheer, SHOWS.roof, SHOWS.roar, SHOWS.louder],
 };
@@ -47,21 +50,21 @@ export const STYLES: Record<Look, Style> = {
   /** Tymko, all arms and legs: tall, a little bent over, everything swings, and the arm stays up to be admired. */
   easy: {
     hold: 0.62, kick: 0.14, low: -0.035, slouch: 0.1, wide: -0.02, bulk: 0.01,
-    bob: 1.3, roll: 1.5, twist: 1.35, swing: 1.45, quick: 0.86, loose: 1.45, look: 8.5, rest: 4.4,
+    bob: 1.3, roll: 1.5, twist: 1.35, swing: 1.45, quick: 0.86, loose: 1.45, sink: 0.55, sells: 1.7, look: 8.5, rest: 4.4,
     pleased: [SHOWS.wave], thrilled: [SHOWS.plane, SHOWS.bow, SHOWS.flap], stuffed: [SHOWS.flap], beaten: SHOWS.headache,
     won: [SHOWS.flying, SHOWS.dance, SHOWS.bow, SHOWS.dance, SHOWS.cheer],
   },
   /** Lesia, low and quick: nothing swings that does not have to, and nothing hangs around longer than it must. */
   medium: {
     hold: 0.16, kick: 0.05, low: 0.035, slouch: 0.05, wide: 0.02, bulk: 0,
-    bob: 0.7, roll: 0.6, twist: 0.8, swing: 0.78, quick: 1.2, loose: 0.55, look: 19, rest: 1.9,
+    bob: 0.7, roll: 0.6, twist: 0.8, swing: 0.78, quick: 1.2, loose: 0.55, sink: 1, sells: 0.8, look: 19, rest: 1.9,
     pleased: [SHOWS.pump], thrilled: [SHOWS.point, SHOWS.easy, SHOWS.slap], stuffed: [SHOWS.slap], beaten: SHOWS.clap,
     won: [SHOWS.pump, SHOWS.ear, SHOWS.easy, SHOWS.louder],
   },
   /** Ostap, a wall: upright and wide, the shoulders roll from side to side, the arms never hang straight down. */
   hard: {
     hold: 0.28, kick: 0, low: -0.015, slouch: -0.07, wide: 0.045, bulk: 0.06,
-    bob: 0.85, roll: 2.1, twist: 1.25, swing: 0.8, quick: 0.92, loose: 0.7, look: 10, rest: 5.2,
+    bob: 0.85, roll: 2.1, twist: 1.25, swing: 0.8, quick: 0.92, loose: 0.7, sink: 0.6, sells: 1.15, look: 10, rest: 5.2,
     pleased: [SHOWS.crossed], thrilled: [SHOWS.pound, SHOWS.small, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.sigh,
     won: [SHOWS.folded, SHOWS.wide, SHOWS.pound, SHOWS.brush],
   },
