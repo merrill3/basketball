@@ -151,10 +151,14 @@ export class Hud {
       case 'score':
         if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc', e.player === 0 ? 'good' : 'bad');
         break;
-      case 'timeUp':
-        if (e.tied) this.announce('Overtime', 'Next basket wins', 'good');
-        else this.announce('Time', view.score[0] > view.score[1] ? 'You had more' : 'They had more', view.score[0] > view.score[1] ? 'good' : 'bad');
+      case 'timeUp': {
+        const won = view.score[0] > view.score[1];
+        // The ball may still go in: say why it does not count.
+        const late = e.late === null ? '' : 'Too late. ';
+        if (e.tied) this.announce('Overtime', `${late}Next basket wins`, 'good');
+        else this.announce('Time', `${late}${won ? 'You' : 'They'} had more`, won ? 'good' : 'bad');
         break;
+      }
       default:
         break;
     }

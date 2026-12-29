@@ -251,6 +251,7 @@ export class Ui {
       // The question stands on top of the highest label.
       if (each === 'hard') pin(this.question, '--y', y);
     }
+    document.body.dataset.ready = '';
   }
 
   showGuarding(on: boolean): void {

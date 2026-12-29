@@ -365,7 +365,10 @@ export class Game {
     this.phaseTime = 0;
     this.deadLength = pause;
     this.nextOffense = nextOffense;
-    if (this.clock === 0 && !this.overtime) this.settle();
+    if (this.clock !== null && !this.overtime && this.clock < RULES.tooShort) {
+      this.clock = 0;
+      this.settle();
+    }
   }
 
   /** The clock is at zero and nothing is in the air any more. */
@@ -377,7 +380,9 @@ export class Game {
       // Whoever did not have the first ball of the game has this one.
       this.nextOffense = other(this.firstBall);
     } else this.winner = mine > theirs ? 0 : 1;
-    this.events.push({ type: 'timeUp', tied });
+    const { owner } = this.ball;
+    const late = !this.scored && owner !== null && this.players[owner].shot ? owner : null;
+    this.events.push({ type: 'timeUp', tied, late });
   }
 
   /** The next play waits for a ball that is still up at the hoop. */

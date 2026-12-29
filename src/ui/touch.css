@@ -58,11 +58,18 @@ body[data-controls='touch'] {
   border-color: var(--chalk);
   font-size: calc(16 * var(--t));
   font-weight: 700;
+  /* Some moves are two words, one above the other. */
+  line-height: 1.1;
+  text-align: center;
 }
 
 /* Longer words, in the same round button */
 #pad-shoot:is([data-move='layup'], [data-move='floater'], [data-move='reverse']) {
   font-size: calc(15 * var(--t));
+}
+
+#pad-shoot[data-move='floater'] {
+  font-size: calc(14 * var(--t));
 }
 
 #pad-shoot:is([data-move='rebound'], [data-move='euro']) {

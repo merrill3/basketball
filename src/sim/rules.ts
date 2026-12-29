@@ -26,16 +26,19 @@ export function rulesOf(length: GameLength, scoring: Scoring): GameRules {
 /** The game everybody starts with. */
 export const STREET_RULES: GameRules = rulesOf(GAME_LENGTHS[0], SCORING[0]);
 
+/** A game with more seconds than this on the clock is a long one. */
+const LONG_GAME = 200;
+
 /** The blocks that keep score have this many floors. */
 export const FLOORS = 11;
 
 /**
  * How many floors of your block these points light. The top floor is for the winner. More than the
  * block has go on as lamps on the roof. With a clock, nobody knows the end: one floor for every
- * basket from inside.
+ * basket from inside, or for every two of them in a long game, so that there is still room at the end.
  */
-export function floorsFor(points: number, { target, inside }: GameRules): number {
-  if (target === null) return Math.ceil(points / inside);
+export function floorsFor(points: number, { target, inside, seconds }: GameRules): number {
+  if (target === null) return Math.ceil(points / inside / ((seconds ?? 0) > LONG_GAME ? 2 : 1));
   if (points >= target) return FLOORS + points - target;
   return Math.min(FLOORS - 1, Math.ceil((points * FLOORS) / target));
 }

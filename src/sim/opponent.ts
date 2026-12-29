@@ -385,15 +385,25 @@ export class Opponent {
   private shotWorth(game: Game, x: number, z: number, contest: number): number {
     const d = Math.hypot(x, z);
     const { inside, outside } = game.rules;
-    // On the last seconds of the clock, a basket that does not even tie the game is worth little.
-    const behind = game.score[other(this.id)] - game.score[this.id];
-    const tooLittle = !game.overtime && game.clock !== null && game.clock < TACTICS.lastSeconds && behind > inside && behind <= outside;
-    const near = tooLittle ? 0.4 : 1;
+    const near = this.needsLong(game) ? TACTICS.tooLittle : 1;
     const points = isBeyondArc(x, z) ? outside / inside : near;
     if (d < FINISH.range * 0.8) return near * 0.97 * (1 - 0.55 * contest);
     const range = d < 4.5 ? 0.97 : d < 7 ? lerp(0.97, 0.74, (d - 4.5) / 2.5) : lerp(0.74, 0.3, (d - 7) / 1.5);
     const hands = 1 - clamp(this.tuning.timingSpread * 4.2, 0, 0.5);
     return points * Math.max(0.02, range) * hands * (1 - 0.8 * contest);
+  }
+
+  /** In the last seconds only a basket from outside the arc still ties or wins the game. */
+  private needsLong(game: Game): boolean {
+    const { inside, outside } = game.rules;
+    const behind = game.score[other(this.id)] - game.score[this.id];
+    return !game.overtime && game.clock !== null && game.clock < TACTICS.lastSeconds && behind > inside && behind <= outside;
+  }
+
+  /** Ahead, and the shot clock outlasts the game: whoever keeps the ball now has won. */
+  private canSitOnIt(game: Game): boolean {
+    const ahead = game.score[this.id] > game.score[other(this.id)];
+    return ahead && !game.overtime && game.clock !== null && game.clock < game.shotClock;
   }
 
   /** Pressure to expect at the release if it goes up now, with the defender closing in. */
@@ -461,9 +471,14 @@ export class Opponent {
     }
     drive -= Math.max(0, d - 6) * 0.03;
     if (me.stamina < 20) drive -= 0.12;
+    const needsLong = this.needsLong(game);
+    if (needsLong) drive = TACTICS.tooLittle;
 
     // Holding on is worth less as the clock runs down.
-    const wait = left > 8 ? 0.8 : left > 3 ? lerp(0.42, 0.8, (left - 3) / 5) : lerp(0, 0.42, left / 3);
+    let wait = left > 8 ? 0.8 : left > 3 ? lerp(0.42, 0.8, (left - 3) / 5) : lerp(0, 0.42, left / 3);
+    if (this.canSitOnIt(game)) wait = TACTICS.sitsOnIt;
+    // Inside the arc there is nothing left to win: back out first.
+    else if (needsLong && !isBeyondArc(me.pos.x, me.pos.z)) wait = Math.max(wait, 0.4);
 
     if (!open && rng.chance(tuning.mistakeChance)) {
       const roll = rng.next();
@@ -476,7 +491,7 @@ export class Opponent {
     const v = drive + noise();
     const w = wait + noise();
     if (s >= v && s >= w) this.plan = 'shoot';
-    else if (v >= w || this.plan === 'drive') {
+    else if (v >= w || (this.plan === 'drive' && !needsLong)) {
       if (this.plan !== 'drive' || this.slowTime > 0) this.side = side;
       this.plan = 'drive';
     } else {

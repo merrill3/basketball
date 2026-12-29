@@ -399,8 +399,26 @@ describe('other games', () => {
       expect(floorsFor(+target, rules)).toBe(11);
       for (let p = 1; p <= +target; p++) expect(floorsFor(p, rules)).toBeGreaterThanOrEqual(floorsFor(p - 1, rules));
     }
+    // With a clock there is room for a high score: a block has 11 floors, and a few lamps on its roof.
+    expect(floorsFor(30, rulesOf('5:00', '1-2'))).toBe(15);
+    expect(floorsFor(16, rulesOf('2:00', '1-2'))).toBe(16);
     // The usual game: one floor for every point.
     for (let p = 0; p <= 12; p++) expect(floorsFor(p, STREET_RULES)).toBe(p);
+  });
+
+  it('ends with the play before when there is too little left for a shot', () => {
+    const game = liveGame({ rules: rulesOf('2:00', '1-2') });
+    game.clock = 0.5;
+    dropIn(game, 0, 1);
+    expect(find(nextStop(game), 'timeUp')).toMatchObject({ tied: false, late: null });
+    expect(game.winner).toBe(0);
+  });
+
+  it('says when a shot was still in the hands at the end', () => {
+    const game = liveGame({ rules: rulesOf('2:00', '1-2') });
+    game.clock = 0.2;
+    const seen = play(game, 1, shootWith(0), undefined, (_, s) => has(s, 'timeUp'));
+    expect(find(seen, 'timeUp')).toMatchObject({ tied: true, late: 0 });
   });
 
   it('are played to the end by the opponents', () => {

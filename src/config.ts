@@ -157,6 +157,8 @@ export const REBOUND_HELP = {
   /** A thumb that is pushed at least this far and points this well at the place, as a cosine, runs right to it. */
   push: 0.2,
   points: 0.3,
+  /** The same while the shot is still on its way up: there it may just as well be a run to somewhere else. */
+  pointsEarly: 0.77,
   /** Whoever pulls the other way for so long, in seconds, steers alone again. */
   letGo: 0.3,
   /** After your own block or poke the thumb still pushes the way it did on defense, so that takes longer. */
@@ -894,6 +896,8 @@ export const RULES = {
    * after this long without one.
    */
   checkHold: 1.2,
+  /** A game with a clock ends with the play before, if there would be less than this left: too little for any shot. */
+  tooShort: 0.7,
   /** A ball nobody reaches for this long goes back to the offense. */
   deadBallTime: 7,
 };
@@ -978,6 +982,9 @@ export interface OpponentTuning {
 export const TACTICS = {
   /** In a game with a clock: with so many seconds left it counts whether a basket would still save the game. */
   lastSeconds: 14,
+  /** What a basket that does not save it is still worth then, and what holding the ball is worth when it wins the game. */
+  tooLittle: 0.1,
+  sitsOnIt: 1.6,
   /** Room it gives you on defense, in meters: close to the hoop, where you can shoot, and far out. */
   roomInside: 0.92,
   roomShooter: 1.18,

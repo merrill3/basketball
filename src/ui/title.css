@@ -150,6 +150,15 @@
   white-space: nowrap;
 }
 
+/* While the game loads there are no windows yet to hang anything on, and nothing to press. */
+body:not([data-ready]) :is(#levels, #open-settings) {
+  visibility: hidden;
+}
+
+body:not([data-ready]) #start {
+  pointer-events: none;
+}
+
 /* The neighbors: each label hangs on a line from their window. */
 #levels {
   --row: calc(48 * var(--l));

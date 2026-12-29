@@ -15,6 +15,8 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   </head>
   <body data-screen="title">
+    <!-- The game takes a moment to load. Until then the title already looks right for thumbs or for keys. -->
+    <script>document.body.dataset.controls = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';</script>
     <canvas id="court" aria-label="The basketball court"></canvas>
 
     <!-- In-game display -->
@@ -94,7 +96,7 @@
         </fieldset>
 
         <div class="go">
-          <button id="start" class="main big" data-focus>Play</button>
+          <button id="start" class="main big" data-focus>Loading</button>
           <button id="open-settings">Settings</button>
         </div>
         <div class="controls">

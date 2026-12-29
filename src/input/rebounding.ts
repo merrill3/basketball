@@ -83,14 +83,14 @@ export class Rebounding {
       const dz = z - me.pos.z;
       return (input.moveX * dx + input.moveZ * dz) / Math.max(1e-6, pushed * Math.hypot(dx, dz));
     };
-    const points = (x: number, z: number): boolean => pushed > REBOUND_HELP.push && toward(x, z) > REBOUND_HELP.points;
+    const points = (x: number, z: number, well = REBOUND_HELP.points): boolean => pushed > REBOUND_HELP.push && toward(x, z) > well;
     if (this.seen < (mine ? REBOUND_HELP.eyesOnMine : REBOUND_HELP.eyes)) {
       // Knocked loose, it lies anywhere but at the ring. Your eyes need a moment to find it.
       if (ball.shot === null || ball.shot.blocked) return;
       // Still on its way to the ring: hold your place, or take the far side, where most of them come down.
       const flat = Math.max(0.5, Math.hypot(ball.vel.x, ball.vel.z));
       const x = clamp((ball.vel.x / flat) * REBOUND_HELP.farSide, -1.3, 1.3);
-      if (points(x, REBOUND_HELP.inFront) || (going && pushed <= REBOUND_HELP.push)) this.runTo(me, input, x, REBOUND_HELP.inFront);
+      if (points(x, REBOUND_HELP.inFront, REBOUND_HELP.pointsEarly) || (going && pushed <= REBOUND_HELP.push)) this.runTo(me, input, x, REBOUND_HELP.inFront);
       return;
     }
 

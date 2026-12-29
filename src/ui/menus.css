@@ -307,3 +307,26 @@
     text-align: right;
   }
 }
+
+/* The smallest phones: the numbers stay on one line, and the rematch in sight. */
+@media (max-width: 379px) and (max-height: 599px) {
+  #results table {
+    margin-top: 12px;
+  }
+
+  #results .floors {
+    display: none;
+  }
+
+  #results td {
+    white-space: nowrap;
+  }
+
+  #results td b {
+    width: 2.6em;
+  }
+
+  #results td .of {
+    width: auto;
+  }
+}
