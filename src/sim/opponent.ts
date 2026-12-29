@@ -2,6 +2,8 @@ import {
   CONTEST,
   COURT,
   CROSSOVER,
+  HAND_MOVES,
+  HESITATION,
   FINISH,
   JUMP,
   MOVE,
@@ -11,7 +13,9 @@ import {
   RULES,
   SHOT,
   SHOULDER,
+  SPIN,
   STEAL,
+  STEP_BACK,
   TACTICS,
 } from '../config.ts';
 import type { Difficulty, OpponentTuning } from '../config.ts';
@@ -111,6 +115,15 @@ export class Opponent {
   private leanUntil = 0;
   private braceUntil = 0;
   private met = false;
+  /** The stick goes where it has to be for this move of the hands, until then. One decision for every time the two meet. */
+  private move: 'spin' | 'stepBack' | 'hesitation' | null = null;
+  private moveUntil = 0;
+  private weighed = false;
+  private roll = 1;
+  private hesitated = false;
+  private hesitatesFor = 0;
+  /** Has seen that the dribbler in front of it steps back or hesitates. */
+  private sawMove = false;
   /** Notices when a loose ball is about to leave the court. */
   private watchesLine = false;
 
@@ -202,6 +215,8 @@ export class Opponent {
     this.sawSlip = false;
     this.openUntil = 0;
     this.showing = this.met = false;
+    this.move = null;
+    this.weighed = this.hesitated = this.sawMove = false;
     this.leanUntil = this.braceUntil = 0;
     this.stickX = 0;
     this.stickZ = 0;
@@ -293,6 +308,22 @@ export class Opponent {
       return;
     }
     if (me.action === 'fake') this.nextThought = this.clock;
+    if (me.action === 'hesitation') {
+      // The stick rests until it is time to go.
+      if (me.actionTime >= this.hesitatesFor) this.driveIn(me, this.guess(seen), hoopDistance(me.pos));
+      this.out.shoot = false;
+      return;
+    }
+    if (me.action === 'stepBack' && this.plan === 'shoot' && me.actionTime > STEP_BACK.shoots - STEP * 2) {
+      // Straight up into the shot, unless the defender comes flying: whoever does that is easy to pass.
+      const foe = this.guess(seen);
+      const dx = me.pos.x - foe.x;
+      const dz = me.pos.z - foe.z;
+      const closes = (seen.vx * dx + seen.vz * dz) / Math.max(0.01, Math.hypot(dx, dz));
+      if (closes < TACTICS.closeout) this.press(me, foe);
+      else this.plan = 'drive';
+      return;
+    }
     if (me.action !== 'free' && me.action !== 'land') return;
     this.showing = false;
     if (me.holding && this.clock < this.startsAt) return;
@@ -325,6 +356,7 @@ export class Opponent {
     }
 
     if (this.useShoulder(game, me, foe)) return;
+    if (this.useMove(game, me, foe, seen, d)) return;
     if (this.plan === 'shoot') this.press(me, foe);
     else if (this.plan === 'drive') this.driveIn(me, foe, d);
     else this.sizeUp(me, foe, seen, d);
@@ -543,6 +575,56 @@ export class Opponent {
     return true;
   }
 
+  /** Met on a drive, it may spin around you or step back for a shot. On the way to you it may hesitate. */
+  private useMove(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight, d: number): boolean {
+    const { rng, tuning, out } = this;
+    const dx = foe.x - me.pos.x;
+    const dz = foe.z - me.pos.z;
+    const gap = Math.max(0.01, Math.hypot(dx, dz));
+    const { ahead } = this.lane(me, foe);
+    const ready = me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina;
+    if (gap > HAND_MOVES.sees) this.weighed = this.hesitated = false;
+    if (this.plan === 'drive' && this.move === null && ready && ahead > 0.7 * gap && this.clock > this.openUntil) {
+      if (!this.hesitated && gap > SPIN.range + 0.1 && gap < HAND_MOVES.sees && speedOf(me) > HESITATION.from + 0.4) {
+        this.hesitated = true;
+        if (rng.chance(tuning.hesitationChance)) this.begin('hesitation');
+      } else if (gap < SPIN.range) {
+        if (!this.weighed) this.roll = rng.next();
+        const first = !this.weighed;
+        this.weighed = true;
+        const [from, to] = TACTICS.stepBackFrom;
+        const backsUp = (seen.vx * dx + seen.vz * dz) / gap > TACTICS.stepBackWhen;
+        const { roll } = this;
+        if (roll < tuning.spinChance) {
+          if (first) this.begin('spin');
+        } else if (roll < tuning.spinChance + tuning.stepBackChance && backsUp && d > from && d < to) {
+          this.roll = 1;
+          this.begin('stepBack');
+        }
+      }
+    }
+    if (this.move === null) return false;
+    if (this.clock > this.moveUntil) {
+      this.move = null;
+      return false;
+    }
+    const way = this.move === 'spin' ? 1 : this.move === 'stepBack' ? -1 : 0;
+    out.moveX = (way * dx) / gap;
+    out.moveZ = (way * dz) / gap;
+    if (game.pressGives(this.id) !== this.move) return true;
+    out.crossover = true;
+    this.plan = this.move === 'stepBack' ? 'shoot' : 'drive';
+    this.nextThought = this.clock + 0.7;
+    this.hesitatesFor = rng.range(...TACTICS.hesitates);
+    this.move = null;
+    return true;
+  }
+
+  private begin(move: 'spin' | 'stepBack' | 'hesitation'): void {
+    this.move = move;
+    this.moveUntil = this.clock + TACTICS.moveTime;
+  }
+
   /** Goes up for a shot and picks when to let go. */
   private press(me: PlayerState, foe: { x: number; z: number }): void {
     this.out.shoot = true;
@@ -708,7 +790,7 @@ export class Opponent {
     const slide = Math.abs(across) > 2.4 ? Math.sign(across) : 0;
     if (slide !== this.lastSlide) {
       if (slide !== 0 && gap < 3) {
-        if (this.lastSlide === -slide || seen.action === 'crossover') {
+        if (this.lastSlide === -slide || seen.action === 'crossover' || seen.action === 'spin') {
           // Changed direction hard. Biting means still going the old way.
           if (rng.chance(this.biteChance())) {
             this.biteUntil = this.clock + rng.range(...TACTICS.biteTime);
@@ -720,6 +802,15 @@ export class Opponent {
       }
       this.lastSlide = slide;
     }
+    const pulls = seen.action === 'stepBack' || seen.action === 'hesitation';
+    if (pulls && !this.sawMove && gap < 3 && rng.chance(this.biteChance())) {
+      // Fooled: it goes on backing up while they step back, and steps up to somebody who only seems to stop.
+      const way = seen.action === 'stepBack' ? 1 : -1;
+      this.biteUntil = this.clock + rng.range(...TACTICS.biteTime);
+      this.biteX = ux * way;
+      this.biteZ = uz * way;
+    }
+    this.sawMove = pulls;
     if (this.clock < this.biteUntil) {
       out.moveX = this.biteX;
       out.moveZ = this.biteZ;

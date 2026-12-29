@@ -301,6 +301,9 @@ export const DRIBBLE = {
   heightSprinting: 0.96,
   heightGuarded: 0.7,
   lowHeight: 0.62,
+  /** Pulled around the body in a spin, and hanging in the hand while the dribbler hesitates. */
+  spinHeight: 0.86,
+  hangHeight: 1.04,
   /**
    * Seconds per bounce in the same situations, and from running speed on. On the run one bounce goes with
    * one left and one right step.
@@ -340,6 +343,9 @@ export const STAMINA = {
   dunkCost: 14,
   stealCost: 9,
   crossoverCost: 8,
+  spinCost: 11,
+  stepBackCost: 10,
+  hesitationCost: 6,
   shoulderCost: 14,
   /** Recovery per second while both walk back to their marks for the next play. */
   betweenPlays: 40,
@@ -527,6 +533,74 @@ export const CONTEST = {
  * The small button with the body on a defender and the stick pushing into them: a shoulder that makes room.
  * Whoever has set their feet takes it, and then the one who pushed is knocked off their stride.
  */
+export const HAND_MOVES = {
+  /** A defender this close and between you and the hoop is the one the stick is measured against. Otherwise it is the hoop. */
+  sees: 3.2,
+  /** Seconds from the end of one move until the next one. */
+  cooldown: 0.45,
+  /**
+   * If the button changes its word for this many seconds only because the players moved, a press still gives what it
+   * said before: that is what the thumb was going for. The stick counts as held still within this angle (its cosine).
+   */
+  grace: 0.2,
+  still: 0.9,
+};
+
+/** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
+export const SPIN = {
+  /** Farther away than this it is a crossover. Once the button says Spin it keeps its word for this much longer, in meters. */
+  range: 1.75,
+  keep: 0.2,
+  /** How straight the push has to go at them, and how much less is enough once the button says so (1 is dead on). */
+  aim: 0.8,
+  keepAim: 0.68,
+  /**
+   * For this many seconds after the button first says Spin it does not turn into Shoulder, even if the bodies touch.
+   * A thumb needs that long to answer. Whoever goes on pushing gets the shoulder.
+   */
+  promise: 0.3,
+  /** With the stick this far off the straight way you choose the side yourself. */
+  choose: 0.25,
+  time: 0.46,
+  speed: 4.5,
+  /** Way of the feet, in degrees off the straight way at the defender: first past them, then on. */
+  wide: 80,
+  past: 12,
+  /** The ball stays in the pulling hand until this share of the move. Then one low bounce takes it to the other one. */
+  pullUntil: 0.6,
+};
+
+/** The stick away from the defender: a hard stop and a hop backward. */
+export const STEP_BACK = {
+  /** How straight away the push has to go, and how much less is enough once the button says so. */
+  aim: 0.7,
+  keepAim: 0.55,
+  /** Whoever has pulled away for longer than this, in seconds, is running and not stepping back any more. */
+  within: 0.4,
+  time: 0.4,
+  /** The front foot digs in, then the hop, then the feet stop for a shot. Seconds. */
+  plant: 0.06,
+  lands: 0.27,
+  /** From here on a press of the big button goes straight into the shot. */
+  shoots: 0.31,
+  speed: 5.4,
+};
+
+/** Letting go of the stick on the run: the dribbler rises as if to stop, and then goes. */
+export const HESITATION = {
+  /** You must have run this fast, no longer ago than this, in seconds. */
+  from: 2.6,
+  within: 0.3,
+  /** It ends with the next push of the stick, but not before the first number, and by itself after the second. */
+  least: 0.16,
+  most: 0.55,
+  /** Share of the run that is left in the meantime. */
+  keeps: 0.3,
+  /** Afterwards the legs push with all they have for so long, and the ball slows them down only by this factor. */
+  burst: 0.5,
+  withBall: 1,
+};
+
 export const SHOULDER = {
   /** Middle of one body to the middle of the other, and how straight the push has to go at them (1 is dead on). */
   range: 0.98,
@@ -734,6 +808,13 @@ export interface OpponentTuning {
   crossoverChance: number;
   /** Chance to change direction with a crossover while it looks for a way in, where you can see it coming. */
   showChance: number;
+  /**
+   * Chance that it spins around you or steps back when you meet its drive, and that it hesitates on the way to you.
+   * This is where each of them has a favorite.
+   */
+  spinChance: number;
+  stepBackChance: number;
+  hesitationChance: number;
   /** Share of drives that end in a layup, although there would be the speed for a dunk. */
   layupShare: number;
   /** Chance that it goes at once when it sees you miss a steal or lose your balance. */
@@ -799,12 +880,21 @@ export const TACTICS = {
   /** Shortest and longest time it stands and watches after misreading a rebound. */
   watchTime: [0.35, 0.8] as [number, number],
   /** It sets its feet for this long, and leans in for a shoulder for at most this long. */
-  braceTime: [0.45, 0.65] as [number, number],
+  braceTime: [0.65, 0.9] as [number, number],
   /** Whoever moves past set feet at this speed is no longer pushing: the bracing ends. */
   turnedOff: 1.2,
   leanTime: 0.2,
   /** On the way to a layup it stops sprinting this far from the hoop. */
   measuredFrom: 4.4,
+  /** It gives a move of the hands this long to get the stick there, and hesitates for about so long. */
+  moveTime: 0.5,
+  hesitates: [0.2, 0.34] as [number, number],
+  /** A step back is for a shot, between these distances from the hoop. */
+  stepBackFrom: [3.8, 6.7] as [number, number],
+  /** And only pays against a defender who is backing up at least this fast, in m/s. */
+  stepBackWhen: 1.2,
+  /** A defender who then comes back at it this fast, in m/s, gets driven past instead. */
+  closeout: 3.2,
   /** It only shows off a crossover with more stamina than this. */
   showStamina: 40,
   /** Time it takes to swing the stick around to a new direction. */
@@ -827,6 +917,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.2,
     crossoverChance: 0.25,
     showChance: 0.3,
+    spinChance: 0.1,
+    stepBackChance: 0.08,
+    hesitationChance: 0.6,
     layupShare: 0.7,
     openingRead: 0.35,
     finishRead: 0.15,
@@ -854,6 +947,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.6,
     crossoverChance: 0.5,
     showChance: 0.4,
+    spinChance: 0.18,
+    stepBackChance: 0.6,
+    hesitationChance: 0.2,
     layupShare: 0.55,
     openingRead: 0.7,
     finishRead: 0.5,
@@ -881,6 +977,9 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.92,
     crossoverChance: 0.65,
     showChance: 0.45,
+    spinChance: 0.36,
+    stepBackChance: 0.2,
+    hesitationChance: 0.25,
     layupShare: 0.15,
     openingRead: 0.95,
     finishRead: 0.9,

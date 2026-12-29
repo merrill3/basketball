@@ -104,7 +104,7 @@ export class Dust {
         const p = view.players[e.player];
         const hard = clamp01((e.speed - 2) / 3);
         this.puff(p.x, p.z, 5 + Math.round(hard * 6), 1.3 + hard * 2.2, 0.7 + hard * 0.6, 0, 0);
-      } else if (e.type === 'crossover' || e.type === 'stumble') {
+      } else if (e.type === 'crossover' || e.type === 'move' || e.type === 'stumble') {
         const p = view.players[e.player];
         this.rest[p.id] = SCRAPE_REST;
         this.skid(p.x, p.z, p.vx, p.vz, 5);

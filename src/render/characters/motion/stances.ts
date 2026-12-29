@@ -463,6 +463,43 @@ export const STANCES = {
     left: { hand: [-0.02, -0.4, -0.24], elbow: [1, 0.1, -0.7], twist: -0.6, bend: 0.3, curl: 0.25 },
   }, stand),
 
+  /** Rolling around a defender: low and narrow, the ball pulled close at the hip, the other arm folded in front of the chest. */
+  spin: stance({
+    crouch: 0.2,
+    shift: [0, 0.02],
+    hips: [0, 0.22, 0],
+    chest: [-0.12, 0.34, 0.05],
+    nod: -0.1,
+    feet: [0.15, 0.08, 0.2],
+    right: { hand: [0.16, -0.42, 0.14], elbow: [0.8, 0.1, -1], twist: 1, curl: 0.25 },
+    left: { hand: [-0.04, -0.2, 0.3], elbow: [1, -0.1, 0.1], twist: 0.4, bend: 0.2, curl: 0.5 },
+  }, stand),
+
+  /** Hopping backward: sitting in the hips, chest up, feet wide, the free arm out for balance. */
+  stepBack: stance({
+    crouch: 0.19,
+    shift: [0, 0.07],
+    hips: [0, 0.14, 0],
+    chest: [0.05, 0.12, 0],
+    nod: -0.08,
+    feet: [0.2, 0.2, 0.2],
+    right: { hand: [0.12, -0.44, 0.26], elbow: [0.8, 0.2, -0.8], twist: 1.1, curl: 0.2 },
+    left: { hand: [0.26, -0.28, 0.2], elbow: [0.8, 0.1, -0.6], twist: 0.8, curl: 0.25 },
+  }, stand),
+
+  /** Rising on the run as if to pull up: tall, eyes on the ring, the free hand already coming up to the ball. */
+  hesitate: stance({
+    crouch: 0.03,
+    shift: [0, 0.02],
+    hips: [0, 0.04, 0],
+    chest: [0.08, -0.02, 0],
+    nod: -0.12,
+    shrug: 0.02,
+    feet: [0.15, 0.26, 0.18],
+    right: { hand: [0.12, -0.3, 0.26], elbow: [0.9, 0.1, -0.6], twist: 1.1, curl: 0.2 },
+    left: { hand: [0.02, -0.22, 0.34], elbow: [0.9, -0.2, -0.3], twist: 0.6, curl: 0.2 },
+  }, stand),
+
   /** Arms anywhere, one leg going away: about to fall over. */
   topple: stance({
     crouch: 0.17,

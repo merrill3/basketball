@@ -61,6 +61,9 @@ const BAR = { far: 0.37, aside: 1.5, across: 0.35 };
 /** After a crossover a dribbler stays down for this many seconds, by this share. */
 const STAY_LOW = { time: 0.32, share: 0.75 };
 const CROSSES = { front: STANCES.cross, between: STANCES.between, behind: STANCES.behind };
+const MOVES = { spin: STANCES.spin, stepBack: STANCES.stepBack, hesitation: STANCES.hesitate };
+type Moves = keyof typeof MOVES;
+const isMove = (action: string): action is Moves => action in MOVES;
 
 type Track = readonly (readonly [time: number, stance: Stances])[];
 /** Jumps, by shotProgress: 1 is the top. The body is longest exactly there. */
@@ -282,7 +285,7 @@ export class Posture {
       aim[P.crouch] += style.low * clamp01(aim[P.crouch] / 0.1);
       aim[P.chestPitch] += style.slouch;
       aim[P.feetWidth] += style.wide;
-      rate = me.action === 'crossover' || me.action === 'shoulder' ? RATE.snap : RATE.move;
+      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) ? RATE.snap : RATE.move;
       if (mood.apply(aim, m, stride.pace)) rate = RATE.calm;
     }
     const deep = this.pose[P.crouch];
@@ -356,6 +359,7 @@ export class Posture {
       blend(aim, STANCES.drive[hand], pace);
       if (me.dribbling) this.protect(m, hand, 1 - rush);
       if (me.action === 'crossover') blend(aim, CROSSES[me.cross][hand], 0.9);
+      else if (isMove(me.action)) blend(aim, MOVES[me.action][hand], 0.92);
       else if (me.action === 'shoulder') blend(aim, STANCES.shoulder[hand], 0.95);
       else if (this.stays > 0) {
         const low = STAY_LOW.share * smooth(this.stays);

@@ -95,6 +95,14 @@ are in [`src/config.ts`](src/config.ts).
 - The shoulder shares the small button with the crossover, because there is no room for a third
   button under the thumb. The stick decides: straight into a defender within arm's length it is a shoulder,
   any other way a crossover. The button says which.
+- The dribble moves share that button too. The stick says what you want anyway: at them, away from them, or
+  neither. The direction counts from the defender if they stand between you and the hoop, and from the hoop if not.
+- What the button says holds a little longer than it takes to appear, so a thumb that shakes does not change the move.
+  A clear pull away beats the shoulder at once.
+- A dribble move beats somebody the same way a crossover does: whoever still goes the wrong way a moment later
+  stumbles. A defender who reads it loses nothing but a step.
+- A press of Shoot during a step back or a hesitation waits for the feet and then goes straight into the shot.
+- Opponents step back only against a defender who backs up, and drive past one who then comes flying.
 - A loose ball is run down where it will be, bounces included, by you with the Rebound button and by the
   opponents. The weaker ones judge the path a little worse and sometimes start late.
 - A finger that the browser loses never blocks a button or the stick for good: the next one takes over.

@@ -1,4 +1,4 @@
-import { COURT, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
+import { COURT, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
@@ -52,6 +52,17 @@ export function createPlayer(id: PlayerId): PlayerState {
     crossoverCooldown: 0,
     shoulderCooldown: 0,
     leans: false,
+    handMove: 'cross',
+    handMoveFor: 0,
+    handMoveWas: 'cross',
+    heldX: 0,
+    heldZ: 0,
+    heldFor: 0,
+    pulls: 0,
+    sinceRun: Infinity,
+    spinSide: 1,
+    spinFrom: 0,
+    burst: 0,
     fakedAt: -Infinity,
     bit: false,
     leanHold: 0,
@@ -63,12 +74,16 @@ export function createPlayer(id: PlayerId): PlayerState {
   };
 }
 
+/** A move with the ball that has a length and a speed of its own. */
+export const isHandMove = ({ action }: PlayerState): boolean =>
+  action === 'crossover' || action === 'spin' || action === 'stepBack' || action === 'hesitation';
+
 export const speedOf = (p: PlayerState): number => Math.hypot(p.vel.x, p.vel.z);
 
 /** Top speed right now. The same for both players in the same situation. */
 export function topSpeed(p: PlayerState, hasBall: boolean): number {
   let speed = p.sprinting ? MOVE.sprintSpeed : MOVE.runSpeed;
-  if (hasBall) speed *= MOVE.withBallFactor;
+  if (hasBall) speed *= p.burst > 0 ? HESITATION.withBall : MOVE.withBallFactor;
   if (p.action === 'stumble') speed = MOVE.runSpeed * STUMBLE.speedFactor;
   else if (p.action === 'land') speed *= p.actionLength > JUMP.landTime ? JUMP.followSpeed : JUMP.landSpeed;
   return speed;
@@ -116,7 +131,7 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
 
     const grip = p.action === 'stumble' ? STUMBLE.grip : 1;
     const running = MOVE.runSpeed * (hasBall ? MOVE.withBallFactor : 1);
-    const start = lerp(MOVE.accel, MOVE.sprintAccel, smooth((speed / running - 0.7) / 0.3)) * legsOf(p);
+    const start = lerp(MOVE.accel, MOVE.sprintAccel, p.burst > 0 ? 0 : smooth((speed / running - 0.7) / 0.3)) * legsOf(p);
     const back = clamp01(-(wx * ux + wz * uz));
     const brake = lerp(MOVE.brake, MOVE.brakeBack, back) * grip;
     // Feet that stand still while a body leans on them hold with all they have, however slowly they slide.
@@ -238,7 +253,7 @@ export function turnToward(p: PlayerState, yaw: number, dt: number, pushed = fal
 
 export function updateStamina(p: PlayerState, input: PlayerInput, dt: number): void {
   const moving = Math.hypot(input.moveX, input.moveZ) > 0.2;
-  const grounded = p.action === 'free' || p.action === 'crossover' || p.action === 'shoulder';
+  const grounded = p.action === 'free' || p.action === 'shoulder' || isHandMove(p);
   const shaken = p.bumped > MOVE.bumpTime - MOVE.bumpNoSprint;
   p.sprinting = input.sprint && moving && grounded && !p.winded && p.stamina > 0 && !shaken;
   if (p.sprinting) {

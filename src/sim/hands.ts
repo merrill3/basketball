@@ -1,6 +1,6 @@
-import { BALL, BLOCK, CROSSOVER, DRIBBLE, FINISH, HOOP, MOVE, SHOT, STEAL } from '../config.ts';
+import { BALL, BLOCK, CROSSOVER, DRIBBLE, FINISH, HOOP, MOVE, SHOT, SPIN, STEAL, STEP_BACK } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
-import { speedOf } from './movement.ts';
+import { isHandMove, speedOf } from './movement.ts';
 import type { BallState, Cross, Form, PlayerState } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import {
@@ -29,7 +29,7 @@ export const exposure = (p: PlayerState): number => exposureAt(p.dribblePhase);
 
 /** The ball is on the bounce, not held in the hands. */
 export const isDribbling = (p: PlayerState): boolean =>
-  !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'crossover' || p.action === 'shoulder');
+  !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'shoulder' || isHandMove(p));
 
 /** How this bounce differs from an even one: 1 on the run and under pressure. */
 const rhythmOf = (p: PlayerState): number => {
@@ -49,6 +49,8 @@ export function dribblePeriod(p: PlayerState): number {
 /** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
 function dribbleTop(p: PlayerState): number {
   if (p.action === 'crossover') return DRIBBLE.lowHeight;
+  if (p.action === 'spin') return DRIBBLE.spinHeight;
+  if (p.action === 'hesitation') return DRIBBLE.hangHeight;
   const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / MOVE.sprintSpeed));
   const top = lerp(free, DRIBBLE.heightGuarded, p.guarded);
   return Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2);
@@ -253,7 +255,7 @@ const CLEAR_OF_LEGS = 0.3;
  */
 function strayFrom(ball: BallState, p: PlayerState, at: Vec3, dt: number): void {
   const { stray, strayVel, ledBy } = ball;
-  const bounces = isDribbling(p) && p.action !== 'crossover';
+  const bounces = isDribbling(p) && !isHandMove(p);
   const out = bounces ? smooth(exposure(p) / 0.6) : 0;
   const rate = lerp(DRIBBLE.leadHand, DRIBBLE.leadFloor, out);
   const fade = Math.exp(-rate * dt);
@@ -369,6 +371,20 @@ export function dribble(p: PlayerState, dt: number): boolean {
     const down = WAYS[p.cross].floorAt;
     p.dribblePhase = t < down ? lerp(0.1, floorAt, t / down) : lerp(floorAt, 0.92, (t - down) / (1 - down));
     p.handSide = lerp(-p.ballHand, p.ballHand, smooth(t));
+  } else if (p.action === 'spin') {
+    // Pulled along in one hand, and then across with one low bounce.
+    const t = (p.actionTime / SPIN.time - SPIN.pullUntil) / (1 - SPIN.pullUntil);
+    p.dribblePhase = t < 0 ? 0 : t < 0.5 ? lerp(0.05, floorAt, t / 0.5) : lerp(floorAt, 0.95, Math.min(1, (t - 0.5) / 0.5));
+    p.handSide = t < 0 ? p.ballHand : lerp(-p.ballHand, p.ballHand, smooth(t));
+  } else if (p.action === 'stepBack') {
+    // One hard bounce that comes along.
+    const t = clamp01(p.actionTime / STEP_BACK.time);
+    p.dribblePhase = t < 0.45 ? lerp(0.05, floorAt, t / 0.45) : lerp(floorAt, 0.95, (t - 0.45) / 0.55);
+    p.handSide += (p.ballHand - p.handSide) * Math.min(1, dt * 14);
+  } else if (p.action === 'hesitation') {
+    // The ball hangs in the hand.
+    p.dribblePhase = 0;
+    p.handSide += (p.ballHand - p.handSide) * Math.min(1, dt * 14);
   } else {
     p.dribblePhase += dt / dribblePeriod(p);
     // To the other hand the ball goes through the floor as well, not through the air.

@@ -1,7 +1,7 @@
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
-import type { Action, Cross, Form, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import type { Action, Cross, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, STAMINA } from '../config.ts';
 
@@ -91,8 +91,8 @@ export interface GameView {
   upForGrabs: boolean;
   /** What a press on Shoot would turn into for you, while you have the ball. */
   shotAhead: ShotKind;
-  /** The small button would be a shoulder for you right now, not a crossover. */
-  shoulderAhead: boolean;
+  /** What the small button would do for you right now with the ball. */
+  handMove: HandMove;
   shotClock: number;
   score: [number, number];
   winner: PlayerId | null;
@@ -169,7 +169,7 @@ const blankView = (): GameView => ({
   needsClear: false,
   upForGrabs: false,
   shotAhead: 'jumper',
-  shoulderAhead: false,
+  handMove: 'cross',
   shotClock: 0,
   score: [0, 0],
   winner: null,
@@ -205,7 +205,7 @@ export class ViewBuffer {
     v.needsClear = game.needsClear;
     v.upForGrabs = isUpForGrabs(game.phase, game.ball);
     v.shotAhead = game.shotAhead(0);
-    v.shoulderAhead = game.shoulderAhead(0);
+    v.handMove = game.handMove(0);
     v.shotClock = game.shotClock;
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];
@@ -286,7 +286,7 @@ export class ViewBuffer {
     out.needsClear = b.needsClear;
     out.upForGrabs = b.upForGrabs;
     out.shotAhead = b.shotAhead;
-    out.shoulderAhead = b.shoulderAhead;
+    out.handMove = b.handMove;
     out.shotClock = b.shotClock;
     out.score[0] = b.score[0];
     out.score[1] = b.score[1];

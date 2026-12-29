@@ -10,6 +10,9 @@ const WORDS = {
   jump: 'Jump',
   rebound: 'Rebound',
   cross: 'Cross',
+  spin: 'Spin',
+  stepBack: 'Step back',
+  hesitation: 'Fake stop',
   shoulder: 'Shoulder',
   steal: 'Steal',
 };
@@ -36,7 +39,7 @@ export class PadView {
     const shot = you.shotKind ?? view.shotAhead;
     const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot) : view.upForGrabs ? 'rebound' : 'jump';
     this.show('shoot', big);
-    this.show('hand', !you.hasBall ? 'steal' : view.shoulderAhead ? 'shoulder' : 'cross');
+    this.show('hand', !you.hasBall ? 'steal' : view.handMove);
     // Nothing counts before the ball has been back past the arc, so the button waits as well.
     const early = you.hasBall && view.needsClear && view.phase === 'live';
     this.buttons.shoot.classList.toggle('idle', early);

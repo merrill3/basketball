@@ -1,6 +1,7 @@
 import { CROSSOVER, GUARD_HELP, MOVE } from '../config.ts';
 import { STEP } from '../sim/game.ts';
 import type { Game } from '../sim/game.ts';
+import { isHandMove } from '../sim/movement.ts';
 import type { PlayerId, PlayerInput } from '../sim/types.ts';
 import { other } from '../sim/types.ts';
 import { clamp, clamp01, lerp, radians } from '../sim/vec.ts';
@@ -29,7 +30,7 @@ export class Guarding {
     const foe = game.players[other(this.me)];
     this.runs.push({ x: foe.vel.x, z: foe.vel.z });
     if (this.runs.length > GUARD_HELP.late / STEP) this.runs.shift();
-    this.sinceCross = foe.action === 'crossover' ? foe.actionTime : this.sinceCross + STEP;
+    this.sinceCross = isHandMove(foe) ? foe.actionTime : this.sinceCross + STEP;
 
     const insisted = this.insists;
     this.insists = 0;
@@ -48,7 +49,7 @@ export class Guarding {
     // Whoever got beaten has to run after them alone.
     if (dx * ax + dz * az < -0.2) return;
     let strength = 1 - clamp01((Math.hypot(dx, dz) - GUARD_HELP.near) / (GUARD_HELP.far - GUARD_HELP.near));
-    // Reading a crossover is up to you.
+    // Reading a crossover, a spin or a hesitation is up to you.
     if (this.sinceCross < CROSSOVER.readTime) strength *= GUARD_HELP.crossover;
     if (strength === 0) return;
 

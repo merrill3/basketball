@@ -41,10 +41,19 @@ export type Action =
   /** Off balance after a missed steal or a crossover. */
   | 'stumble'
   | 'crossover'
+  /** Rolling around a defender, back first. */
+  | 'spin'
+  /** A hop away from the defender. */
+  | 'stepBack'
+  /** Rising up on the run as if to stop. */
+  | 'hesitation'
   /** Showing a jump shot with the feet on the ground. */
   | 'fake'
   /** Leaning into a defender to make room. */
   | 'shoulder';
+
+/** What the small button does with the ball in hand. The stick decides. */
+export type HandMove = 'cross' | 'spin' | 'stepBack' | 'hesitation' | 'shoulder';
 
 export type ShotKind = 'jumper' | 'layup' | 'dunk';
 export type Timing = 'early' | 'perfect' | 'late';
@@ -151,6 +160,25 @@ export interface PlayerState {
   stealCooldown: number;
   crossoverCooldown: number;
   shoulderCooldown: number;
+  /** What the small button would do right now. */
+  handMove: HandMove;
+  /** For how many seconds that has been so. */
+  handMoveFor: number;
+  /** What it would have done before that. */
+  handMoveWas: HandMove;
+  /** Which way the stick has been held, and for how many seconds. */
+  heldX: number;
+  heldZ: number;
+  heldFor: number;
+  /** Seconds that the stick has pulled away from the defender. */
+  pulls: number;
+  /** Seconds since they last ran because the stick said so. */
+  sinceRun: number;
+  /** The side a spin goes to, seen from the dribbler: 1 right, -1 left. And where the body looked when it began. */
+  spinSide: 1 | -1;
+  spinFrom: number;
+  /** Seconds left in which the legs push harder, after a hesitation. */
+  burst: number;
   /** Pushes right into the other player: the small button is a shoulder. */
   leans: boolean;
   /** Game time at which their last fake began. */
@@ -254,6 +282,8 @@ export type GameEvent =
   | { type: 'steal'; player: PlayerId }
   | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder'; length: number }
   | { type: 'crossover'; player: PlayerId; side: 1 | -1 }
+  /** A spin, a step back or a hesitation has begun. */
+  | { type: 'move'; player: PlayerId; move: 'spin' | 'stepBack' | 'hesitation' }
   | { type: 'fake'; player: PlayerId }
   /** `held`: the defender had set their feet and did not move. */
   | { type: 'shoulder'; player: PlayerId; held: boolean }

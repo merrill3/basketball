@@ -43,7 +43,7 @@ for playing without a connection (`tools/offline.ts`). `npm run dev` does withou
 | W A S D | Move | Move |
 | Shift | Sprint, drains stamina | Sprint, drains stamina |
 | Space | Hold to jump, let go to shoot. A quick tap fakes | Jump to block. With a loose ball: go and get it |
-| Q | Crossover, beats a defender who leans the wrong way. A shoulder when you push into them | |
+| Q | A dribble move. The direction you hold picks it, see below | |
 | E | | Reach for the ball. A miss leaves you off balance |
 | Esc | Pause | Pause |
 
@@ -56,7 +56,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | Left, anywhere on the left half | Move. Past the ring you sprint | The same |
 | Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot. A quick tap on Shoot fakes | **Jump** to block |
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
-| Small button | **Cross:** crossover. **Shoulder** when you push into the defender | **Steal:** reach for the ball. Dim while there is nothing to reach for |
+| Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
 The two bars below the other score pause the game. The pause screen also shows how
 many pictures per second the game reaches on your device.
@@ -70,6 +70,19 @@ game shows whether you were early, perfect or late, and how closely you were gua
 **Fake:** let go of Shoot before your feet leave the ground and it was only a fake. A defender
 who jumps at it cannot block the shot after it. Opponents fall for it now and then, and
 learn when you do it all the time. The hard one fakes back.
+
+**Dribble moves:** one button, and the direction you hold picks the move.
+
+| You hold | Move | Beats a defender who |
+| --- | --- | --- |
+| To the side, or nothing while standing | **Cross:** the ball changes hands | leans the wrong way |
+| Straight at a defender who is near | **Spin:** you roll around them with your back to them. Lean a little to one side to choose it | guards the straight way |
+| Away from the defender | **Step back:** a hop backward, and the shot comes right out of it | backs up |
+| Nothing, right after running | **Fake stop:** a hesitation. You rise as if to stop. Push again and you go faster than before | steps up to you |
+| Straight into a defender who touches you | **Shoulder** | does not stand still |
+
+All of them cost stamina, and a defender who falls for one stumbles. The opponents have the same
+moves: Tymko likes the fake stop, Lesia steps back, Ostap spins.
 
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
 is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
@@ -148,7 +161,7 @@ The arc is 6.75 m from the hoop.
 | Medium | 62% | 11.4 : 10.7 | 2.8 |
 | Hard | 28% | 9.3 : 11.0 | 2.5 |
 
-All 600 games finished. This player never fakes and never uses the shoulder.
+All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
 The opponent presses the same inputs as you, has the same speed, jump and shot,
 and sees you only after its reaction time. Difficulty changes nothing else than how

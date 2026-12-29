@@ -216,7 +216,7 @@ describe('a shoulder', () => {
   it('is held now and then by the opponents, the hard one most', () => {
     const held = (level: 'medium' | 'hard'): number => {
       let count = 0;
-      for (let seed = 1; seed <= 100; seed++) {
+      for (let seed = 1; seed <= 200; seed++) {
         const game = liveGame({ seed, me: [0, 7.7], foe: [0, 5] });
         const foe = new Opponent(1, level, seed);
         let since = -1;
@@ -229,14 +229,14 @@ describe('a shoulder', () => {
             const gap = flatDistance(me.pos, they.pos);
             const x = (they.pos.x - me.pos.x) / gap;
             const z = (they.pos.z - me.pos.z) / gap;
-            return { moveX: x, moveZ: z, crossover: since >= 0 && i === since + Math.round(0.4 / STEP) };
+            return { moveX: x, moveZ: z, crossover: since >= 0 && i === since + Math.round(0.15 / STEP) };
           },
           () => ({ ...foe.update(game) }),
           (_, e) => has(e, 'shoulder'),
         );
         if (find(seen, 'shoulder')?.held) count++;
       }
-      return count / 100;
+      return count / 200;
     };
     const [medium, hard] = [held('medium'), held('hard')];
     expect(medium).toBeGreaterThan(0.08);
