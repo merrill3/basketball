@@ -5,12 +5,16 @@ import {
   COURT,
   CROSSOVER,
   DRIBBLE,
+  EURO,
   FINISH,
+  FINISH_MOVES,
+  FLOATER,
   HAND_MOVES,
   HESITATION,
   JUMP,
   MOVE,
   REBOUND,
+  REVERSE,
   RULES,
   SHOT,
   SHOULDER,
@@ -27,10 +31,12 @@ import {
   blockingHand,
   boardBetween,
   bodyBetween,
+  netBetween,
   canSwitch,
   carryBall,
   dribble,
   exposure,
+  bodyGoal,
   finishSpot,
   hasWayToRim,
   isBehindBoard,
@@ -73,6 +79,7 @@ import type {
   Action,
   BallState,
   Cross,
+  Finish,
   Form,
   GameEvent,
   HandMove,
@@ -419,7 +426,10 @@ export class Game {
     // Whoever is not running on their own goes on as they are.
     p.wantX = p.vel.x;
     p.wantZ = p.vel.z;
-    if (p.action !== 'free') p.handMoveFor = -1;
+    if (p.action !== 'free') {
+      p.handMoveFor = -1;
+      p.finishFor = -1;
+    }
     switch (p.action) {
       case 'free':
         if (this.phase === 'dead') {
@@ -431,6 +441,7 @@ export class Game {
         if (hasBall) this.switchHandNaturally(p);
         this.lean(p, hasBall);
         this.sayMove(p, hasBall ? this.pickMove(p, input) : 'cross');
+        this.sayFinish(p, hasBall ? this.pickFinish(p, input) : 'layup');
         // The time in which a shoulder stays a shoulder begins when the button says so.
         if (p.leans && p.handMove !== 'shoulder') p.leanHold = SHOULDER.keep.time;
         if (this.runsUp(p, input, hasBall)) break;
@@ -584,7 +595,8 @@ export class Game {
   /** The shooter looks at the hoop. After a layup or a dunk the body flies on the way it is, past the hoop. */
   private faceShot(p: PlayerState): void {
     const { shot } = this.ball;
-    if (p.shot || (shot?.shooter === p.id && shot.kind === 'jumper')) this.faceHoop(p);
+    if (p.shot?.form === 'reverse') turnToward(p, 0, STEP);
+    else if (p.shot || (shot?.shooter === p.id && shot.kind === 'jumper')) this.faceHoop(p);
     else turnToward(p, p.facing, STEP);
   }
 
@@ -714,9 +726,63 @@ export class Game {
     ) {
       return 'dunk';
     }
+    if (this.finishGives(p.id) !== 'layup') return 'layup';
     // A press for a layup stays one when a crossover has just cost the speed.
     const near = d < 1.2 || (d < FINISH.range && (toward > FINISH.minSpeed || meant));
     return near && hasWayToRim(from, 'layup') ? 'layup' : 'jumper';
+  }
+
+  /**
+   * The stick decides how to get past a defender who stands in the way: let go for a floater over them, to the side for a
+   * euro step around them, and on along the baseline for a reverse layup behind the ring. Otherwise it is a layup.
+   */
+  private pickFinish(p: PlayerState, input: PlayerInput): Finish {
+    const foe = this.players[other(p.id)];
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    if (d > FLOATER.range[1] || p.pos.z < 0.05) return 'layup';
+    const ux = -p.pos.x / d;
+    const uz = -p.pos.z / d;
+    const dx = foe.pos.x - p.pos.x;
+    const dz = foe.pos.z - p.pos.z;
+    const ahead = dx * ux + dz * uz;
+    const near = Math.hypot(dx, dz) < FINISH_MOVES.sees && foe.action !== 'stumble';
+    const inWay = near && ahead > FINISH_MOVES.ahead && ahead < d + 0.6 && Math.abs(dx * uz - dz * ux) < FINISH_MOVES.aside;
+    const toward = towardHoop(p);
+    const pushed = Math.hypot(input.moveX, input.moveZ);
+    if (pushed < 0.2) {
+      if (p.heldFor < FINISH_MOVES.letGo) return p.finishFor < 0 ? 'layup' : p.finish;
+      return inWay && d > FLOATER.range[0] && toward > -0.5 && p.sinceRun < FLOATER.within ? 'floater' : 'layup';
+    }
+    const straight = (input.moveX * ux + input.moveZ * uz) / pushed;
+    const along = p.pos.z < REVERSE.slant * d && Math.abs(p.pos.x) > 0.9;
+    // From the baseline the ring helps against somebody beside or behind you, not against one who stands on that very way.
+    if (along && straight > REVERSE.aim) {
+      const stands = ahead > 0.2 && ahead < d + REVERSE.past + 0.4 && Math.abs(dx * uz - dz * ux) < REVERSE.clear;
+      const covered = near && !stands;
+      return covered && d > REVERSE.range[0] && d < REVERSE.range[1] && toward > REVERSE.minSpeed ? 'reverse' : 'layup';
+    }
+    const sideways = straight > EURO.aim[0] && straight < EURO.aim[1];
+    return sideways && inWay && d > EURO.range[0] && d < EURO.range[1] && toward > EURO.minSpeed ? 'euro' : 'layup';
+  }
+
+  private sayFinish(p: PlayerState, finish: Finish): void {
+    const anew = p.finishFor < 0;
+    p.finishFor = anew ? 0 : p.finishFor + STEP;
+    if (!anew && p.finish === finish) return;
+    p.finishFor = 0;
+    p.finishWas = anew ? finish : p.finish;
+    p.finish = finish;
+  }
+
+  /** What a press near the hoop gives: what the button says, or said a moment ago if the thumb did not move since. */
+  finishGives(id: PlayerId): Finish {
+    const p = this.players[id];
+    if (this.ball.owner !== id || p.finishFor < 0) return 'layup';
+    // A thumb that was just lifted has moved, however late that is taken for a wish.
+    const moved = p.heldFor - (Math.hypot(p.heldX, p.heldZ) < 0.2 ? FINISH_MOVES.letGo : 0) <= p.finishFor + STEP;
+    if (p.finishFor >= HAND_MOVES.grace || moved) return p.finish;
+    // Nobody goes for a plain layup against a word that has just come up.
+    return p.finishWas === 'layup' || towardHoop(p) < EURO.minSpeed ? p.finish : p.finishWas;
   }
 
   /** On a sprint that ends in a dunk, only a step or two too early for it. */
@@ -756,16 +822,34 @@ export class Game {
 
   private startShot(p: PlayerState, input: PlayerInput): void {
     const kind = this.kindOf(p, p.forFinish);
+    const finish = kind === 'layup' && !p.forDunk ? this.finishGives(p.id) : 'layup';
     const toward = towardHoop(p);
-    const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed;
+    const jumpSpeed = kind === 'dunk' ? JUMP.dunkSpeed : finish === 'floater' ? FLOATER.jumpSpeed : JUMP.speed;
     // From the side, finish with the hand away from the baseline: the other one would hit the glass.
     if (kind !== 'jumper' && p.pos.z < 1.5) p.ballHand = p.pos.x < 0 ? 1 : -1;
     p.holding = false;
-    const bend = kind === 'jumper' ? SHOT.windUp : FINISH.lastStep;
-    this.setAction(p, 'gather', bend);
+    const bend = kind === 'jumper' ? SHOT.windUp : finish === 'floater' ? FLOATER.bend : FINISH.lastStep;
+    let steps = 0;
+    let sideX = 0;
+    let sideZ = 0;
+    if (finish === 'euro') {
+      const axis = this.acrossAxis(p);
+      const side = input.moveX * axis.x + input.moveZ * axis.z < 0 ? -1 : 1;
+      sideX = axis.x * side;
+      sideZ = axis.z * side;
+      steps = EURO.steps;
+      p.ballHand = side;
+      spendStamina(p, EURO.staminaCost);
+    } else if (finish === 'reverse') {
+      sideX = p.pos.x > 0 ? -1 : 1;
+      p.ballHand = p.pos.x > 0 ? 1 : -1;
+      const way = Math.hypot(sideX * REVERSE.past - p.pos.x, REVERSE.out - p.pos.z);
+      steps = clamp(way / REVERSE.speed - bend - apexTimeOf(jumpSpeed), 0, REVERSE.stepsMax);
+    }
+    this.setAction(p, 'gather', steps + bend);
     p.shot = {
       kind,
-      form: this.formOf(p, kind, Math.max(0, toward)),
+      form: finish === 'layup' ? this.formOf(p, kind, Math.max(0, toward)) : finish,
       outside: false,
       jumpSpeed,
       apexTime: apexTimeOf(jumpSpeed),
@@ -774,10 +858,13 @@ export class Game {
       slam: null,
       luck: null,
       bend,
+      steps,
+      sideX,
+      sideZ,
       run: Math.max(0, toward),
     };
     p.forDunk = false;
-    beginCarry(this.ball, p, bend + 0.1);
+    beginCarry(this.ball, p, finish === 'euro' ? 0.12 : bend + 0.1);
   }
 
   /** The same finish for the same situation, whoever is playing. Where more than one fits they take turns. */
@@ -841,10 +928,17 @@ export class Game {
     if (gap > BLOCK.leapRange || Math.abs(wrapAngle(yawOf(dx, dz) - p.facing)) > radians(BLOCK.aside)) return false;
     if (input.moveX * dx + input.moveZ * dz < -0.35 * gap) return false;
     // Where the ball is at the top of their jump.
-    const time = Math.max(0.12, shot.apexTime - (foe.action === 'shoot' ? foe.actionTime : foe.actionTime - shot.bend));
+    const time = Math.max(0.12, shot.apexTime - (foe.action === 'shoot' ? foe.actionTime : foe.actionTime - shot.steps - shot.bend));
     const to = this.spot;
-    if (shot.kind === 'jumper') set(to, foe.pos.x + foe.vel.x * time, 0, foe.pos.z + foe.vel.z * time);
-    else if (shot.kind === 'layup') finishSpot(foe.pos, 'layup', to);
+    // Nobody knows where a euro step ends before it does: whoever goes up during the steps goes for the straight way.
+    const steps = foe.action === 'gather' && foe.actionTime < shot.steps;
+    if (shot.form === 'euro' && steps) {
+      const aside = foe.vel.x * shot.sideX + foe.vel.z * shot.sideZ;
+      set(to, foe.pos.x + (foe.vel.x - aside * shot.sideX) * 0.3, 0, foe.pos.z + (foe.vel.z - aside * shot.sideZ) * 0.3);
+    } else if (shot.kind === 'jumper' || shot.form === 'floater') set(to, foe.pos.x + foe.vel.x * time, 0, foe.pos.z + foe.vel.z * time);
+    // Nor that they go on under the ring, until they do.
+    else if (shot.form === 'reverse' && foe.pos.x * shot.sideX < -REVERSE.gone) finishSpot(foe.pos, 'layup', to);
+    else if (shot.kind === 'layup') bodyGoal(foe, shot, to);
     else set(to, 0, 0, 0);
     if (shot.kind !== 'dunk') {
       const d = Math.max(0.3, Math.hypot(to.x, to.z));
@@ -874,8 +968,10 @@ export class Game {
     const { shot } = p;
     if (shot) {
       if (!input.shoot) shot.letGo = true;
-      this.faceHoop(p);
-      if (shot.kind === 'jumper') {
+      if (shot.form === 'reverse') turnToward(p, yawOf(shot.sideX, 0), STEP);
+      else this.faceHoop(p);
+      if (shot.form === 'euro' && p.actionTime < shot.steps) this.euroStep(p, shot);
+      else if (shot.kind === 'jumper') {
         if (shot.letGo) {
           this.startFake(p);
           return;
@@ -886,7 +982,7 @@ export class Game {
         // The stick no longer steers, so it cannot mean to go over a line either.
         stopAtLines(p, 0, 0, STEP);
       } else {
-        this.aimBodyAtRim(p, shot, Math.max(STEP, shot.bend + STEP - p.actionTime));
+        this.aimBodyAtRim(p, shot, Math.max(STEP, shot.steps + shot.bend + STEP - p.actionTime));
       }
     } else {
       // The feet are still on the ground, so whoever pulls back can stop the run before the jump.
@@ -913,19 +1009,41 @@ export class Game {
     this.events.push({ type: 'jump', player: p.id });
   }
 
+  /** One step the wrong way and a long one past the defender, who has a moment to stop going the wrong way. */
+  private euroStep(p: PlayerState, shot: ShotAttempt): void {
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    const first = p.actionTime < EURO.turn;
+    if (!first && p.actionTime - STEP < EURO.turn) this.wrongFoot(p, -shot.sideX, -shot.sideZ);
+    const aside = first ? -EURO.wrong : EURO.right;
+    // Close to the hoop there is nowhere left to go but around.
+    const on = (first ? EURO.on[0] : EURO.on[1]) * smooth((d - 0.9) / 0.8);
+    p.wantX = shot.sideX * aside - (p.pos.x / d) * on;
+    p.wantZ = shot.sideZ * aside - (p.pos.z / d) * on;
+    dashInside(p);
+    this.goFor(p, p.wantX, p.wantZ, CROSSOVER.ease, EURO.push);
+  }
+
   /**
    * Bends the last step before a layup or a dunk, `left` seconds before the feet leave the ground:
    * by then the body is on its way to the rim, and it gets there at the top of the jump.
    */
   private aimBodyAtRim(p: PlayerState, shot: ShotAttempt, left: number): void {
-    const to = finishSpot(p.pos, shot.kind === 'dunk' ? 'dunk' : 'layup', this.spot);
+    if (shot.form === 'floater') {
+      // Up on the run, and only half of it goes on.
+      const share = Math.min(FLOATER.carry, FLOATER.carryMax / Math.max(0.1, speedOf(p))) ** (STEP / shot.bend);
+      p.vel.x *= share;
+      p.vel.z *= share;
+      stopAtLines(p, 0, 0, STEP);
+      return;
+    }
+    const to = bodyGoal(p, shot, this.spot);
     // A dunker takes off a bit faster than needed, because the ring brakes the end of the flight.
     const early = shot.kind === 'dunk' ? FINISH.dunkEarly : 1;
     const time = shot.apexTime / early + left / 2;
     let x = (to.x - p.pos.x - (p.vel.x * left) / 2) / time;
     let z = (to.z - p.pos.z - (p.vel.z * left) / 2) / time;
     // Already too close: only a small hop back.
-    const most = hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : clamp(shot.run * 1.12, 3, MOVE.sprintSpeed);
+    const most = shot.form === 'reverse' ? REVERSE.speed * 1.1 : hoopDistance(p.pos) < hoopDistance(to) ? 1.4 : clamp(shot.run * 1.12, 3, MOVE.sprintSpeed);
     const speed = Math.hypot(x, z);
     if (speed > most) {
       x *= most / speed;
@@ -990,11 +1108,12 @@ export class Game {
     const foe = this.players[other(p.id)];
     const contest = contestLevel(p, foe);
     const d = hoopDistance(p.pos);
-    const timing = timingOf(timingError, shot.kind);
+    const timing = timingOf(timingError, shot.kind, shot.form);
 
     const flight: ShotFlight = {
       shooter: p.id,
       kind: shot.kind,
+      form: shot.form,
       outside: shot.outside,
       timing,
       timingError,
@@ -1018,7 +1137,7 @@ export class Game {
       // Hang on the ring for a moment.
       p.vel.y = Math.min(p.vel.y, 0.4);
     } else {
-      copy(ball.vel, shotVelocity(ball.pos, shot.kind, d, timingError, contest, this.rng));
+      copy(ball.vel, shotVelocity(ball.pos, shot.kind, d, timingError, contest, this.rng, shot.form));
       const spin = BALL.backspin * Math.PI * 2 * (shot.kind === 'jumper' ? 1 : 0.4);
       const flat = Math.max(0.05, Math.hypot(ball.pos.x, ball.pos.z));
       set(ball.spin, (ball.pos.z / flat) * spin, 0, (-ball.pos.x / flat) * spin);
@@ -1600,7 +1719,7 @@ export class Game {
     const dy = ball.pos.y - hand.y;
     const dz = ball.pos.z - hand.z;
     const d = Math.hypot(dx, dy, dz);
-    if (d > BALL.radius + BLOCK.handRadius) return;
+    if (d > BALL.radius + BLOCK.handRadius || netBetween(blocker, ball.pos)) return;
 
     const shooter = this.players[shooterId];
     // The shooter's own body keeps the ball away from a hand behind it.

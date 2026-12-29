@@ -115,6 +115,21 @@ const POWER: Track = [
   [1.3, STANCES.laidUp],
   [1.65, STANCES.drop],
 ];
+const FLOATER: Track = [
+  [0.12, STANCES.gather],
+  [0.55, STANCES.float],
+  [1.1, STANCES.float],
+  [1.5, STANCES.floated],
+  [1.85, STANCES.drop],
+];
+const REVERSE: Track = [
+  [0.14, STANCES.gather],
+  [0.5, STANCES.under],
+  [0.72, STANCES.under],
+  [0.98, STANCES.reverse],
+  [1.15, STANCES.reverse],
+  [1.65, STANCES.drop],
+];
 const ONE: Track = [
   [0.13, STANCES.gather],
   [0.42, STANCES.soar],
@@ -134,7 +149,7 @@ const MILL: Track = [
   [0.7, STANCES.soar],
   [0.98, STANCES.slam],
 ];
-const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, one: ONE, two: TWO, mill: MILL };
+const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, one: ONE, two: TWO, mill: MILL };
 /**
  * Holding on to the ring: speed in m/s from which the swing grows, how far the body swings in radians, seconds for once
  * there and back, the legs a moment later and farther, and how long it goes on without holding on.

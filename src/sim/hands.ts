@@ -1,7 +1,7 @@
-import { BALL, BLOCK, CROSSOVER, DRIBBLE, FINISH, HOOP, MOVE, SHOT, SPIN, STEAL, STEP_BACK } from '../config.ts';
+import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, REVERSE, SHOT, SPIN, STEAL, STEP_BACK } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
 import { isHandMove, speedOf } from './movement.ts';
-import type { BallState, Cross, Form, PlayerState } from './types.ts';
+import type { BallState, Cross, Form, PlayerState, ShotAttempt } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import {
   clamp,
@@ -84,6 +84,12 @@ const FINISHES: Record<Exclude<Form, 'jumper'>, Way> = {
   lay: [[0, 0.34, 0.16, 1.05], [0.2, 0.33, 0.15, 1.2], [0.45, 0.28, 0.13, 1.76], [0.67, 0.24, 0.13, 2.2], [0.88, 0.25, 0.12, 2.38], [1, 0.25, 0.12, 2.4], [1.4, 0.25, 0.12, 2.4]],
   // From below, on a long arm past the hands of a defender.
   roll: [[0, 0.36, 0.2, 0.98], [0.2, 0.43, 0.24, 1.12], [0.45, 0.48, 0.22, 1.72], [0.67, 0.4, 0.18, 2.18], [0.88, 0.28, 0.13, 2.38], [1, 0.25, 0.12, 2.4], [1.4, 0.25, 0.12, 2.4]],
+  // On the fingertips from the shoulder, up in front of the face.
+  floater: [[0, 0.33, 0.15, 1.08], [0.2, 0.33, 0.16, 1.35], [0.45, 0.31, 0.15, 1.9], [0.7, 0.3, 0.13, 2.2], [1, 0.31, 0.12, 2.33], [1.5, 0.31, 0.12, 2.33]],
+  // Up on the outside, as far from the defender as the arm goes.
+  euro: [[0, 0.32, 0.24, 1.1], [0.2, 0.33, 0.28, 1.2], [0.45, 0.26, 0.32, 1.7], [0.67, 0.2, 0.32, 2.15], [0.88, 0.2, 0.3, 2.34], [1, 0.2, 0.29, 2.36], [1.4, 0.2, 0.29, 2.36]],
+  // Low under the ring, then up on the far side of it, out to the side of the body.
+  reverse: [[0, 0.34, 0.16, 1.05], [0.25, 0.32, 0.18, 1.15], [0.5, 0.28, 0.2, 1.35], [0.72, 0.17, 0.26, 1.55], [0.85, 0.1, 0.3, 1.78], [1, 0.07, 0.3, 2.34], [1.12, 0.07, 0.3, 2.4], [1.5, 0.07, 0.3, 2.4]],
   // Straight up from the chin.
   power: [[0, 0.32, 0.05, 1.05], [0.22, 0.29, 0.04, 1.2], [0.45, 0.25, 0.05, 1.76], [0.67, 0.22, 0.06, 2.2], [0.88, 0.25, 0.07, 2.38], [1, 0.25, 0.07, 2.4], [1.4, 0.25, 0.07, 2.4]],
   // Behind the head first, and over the ring from there.
@@ -301,10 +307,9 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
   let up: number;
 
   if (p.shot) {
-    const { bend } = p.shot;
+    const { bend, form, steps } = p.shot;
     const total = bend + p.shot.apexTime;
-    const t = (p.action === 'gather' ? p.actionTime : bend + p.actionTime) / total;
-    const { form } = p.shot;
+    const t = (p.action === 'gather' ? Math.max(0, p.actionTime - steps) : bend + p.actionTime) / total;
     if (form === 'jumper') {
       // Down with the knees, up in front of the forehead with the push of the legs, and the arm does the rest at the top.
       const { dip, set: rest } = JUMPER;
@@ -318,6 +323,13 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       forward = along(way, 1, t);
       side = along(way, 2, t) * p.ballHand;
       up = along(way, 3, t);
+      if (form === 'euro' && p.action === 'gather' && p.actionTime < steps) {
+        // Shown on the one side, then swung over to the other with the long step.
+        const shown = smooth(p.actionTime / EURO.turn) * (1 - smooth((p.actionTime - EURO.turn) / (steps - EURO.turn)));
+        side = lerp(side, -side, shown);
+        up -= 0.1 * Math.sin(Math.PI * clamp01((p.actionTime - EURO.turn) / (steps - EURO.turn)));
+        forward += 0.06 * (1 - shown);
+      }
     }
   } else if (p.action === 'fake') {
     // Up to the forehead as for a shot, and down again.
@@ -459,6 +471,18 @@ export function bodyBetween(p: PlayerState, ball: Vec3, shooter: PlayerState): b
   return lerp(p.pos.y + BLOCK.shoulder, ball.y, t) < shooter.pos.y + MOVE.bodyHeight - 0.05;
 }
 
+/** The ring and the net hang between a hand and the ball: nobody reaches through them. */
+export function netBetween(p: PlayerState, ball: Vec3): boolean {
+  const dx = ball.x - p.pos.x;
+  const dz = ball.z - p.pos.z;
+  const length = dx * dx + dz * dz;
+  if (length < 1e-6) return false;
+  const t = -(p.pos.x * dx + p.pos.z * dz) / length;
+  if (t <= 0 || t >= 1 || Math.hypot(p.pos.x + dx * t, p.pos.z + dz * t) > HOOP.rimRadius) return false;
+  const y = lerp(p.pos.y + BLOCK.shoulder, ball.y, t);
+  return y > HOOP.rimHeight - HOOP.netLength && y < HOOP.rimHeight + HOOP.rimTube;
+}
+
 /** On the way up to the rim the ball is about this far in front of the body, and this far to one side. */
 const BALL_AHEAD = 0.24;
 const BALL_ASIDE = 0.14;
@@ -479,6 +503,17 @@ export function finishSpot(from: Vec3, kind: 'layup' | 'dunk', out: Vec3): Vec3 
 }
 
 const spot = vec();
+
+/** Where the body is going to be at the top of this layup or dunk. */
+export function bodyGoal(p: PlayerState, shot: ShotAttempt, out: Vec3): Vec3 {
+  if (shot.form === 'reverse') return set(out, shot.sideX * REVERSE.past, 0, REVERSE.out);
+  if (shot.form === 'euro') {
+    // Around them all the way: the body comes to the ring from the side it stepped to.
+    set(out, p.pos.x + shot.sideX * EURO.around, 0, Math.max(0.3, p.pos.z + shot.sideZ * EURO.around));
+    return finishSpot(out, 'layup', out);
+  }
+  return finishSpot(p.pos, shot.kind === 'dunk' ? 'dunk' : 'layup', out);
+}
 
 /** Whether the ball gets to the rim from here without going through the backboard: around it, or under it. */
 export function hasWayToRim(from: Vec3, kind: 'layup' | 'dunk'): boolean {

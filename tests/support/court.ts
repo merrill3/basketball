@@ -52,6 +52,7 @@ export function looseBall(
 export const flight = (shooter: PlayerId, changes: Partial<ShotFlight> = {}): ShotFlight => ({
   shooter,
   kind: 'jumper',
+  form: 'jumper',
   outside: false,
   timing: 'perfect',
   timingError: 0,

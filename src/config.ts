@@ -510,6 +510,82 @@ export const FINISH = {
 /* Defense                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Finishes past a defender near the hoop. The stick picks one: let go on the run for a floater, to the side for a
+ * euro step, on along the baseline for a reverse layup. Straight at the hoop stays a layup.
+ */
+export const FINISH_MOVES = {
+  /** The defender counts when they are this near, at least this far ahead, and at most this far off the straight way. */
+  sees: 2.7,
+  ahead: 0.25,
+  aside: 1.35,
+  /** The stick has to be let go for this many seconds, so that a thumb on its way to the button does not count. */
+  letGo: 0.08,
+};
+
+export const FLOATER = {
+  /** Nearest and farthest from the hoop. It needs a run that ended at most `within` seconds ago. */
+  range: [1.3, 4.5] as [number, number],
+  within: 0.42,
+  /** Up at once and not very high: the ball is gone before a blocker is up there. */
+  bend: 0.07,
+  jumpSpeed: 2.65,
+  /** Share of the run that carries on in the air, and the fastest that is. */
+  carry: 0.5,
+  carryMax: 2.1,
+  /** Peak above the rim: over any hand. */
+  arc: 1.15,
+  arcPerMeter: 0.1,
+  /** Harder to time and to aim than a layup, but a hand in front of it bothers it less. */
+  perfectWindow: 0.065,
+  baseError: 0.03,
+  errorPerMeter: 0.011,
+  timingDrift: 1.7,
+  contestError: 0.17,
+};
+
+export const EURO = {
+  range: [1.6, 3.9] as [number, number],
+  minSpeed: 1.7,
+  /** The stick is to the side when at most this much of it points at the hoop, and at least this much (cosines). */
+  aim: [-0.35, 0.76] as [number, number],
+  /** Seconds of the two steps: one the wrong way, then a long one to the side that the stick points to. */
+  steps: 0.42,
+  turn: 0.14,
+  /** Speeds to the side in the first and the second step, and toward the hoop in both. */
+  wrong: 1.7,
+  right: 5.4,
+  on: [2.4, 2] as [number, number],
+  /** The jump goes to the ring on that side: this many meters over from the straight way. */
+  around: 0.9,
+  /** How hard the feet push, in m/s per second. */
+  push: 62,
+  staminaCost: 7,
+};
+
+export const REVERSE = {
+  range: [1.2, 3.4] as [number, number],
+  minSpeed: 2.2,
+  /** You come along the baseline: at most this share of the way to the hoop leads away from it. */
+  slant: 0.6,
+  /** The stick points at the hoop or past it, at least this much (cosine). */
+  aim: 0.72,
+  /** Nobody may stand this near to the straight way, in meters to the side. */
+  clear: 0.7,
+  /** Speed along the baseline, and the most extra time on the ground to get there. */
+  speed: 4.7,
+  stepsMax: 0.3,
+  /** Where the body is at the top: this far past the ring, and this far out from the board. */
+  past: 0.95,
+  out: 0.27,
+  /** Until they are this far from passing the ring it looks like a layup on the near side, and whoever jumps at it jumps there. */
+  gone: 0,
+  /** Blind over the shoulder: harder than a layup. But the ring keeps a defender on the other side off it, up to this share. */
+  perfectWindow: 0.07,
+  baseError: 0.055,
+  shield: 0.85,
+};
+
 export const CONTEST = {
   /** Full pressure at this distance or closer, none beyond the far one. */
   near: 0.85,
@@ -825,12 +901,18 @@ export interface OpponentTuning {
   hesitationChance: number;
   /** Share of drives that end in a layup, although there would be the speed for a dunk. */
   layupShare: number;
+  /** Met by a defender on the way to the hoop: chance of a floater over them, a euro step around them, and along the baseline a reverse. */
+  floaterChance: number;
+  euroChance: number;
+  reverseChance: number;
   /** Chance that it goes at once when it sees you miss a steal or lose your balance. */
   openingRead: number;
   /** Chance that it notices you waiting at the rim and lays the ball up early instead of dunking into you. */
   finishRead: number;
   /** Chance that it sees through a fake in time. It gets better at it when you do it again and again. */
   fakeRead: number;
+  /** Chance to see through the first step of a euro step, and to go up only with the second. */
+  stepRead: number;
   /** Chance that it fakes first, with you right in front of its shot. */
   fakeShare: number;
   /** Chance that it uses its shoulder when it gets to you on a drive, and that it sets its feet when you come at it. */
@@ -903,6 +985,10 @@ export const TACTICS = {
   stepBackWhen: 1.2,
   /** A defender who then comes back at it this fast, in m/s, gets driven past instead. */
   closeout: 3.2,
+  /** Near the hoop it gives a finish this long to get the stick there. */
+  finishTime: 0.4,
+  /** Whoever reads a euro step holds the jump back this long. */
+  stepWait: 0.22,
   /** It only shows off a crossover with more stamina than this. */
   showStamina: 40,
   /** Time it takes to swing the stick around to a new direction. */
@@ -929,9 +1015,13 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.08,
     hesitationChance: 0.6,
     layupShare: 0.7,
+    floaterChance: 0.1,
+    euroChance: 0.1,
+    reverseChance: 0.15,
     openingRead: 0.35,
     finishRead: 0.15,
     fakeRead: 0.2,
+    stepRead: 0.05,
     fakeShare: 0,
     shoulderChance: 0.15,
     braceChance: 0.1,
@@ -959,9 +1049,13 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.45,
     hesitationChance: 0.2,
     layupShare: 0.55,
+    floaterChance: 0.35,
+    euroChance: 0.15,
+    reverseChance: 0.4,
     openingRead: 0.7,
     finishRead: 0.5,
     fakeRead: 0.58,
+    stepRead: 0.3,
     fakeShare: 0.12,
     shoulderChance: 0.25,
     braceChance: 0.28,
@@ -989,9 +1083,13 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.2,
     hesitationChance: 0.25,
     layupShare: 0.15,
+    floaterChance: 0.12,
+    euroChance: 0.25,
+    reverseChance: 0.3,
     openingRead: 0.95,
     finishRead: 0.9,
     fakeRead: 0.65,
+    stepRead: 0.5,
     fakeShare: 0.22,
     shoulderChance: 0.3,
     braceChance: 0.42,

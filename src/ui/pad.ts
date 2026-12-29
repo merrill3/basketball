@@ -1,4 +1,5 @@
 import type { Stick, Touch, TouchButton } from '../input/touch.ts';
+import type { Finish, Form } from '../sim/types.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, setText } from './dom.ts';
 
@@ -6,6 +7,9 @@ import { byId, setText } from './dom.ts';
 const WORDS = {
   shoot: 'Shoot',
   layup: 'Lay up',
+  floater: 'Floater',
+  euro: 'Euro step',
+  reverse: 'Reverse',
   dunk: 'Dunk',
   jump: 'Jump',
   rebound: 'Rebound',
@@ -18,6 +22,8 @@ const WORDS = {
 };
 
 type Move = keyof typeof WORDS;
+
+const isFinish = (form: Form): form is Form & Finish => form === 'floater' || form === 'euro' || form === 'reverse';
 
 /** Draws the stick and the two buttons, and says what each button does right now. */
 export class PadView {
@@ -37,7 +43,8 @@ export class PadView {
   update(touch: Touch, view: GameView, going: boolean, jumpNow: boolean, handHelps: boolean): void {
     const you = view.players[0];
     const shot = you.shotKind ?? view.shotAhead;
-    const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot) : view.upForGrabs ? 'rebound' : 'jump';
+    const near = you.shotKind === null ? view.finishAhead : isFinish(you.shotForm) ? you.shotForm : 'layup';
+    const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : view.upForGrabs ? 'rebound' : 'jump';
     this.show('shoot', big);
     this.show('hand', !you.hasBall ? 'steal' : view.handMove);
     // Nothing counts before the ball has been back past the arc, so the button waits as well.

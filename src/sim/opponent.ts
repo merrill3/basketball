@@ -2,14 +2,18 @@ import {
   CONTEST,
   COURT,
   CROSSOVER,
+  EURO,
+  FINISH,
+  FINISH_MOVES,
+  FLOATER,
   HAND_MOVES,
   HESITATION,
-  FINISH,
   JUMP,
   MOVE,
   OPPONENT,
   REBOUND,
   REBOUND_HELP,
+  REVERSE,
   RULES,
   SHOT,
   SHOULDER,
@@ -41,6 +45,8 @@ interface Sight {
   /** A fake looks like a shot until the ball comes down again. */
   shotKind: ShotKind | null;
   faking: boolean;
+  /** On the two steps of a euro step. */
+  stepping: boolean;
   hasBall: boolean;
   ballDown: number;
   period: number;
@@ -84,6 +90,10 @@ export class Opponent {
   private triedCrossover = false;
   private slowTime = 0;
   private seesBlocker = false;
+  /** The finish it is going for right now, until when, and whether it has thought about one on this drive. */
+  private finish: 'floater' | 'euro' | 'reverse' | null = null;
+  private finishUntil = 0;
+  private weighedFinish = false;
   /** This drive ends in a layup, not in a dunk. */
   private laysUp = false;
   private sawSlip = false;
@@ -111,6 +121,7 @@ export class Opponent {
   /** Goes up for show: lets go before the jump. */
   private showing = false;
   private readFake = false;
+  private readStep = false;
   /** Leaning in for a shoulder, or standing with set feet, until then. One decision each time the two meet. */
   private leanUntil = 0;
   private braceUntil = 0;
@@ -216,7 +227,8 @@ export class Opponent {
     this.openUntil = 0;
     this.showing = this.met = false;
     this.move = null;
-    this.weighed = this.hesitated = this.sawMove = false;
+    this.finish = null;
+    this.weighed = this.weighedFinish = this.hesitated = this.sawMove = false;
     this.leanUntil = this.braceUntil = 0;
     this.stickX = 0;
     this.stickZ = 0;
@@ -243,6 +255,7 @@ export class Opponent {
     now.vz = foe.vel.z;
     now.action = foe.action;
     now.faking = foe.action === 'fake';
+    now.stepping = foe.shot?.form === 'euro' && foe.action === 'gather' && foe.actionTime < foe.shot.steps;
     now.shotKind = foe.shot?.kind ?? (now.faking && foe.actionTime < SHOT.fakeTime / 2 ? 'jumper' : null);
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
@@ -357,6 +370,7 @@ export class Opponent {
 
     if (this.useShoulder(game, me, foe)) return;
     if (this.useMove(game, me, foe, seen, d)) return;
+    if (this.useFinish(game, me, foe, seen, d)) return;
     if (this.plan === 'shoot') this.press(me, foe);
     else if (this.plan === 'drive') this.driveIn(me, foe, d);
     else this.sizeUp(me, foe, seen, d);
@@ -625,6 +639,39 @@ export class Opponent {
     this.moveUntil = this.clock + TACTICS.moveTime;
   }
 
+  /** Somebody stands between it and the hoop, near enough for a layup: over them, around them, or past the ring. */
+  private useFinish(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight, d: number): boolean {
+    const { rng, tuning, out } = this;
+    const lane = this.lane(me, foe);
+    if (this.finish === null) {
+      if (d > FLOATER.range[1]) this.weighedFinish = false;
+      if (this.plan !== 'drive' || this.weighedFinish || d > EURO.range[1] || this.clock < this.openUntil) return false;
+      const along = me.pos.z < REVERSE.slant * d && Math.abs(me.pos.x) > 0.9;
+      const inWay = along || lane.ahead > 0.35 && lane.ahead < d + 0.3 && Math.abs(lane.off) < FINISH_MOVES.aside - 0.15;
+      if (!inWay || Math.hypot(lane.ahead, lane.off) > FINISH_MOVES.sees - 0.3 || me.vel.x * lane.ux + me.vel.z * lane.uz < REVERSE.minSpeed) return false;
+      this.weighedFinish = true;
+      const roll = rng.next();
+      if (along) this.finish = roll < tuning.reverseChance ? 'reverse' : null;
+      else this.finish = roll < tuning.floaterChance ? 'floater' : roll < tuning.floaterChance + tuning.euroChance ? 'euro' : null;
+      if (this.finish === null) return false;
+      this.finishUntil = this.clock + TACTICS.finishTime;
+      this.side = this.driveSide(lane.off, seen, me);
+    }
+    if (this.clock > this.finishUntil) {
+      this.finish = null;
+      return false;
+    }
+    const aside = this.finish === 'euro' ? 0.87 * this.side : 0;
+    const on = this.finish === 'euro' ? 0.5 : this.finish === 'reverse' ? 1 : 0;
+    out.moveX = lane.ux * on - lane.uz * aside;
+    out.moveZ = lane.uz * on + lane.ux * aside;
+    if (game.shotAhead(this.id) === 'layup' && game.finishGives(this.id) === this.finish) {
+      this.finish = null;
+      this.goUp();
+    }
+    return true;
+  }
+
   /** Goes up for a shot and picks when to let go. */
   private press(me: PlayerState, foe: { x: number; z: number }): void {
     this.out.shoot = true;
@@ -637,6 +684,11 @@ export class Opponent {
       this.openUntil = this.clock;
       return;
     }
+    this.goUp();
+  }
+
+  private goUp(): void {
+    this.out.shoot = true;
     this.pressUntil = this.clock + 0.3;
     this.seesBlocker = this.rng.chance(this.tuning.finishRead);
     this.laysUp = this.rng.chance(this.tuning.layupShare);
@@ -749,7 +801,7 @@ export class Opponent {
     if (shooting) {
       if (!this.answeredShot) {
         this.answeredShot = true;
-        this.readFake = false;
+        this.readFake = this.readStep = false;
         this.wantsJump = false;
         const reach = seen.shotKind === 'jumper' ? TACTICS.jumpAtShot : TACTICS.jumpAtFinish;
         if (gap < reach && rng.chance(tuning.contestChance)) {
@@ -768,6 +820,10 @@ export class Opponent {
           // Fooled: up it goes, at once.
           else this.jumpFrom = this.settleUntil = this.clock;
         }
+      }
+      if (this.wantsJump && seen.stepping && !this.readStep) {
+        this.readStep = true;
+        if (rng.chance(tuning.stepRead)) this.jumpFrom = Math.max(this.jumpFrom, this.clock + TACTICS.stepWait);
       }
       if (this.wantsJump) {
         if (this.clock < this.jumpFrom) {

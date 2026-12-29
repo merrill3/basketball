@@ -1,6 +1,6 @@
 import { FEEL, SHOT, STAMINA } from '../config.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
-import type { GameEvent, ShotFlight } from '../sim/types.ts';
+import type { Form, GameEvent, ShotFlight } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
 import { BEHIND, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
@@ -8,6 +8,8 @@ import { byId, make, setText } from './dom.ts';
 
 /** The shot clock turns urgent with this many seconds left. */
 const LOW_CLOCK = 4;
+/** Layups with a name of their own. */
+const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
@@ -153,13 +155,13 @@ export class Hud {
 
   /** Why the shot did what it did: timing, pressure, and range when it was too far. */
   private showShot(shot: ShotFlight): void {
-    const window = perfectWindowOf(shot.kind);
+    const window = perfectWindowOf(shot.kind, shot.form);
     this.feedback.style.setProperty('--at', String(clamp(shot.timingError / SCALE_REACH, -1, 1)));
     this.feedback.style.setProperty('--zone', String(window / SCALE_REACH));
 
     const pressure = { open: 'Open', contested: 'Contested', smothered: 'Smothered' }[shot.pressure];
     const far = shot.kind === 'jumper' && shot.distance > SHOT.farOut;
-    const against = far ? `${pressure}, long range` : shot.kind === 'layup' ? `${pressure} layup` : pressure;
+    const against = far ? `${pressure}, long range` : shot.kind === 'layup' ? `${pressure} ${NAMES[shot.form] ?? 'layup'}` : pressure;
     this.feedback.dataset.pressure = shot.pressure;
 
     if (shot.kind === 'dunk') this.showFeedback('Dunk', against, 'dunk');

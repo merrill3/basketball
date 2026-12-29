@@ -1,8 +1,8 @@
-import { CONTEST, COURT, FINISH, SHOT, SIM } from '../config.ts';
+import { CONTEST, COURT, FINISH, FLOATER, REVERSE, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
 import { RIM_CENTER } from './court.ts';
 import type { Rng } from './rng.ts';
-import type { PlayerState, Pressure, ShotKind, Timing } from './types.ts';
+import type { Form, PlayerState, Pressure, ShotKind, Timing } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import { clamp, clamp01, lerp, smooth } from './vec.ts';
 
@@ -44,7 +44,14 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
     hands = lerp(CONTEST.standing, CONTEST.jumping, clamp01(defender.pos.y / 0.4));
     if (defender.bit) hands *= SHOT.bitPressure;
   }
-  return clamp01(near * front * hands);
+  return clamp01(near * front * hands * shieldOf(shooter, defender));
+}
+
+/** The ring is between a reverse layup and whoever stayed on the other side of it. */
+function shieldOf(shooter: PlayerState, defender: PlayerState): number {
+  if (shooter.shot?.form !== 'reverse') return 1;
+  const beyond = -defender.pos.x * Math.sign(shooter.pos.x);
+  return lerp(1, REVERSE.shield, smooth((beyond + 0.1) / 0.5));
 }
 
 export function pressureOf(contest: number): Pressure {
@@ -53,11 +60,13 @@ export function pressureOf(contest: number): Pressure {
   return 'open';
 }
 
-export const perfectWindowOf = (kind: ShotKind): number =>
-  kind === 'jumper' ? SHOT.perfectWindow : FINISH.perfectWindow;
+export const perfectWindowOf = (kind: ShotKind, form?: Form): number =>
+  kind === 'jumper'
+    ? SHOT.perfectWindow
+    : form === 'floater' ? FLOATER.perfectWindow : form === 'reverse' ? REVERSE.perfectWindow : FINISH.perfectWindow;
 
-export function timingOf(error: number, kind: ShotKind): Timing {
-  if (kind === 'dunk' || Math.abs(error) <= perfectWindowOf(kind)) return 'perfect';
+export function timingOf(error: number, kind: ShotKind, form?: Form): Timing {
+  if (kind === 'dunk' || Math.abs(error) <= perfectWindowOf(kind, form)) return 'perfect';
   return error < 0 ? 'early' : 'late';
 }
 
@@ -79,19 +88,28 @@ export function aimFor(
   distance: number,
   timingError: number,
   contest: number,
+  form?: Form,
 ): Aim {
   if (kind === 'dunk') {
     return { drift: 0, spread: 0.012 + FINISH.dunkContestError * contest };
   }
   const { offStep, perfectNerve } = kind === 'jumper' ? SHOT : FINISH;
-  const perfect = timingOf(timingError, kind) === 'perfect';
-  const beyond = perfect ? 0 : Math.abs(timingError) - perfectWindowOf(kind) + offStep;
+  const perfect = timingOf(timingError, kind, form) === 'perfect';
+  const beyond = perfect ? 0 : Math.abs(timingError) - perfectWindowOf(kind, form) + offStep;
   const pressure = contest * (perfect ? perfectNerve : 1);
   const direction = timingError < 0 ? 1 : -1;
+  if (form === 'floater') {
+    const base = FLOATER.baseError + FLOATER.errorPerMeter * distance;
+    return {
+      drift: direction * Math.min(0.6, beyond * FLOATER.timingDrift),
+      spread: Math.hypot(base, beyond * 0.7, FLOATER.contestError * pressure),
+    };
+  }
   if (kind === 'layup') {
+    const base = form === 'reverse' ? REVERSE.baseError : FINISH.baseError;
     return {
       drift: direction * Math.min(0.5, beyond * FINISH.timingDrift),
-      spread: Math.hypot(FINISH.baseError, beyond * 0.4, FINISH.contestError * pressure),
+      spread: Math.hypot(base, beyond * 0.4, FINISH.contestError * pressure),
     };
   }
   const reach = clamp(distance / COURT.arcRadius, 0.25, 1.4);
@@ -116,8 +134,9 @@ export function shotVelocity(
   timingError: number,
   contest: number,
   rng: Rng,
+  form?: Form,
 ): Vec3 {
-  const aim = aimFor(kind, distance, timingError, contest);
+  const aim = aimFor(kind, distance, timingError, contest, form);
   const past = kind === 'jumper' ? Math.min(SHOT.aimPastMax, SHOT.aimPastPerMeter * distance) : 0;
   const along = past + aim.drift + aim.spread * rng.gauss();
   const across = aim.spread * rng.gauss();
@@ -131,6 +150,7 @@ export function shotVelocity(
     z: RIM_CENTER.z + dz * along + dx * across,
   };
   const rise =
+    form === 'floater' ? FLOATER.arc + FLOATER.arcPerMeter * distance :
     kind === 'layup' ? FINISH.layupArc : SHOT.arcBase + SHOT.arcPerMeter * Math.min(9, distance);
   return solveArc(from, target, rise);
 }

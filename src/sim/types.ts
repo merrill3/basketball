@@ -56,6 +56,8 @@ export type Action =
 export type HandMove = 'cross' | 'spin' | 'stepBack' | 'hesitation' | 'shoulder';
 
 export type ShotKind = 'jumper' | 'layup' | 'dunk';
+/** What a press near the hoop turns into. The stick decides, as with the moves of the hands. */
+export type Finish = 'layup' | 'floater' | 'euro' | 'reverse';
 export type Timing = 'early' | 'perfect' | 'late';
 export type Pressure = 'open' | 'contested' | 'smothered';
 
@@ -75,8 +77,13 @@ export interface ShotAttempt {
   broken: boolean;
   /** Where the ball comes down on a dunk, aim error included. Worked out anew on the way up, until it goes down. */
   slam: Vec3 | null;
-  /** Seconds from the press until the feet leave the ground. */
+  /** Seconds of the last step, until the feet leave the ground. */
   bend: number;
+  /** Seconds on the ground before that: the two steps of a euro step, or the way along the baseline. */
+  steps: number;
+  /** The side a euro step ends on, as a direction. */
+  sideX: number;
+  sideZ: number;
   /** How lucky the slam is: two numbers around 0 that the pressure of a defender multiplies. */
   luck: [number, number] | null;
   /** Speed toward the hoop when it began. */
@@ -85,9 +92,9 @@ export interface ShotAttempt {
 
 /**
  * Ways to finish: a jump shot, an overhand layup, a finger roll, off both feet with both hands;
- * a dunk with one hand, with two, and a windmill.
+ * a floater, a layup out of a euro step, one from the far side of the ring; a dunk with one hand, with two, and a windmill.
  */
-export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'one' | 'two' | 'mill';
+export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'floater' | 'euro' | 'reverse' | 'one' | 'two' | 'mill';
 
 /** Ways to bring the ball to the other hand. */
 export type Cross = 'front' | 'between' | 'behind';
@@ -166,6 +173,10 @@ export interface PlayerState {
   handMoveFor: number;
   /** What it would have done before that. */
   handMoveWas: HandMove;
+  /** And the big one near the hoop: now, for how many seconds, and before that. */
+  finish: Finish;
+  finishFor: number;
+  finishWas: Finish;
   /** Which way the stick has been held, and for how many seconds. */
   heldX: number;
   heldZ: number;
@@ -204,6 +215,7 @@ export interface PlayerState {
 export interface ShotFlight {
   shooter: PlayerId;
   kind: ShotKind;
+  form: Form;
   /** Taken from outside the arc. */
   outside: boolean;
   timing: Timing;

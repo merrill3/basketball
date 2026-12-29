@@ -1,7 +1,7 @@
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
-import type { Action, Cross, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import type { Action, Cross, Finish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, STAMINA } from '../config.ts';
 
@@ -91,6 +91,8 @@ export interface GameView {
   upForGrabs: boolean;
   /** What a press on Shoot would turn into for you, while you have the ball. */
   shotAhead: ShotKind;
+  /** Which finish that would be, near the hoop. */
+  finishAhead: Finish;
   /** What the small button would do for you right now with the ball. */
   handMove: HandMove;
   shotClock: number;
@@ -169,6 +171,7 @@ const blankView = (): GameView => ({
   needsClear: false,
   upForGrabs: false,
   shotAhead: 'jumper',
+  finishAhead: 'layup',
   handMove: 'cross',
   shotClock: 0,
   score: [0, 0],
@@ -187,6 +190,7 @@ export class ViewBuffer {
   private readonly lastForm: [Form, Form] = ['jumper', 'jumper'];
   private readonly lastApex: [number, number] = [0.4, 0.4];
   private readonly lastBend: [number, number] = [0.1, 0.1];
+  private readonly lastSteps: [number, number] = [0, 0];
 
   constructor(game: Game) {
     this.capture(game);
@@ -205,6 +209,7 @@ export class ViewBuffer {
     v.needsClear = game.needsClear;
     v.upForGrabs = isUpForGrabs(game.phase, game.ball);
     v.shotAhead = game.shotAhead(0);
+    v.finishAhead = game.finishGives(0);
     v.handMove = game.handMove(0);
     v.shotClock = game.shotClock;
     v.score[0] = game.score[0];
@@ -260,6 +265,7 @@ export class ViewBuffer {
         this.lastForm[p.id] = p.shot.form;
         this.lastApex[p.id] = p.shot.apexTime;
         this.lastBend[p.id] = p.shot.bend;
+        this.lastSteps[p.id] = p.shot.steps;
       } else if (p.action !== 'shoot') {
         this.lastShot[p.id] = null;
         this.lastForm[p.id] = 'jumper';
@@ -271,7 +277,7 @@ export class ViewBuffer {
       o.released = o.shotKind !== null && p.shot === null;
       const bend = this.lastBend[p.id];
       const total = bend + this.lastApex[p.id];
-      const since = p.action === 'gather' ? p.actionTime : bend + p.actionTime;
+      const since = p.action === 'gather' ? Math.max(0, p.actionTime - this.lastSteps[p.id]) : bend + p.actionTime;
       o.shotProgress = o.shotKind ? since / total : 0;
     }
   }
@@ -286,6 +292,7 @@ export class ViewBuffer {
     out.needsClear = b.needsClear;
     out.upForGrabs = b.upForGrabs;
     out.shotAhead = b.shotAhead;
+    out.finishAhead = b.finishAhead;
     out.handMove = b.handMove;
     out.shotClock = b.shotClock;
     out.score[0] = b.score[0];

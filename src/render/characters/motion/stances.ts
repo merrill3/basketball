@@ -284,6 +284,50 @@ export const STANCES = {
     leftLeg: { foot: [-0.01, 0.85, -0.2], point: 1.15 },
   }, stand),
 
+  /** Pushed up softly from in front of the face, the body tall and still, the knee only half up. */
+  float: stance({
+    crouch: -0.05,
+    hips: [-0.02, 0.04, 0.02],
+    chest: [0.02, 0.08, -0.05],
+    right: { hand: [-0.03, 0.5, 0.27], elbow: [0.35, -0.5, 1], twist: 1.45, bend: 0.75, curl: 0.2 },
+    left: { hand: [0.24, -0.04, 0.33], elbow: [0.85, -0.6, 0.1], twist: 0.8, curl: 0.25 },
+    rightLeg: { foot: [0.03, 0.62, 0.08], point: 0.6 },
+    leftLeg: { foot: [0.01, 0.85, -0.08], point: 1.1 },
+  }, stand),
+
+  /** The ball is away, the wrist stays bent over and the legs come together. */
+  floated: stance({
+    crouch: -0.03,
+    hips: [-0.04, 0.02, 0],
+    chest: [0.04, 0.06, -0.04],
+    right: { hand: [-0.02, 0.46, 0.3], elbow: [0.4, -0.5, 1], twist: 1.45, bend: 1.15, curl: 0.35 },
+    left: { hand: [0.24, -0.18, 0.24], elbow: [0.9, -0.5, -0.1], twist: 0.7, curl: 0.25 },
+    rightLeg: { foot: [0.04, 0.77, 0.06], point: 0.7 },
+    leftLeg: { foot: [0.03, 0.8, 0.02], point: 0.8 },
+  }, stand),
+
+  /** Under the ring with the ball still low, the chest already opening up to it. */
+  under: stance({
+    crouch: -0.02,
+    hips: [0.02, 0.06, 0],
+    chest: [0.02, 0.14, -0.05],
+    right: { hand: [0.08, 0.1, 0.4], elbow: [0.6, -0.7, 0.2], twist: 1.3, bend: 0.3, curl: 0.2 },
+    left: { hand: [0.2, -0.02, 0.36], elbow: [0.9, -0.5, 0.1], twist: 0.8, curl: 0.3 },
+    rightLeg: { foot: [0.03, 0.5, 0.16], point: 0.4 },
+    leftLeg: { foot: [0, 0.85, -0.16], point: 1.1 },
+  }, stand),
+
+  /** On the far side: the back arched, the arm long beside the head, the ball laid back over the shoulder. */
+  reverse: stance({
+    crouch: -0.05,
+    hips: [-0.12, 0.04, 0.08],
+    chest: [-0.16, 0.06, 0.2],
+    right: { hand: [0.1, 0.53, 0.06], elbow: [0.7, -0.2, 0.7], twist: 1.2, bend: 0.4, curl: 0.2 },
+    left: { hand: [0.28, -0.1, 0.26], elbow: [0.9, -0.5, -0.1], twist: 0.7, curl: 0.25 },
+    rightLeg: { foot: [0.03, 0.6, 0.06], point: 0.6 },
+    leftLeg: { foot: [0, 0.82, -0.2], point: 1.1 },
+  }, stand),
+
   /** Off both feet, the ball in both hands and the shoulders square, through whoever stands there. */
   power: stance({
     crouch: -0.04,

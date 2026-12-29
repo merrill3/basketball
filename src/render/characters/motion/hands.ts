@@ -29,7 +29,7 @@ const ACROSS = 0.24;
 /** Seconds that a dunker may hang on to the ring. */
 const LONGEST_HANG = 0.3;
 /** The hand that only helps leaves the ball at this part of a shot. */
-const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, one: 0.34, two: 9, mill: 0.18 };
+const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, reverse: 0.5, one: 0.34, two: 9, mill: 0.18 };
 /** With both hands on it they are this far apart around the ring, in radians from the middle. */
 const TWO_ON_RING = 0.6;
 /** Distance from the palm to the ring in a hooked hand. */
