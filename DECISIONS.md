@@ -160,7 +160,7 @@ are in [`src/config.ts`](src/config.ts).
 
 ## How they look
 
-- On trial: all four players are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
+- All four players are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
   muscles, folds in the cloth, a nose, lips and eyelids, single fingers and laces.
 - Proportions are those of real people 1.92 m tall. `tests/fine-figure.test.ts` measures neck,
   shoulders, arms, knees and calves in centimeters and compares them with what people have.
