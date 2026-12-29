@@ -8,7 +8,7 @@ export interface GameRules {
   /** Points for a basket from inside and from outside the arc. */
   inside: number;
   outside: number;
-  /** Whoever gets this many points first wins at once. Null: only the clock ends the game. */
+  /** Whoever gets this many points first wins at once. Null: only the clock ends the game. Without either it is practice, and never ends. */
   target: number | null;
   /** Seconds on the clock, which runs only while the ball is in play. Null: no clock. */
   seconds: number | null;
@@ -22,6 +22,11 @@ export function rulesOf(length: GameLength, scoring: Scoring): GameRules {
     ? { inside, outside, target: minutes, seconds: null }
     : { inside, outside, target: null, seconds: minutes * 60 + seconds };
 }
+
+/** Nobody wins and nothing runs out: play for as long as you like. */
+export const practiceRules = (scoring: Scoring): GameRules => ({ ...rulesOf(GAME_LENGTHS[0], scoring), target: null, seconds: null });
+
+export const isPractice = ({ target, seconds }: GameRules): boolean => target === null && seconds === null;
 
 /** The game everybody starts with. */
 export const STREET_RULES: GameRules = rulesOf(GAME_LENGTHS[0], SCORING[0]);

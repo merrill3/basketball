@@ -1,4 +1,4 @@
-import type { Difficulty } from '../config.ts';
+import type { Difficulty, Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import type { Footfall, GameView } from './view.ts';
 
@@ -17,8 +17,8 @@ export interface Stage {
   /** Feet that came down in the last frame drawn. */
   readonly steps: readonly Footfall[];
   resize(width: number, height: number): void;
-  /** Dresses the opponent for a difficulty. */
-  setOpponent(level: Difficulty): void;
+  /** Puts that opponent on the court. */
+  setOpponent(rival: Rival): void;
   /** Changes the picture and returns how many seconds the camera needs to get there. */
   setShot(shot: Shot): number;
   /** Where that neighbor's window is on screen, in CSS pixels. */

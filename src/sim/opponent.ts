@@ -22,7 +22,7 @@ import {
   TACTICS,
   FLAIR,
 } from '../config.ts';
-import type { Difficulty, OpponentTuning } from '../config.ts';
+import type { Rival, OpponentTuning } from '../config.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import { looseFrom } from './flair.ts';
 import type { Game } from './game.ts';
@@ -75,7 +75,7 @@ type Plan = 'sizeUp' | 'drive' | 'shoot';
 /**
  * Plays one side of the game. It works through the same inputs as a person,
  * and it sees the other player and the ball only after its reaction time.
- * Difficulty changes what it notices and how well it decides and times things.
+ * Who it is changes what it notices and how well it decides and times things.
  * It has no other advantage.
  */
 export class Opponent {
@@ -158,7 +158,7 @@ export class Opponent {
   /** 0..1: how often the other player has only faked lately. */
   private fakeHabit = 0;
 
-  constructor(id: PlayerId, level: Difficulty | OpponentTuning, seed: number) {
+  constructor(id: PlayerId, level: Rival | OpponentTuning, seed: number) {
     this.id = id;
     this.tuning = typeof level === 'string' ? OPPONENT[level] : level;
     this.rng = new Rng(seed ^ 0x51ed270b);

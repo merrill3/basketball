@@ -68,10 +68,10 @@ import {
   walkTo,
   topSpeed,
 } from './movement.ts';
-import { caughtBy, comesOut, handleOf, looseFrom, planBounce, stopPlaying } from './flair.ts';
+import { beatAhead, caughtBy, comesOut, handleOf, looseFrom, planBounce, stopPlaying } from './flair.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
-import { STREET_RULES } from './rules.ts';
+import { isPractice, STREET_RULES } from './rules.ts';
 import {
   aimFor,
   airTimeOf,
@@ -1384,7 +1384,8 @@ export class Game {
     this.events.push({ type: 'crossover', player: p.id, side, caught });
     if (gap > CROSSOVER.range) return;
     foe.caught = caught;
-    if (caught > 0) foe.wary = Math.min(1, foe.wary + FLAIR.wary);
+    // In practice nobody gets wise to it, so that you can try it again and again.
+    if (caught > 0 && !isPractice(this.rules)) foe.wary = Math.min(1, foe.wary + FLAIR.wary);
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = -axis.x * side;
     foe.cutZ = -axis.z * side;
@@ -1394,6 +1395,18 @@ export class Game {
   handMove(id: PlayerId): HandMove {
     const p = this.players[id];
     return this.ball.owner === id && (p.action === 'free' || isHandMove(p)) ? p.handMove : 'cross';
+  }
+
+  /**
+   * How near they are to a crossover on the beat that would catch the defender: 1 is now, above 0 the ball is about to come
+   * out from between the legs or behind the back.
+   */
+  beatOf(id: PlayerId): number {
+    const p = this.players[id];
+    const foe = this.players[other(id)];
+    const ready = this.phase === 'live' && this.ball.owner === id && p.action === 'free' && p.crossoverCooldown <= 0;
+    if (!ready || this.pressGives(id) !== 'cross' || caughtBy(foe, flatDistance(p.pos, foe.pos)) <= 0) return 0;
+    return p.sinceOut < FLAIR.beat ? 1 : beatAhead(p);
   }
 
   /** The way the stick is measured against: at a defender who stands between here and the hoop, or else at the hoop. */
@@ -2145,7 +2158,7 @@ export class Game {
     // The shot clock waits while a shot is in the air.
     if (ball.owner === null && ball.shot) return;
     const before = Math.ceil(this.shotClock);
-    this.shotClock -= STEP;
+    if (!isPractice(this.rules)) this.shotClock -= STEP;
     if (this.shotClock <= 0) {
       this.shotClock = 0;
       this.violation('shotClock', this.offense);

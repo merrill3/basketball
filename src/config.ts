@@ -1020,6 +1020,8 @@ export const RULES = {
 /* ------------------------------------------------------------------ */
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
+/** Everybody who can stand across from you: the neighbors, and the dummy you practice against. */
+export type Rival = Difficulty | 'bot';
 
 export interface OpponentTuning {
   /** How it plays with the ball. */
@@ -1170,7 +1172,45 @@ export const TACTICS = {
   stickTime: 0.045,
 };
 
-export const OPPONENT: Record<Difficulty, OpponentTuning> = {
+export const OPPONENT: Record<Rival, OpponentTuning> = {
+  /** Something to try things out on. It gets in the way, but it never reaches, pushes or learns, and it is slow to see anything. */
+  bot: {
+    handle: 'calm',
+    reaction: 0.6,
+    anticipation: 0,
+    timingSpread: 0.22,
+    thinkTime: 0.5,
+    patience: [2, 4],
+    mistakeChance: 0.6,
+    biteChance: 0.9,
+    shotEye: 0,
+    contestChance: 0.15,
+    jumpDelay: [0.05, 0.2],
+    stealRate: 0,
+    stealPatience: 0,
+    crossoverChance: 0.1,
+    showChance: 0.2,
+    onBeat: 0,
+    spinChance: 0,
+    stepBackChance: 0,
+    hesitationChance: 0,
+    layupShare: 1,
+    tricks: { tomahawk: 0, behind: 0, around: 0 },
+    floaterChance: 0,
+    euroChance: 0,
+    reverseChance: 0,
+    openingRead: 0,
+    finishRead: 0,
+    fakeRead: 0,
+    stepRead: 0,
+    fakeShare: 0,
+    shoulderChance: 0,
+    braceChance: 0,
+    sag: 0.9,
+    learning: 0,
+    reboundRead: 0.3,
+    pathRead: 0.4,
+  },
   easy: {
     handle: 'showy',
     reaction: 0.36,

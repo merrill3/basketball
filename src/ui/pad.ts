@@ -1,6 +1,7 @@
 import type { Stick, Touch, TouchButton } from '../input/touch.ts';
 import type { Finish, Form } from '../sim/types.ts';
 import type { GameView } from '../render/view.ts';
+import { isPractice } from '../sim/rules.ts';
 import { byId, setText } from './dom.ts';
 
 /** What a button does right now. */
@@ -32,6 +33,7 @@ export class PadView {
     hand: byId('pad-hand'),
   };
   private readonly stick = byId('pad-stick');
+  private readonly beatKey = byId('beat-key');
 
   /** The middle of a button on the page. */
   readonly centerOf = (button: TouchButton): { x: number; y: number } => {
@@ -57,6 +59,13 @@ export class PadView {
     this.buttons.shoot.classList.toggle('loose', big === 'rebound');
     this.buttons.hand.classList.toggle('held', touch.held.hand);
     this.buttons.hand.classList.toggle('idle', !handHelps);
+    // Only while you practice: a ring closes in as the ball is about to come out, and the button lights up on the beat.
+    const beat = isPractice(view.rules) ? view.beat : 0;
+    for (const el of [this.buttons.hand, this.beatKey]) {
+      el.classList.toggle('beat', beat >= 1);
+      el.classList.toggle('soon', beat > 0 && beat < 1);
+      el.style.setProperty('--beat', beat.toFixed(2));
+    }
     this.draw(touch.stick, you.winded);
   }
 

@@ -14,7 +14,7 @@ const PAINT_FADED = 0.41;
 const PAINT_SPREAD = 0.3;
 /** The ring under you: radius and half its width. */
 const RING = 0.47;
-const RING_HALF = 0.02;
+export const RING_HALF = 0.02;
 
 /** The arc turns into a straight line here, exactly as the rule does. */
 export const STRAIGHT_UNTIL = Math.sqrt(COURT.arcRadius ** 2 - COURT.cornerX ** 2);
@@ -60,6 +60,8 @@ uniform vec4 contacts[3];
 // Spot, share of the ring that is left, and how clearly it shows.
 uniform vec4 stamina;
 uniform vec3 staminaColor;
+// Half the width of that ring.
+uniform float ringHalf;
 // Where a loose ball comes down: spot, size of the ring around it, and how clearly it shows.
 uniform vec4 landing;
 // How strongly the empty part of the ring glows.
@@ -193,7 +195,7 @@ vec3 markLight = vec3(0.0);
     float ringPx = abs(dot(stepX, outward)) + abs(dot(stepY, outward));
     vec2 sideways = vec2(-outward.y, outward.x);
     float sidePx = abs(dot(stepX, sideways)) + abs(dot(stepY, sideways));
-    float band = min(1.0, stripe(ringAway - RING, max(${n(RING_HALF)}, 0.6 * ringPx), ringPx)) * stamina.w;
+    float band = min(1.0, stripe(ringAway - RING, max(ringHalf, 0.6 * ringPx), ringPx)) * stamina.w;
     // It empties from the far side, so what is left stays in front of your feet.
     float left = inside((abs(atan(fromYou.x, fromYou.y)) - PI * stamina.z) * RING, sidePx);
     diffuseColor.rgb *= 1.0 - band * mix(0.45, 0.9, left);

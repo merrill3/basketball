@@ -1,4 +1,4 @@
-import type { Difficulty } from '../config.ts';
+import type { Difficulty, Rival } from '../config.ts';
 
 export interface OpponentCard {
   name: string;
@@ -10,6 +10,9 @@ export interface OpponentCard {
 }
 
 export const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
+
+/** What everybody is called on the scoreboard. */
+export const nameOf = (rival: Rival): string => (rival === 'bot' ? 'Practice bot' : OPPONENTS[rival].name);
 
 /** Neighbors from the block across the yard. */
 export const OPPONENTS: Record<Difficulty, OpponentCard> = {

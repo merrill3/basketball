@@ -1,4 +1,5 @@
 import { FEEL, SHOT, STAMINA } from '../config.ts';
+import { isPractice } from '../sim/rules.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
 import type { Form, GameEvent, ShotFlight } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
@@ -22,6 +23,8 @@ const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Toma
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
+/** And the one that greets you in practice. */
+const HINT_TIME = 5;
 /** Seconds from the middle of the timing scale to either end. */
 const SCALE_REACH = 0.25;
 
@@ -85,18 +88,27 @@ export class Hud {
   }
 
   /** Clears everything a finished game left behind. */
-  newGame(opponent: string): void {
+  newGame(opponent: string, practice: boolean): void {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.takeBack.hidden = true;
+    if (practice) this.announce('On the beat', 'Press Cross when it lights up', 'good', HINT_TIME);
   }
 
   update(view: GameView, events: readonly GameEvent[], dt: number): void {
     this.myScore.set(view.score[0]);
     this.foeScore.set(view.score[1]);
     const { clock } = view;
-    if (this.gameClock.hidden !== (clock === null)) this.gameClock.hidden = clock === null;
-    if (clock !== null) {
+    // There is nothing to run out of in practice.
+    const practice = isPractice(view.rules);
+    if (this.clockBox.hidden !== practice) this.clockBox.hidden = practice;
+    const untimed = clock === null && !practice;
+    if (this.gameClock.hidden !== untimed) this.gameClock.hidden = untimed;
+    if (practice) {
+      setText(this.gameClock, 'Practice');
+      this.gameClock.classList.add('word');
+      this.gameClock.classList.remove('low');
+    } else if (clock !== null) {
       setText(this.gameClock, view.overtime ? 'Overtime' : asClock(clock));
       this.gameClock.classList.toggle('word', view.overtime);
       this.gameClock.classList.toggle('low', clock <= LAST_SECONDS);
@@ -172,11 +184,11 @@ export class Hud {
     }
   }
 
-  private announce(what: string, then: string, tone: Tone): void {
+  private announce(what: string, then: string, tone: Tone, seconds = CALL_TIME): void {
     setText(this.callWhat, what);
     setText(this.callThen, then);
     this.call.dataset.tone = tone;
-    this.showMessage(this.call, CALL_TIME);
+    this.showMessage(this.call, seconds);
   }
 
   /** What your defense did to their shot, and the one thing that was missing most. */

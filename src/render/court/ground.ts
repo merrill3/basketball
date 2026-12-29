@@ -26,6 +26,7 @@ import {
   FRAGMENT_HEAD,
   FRAGMENT_LIGHT,
   FRAGMENT_SHADE,
+  RING_HALF,
   STRAIGHT_UNTIL,
   VERTEX_BODY,
   VERTEX_HEAD,
@@ -60,6 +61,8 @@ const COVERED = 0.42;
 /** Height of the hands that wait for a loose ball, and the size of the circle under it: at the last moment, and early on. */
 const HANDS = 1.6;
 const LANDING = [0.24, 0.85];
+/** On defense the ring gets this thick, in meters, the moment your feet are set and a shoulder cannot move you. */
+const SET_HALF = 0.052;
 const ACT_NOW = new Color(PALETTE.lines);
 
 const TEAM = [new Color(PALETTE.you), new Color(PALETTE.foe)];
@@ -80,6 +83,7 @@ export class Ground {
     chalkWorn: { value: new Color(PALETTE.lineWear) },
     contacts: { value: [spotless(), spotless(), spotless()] },
     stamina: { value: spotless() },
+    ringHalf: { value: RING_HALF },
     staminaColor: { value: new Color() },
     landing: { value: spotless() },
     gasping: { value: 0 },
@@ -152,6 +156,8 @@ export class Ground {
     this.goesUp = guard.goesUp;
     const { covering, staminaColor } = this.uniforms;
     covering.value = ease(covering.value, guard.covered ? COVERED : 0, 0.07, dt);
+    const holds = you.feetSet && view.phase === 'live' && view.ball.owner === 1;
+    this.uniforms.ringHalf.value = ease(this.uniforms.ringHalf.value, holds ? SET_HALF : RING_HALF, holds ? 0.03 : 0.06, dt);
     if (guard.goesUp) staminaColor.value.copy(ACT_NOW).multiplyScalar(1.5);
     this.uniforms.gasping.value = ease(this.uniforms.gasping.value, you.winded ? GASP * beat : 0, 0.05, dt);
   }

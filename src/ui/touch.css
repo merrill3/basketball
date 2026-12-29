@@ -1,7 +1,8 @@
 /* Phones and tablets: the thumbs' controls, and what makes room for them. */
 
 body[data-controls='touch'] .for-keys,
-body[data-controls='keys'] :is(.for-touch, #pad, #pause) {
+body[data-controls='keys'] :is(.for-touch, #pad, #pause),
+body:not([data-practice]) :is(#beat-key, .in-practice) {
   display: none;
 }
 
@@ -105,6 +106,30 @@ body[data-controls='touch'] {
   color: rgb(234 223 200 / 45%);
 }
 
+/* Practice: the ball is about to come out from between the legs, and a ring closes in. When it is there, the crossover is on the beat. */
+#pad-hand::after,
+#beat-key::after {
+  content: '';
+  position: absolute;
+  inset: calc(-4px - 26px * (1 - var(--beat, 0)));
+  border: 3px solid var(--you-light);
+  border-radius: inherit;
+  opacity: 0;
+}
+
+#pad-hand.soon::after,
+#beat-key.soon::after {
+  opacity: calc(0.25 + 0.65 * var(--beat, 0));
+}
+
+#pad-hand.beat:not(.held),
+#beat-key.beat {
+  border-color: var(--you-light);
+  background: var(--you-light);
+  color: var(--umber);
+  box-shadow: 0 0 0 5px rgb(255 207 107 / 45%);
+}
+
 #pad .held:not(#pad-stick) {
   background: var(--chalk);
   color: var(--umber);
@@ -169,20 +194,34 @@ body[data-controls='touch'] {
   background: var(--chalk);
 }
 
-/* The left thumb would cover the stamina in its corner, so it hangs below your score. */
+/* A strip along the foot of your score, above everything the left thumb and its stick can cover. */
 body[data-controls='touch'] #stamina {
-  top: calc(130 * var(--u) + var(--safe-top));
+  top: calc(112 * var(--u) + var(--safe-top));
   bottom: auto;
-  padding: 7px calc(20 * var(--u)) 8px calc(20 * var(--u) + var(--safe-left));
-  display: grid;
-  gap: 5px;
-  width: calc(min(200 * var(--u), 35cqw) + var(--safe-left));
-  line-height: 1.1;
+  display: block;
+  width: max(min(200 * var(--u), 36cqw), var(--mine, 0px));
+  padding: 4px calc(20 * var(--u)) 5px calc(20 * var(--u) + var(--safe-left));
 }
 
 body[data-controls='touch'] #stamina .track {
   width: 100%;
-  height: 8px;
+  height: 7px;
+}
+
+/* It only has a word to say when you are out of breath, up beside your name. */
+body[data-controls='touch'] #stamina-name {
+  display: none;
+}
+
+body[data-controls='touch'] #stamina.winded #stamina-name {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  display: block;
+  padding: 3px 7px;
+  background: var(--chalk);
+  font-size: max(12px, calc(15 * var(--u)));
+  line-height: 1.1;
 }
 
 /* The thumbs have nothing to do while a menu is up. */
@@ -203,26 +242,6 @@ body[data-screen='paused'] :is(#pad, #pause) {
 
 /* Upright phones: messages stand below the stamina, still above the highest shot. */
 @media (max-width: 739px) and (max-aspect-ratio: 1) {
-  body[data-controls='touch'] #stamina {
-    padding-block: 7px 8px;
-  }
-
-  body[data-controls='touch'] #stamina:not(.winded) #stamina-name {
-    display: none;
-  }
-
-  /* No taller than before, although it now has a word to say. */
-  body[data-controls='touch'] #stamina.winded {
-    gap: 3px;
-    padding-block: 3px 4px;
-    font-size: 12px;
-    line-height: 1;
-
-    .track {
-      height: 4px;
-    }
-  }
-
   body[data-controls='touch'] .shot-clock {
     margin-bottom: calc(46 * var(--u) + 24px);
   }

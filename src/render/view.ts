@@ -5,7 +5,7 @@ import type { GameRules } from '../sim/rules.ts';
 import { STREET_RULES } from '../sim/rules.ts';
 import type { Action, Cross, Finish, Flourish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
-import { DRIBBLE, STAMINA } from '../config.ts';
+import { DRIBBLE, SHOULDER, STAMINA } from '../config.ts';
 
 /**
  * What drawing code gets to see. Everything here is read-only: the renderer,
@@ -67,6 +67,8 @@ export interface PlayerView {
   /** 0..1. */
   stamina: number;
   winded: boolean;
+  /** Stands still for long enough to hold a shoulder. */
+  feetSet: boolean;
   sprinting: boolean;
 }
 
@@ -103,6 +105,8 @@ export interface GameView {
   finishAhead: Finish;
   /** What the small button would do for you right now with the ball. */
   handMove: HandMove;
+  /** How near you are to a crossover on the beat: 1 is now. See beatOf in src/sim/game.ts. */
+  beat: number;
   shotClock: number;
   /** Seconds left in a game with a clock. */
   clock: number | null;
@@ -162,6 +166,7 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   released: false,
   stamina: 1,
   winded: false,
+  feetSet: false,
   sprinting: false,
 });
 
@@ -190,6 +195,7 @@ const blankView = (): GameView => ({
   shotAhead: 'jumper',
   finishAhead: 'layup',
   handMove: 'cross',
+  beat: 0,
   shotClock: 0,
   clock: null,
   overtime: false,
@@ -231,6 +237,7 @@ export class ViewBuffer {
     v.shotAhead = game.shotAhead(0);
     v.finishAhead = game.finishGives(0);
     v.handMove = game.handMove(0);
+    v.beat = game.beatOf(0);
     v.shotClock = game.shotClock;
     v.clock = game.clock;
     v.overtime = game.overtime;
@@ -284,6 +291,7 @@ export class ViewBuffer {
       o.ballDown = exposure(p);
       o.stamina = p.stamina / STAMINA.max;
       o.winded = p.winded;
+      o.feetSet = p.setFor >= SHOULDER.setAfter;
       o.sprinting = p.sprinting;
 
       if (p.shot) {
@@ -321,6 +329,7 @@ export class ViewBuffer {
     out.shotAhead = b.shotAhead;
     out.finishAhead = b.finishAhead;
     out.handMove = b.handMove;
+    out.beat = b.beat;
     out.shotClock = b.shotClock;
     out.clock = b.clock;
     out.overtime = b.overtime;

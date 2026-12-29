@@ -1,4 +1,4 @@
-import type { Difficulty } from './config.ts';
+import type { Difficulty, Rival } from './config.ts';
 import { FEEL, GAME_LENGTHS, OPPONENT, RULES, SCORING } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
@@ -12,7 +12,7 @@ import { ViewBuffer } from './render/view.ts';
 import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
 import type { GameLength, Scoring } from './sim/rules.ts';
-import { rulesOf } from './sim/rules.ts';
+import { practiceRules, rulesOf } from './sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { byId } from './ui/dom.ts';
@@ -74,6 +74,8 @@ export class App {
 
   private screen: Screen = 'title';
   private level: Difficulty;
+  /** Who is on the court now: the neighbor you picked, or the practice bot. */
+  private rival: Rival;
   private length: GameLength;
   private scoring: Scoring;
   private game: Game;
@@ -99,6 +101,7 @@ export class App {
     this.keyboard = new Keyboard(window);
     const saved = stored.read('level');
     this.level = isLevel(saved) ? saved : 'medium';
+    this.rival = this.level;
     this.length = oneOf(GAME_LENGTHS, stored.read('length'));
     this.scoring = oneOf(SCORING, stored.read('scoring'));
     sound.setOn(stored.read('sound') !== 'off');
@@ -111,9 +114,10 @@ export class App {
     this.ui = new Ui(
       {
         start: (level) => this.start(level),
+        practice: () => this.start('bot'),
         pause: () => this.pause(),
         resume: () => this.resume(),
-        restart: () => this.start(this.level),
+        restart: () => this.start(this.rival),
         quit: () => this.toTitle(),
         settings: () => this.setScreen('settings'),
         chooseLength: (length) => {
@@ -127,7 +131,7 @@ export class App {
         rematch: () => {
           // Whoever lost starts with the ball.
           this.firstBall = this.game.winner === 0 ? 1 : 0;
-          this.start(this.level);
+          this.start(this.rival);
         },
         chooseLevel: (level) => this.chooseLevel(level),
         toggleSound: () => {
@@ -213,13 +217,13 @@ export class App {
     return new Game({
       seed: Math.floor(Math.random() * 2 ** 31),
       firstBall: this.firstBall,
-      rules: rulesOf(this.length, this.scoring),
+      rules: this.rival === 'bot' ? practiceRules(this.scoring) : rulesOf(this.length, this.scoring),
       waitForStart,
     });
   }
 
   private newOpponent(): Opponent {
-    return new Opponent(1, this.level, Math.floor(Math.random() * 2 ** 31));
+    return new Opponent(1, this.rival, Math.floor(Math.random() * 2 ** 31));
   }
 
   private resize(): void {
@@ -229,6 +233,7 @@ export class App {
 
   private chooseLevel(level: Difficulty): void {
     this.level = level;
+    this.rival = level;
     stored.write('level', level);
     this.stage.setOpponent(level);
   }
@@ -244,23 +249,27 @@ export class App {
     return this.stage.setShot(screen === 'title' || screen === 'settings' ? 'title' : screen === 'results' ? 'results' : 'play');
   }
 
-  private start(level: Difficulty): void {
+  private start(rival: Rival): void {
     this.sound.unlock();
-    this.chooseLevel(level);
+    if (rival === 'bot') {
+      this.rival = rival;
+      this.firstBall = 0;
+      this.stage.setOpponent(rival);
+    } else this.chooseLevel(rival);
     const fromTitle = this.screen === 'title';
     // From the title the players are already on their marks, so play grows out of that picture.
-    if (!fromTitle || this.game.phase !== 'check' || this.game.offense !== this.firstBall) {
+    if (!fromTitle || rival === 'bot' || this.game.phase !== 'check' || this.game.offense !== this.firstBall) {
       this.game = this.newGame(true);
       this.views = new ViewBuffer(this.game);
     }
     this.opponent = this.newOpponent();
-    this.game.players[this.opponent.id].handle = OPPONENT[level].handle;
+    this.game.players[this.opponent.id].handle = OPPONENT[rival].handle;
     this.events.length = 0;
     this.slowLeft = 0;
     this.overFor = 0;
     this.owed = 0;
     this.pace = 1 / 60;
-    this.ui.newGame(level);
+    this.ui.newGame(rival);
     this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
     if (this.startIn === 0) this.game.begin();
   }
@@ -281,6 +290,10 @@ export class App {
 
   private toTitle(): void {
     this.firstBall = 0;
+    if (this.rival !== this.level) {
+      this.rival = this.level;
+      this.stage.setOpponent(this.level);
+    }
     this.game = this.newGame(true);
     this.views = new ViewBuffer(this.game);
     this.opponent = this.newOpponent();

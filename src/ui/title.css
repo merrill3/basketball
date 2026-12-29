@@ -43,10 +43,41 @@
   padding: calc(8 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u)) var(--edge);
 }
 
-/* "Play Tymko" is 10.2 em wide, and shares the row with the sound button. */
+/* "Play Tymko" is 10.2 em wide, and shares the row with two more buttons. */
 #start {
   padding-right: 0;
-  font-size: min(max(20px, 27 * var(--u)), (var(--width) - var(--edge) - 130px) / 10.2);
+  font-size: min(max(20px, 27 * var(--u)), (var(--width) - var(--edge) - 172px) / 10.2);
+}
+
+#title .go button:not(.main) {
+  padding: 0 calc(6px + 10 * var(--u));
+}
+
+/* Three sliders where there is no room for the word. */
+@media (max-width: 999px) {
+  #open-settings span {
+    display: none;
+  }
+}
+
+#open-settings i {
+  display: block;
+  width: 22px;
+  height: 18px;
+  background:
+    linear-gradient(var(--chalk) 0 0) 14px 0 / 5px 6px,
+    linear-gradient(var(--chalk) 0 0) 3px 50% / 5px 6px,
+    linear-gradient(var(--chalk) 0 0) 11px 100% / 5px 6px,
+    linear-gradient(var(--chalk) 0 0) 0 2px / 100% 2px,
+    linear-gradient(var(--chalk) 0 0) 0 50% / 100% 2px,
+    linear-gradient(var(--chalk) 0 0) 0 calc(100% - 2px) / 100% 2px;
+  background-repeat: no-repeat;
+}
+
+@media (min-width: 1000px) {
+  #open-settings i {
+    display: none;
+  }
 }
 
 /* In the empty sky. It comes up late, and must not move anything under a thumb on its way to Play. */

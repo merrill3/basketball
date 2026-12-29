@@ -1,6 +1,6 @@
 import type { Camera, Object3D } from 'three';
 import { Color, Fog, PCFShadowMap, Scene as ThreeScene, Vector3, WebGLRenderer } from 'three';
-import type { Difficulty } from '../config.ts';
+import type { Difficulty, Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
@@ -24,7 +24,7 @@ export class Scene implements Stage {
   private readonly court = new Court();
   private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly you = new Character('you');
-  private readonly neighbors = new Map<Difficulty, Character>();
+  private readonly neighbors = new Map<Rival, Character>();
   private foe: Character;
   private readonly pixels = new Sharpness();
   private readonly point = new Vector3();
@@ -76,7 +76,7 @@ export class Scene implements Stage {
     for (const [o, visible, frustumCulled] of before) Object.assign(o, { visible, frustumCulled });
   }
 
-  private neighbor(level: Difficulty): Character {
+  private neighbor(level: Rival): Character {
     let c = this.neighbors.get(level);
     if (!c) {
       c = new Character(level);
@@ -93,11 +93,12 @@ export class Scene implements Stage {
     return this.pixels.scale;
   }
 
-  setOpponent(level: Difficulty): void {
+  setOpponent(rival: Rival): void {
     this.three.remove(this.foe.group);
-    this.foe = this.neighbor(level);
+    this.foe = this.neighbor(rival);
     this.three.add(this.foe.group);
-    this.world.setOpponent(level);
+    // The bot has no window.
+    if (rival !== 'bot') this.world.setOpponent(rival);
   }
 
   setShot(shot: Shot): number {

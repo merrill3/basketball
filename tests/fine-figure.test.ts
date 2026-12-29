@@ -59,7 +59,7 @@ function acrossShoulders(body: BufferGeometry): number {
 }
 
 describe('the finer figure', () => {
-  for (const look of Object.keys(OUTFITS) as Look[]) {
+  for (const look of (Object.keys(OUTFITS) as Look[]).filter((l) => OUTFITS[l].fine)) {
     const fine = bodyOf(OUTFITS[look]);
     const simple = bodyOf({ ...OUTFITS[look], fine: false });
 

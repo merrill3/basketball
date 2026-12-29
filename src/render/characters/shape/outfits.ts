@@ -1,8 +1,8 @@
-import type { Difficulty } from '../../../config.ts';
+import type { Rival } from '../../../config.ts';
 import { PALETTE } from '../../palette.ts';
 
-/** You, or the neighbor of that difficulty. */
-export type Look = 'you' | Difficulty;
+/** You, or whoever stands across from you. */
+export type Look = 'you' | Rival;
 
 export interface Sock {
   color: number;
@@ -67,7 +67,7 @@ export interface Sleeve {
 const CHALK = PALETTE.lines;
 const UMBER = 0x3f3029;
 
-/** The four players. The jersey colors come from the palette and stay the first thing you see. */
+/** The players. The jersey colors come from the palette and stay the first thing you see. */
 export const OUTFITS: Record<Look, Outfit> = {
   you: {
     fine: true,
@@ -98,6 +98,35 @@ export const OUTFITS: Record<Look, Outfit> = {
     ],
     shoes: { upper: 0x5a4030, sole: CHALK, accent: PALETTE.you },
     headband: CHALK,
+  },
+
+  // The practice bot: a dummy like the ones in a shop window, cut from flat faces, in a borrowed shirt.
+  bot: {
+    limbs: 1,
+    trunk: 1,
+    belly: 1,
+    neck: 1,
+    muscle: 0.5,
+    jaw: 1,
+    eyes: 0,
+    brows: 1,
+    lips: 1,
+    nose: 1,
+    skin: 0xb9ab94,
+    hair: 0xb9ab94,
+    hairstyle: 'shaved',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: 0xb9ab94,
+    cut: 'tank',
+    sleeves: [null, null],
+    shorts: 0x6d655d,
+    shortsStripe: 0x6d655d,
+    socks: [
+      { color: 0xb9ab94, top: 0.16 },
+      { color: 0xb9ab94, top: 0.16 },
+    ],
+    shoes: { upper: 0x8d8272, sole: 0x5c5349, accent: 0x8d8272 },
   },
 
   // Tymko: all arms and legs, in a shirt from an older cousin.

@@ -110,6 +110,10 @@ export function beginBounce(p: PlayerState): void {
 export const comesOut = (p: PlayerState): boolean =>
   p.flourish === 'inOut' || (p.cross !== 'front' && p.handSide * p.ballHand < 0.95);
 
+/** 0..1: how far such a bounce has got on its way to the floor. */
+export const beatAhead = (p: PlayerState): number =>
+  p.flourish === 'inOut' || p.flourish === 'between' || p.flourish === 'behind' ? 0.99 * clamp01(p.dribblePhase / 0.5) : 0;
+
 /** Something else has begun, or the ball is gone. */
 export function stopPlaying(p: PlayerState): void {
   p.flourish = p.coming = null;

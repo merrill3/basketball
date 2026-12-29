@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Eleven Floors</title>
-    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins. In the settings you can play to more points, count baskets as two and three, or play against the clock. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard." />
+    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins. In the settings you can play to more points, count baskets as two and three, or play against the clock. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard. For practice there is a very easy bot, without clock or winner, where the crossover button lights up when it pays." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- From the home screen of a phone it opens without the bars of the browser. -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -69,6 +69,8 @@
         <div id="pad-hand">Steal</div>
         <div id="pad-shoot" class="big">Jump</div>
       </div>
+      <!-- The same light for the keyboard, only in practice -->
+      <div id="beat-key" class="for-keys" aria-hidden="true"><kbd>Q</kbd> Cross</div>
       <button id="pause" aria-label="Pause"><i></i><i></i></button>
 
       <div id="stamina">
@@ -97,7 +99,8 @@
 
         <div class="go">
           <button id="start" class="main big" data-focus>Loading</button>
-          <button id="open-settings">Settings</button>
+          <button id="practice">Practice</button>
+          <button id="open-settings" aria-label="Settings"><span>Settings</span><i aria-hidden="true"></i></button>
         </div>
         <div class="controls">
           <div class="shoot">
@@ -165,7 +168,8 @@
           <li><b>Rebound</b> One tap sends you after the ball.</li>
           <li><b>Left thumb</b> Move. Pull far to sprint, while stamina lasts.</li>
           <li><b>Cross</b> Push at a defender to <b>Spin</b>, pull away to <b>Step back</b>, let go on the run for a <b>Fake stop</b>. Body to body it is a <b>Shoulder</b>.</li>
-          <li><b>Steal</b> A miss leaves you off balance. Stand still to take a shoulder.</li>
+          <li class="in-practice"><b>The light on Cross</b> The ball comes out from between your legs. Cross now, and you catch them, best while they are moving.</li>
+          <li><b>Steal</b> A miss leaves you off balance. Stand still until your ring gets thick, and a shoulder cannot move you.</li>
           <li><b>Jump</b> Block a shot when the circle under you turns white.</li>
         </ul>
         <dl class="keys for-keys" aria-label="Controls">

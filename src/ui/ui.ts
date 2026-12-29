@@ -1,4 +1,4 @@
-import type { Difficulty } from '../config.ts';
+import type { Difficulty, Rival } from '../config.ts';
 import { GAME_LENGTHS, SCORING } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
@@ -8,7 +8,7 @@ import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 import { Hud } from './hud.ts';
-import { LEVELS, OPPONENTS } from './opponents.ts';
+import { LEVELS, nameOf, OPPONENTS } from './opponents.ts';
 import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
 import { fillResults } from './results.ts';
@@ -24,6 +24,7 @@ export interface Choices {
 
 export interface UiActions {
   start(level: Difficulty): void;
+  practice(): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -144,6 +145,7 @@ export class Ui {
     byId('quit').addEventListener('click', () => actions.quit());
     byId('rematch').addEventListener('click', () => actions.rematch());
     byId('change').addEventListener('click', () => actions.quit());
+    byId('practice').addEventListener('click', () => actions.practice());
     byId('open-settings').addEventListener('click', () => actions.settings());
     byId('settings-done').addEventListener('click', () => actions.quit());
     byId('settings').addEventListener('keydown', (e) => {
@@ -296,8 +298,9 @@ export class Ui {
   }
 
   /** Clears everything a finished game left on the display. */
-  newGame(level: Difficulty): void {
-    this.hud.newGame(OPPONENTS[level].name);
+  newGame(rival: Rival): void {
+    document.body.toggleAttribute('data-practice', rival === 'bot');
+    this.hud.newGame(nameOf(rival), rival === 'bot');
   }
 
   /** The middle of a touch button on the page. */

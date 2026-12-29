@@ -47,6 +47,13 @@ const you: Style = {
 
 export const STYLES: Record<Look, Style> = {
   you,
+  /** The practice bot: stiff, no swagger, and polite about everything. */
+  bot: {
+    hold: 0.4, kick: 0, low: -0.03, slouch: 0, wide: 0.01, bulk: 0.03,
+    bob: 0.6, roll: 0.3, twist: 0.5, swing: 0.6, quick: 0.7, loose: 0.2, sink: 0.3, sells: 0.3, look: 6, rest: 7,
+    pleased: [SHOWS.wave], thrilled: [SHOWS.wave], stuffed: [SHOWS.wave], beaten: SHOWS.clap,
+    won: [SHOWS.wave],
+  },
   /** Tymko, all arms and legs: tall, a little bent over, everything swings, and the arm stays up to be admired. */
   easy: {
     hold: 0.62, kick: 0.14, low: -0.035, slouch: 0.1, wide: -0.02, bulk: 0.01,
