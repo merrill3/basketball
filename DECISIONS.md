@@ -187,6 +187,12 @@ are in [`src/config.ts`](src/config.ts).
   same way to the ring, same chance. Ostap likes the tomahawk, Lesia the 360, Tymko the reverse.
 - With the defender beaten at top speed, every other dunk is one of the four big ones, also without the stick.
 - During a dunk the camera comes 2.6 m closer, as long as both players stay in the picture. Not with reduced motion.
+- Celebrations are only the picture: the game never waits for them and no button starts them. A small
+  one follows an own basket; a big one follows a dunk, an outside shot or a basket right after the
+  defender lost their balance; another one follows defense that ended the play (the shot clock ran out,
+  or a blocked ball went over the line). They last 1.3 to 3 seconds, take turns, and end the moment play
+  goes on or the ball is in their hands. After the last basket the winner does one after the other for as
+  long as the results are on screen. All of them are in `motion/shows.ts`, and who does which in `style.ts`.
 - You, Tymko, Lesia and Ostap each run, rest, stop and celebrate in their own way. This is
   only drawn. The numbers behind all four bodies are the same.
 - Between plays the ball handler dribbles to the mark and picks the ball up there.

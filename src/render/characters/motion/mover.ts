@@ -148,6 +148,8 @@ export class Mover {
   /** 1 on leaving the ground, 0 at the top of a jump, -1 before landing. */
   private rise = 0;
   private lastTime = -1;
+  /** How far it is to turn around to the camera. */
+  private around = 0;
   private lastX = 0;
   private lastZ = 0;
 
@@ -170,7 +172,10 @@ export class Mover {
     const { moment: m, mood, posture, stride, body } = this;
     const cut = this.isCut(me, view);
     if (cut) mood.reset();
-    const turn = wrapAngle(Math.PI - me.yaw) * mood.turned;
+    // Always around the same way: with the back to the camera both are equally short.
+    if (mood.turned < 0.01) this.around = wrapAngle(Math.PI - me.yaw);
+    else this.around += wrapAngle(Math.PI - me.yaw - this.around);
+    const turn = this.around * mood.turned + mood.spin;
     m.read(me, foe, view, turn, dt);
     this.countBounces(me);
     if (cut) this.startOver();
@@ -408,6 +413,7 @@ export class Mover {
     pose[P.shiftZ] += jz * 0.5;
     pose[P.chestRoll] += jx * 1.6;
     pose[P.chestPitch] -= jz * 1.6;
+    this.mood.liven(pose);
     return pose;
   }
 
@@ -567,10 +573,12 @@ export class Mover {
 
   /** Eyes on the ball, on the ring for a shot, and on the way ahead with a dribble. */
   private look(m: Moment, pose: Pose): void {
+    const { mood } = this;
     const { me, view, foeAt } = m;
     const over = view.phase === 'over';
     if (over && view.winner === me.id) goal.set(0, 2, -6);
     else if (over) goal.set(0, 0.6, -1.6);
+    else if (mood.share > 0.5) goal.set(0, 1.9, -5).lerp(foeAt, mood.stares ? 1 : 0);
     else if (me.shotKind !== null || this.posture.held > 0) goal.copy(m.ring);
     else if (me.hasBall) goal.copy(m.ring).setY(1.9).lerp(foeAt, me.action === 'crossover' ? 0.7 : 0.45);
     else goal.copy(m.ball);

@@ -119,6 +119,9 @@ With a defender around you the stick picks the way to finish, and the button say
 | Along the baseline toward the hoop, with somebody next to you | **Reverse** | On under the ring and up on its other side, so that the ring and the net are between the ball and them |
 
 Straight at the hoop stays a layup, and a dunk goes before all of them. Let go at the top, as with any layup.
+
+After a good play everyone celebrates in their own way: short during a game, longer after a win. It is
+only for show. You keep full control, and it stops the moment play goes on.
 The opponents do all three as well.
 
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot

@@ -655,7 +655,7 @@ export const STANCES = {
     nod: -0.25,
     shrug: 0.02,
     feet: [0.24, 0, 0.3],
-    arms: { hand: [0.2, -0.2, 0.26], elbow: [1, -0.35, -0.35], twist: 0.5, bend: 0.35, curl: 1 },
+    arms: { hand: [0.24, 0.1, 0.16], elbow: [0.9, -0.9, 0.05], twist: 0, bend: 0.2, curl: 1 },
   }, stand),
 
   /** Beaten on the play: hands on the hips. */
@@ -734,8 +734,151 @@ export const STANCES = {
     chest: [0.05, -0.12, 0],
     nod: -0.12,
     feet: [0.24, 0, 0.3],
-    right: { hand: [-0.17, -0.1, 0.24], elbow: [1, 0, 0.1], twist: 0.2, bend: 0.2, curl: 1 },
-    left: { hand: [0.2, -0.42, 0.12], elbow: [0.9, 0, -0.6], twist: 0.6, curl: 1 },
+    right: { hand: [-0.13, -0.13, 0.25], elbow: [1, -0.5, 0.1], twist: 0, bend: 0.1, curl: 1 },
+    left: { hand: [0.2, -0.42, 0.12], elbow: [0.9, 0, -0.6], twist: 0.2, curl: 1 },
+  }, stand),
+
+  /** Palms flat under a roof that is to go higher. */
+  roof: stance({
+    crouch: 0.05,
+    chest: [0, -0.08, 0],
+    nod: -0.2,
+    feet: [0.2, 0.03, 0.26],
+    arms: { hand: [0.17, 0.24, 0.12], elbow: [1, -0.5, 0.2], twist: 0.4, bend: -1.1, curl: 0.05 },
+  }, stand),
+
+  /** One arm straight up, the other hand on the hip. */
+  sky: stance({
+    crouch: 0.02,
+    hips: [0, -0.02, 0.04],
+    chest: [0.12, -0.12, -0.07],
+    nod: -0.4,
+    feet: [0.16, 0.05, 0.22],
+    right: { hand: [0.05, 0.53, 0.08], elbow: [1, 0, 0.3], twist: 0.3, curl: 0.7 },
+    left: { hand: [-0.02, -0.46, 0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
+  }, stand),
+
+  /** A raised hand that says no. */
+  wag: stance({
+    crouch: 0.04,
+    chest: [0.08, -0.03, 0],
+    feet: [0.19, 0.06, 0.24],
+    right: { hand: [0.17, 0.33, 0.26], elbow: [0.9, -0.9, 0.1], twist: 1.3, bend: -0.1, curl: 0.45 },
+    left: { hand: [0.05, -0.5, 0.05], elbow: [0.8, 0, -0.8], twist: 0.5, curl: 0.5 },
+  }, stand),
+
+  /** Wings. */
+  plane: stance({
+    crouch: 0.07,
+    hips: [0, 0.12, 0],
+    chest: [0, 0.22, 0],
+    nod: -0.15,
+    feet: [0.12, 0.05, 0.16],
+    arms: { hand: [0.56, 0.05, -0.02], elbow: [0, -0.5, -1], twist: 1.4, bend: 0, curl: 0.03 },
+  }, stand),
+
+  /** One arm out, chin up, and then a deep bow over the other one. */
+  flourish: stance({
+    crouch: 0.02,
+    chest: [-0.1, -0.08, 0],
+    nod: -0.15,
+    feet: [0.1, 0.12, 0.24],
+    right: { hand: [0.42, 0.28, 0.1], elbow: [0.6, -0.8, -0.2], twist: 0.9, bend: -0.3, curl: 0.05 },
+    left: { hand: [0.16, -0.45, 0.02], elbow: [1, 0, -0.6], twist: 0.6, curl: 0.4 },
+  }, stand),
+  bow: stance({
+    crouch: 0.05,
+    shift: [0, 0.16],
+    hips: [0, 0.6, 0],
+    chest: [0, 1.05, 0],
+    nod: 0.35,
+    feet: [0.1, 0.18, 0.24],
+    right: { hand: [-0.14, -0.24, 0.27], elbow: [1, -0.4, 0], twist: 0.1, curl: 0.25 },
+    left: { hand: [0.42, 0.02, -0.3], elbow: [0.6, 0.2, -0.6], twist: 0.7, curl: 0.1 },
+  }, stand),
+
+  /** Palms up, elbows in, shoulders ready to go up. */
+  shrug: stance({
+    crouch: 0.03,
+    chest: [0.05, 0.02, 0.1],
+    nod: 0.02,
+    feet: [0.16, 0.05, 0.26],
+    arms: { hand: [0.32, -0.22, 0.24], elbow: [0.1, -1, -0.5], twist: -1.3, bend: -0.35, curl: 0.12 },
+  }, stand),
+
+  /** As low as it goes, both hands at the floor. */
+  low: stance({
+    crouch: 0.5,
+    shift: [0, 0.26],
+    hips: [0, 1.15, 0],
+    chest: [0, 1.58, 0],
+    nod: 0.25,
+    feet: [0.36, 0.04, 0.4],
+    arms: { hand: [0.06, 0.04, 0.56], elbow: [1, 0, -0.3], twist: 1.2, bend: -0.4, curl: 0.03 },
+  }, stand),
+
+  /** A flat hand not far above the floor. */
+  small: stance({
+    crouch: 0.17,
+    shift: [0.03, 0.08],
+    hips: [0, 0.22, 0.06],
+    chest: [-0.1, 0.42, 0.26],
+    nod: 0.1,
+    feet: [0.22, 0.06, 0.28],
+    right: { hand: [0.27, -0.44, 0.2], elbow: [0.6, 0, -1], twist: 1.2, bend: -1.35, curl: 0.03 },
+    left: { hand: [0.02, -0.42, 0.02], elbow: [1, 0, -0.6], twist: 1.2, bend: -0.4, curl: 0.5 },
+  }, stand),
+
+  /** Something on the shoulder that has to go. */
+  brush: stance({
+    crouch: 0.01,
+    chest: [0.1, -0.05, -0.05],
+    nod: 0.08,
+    feet: [0.2, 0.02, 0.3],
+    right: { hand: [-0.3, 0.0, 0.2], elbow: [0.8, -0.5, 0.5], twist: 0.2, bend: 0.1, curl: 0.15 },
+    left: { hand: [0.14, -0.5, 0.06], elbow: [0.8, 0, -0.8], twist: 0.5, curl: 0.6 },
+  }, stand),
+
+  /** A hand behind the ear, leaning toward the yard. */
+  ear: stance({
+    crouch: 0.05,
+    shift: [0.06, 0],
+    hips: [0, 0.03, 0.06],
+    chest: [-0.25, 0.1, 0.24],
+    nod: -0.05,
+    feet: [0.2, 0.03, 0.28],
+    right: { hand: [0.03, 0.2, 0.1], elbow: [1, 0.1, 0.1], twist: 0.9, bend: 0.1, curl: 0.25 },
+    left: { hand: [-0.02, -0.46, 0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
+  }, stand),
+
+  /** Open hands low in front, about to lift the noise. */
+  loud: stance({
+    crouch: 0.06,
+    chest: [0, 0.03, 0],
+    nod: -0.1,
+    feet: [0.2, 0.04, 0.28],
+    arms: { hand: [0.3, -0.2, 0.32], elbow: [0.5, -1, -0.3], twist: -1.3, bend: -0.2, curl: 0.05 },
+  }, stand),
+
+  /** Arms wide, chest out, chin up. */
+  wide: stance({
+    crouch: 0.03,
+    hips: [0, -0.05, 0],
+    chest: [0, -0.22, 0],
+    nod: -0.42,
+    feet: [0.24, 0, 0.32],
+    arms: { hand: [0.47, 0.14, 0.12], elbow: [0.2, -1, -0.5], twist: -0.9, bend: 0.1, curl: 0.35 },
+  }, stand),
+
+  /** Elbows out, knees loose. */
+  dance: stance({
+    crouch: 0.08,
+    shift: [0, 0.03],
+    hips: [0, 0.1, 0],
+    chest: [0, 0.05, 0],
+    nod: -0.1,
+    feet: [0.19, 0, 0.3],
+    arms: { hand: [0.2, 0.08, 0.24], elbow: [1, -0.4, -0.1], twist: 0.7, bend: 0.2, curl: 0.6 },
   }, stand),
 
   /** Won: fists high. */

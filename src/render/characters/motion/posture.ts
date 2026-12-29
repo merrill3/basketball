@@ -328,7 +328,7 @@ export class Posture {
       aim[P.chestPitch] += style.slouch;
       aim[P.feetWidth] += style.wide;
       rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) ? RATE.snap : RATE.move;
-      if (mood.apply(aim, m, stride.pace)) rate = RATE.calm;
+      if (mood.apply(aim, m)) rate = RATE.calm;
     }
     const deep = this.pose[P.crouch];
     const sinking = this.speeds[P.crouch];
