@@ -162,7 +162,7 @@ export interface PlayerState {
   shoulderCooldown: number;
   /** What the small button would do right now. */
   handMove: HandMove;
-  /** For how many seconds that has been so. */
+  /** For how many seconds that has been so. Below zero during anything but standing and running: then the button starts anew. */
   handMoveFor: number;
   /** What it would have done before that. */
   handMoveWas: HandMove;
@@ -177,6 +177,8 @@ export interface PlayerState {
   /** The side a spin goes to, seen from the dribbler: 1 right, -1 left. And where the body looked when it began. */
   spinSide: 1 | -1;
   spinFrom: number;
+  /** The ball was in the wrong hand for the spin and goes across first. */
+  spinCross: boolean;
   /** Seconds left in which the legs push harder, after a hesitation. */
   burst: number;
   /** Pushes right into the other player: the small button is a shoulder. */

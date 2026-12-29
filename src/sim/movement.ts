@@ -62,6 +62,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     sinceRun: Infinity,
     spinSide: 1,
     spinFrom: 0,
+    spinCross: false,
     burst: 0,
     fakedAt: -Infinity,
     bit: false,

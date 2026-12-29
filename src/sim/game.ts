@@ -419,6 +419,7 @@ export class Game {
     // Whoever is not running on their own goes on as they are.
     p.wantX = p.vel.x;
     p.wantZ = p.vel.z;
+    if (p.action !== 'free') p.handMoveFor = -1;
     switch (p.action) {
       case 'free':
         if (this.phase === 'dead') {
@@ -430,6 +431,8 @@ export class Game {
         if (hasBall) this.switchHandNaturally(p);
         this.lean(p, hasBall);
         this.sayMove(p, hasBall ? this.pickMove(p, input) : 'cross');
+        // The time in which a shoulder stays a shoulder begins when the button says so.
+        if (p.leans && p.handMove !== 'shoulder') p.leanHold = SHOULDER.keep.time;
         if (this.runsUp(p, input, hasBall)) break;
         if (p.jumpBuffer > 0 && (hasBall ? p.catchPause <= 0 : this.phase === 'live')) {
           p.jumpBuffer = 0;
@@ -1097,13 +1100,14 @@ export class Game {
    * is a crossover. What the button says is kept a little longer than it takes to begin.
    */
   private pickMove(p: PlayerState, input: PlayerInput): HandMove {
+    const said = p.handMoveFor < 0 ? 'cross' : p.handMove;
     const pushed = Math.hypot(input.moveX, input.moveZ);
     const ahead = this.wayAhead(p);
     const straight = pushed < 0.2 ? 0 : (input.moveX * ahead.x + input.moveZ * ahead.z) / pushed;
-    const backs = straight < -(p.handMove === 'stepBack' ? STEP_BACK.keepAim : STEP_BACK.aim);
+    const backs = straight < -(said === 'stepBack' ? STEP_BACK.keepAim : STEP_BACK.aim);
     p.pulls = backs ? p.pulls + STEP : 0;
     if (backs) p.leans = false;
-    const spins = p.handMove === 'spin' && straight > SPIN.keepAim;
+    const spins = said === 'spin' && straight > SPIN.keepAim;
     const promised = spins && p.handMoveFor < SPIN.promise;
     if (p.leans && !promised) return 'shoulder';
     if (pushed < 0.2) return p.sinceRun < HESITATION.within ? 'hesitation' : 'cross';
@@ -1113,10 +1117,11 @@ export class Game {
   }
 
   private sayMove(p: PlayerState, move: HandMove): void {
-    p.handMoveFor += STEP;
-    if (p.handMove === move) return;
+    const anew = p.handMoveFor < 0;
+    p.handMoveFor = anew ? 0 : p.handMoveFor + STEP;
+    if (!anew && p.handMove === move) return;
     p.handMoveFor = 0;
-    p.handMoveWas = p.handMove;
+    p.handMoveWas = anew ? move : p.handMove;
     p.handMove = move;
   }
 
@@ -1157,8 +1162,8 @@ export class Game {
   private startSpin(p: PlayerState, input: PlayerInput): void {
     const { x, z } = this.wayAhead(p);
     const aside = (input.moveZ * x - input.moveX * z) / Math.max(0.2, Math.hypot(input.moveX, input.moveZ));
-    const run = p.vel.z * x - p.vel.x * z;
-    let side = Math.abs(aside) > SPIN.choose ? aside : Math.abs(run) > 1 ? -run : -p.ballHand;
+    // Without a wish it goes the natural way, away from the ball.
+    let side = Math.abs(aside) > SPIN.choose ? aside : -p.ballHand;
     // Nobody spins out of bounds.
     if (Math.abs(p.pos.x) > COURT.halfWidth - 1.6 && -z * side * p.pos.x > 0) side = -side;
     p.spinSide = side > 0 ? 1 : -1;
@@ -1166,7 +1171,8 @@ export class Game {
     p.dashX = x;
     p.dashZ = z;
     // The hand away from the defender pulls the ball around.
-    if (p.ballHand === p.spinSide) p.ballHand = p.spinSide > 0 ? -1 : 1;
+    p.spinCross = p.ballHand === p.spinSide;
+    if (p.spinCross) p.ballHand = p.spinSide > 0 ? -1 : 1;
     spendStamina(p, STAMINA.spinCost);
     this.setAction(p, 'spin', SPIN.time);
     beginCarry(this.ball, p, 0.12);
@@ -1220,7 +1226,7 @@ export class Game {
 
   /** A press of the big button waits for the feet and then goes straight from the move into the shot. */
   private pullsUp(p: PlayerState, input: PlayerInput): boolean {
-    if (p.jumpBuffer <= 0) return false;
+    if (p.jumpBuffer <= 0 || this.phase !== 'live') return false;
     p.jumpBuffer = 0;
     this.setAction(p, 'free');
     this.startShot(p, input);
@@ -1248,6 +1254,7 @@ export class Game {
     const goes = p.actionTime >= HESITATION.least && Math.hypot(input.moveX, input.moveZ) > 0.3;
     if (hasBall && !goes && p.actionTime < p.actionLength) return;
     this.setAction(p, 'free');
+    p.crossoverCooldown = HAND_MOVES.cooldown;
     if (!hasBall || !goes) return;
     // Whoever comes closer because the dribbler seemed to stop is going the wrong way now.
     const { x, z } = this.wayAhead(p);

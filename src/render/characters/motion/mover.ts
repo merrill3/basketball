@@ -424,12 +424,14 @@ export class Mover {
     // Against the run: that is a stop, not a start.
     const { velocity, me } = m;
     const against = me.airborne || me.speed < 0.2 ? 0 : clamp01(-(lean.x * velocity.x + lean.z * velocity.z) / me.speed / STOP.full);
-    const stop = this.brakes.update(against * (1 - rises) * (1 - this.posture.guard * 0.5), STOP.rate, dt);
+    // A hesitation stands up tall instead of sitting down into the stop.
+    const tall = me.action === 'hesitation' ? 1 : 0;
+    const stop = this.brakes.update(against * (1 - rises) * (1 - tall) * (1 - this.posture.guard * 0.5), STOP.rate, dt);
     pose[P.crouch] += stop * STOP.down;
     pose[P.shiftZ] += stop * STOP.back;
     pose[P.hipPitch] += stop * STOP.sit;
     pose[P.chestPitch] += stop * STOP.chest;
-    pose[P.crouch] += this.sink.sway(Math.hypot(right, forward) * LEAN.sink, 17, 0.35, dt);
+    pose[P.crouch] += this.sink.sway(Math.hypot(right, forward) * LEAN.sink * (1 - tall), 17, 0.35, dt);
 
     if (dt > 0) {
       const turned = wrapAngle(m.yaw - this.lastYaw) / dt;

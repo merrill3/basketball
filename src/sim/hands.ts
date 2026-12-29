@@ -350,6 +350,15 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
           : lerp(lerp(middle, UNDER.behind, smooth(there / UNDER.from)), tucked, up);
     } else forward = middle > 0 ? Math.max(tucked, between) : between;
     side = lerp(DRIBBLE.side, DRIBBLE.sideGuarded, p.guarded) * p.handSide;
+    if (p.action === 'spin') {
+      const t = p.actionTime / SPIN.time;
+      const holds = smooth((t - (p.spinCross ? SPIN.crossUntil * 0.75 : 0)) / 0.2) * (1 - smooth((t - SPIN.pullUntil) / (1 - SPIN.pullUntil)));
+      forward = lerp(forward, SPIN.hip.forward, holds);
+      side = lerp(side, SPIN.hip.side * p.handSide, holds);
+      // A bounce lands ahead of the feet, not on them.
+      const crosses = p.spinCross && t < SPIN.crossUntil ? 1 - Math.abs(p.handSide) ** 4 : 0;
+      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), Math.max(s, crosses));
+    }
     up = BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s);
   }
 
@@ -373,7 +382,9 @@ export function dribble(p: PlayerState, dt: number): boolean {
     p.handSide = lerp(-p.ballHand, p.ballHand, smooth(t));
   } else if (p.action === 'spin') {
     // Pulled along in one hand, and then across with one low bounce.
-    const t = (p.actionTime / SPIN.time - SPIN.pullUntil) / (1 - SPIN.pullUntil);
+    const first = p.actionTime / SPIN.time / SPIN.crossUntil;
+    const crosses = p.spinCross && first < 1;
+    const t = crosses ? first : (p.actionTime / SPIN.time - SPIN.pullUntil) / (1 - SPIN.pullUntil);
     p.dribblePhase = t < 0 ? 0 : t < 0.5 ? lerp(0.05, floorAt, t / 0.5) : lerp(floorAt, 0.95, Math.min(1, (t - 0.5) / 0.5));
     p.handSide = t < 0 ? p.ballHand : lerp(-p.ballHand, p.ballHand, smooth(t));
   } else if (p.action === 'stepBack') {

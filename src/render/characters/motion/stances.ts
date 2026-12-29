@@ -489,13 +489,13 @@ export const STANCES = {
 
   /** Rising on the run as if to pull up: tall, eyes on the ring, the free hand already coming up to the ball. */
   hesitate: stance({
-    crouch: 0.03,
-    shift: [0, 0.02],
-    hips: [0, 0.04, 0],
-    chest: [0.08, -0.02, 0],
+    crouch: -0.01,
+    shift: [0, 0],
+    hips: [0, 0, 0],
+    chest: [0.03, -0.02, 0],
     nod: -0.12,
-    shrug: 0.02,
-    feet: [0.15, 0.26, 0.18],
+    shrug: 0.03,
+    feet: [0.13, 0.12, 0.18],
     right: { hand: [0.12, -0.3, 0.26], elbow: [0.9, 0.1, -0.6], twist: 1.1, curl: 0.2 },
     left: { hand: [0.02, -0.22, 0.34], elbow: [0.9, -0.2, -0.3], twist: 0.6, curl: 0.2 },
   }, stand),

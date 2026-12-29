@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { COURT } from '../src/config.ts';
+import { COURT, SPIN } from '../src/config.ts';
 import type { Side } from '../src/render/characters/bones.ts';
 import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
@@ -285,6 +285,55 @@ describe('figures', () => {
       expect(through).toBe(true);
       // The ball's own radius, and a little for the leg.
       expect(nearest, `toward ${moveX}, ${moveZ}`).toBeGreaterThan(0.14);
+    }
+  });
+
+  it('pull the ball around tight in a spin, and bounce it ahead of their legs', () => {
+    let spins = 0;
+    for (const hand of [1, -1] as const) {
+      for (const lean of [-0.45, 0, 0.45]) {
+        for (const start of [0.42, 0.5, 0.55]) {
+          const game = liveGame({ me: [0, 8], foe: [0, 5.2] });
+          game.players[0].ballHand = hand;
+          game.players[0].handSide = hand;
+          const keys: Keys = (t) => ({ moveX: t > start - 0.05 ? lean : 0, moveZ: -0.89, crossover: t >= start && t < start + 0.02 });
+          film(game, start + 0.5, [keys, nothing], ([me], view) => {
+            const p = view.players[0];
+            const share = p.actionTime / SPIN.time;
+            if (p.action !== 'spin' || share < 0.45) return;
+            spins++;
+            const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+            const what = `${hand} ${lean} ${start} at ${share}`;
+            if (share < SPIN.pullUntil) {
+              expect(Math.min(...SIDES.map((side) => me.palm(side).distanceTo(ball))), what).toBeLessThan(0.3);
+              expect(Math.hypot(ball.x - p.x, ball.z - p.z), what).toBeLessThan(0.45);
+            }
+            for (const side of SIDES) {
+              const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+              expect(Math.min(fromLine(ball, hip, knee), fromLine(ball, knee, ankle)), what).toBeGreaterThan(0.11);
+            }
+          });
+        }
+      }
+    }
+    expect(spins).toBeGreaterThan(100);
+  });
+
+  it('stand up tall while they hesitate', () => {
+    for (const start of [0.5, 0.57, 0.64, 0.7, 0.77]) {
+      const game = liveGame({ me: [0, 10], foe: [-5, 6] });
+      let running = 0;
+      let runs = 0;
+      let tallest = 0;
+      film(game, start + 0.3, [(t) => (t < start ? { moveZ: -1, sprint: true } : { crossover: t < start + 0.02 }), nothing], ([me], view, t) => {
+        const head = me.at(BONE.head).y;
+        if (view.players[0].action === 'hesitation') tallest = Math.max(tallest, head);
+        else if (t > start - 0.2) {
+          running += head;
+          runs++;
+        }
+      });
+      expect(tallest - running / runs, `${start}`).toBeGreaterThan(0.08);
     }
   });
 

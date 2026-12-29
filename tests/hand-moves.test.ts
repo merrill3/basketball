@@ -73,6 +73,42 @@ describe('the stick picks the move of the hands', () => {
     expect(game.pressGives(0)).toBe(game.handMove(0));
   });
 
+  it('starts anew after a fake', () => {
+    // Run, let go, fake, and then the small button: nothing on the stick is a crossover.
+    for (let press = 1.06; press < 1.4; press += 0.04) {
+      const game = liveGame({ me: [0, 10], foe: [-6, 9] });
+      const seen = play(game, press + 0.1, (i) => {
+        const t = i * STEP;
+        return { moveZ: t < 0.62 ? -1 : 0, sprint: true, shoot: t > 0.7 && t < 0.76, crossover: i === Math.round(press / STEP) };
+      });
+      expect(seen.some((e) => e.type === 'fake')).toBe(true);
+      expect(did(seen), `${press}`).toEqual(['cross']);
+    }
+  });
+
+  it('stays a shoulder long enough for a thumb once the button says so', () => {
+    for (const [x, z] of [[0.7, -0.7], [1, 0], [0, 0]]) {
+      const game = liveGame({ me: [0, 6], foe: [0, 4.8] });
+      let since = -1;
+      const seen = play(game, 1.4, (i) => {
+        if (since < 0 && game.handMove(0) === 'shoulder') since = i;
+        const after = since < 0 ? 0 : (i - since) * STEP;
+        return { moveX: after > 0.02 ? x : 0, moveZ: after > 0.02 ? z : -1, crossover: since >= 0 && i === since + 30 };
+      });
+      if (x === 0) expect(seen.some((e) => e.type === 'shoulder')).toBe(true);
+      expect(since).toBeGreaterThan(0);
+    }
+  });
+
+  it('is ready again soon after a hesitation that ended early', () => {
+    const game = liveGame({ me: [0, 10.4], foe: [-6, 9] });
+    const seen = play(game, 1.7, (i) => {
+      const t = i * STEP;
+      return { moveZ: t < 0.6 || t > 0.8 ? -1 : 0, sprint: true, crossover: i === 75 || i === Math.round(1.34 / STEP) };
+    });
+    expect(did(seen)).toEqual(['hesitation', 'cross']);
+  });
+
   it('is no step back for somebody who has long been running away', () => {
     const game = liveGame({ me: [0, 3], foe: [0, 1.6] });
     play(game, STEP_BACK.within + 0.15, () => ({ moveZ: 1 }));

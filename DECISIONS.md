@@ -98,6 +98,8 @@ are in [`src/config.ts`](src/config.ts).
 - The dribble moves share that button too. The stick says what you want anyway: at them, away from them, or
   neither. The direction counts from the defender if they stand between you and the hoop, and from the hoop if not.
 - What the button says holds a little longer than it takes to appear, so a thumb that shakes does not change the move.
+  If the word changes only because the players moved, a press in the next 0.2 s still gives the move it said before.
+- A spin goes away from the hand with the ball, unless the stick leans clearly to the other side.
   A clear pull away beats the shoulder at once.
 - A dribble move beats somebody the same way a crossover does: whoever still goes the wrong way a moment later
   stumbles. A defender who reads it loses nothing but a step.

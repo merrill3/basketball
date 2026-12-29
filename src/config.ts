@@ -302,7 +302,7 @@ export const DRIBBLE = {
   heightGuarded: 0.7,
   lowHeight: 0.62,
   /** Pulled around the body in a spin, and hanging in the hand while the dribbler hesitates. */
-  spinHeight: 0.86,
+  spinHeight: 0.8,
   hangHeight: 1.04,
   /**
    * Seconds per bounce in the same situations, and from running speed on. On the run one bounce goes with
@@ -558,9 +558,9 @@ export const SPIN = {
    * For this many seconds after the button first says Spin it does not turn into Shoulder, even if the bodies touch.
    * A thumb needs that long to answer. Whoever goes on pushing gets the shoulder.
    */
-  promise: 0.3,
+  promise: 0.1,
   /** With the stick this far off the straight way you choose the side yourself. */
-  choose: 0.25,
+  choose: 0.33,
   time: 0.46,
   speed: 4.5,
   /** Way of the feet, in degrees off the straight way at the defender: first past them, then on. */
@@ -568,6 +568,14 @@ export const SPIN = {
   past: 12,
   /** The ball stays in the pulling hand until this share of the move. Then one low bounce takes it to the other one. */
   pullUntil: 0.6,
+  /** A ball in the hand on the side of the spin first goes across with a quick low bounce, over this share of the move. */
+  crossUntil: 0.32,
+  /**
+   * Where the ball is held meanwhile, ahead of the body and to its side in meters: close to the hip, the body turns around it.
+   * And how far ahead of the feet it bounces.
+   */
+  hip: { forward: 0.13, side: 0.33 },
+  bounceAhead: 0.75,
 };
 
 /** The stick away from the defender: a hard stop and a hop backward. */
@@ -883,7 +891,7 @@ export const TACTICS = {
   braceTime: [0.65, 0.9] as [number, number],
   /** Whoever moves past set feet at this speed is no longer pushing: the bracing ends. */
   turnedOff: 1.2,
-  leanTime: 0.2,
+  leanTime: 0.5,
   /** On the way to a layup it stops sprinting this far from the hoop. */
   measuredFrom: 4.4,
   /** It gives a move of the hands this long to get the stick there, and hesitates for about so long. */
@@ -935,7 +943,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
   medium: {
     reaction: 0.27,
     anticipation: 0.4,
-    timingSpread: 0.06,
+    timingSpread: 0.054,
     thinkTime: 0.2,
     patience: [0.6, 1.7],
     mistakeChance: 0.16,
@@ -947,8 +955,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stealPatience: 0.6,
     crossoverChance: 0.5,
     showChance: 0.4,
-    spinChance: 0.18,
-    stepBackChance: 0.6,
+    spinChance: 0.1,
+    stepBackChance: 0.45,
     hesitationChance: 0.2,
     layupShare: 0.55,
     openingRead: 0.7,
