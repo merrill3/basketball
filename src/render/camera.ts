@@ -233,7 +233,7 @@ export class CameraRig {
     };
     for (const p of view.players) {
       test(p.x, p.y, p.z);
-      test(p.x, p.y + 2, p.z);
+      test(p.x, p.y + p.body.height + 0.08, p.z);
     }
     test(view.ball.x, Math.min(view.ball.y, 5), view.ball.z);
     test(0, 4, 0);

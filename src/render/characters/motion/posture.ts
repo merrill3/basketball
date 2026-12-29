@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { FINISH, DRIBBLE, JUMP, MOVE, SHOT, SIM } from '../../../config.ts';
+import { FINISH, DRIBBLE, SHOT } from '../../../config.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
 import type { Cross, Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
@@ -306,7 +306,7 @@ export class Posture {
     const hangs = me.hang > 0 ? 1 : 0;
     this.holds += (hangs - this.holds) * (1 - Math.exp(-m.dt * (hangs ? SWING.grip : SWING.drop)));
     if (me.action !== 'gather') this.loading = false;
-    if (me.shotKind === 'dunk' && !me.airborne) this.arrival = clamp01((me.speed - SWING.from) / (MOVE.sprintSpeed - SWING.from));
+    if (me.shotKind === 'dunk' && !me.airborne) this.arrival = clamp01((me.speed - SWING.from) / (m.units.sprint - SWING.from));
     this.sinceShot = me.shotKind !== null && !me.released ? 0 : this.sinceShot + m.dt;
     const hand: Side = me.ballHand > 0 ? 1 : 0;
     let rate = RATE.move;
@@ -349,7 +349,7 @@ export class Posture {
   private push(m: Moment, deep: number, sinking: number): void {
     const { pose, speeds } = this;
     const { me } = m;
-    const speed = me.shotKind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed;
+    const speed = me.shotKind === 'dunk' ? m.units.dunkJump : m.units.jump;
     if (me.action === 'gather') {
       const time = Math.min(me.actionLength, PUSH.time);
       const t = me.actionTime - me.actionLength + time;
@@ -395,8 +395,8 @@ export class Posture {
   private move(m: Moment, stride: Stride, hand: Side): void {
     const { aim, guard } = this;
     const { me, view } = m;
-    const pace = clamp01((stride.pace - 0.4) / (MOVE.runSpeed * 0.8));
-    const rush = clamp01((stride.pace - MOVE.runSpeed * 0.98) / (MOVE.sprintSpeed * 0.92 - MOVE.runSpeed));
+    const pace = clamp01((stride.pace - 0.4) / (m.units.run * 0.8));
+    const rush = clamp01((stride.pace - m.units.run * 0.98) / (m.units.sprint * 0.92 - m.units.run));
 
     if (me.hasBall) {
       aim.set((me.dribbling ? STANCES.loose : STANCES.secure)[hand]);
@@ -531,7 +531,7 @@ export class Posture {
         return;
       }
       // Progress runs from the first bend of the knees to the top of the jump.
-      const length = (me.shotKind === 'jumper' ? SHOT.windUp : FINISH.lastStep) + (me.shotKind === 'dunk' ? JUMP.dunkSpeed : JUMP.speed) / SIM.gravity;
+      const length = (me.shotKind === 'jumper' ? SHOT.windUp : FINISH.lastStep) + (me.shotKind === 'dunk' ? m.units.dunkJump : m.units.jump) / m.units.gravity;
       const time = me.shotProgress + JUMP_LEAD / length;
       if (me.shotKind === 'jumper') {
         follow(aim, JUMPER, time, hand);

@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { BALL, BLOCK, DRIBBLE, HOOP, JUMP, MOVE } from '../../../config.ts';
+import { BLOCK, DRIBBLE, JUMP } from '../../../config.ts';
 import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
 import type { Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
@@ -43,8 +43,8 @@ const GRAB = 42;
 const REACH = LENGTH.upperArm + LENGTH.forearm + LENGTH.palm - 0.01;
 /** And this much farther with the shoulder pushed up. */
 const SHRUG = 0.1;
-/** Middle of a head above the feet, and the room an arm leaves around it, in meters. */
-const HEAD = { height: 1.7, room: 0.3 };
+/** The room an arm leaves around the middle of a head, in meters. */
+const HEAD_ROOM = 0.3;
 /** A hand that has met the ball goes on, down and forward, over this many seconds, in meters. */
 const THROUGH = { time: 0.14, down: 0.32, forward: 0.12 };
 /** An arm that was up against a shot comes down like this, for this many seconds. */
@@ -166,7 +166,7 @@ export class Hands {
     this.sinceSwat = me.airborne && hasBlocked(m) ? this.sinceSwat + dt : 0;
     // Right off the floor it shows how high it is going to get this time.
     if (me.hasBall && me.ballDown < (me.dribblePhase > DRIBBLE.floorAt ? 0.85 : 0.5)) {
-      this.top = BALL.radius + (m.ball.y - BALL.radius) / (1 - me.ballDown * me.ballDown);
+      this.top = m.units.ball + (m.ball.y - m.units.ball) / (1 - me.ballDown * me.ballDown);
     }
     this.trailBehind(m);
     for (const [i, s] of this.seen.entries()) {
@@ -202,7 +202,7 @@ export class Hands {
     const s = signOf(side);
     const at = armAt(side);
     body.shoulderRest(side, shoulder);
-    this.freeGoal(side, body, pose, stride);
+    this.freeGoal(side, body, m, pose, stride);
 
     const job = this.jobOf(side, m);
     const changed = job !== h.job;
@@ -214,7 +214,7 @@ export class Hands {
       this.jobGoal(side, job, body, m, wanted);
       h.hold.follow(wanted, h.busy.value < 0.05 ? 1 : 1 - Math.exp(-dt * 30));
       if (job === 'ball') {
-        goal.copy(m.ball).addScaledVector(h.hold.from, BALL.radius);
+        goal.copy(m.ball).addScaledVector(h.hold.from, m.units.ball);
         if (m.me.dribbling) goal.y += this.above(m);
       }
       // From the middle of the palm back to the wrist.
@@ -291,11 +291,11 @@ export class Hands {
   }
 
   /** Where the pose and the arm swing put the wrist. */
-  private freeGoal(side: Side, body: Body, pose: Pose, stride: Stride): void {
+  private freeGoal(side: Side, body: Body, m: Moment, pose: Pose, stride: Stride): void {
     const s = signOf(side);
     const at = armAt(side);
-    const run = clamp01((stride.pace - 0.6) / MOVE.runSpeed);
-    const rush = clamp01((stride.pace - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed));
+    const run = clamp01((stride.pace - 0.6) / m.units.run);
+    const rush = clamp01((stride.pace - m.units.run) / (m.units.sprint - m.units.run));
     // Opposite arm and leg go together: the right hand is in front when the left foot lands.
     const beat = Math.cos(stride.cycle * Math.PI * 2) * s * clamp(stride.along, -0.5, 1);
     const swing = beat * run * pose[at + A.curl] * this.style.swing;
@@ -369,7 +369,7 @@ export class Hands {
         const far = toBall.length();
         toBall.divideScalar(far);
         const near = clamp01((1.3 - far) / 0.6);
-        goal.copy(shoulder).addScaledVector(toBall, Math.min(far - BALL.radius, lerp(0.42, 0.6, near)));
+        goal.copy(shoulder).addScaledVector(toBall, Math.min(far - m.units.ball, lerp(0.42, 0.6, near)));
         goal.x += s * 0.06;
         hold.from.copy(toBall).multiplyScalar(-1);
         hold.from.x += s * 0.7;
@@ -398,7 +398,7 @@ export class Hands {
         if (this.sinceSwat === 0) {
           this.swatAt.copy(m.ball).sub(shoulder);
           this.swatAt.y = Math.max(BLOCK.lowest, this.swatAt.y);
-          this.swatAt.setLength(Math.min(this.swatAt.length() - BALL.radius, REACH + SHRUG));
+          this.swatAt.setLength(Math.min(this.swatAt.length() - m.units.ball, REACH + SHRUG));
         }
         const through = Math.min(1, this.sinceSwat / THROUGH.time);
         goal.copy(this.swatAt);
@@ -420,7 +420,7 @@ export class Hands {
         toBall.copy(m.ball).sub(shoulder);
         const far = toBall.length();
         toBall.divideScalar(far);
-        goal.copy(shoulder).addScaledVector(toBall, Math.min(far - BALL.radius * 0.8, 0.72));
+        goal.copy(shoulder).addScaledVector(toBall, Math.min(far - m.units.ball * 0.8, 0.72));
         hold.fingers.copy(toBall);
         hold.from.set(s * 0.5, 0.85, 0.2).normalize();
         hold.elbow.set(s * 0.9, 0.1, 0.5);
@@ -514,8 +514,8 @@ export class Hands {
     // Two hands go beside each other.
     const way = Math.atan2(-m.ring.x, -m.ring.z) + (m.me.shotForm === 'two' ? signOf(side) * TWO_ON_RING : m.me.shotForm === 'behind' ? -signOf(side) * TWO_ON_RING : 0);
     out.copy(m.ring);
-    out.x += Math.sin(way) * HOOP.rimRadius;
-    out.z += Math.cos(way) * HOOP.rimRadius;
+    out.x += Math.sin(way) * m.units.ringRadius;
+    out.z += Math.cos(way) * m.units.ringRadius;
     out.y -= HOOK;
     return out;
   }
@@ -527,14 +527,14 @@ const withBoth = (form: Form): boolean => form === 'two' || form === 'behind';
 /** An arm that reaches from the shoulder to `to` goes past the head of the other one, not through it. */
 function passHead(to: Vector3, m: Moment): void {
   elbow.copy(m.foeAt).sub(shoulder);
-  elbow.y += HEAD.height;
+  elbow.y += m.units.foeHead;
   const along = clamp01(elbow.dot(to) / to.lengthSq());
   elbow.multiplyScalar(-1).addScaledVector(to, along);
   const far = elbow.length();
-  if (along < 0.2 || far >= HEAD.room) return;
+  if (along < 0.2 || far >= HEAD_ROOM) return;
   // Over it rather than around it.
   elbow.divideScalar(Math.max(0.01, far)).setY(elbow.y + 0.6).normalize();
-  to.addScaledVector(elbow, (HEAD.room - far) / along).clampLength(0, REACH + SHRUG);
+  to.addScaledVector(elbow, (HEAD_ROOM - far) / along).clampLength(0, REACH + SHRUG);
 }
 
 const stillStanding = (m: Moment): boolean => Math.hypot(m.velocity.x, m.velocity.z) < 0.5;

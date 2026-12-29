@@ -63,7 +63,7 @@ describe('camera', () => {
         pictures++;
         for (const p of view.players) {
           check(onScreen(p.x, p.y, p.z));
-          check(onScreen(p.x, p.y + 1.9, p.z));
+          check(onScreen(p.x, p.y + p.body.height, p.z));
         }
         check(onScreen(view.ball.x, view.ball.y, view.ball.z));
         check(onScreen(0, 3.05, 0));

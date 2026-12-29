@@ -15,7 +15,10 @@ export interface Sock {
 export interface Outfit {
   /** Rounded, with muscles, folds and a finer face. Without it the figure is cut from flat faces. */
   fine?: boolean;
-  /** Thickness compared to the average body. Length never changes: everyone reaches equally far. */
+  /**
+   * Thickness compared to the average body. The height is not in here: the whole figure is drawn larger or smaller.
+   * Somebody of this weight and this height should be about the root of (kilograms / 88 / (height / 1.92 m)³) thick.
+   */
   limbs: number;
   trunk: number;
   /** How far the belly sticks out. */
@@ -162,8 +165,8 @@ export const OUTFITS: Record<Look, Outfit> = {
   // Lesia: ready for anything, down to the knee pads.
   lesia: {
     fine: true,
-    limbs: 0.92,
-    trunk: 0.94,
+    limbs: 0.95,
+    trunk: 0.97,
     belly: 1,
     neck: 0.88,
     muscle: 0.5,
@@ -199,10 +202,10 @@ export const OUTFITS: Record<Look, Outfit> = {
   // Ostap: a wall with a beard.
   ostap: {
     fine: true,
-    limbs: 1.2,
-    trunk: 1.15,
-    belly: 1.22,
-    neck: 1.17,
+    limbs: 1.17,
+    trunk: 1.12,
+    belly: 1.24,
+    neck: 1.14,
     muscle: 1.05,
     jaw: 1.14,
     eyes: 0.9,

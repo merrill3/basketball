@@ -1,4 +1,4 @@
-import { COURT, MOVE } from '../../../config.ts';
+import type { Units } from './units.ts';
 import { clamp, clamp01, forwardX, forwardZ, lerp, rightX, rightZ, smooth, wrapAngle } from '../../../sim/vec.ts';
 import type { Footfall } from '../../view.ts';
 import { SIDES, signOf } from '../bones.ts';
@@ -83,13 +83,14 @@ const LAST_STEP = { down: 0.6, past: 0.5, up: 0.2 };
 const SPLIT = { enough: 0.3 };
 /** Heel of the foot without weight, in radians. */
 const LIGHT = 0.32;
-/** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. */
-const KEEP = { rate: 14, most: 0.6 };
+/** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. The pull itself comes and goes this fast. */
+const KEEP = { rate: 14, most: 0.6, eases: 24 };
 /** While dribbling, the steps are pulled this hard into the rhythm of the ball, within these shares of a natural stride. */
 const RHYTHM = { pull: 0.55, least: 0.78, most: 1.18 };
 
 /** What the legs follow. Positions and yaw are in the world. */
 export interface Ground {
+  units: Units;
   x: number;
   z: number;
   vx: number;
@@ -200,6 +201,10 @@ export class Stride {
   private flow = 0;
   /** How far the steps are behind the bounce of the ball, as a share of the stride. */
   private late = 0;
+  /** How far the count of steps was off one picture ago, as a share of the stride. */
+  private pulled = 0;
+  /** And how much of that it makes up for in this one. It never starts to do so with a jerk. */
+  private pull = 0;
   /** The run has begun, but not with a step yet. */
   private due = false;
   /** Seconds since the last stop. */
@@ -245,6 +250,8 @@ export class Stride {
     this.going = false;
     this.flow = 0;
     this.late = 0;
+    this.pulled = 0;
+    this.pull = 0;
     this.along = 1;
     this.parted = 0;
   }
@@ -393,9 +400,10 @@ export class Stride {
 
   private chooseGait(g: Ground): void {
     const { slide } = g;
-    const run = clamp01((this.pace - WALKING) / (MOVE.runSpeed * 0.9 - WALKING));
-    const sprint = clamp01((this.pace - MOVE.runSpeed) / (MOVE.sprintSpeed - MOVE.runSpeed - 0.3));
-    const rush = clamp01(this.pace / MOVE.runSpeed);
+    const { run: runs, sprint: sprints } = g.units;
+    const run = clamp01((this.pace - WALKING) / (runs * 0.9 - WALKING));
+    const sprint = clamp01((this.pace - runs) / (sprints - runs - 0.3));
+    const rush = clamp01(this.pace / runs);
     for (const key of ['length', 'ground', 'lift', 'push', 'kick'] as const) {
       const upright = lerp(lerp(WALK[key], RUN[key], run), SPRINT[key], sprint);
       this.gait[key] = lerp(upright, lerp(SLOW_SLIDE[key], FAST_SLIDE[key], rush), slide);
@@ -613,10 +621,14 @@ export class Stride {
       beat = (leftLast ? 0 : rightAt) + Math.min(0.45, (leftLast ? left.since : right.since) / length);
     }
     const next = this.cycle + moved / length;
-    const off = beat - next - Math.round(beat - next);
+    let off = beat - next - Math.round(beat - next);
+    // Half a stride off, both ways are equally long. Then it goes on the way it went, or the shoulders would shake.
+    if (Math.abs(off) > 0.3 && off * this.pulled < 0) off -= Math.sign(off);
+    this.pulled = off;
     // Standing still nobody sees a jump of the count. In a run it would shake the whole body.
     const most = lerp(1, (moved / length) * KEEP.most + dt * 0.3, clamp01(this.pace / 2.5));
-    this.cycle = (next + clamp(off * (1 - Math.exp(-dt * KEEP.rate)), -most, most) + 2) % 1;
+    this.pull += (clamp(off * (1 - Math.exp(-dt * KEEP.rate)), -most, most) - this.pull) * (1 - Math.exp(-dt * KEEP.eases));
+    this.cycle = (next + this.pull + 2) % 1;
   }
 }
 
@@ -624,6 +636,7 @@ const speedOf = (g: Ground): number => Math.hypot(g.vx, g.vz);
 
 /** Moves a place for a foot off the lines that nobody means to step on. */
 function keepInside(at: { x: number; z: number }, g: Ground): void {
-  if (g.insideX && Math.abs(g.x) < COURT.halfWidth) at.x = clamp(at.x, SHOE - COURT.halfWidth, COURT.halfWidth - SHOE);
-  if (g.insideZ && g.z > COURT.baselineZ && g.z < COURT.topZ) at.z = clamp(at.z, COURT.baselineZ + SHOE, COURT.topZ - SHOE);
+  const { halfWidth, baselineZ, topZ } = g.units;
+  if (g.insideX && Math.abs(g.x) < halfWidth) at.x = clamp(at.x, SHOE - halfWidth, halfWidth - SHOE);
+  if (g.insideZ && g.z > baselineZ && g.z < topZ) at.z = clamp(at.z, baselineZ + SHOE, topZ - SHOE);
 }

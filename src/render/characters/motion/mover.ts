@@ -1,7 +1,8 @@
 import { Vector3 } from 'three';
 import type { GameEvent } from '../../../sim/types.ts';
 import { clamp, clamp01, lerp, smooth, wrapAngle } from '../../../sim/vec.ts';
-import { BLOCK, COURT, EURO, JUMP, MOVE } from '../../../config.ts';
+import { BLOCK, EURO } from '../../../config.ts';
+import { USUAL_BODY } from '../../../sim/body.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
 import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
@@ -17,6 +18,7 @@ import { Spring } from './spring.ts';
 import type { Style } from './style.ts';
 import type { Ground } from './stride.ts';
 import { Stride } from './stride.ts';
+import { unitsFor } from './units.ts';
 
 /** Seconds from touching the ground until the knees are straight again, and how far the chest folds over them: radians per meter. */
 const SQUASH = 0.32;
@@ -37,7 +39,11 @@ const TIPTOE = 0.85;
 const TOUCH_DOWN = 0.15;
 /** Slower than this a jump goes off both feet, in m/s: layups and dunks, and jumps without the ball. */
 const BOTH_FEET = { finish: 2.9, jump: 2.4 };
-/** A ball through the legs: meters between the feet, front to back, when the ball is there as a share of the move, and how far it must be past the middle before they close. */
+/**
+ * A ball through the legs: meters between the feet, front to back, when the ball is there as a share of the move, and
+ * how far it must be past the middle before they close. The ball is as big for short legs as for long ones, so everybody needs the same
+ * room.
+ */
 const PARTED = { apart: 0.66, halfway: 0.5, past: 0.1, first: 0.08 };
 /**
  * Playing with the ball: how far the hips go to the side with it, in meters, and hips and chest lean and turn, in radians. How fast, in 1/seconds,
@@ -113,6 +119,7 @@ export class Mover {
   private readonly cloth: Cloth;
   private readonly shown: Pose;
   private readonly ground: Ground = {
+    units: unitsFor(USUAL_BODY, USUAL_BODY),
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
     leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1,
     split: 0, splitBy: 0, splitIn: 0,
@@ -191,6 +198,11 @@ export class Mover {
     }
     const turn = this.turnAround(me.yaw, dt) + mood.spin;
     m.read(me, foe, view, turn, dt);
+    this.lastX = me.x;
+    this.lastZ = me.z;
+    this.lastTime = view.time;
+    // From here on everything is in the lengths of the figure.
+    ({ me, foe, view } = m);
     this.countBounces(me);
     if (cut) this.startOver();
     body.begin(cut ? Infinity : dt);
@@ -212,9 +224,6 @@ export class Mover {
     this.hands.guard = posture.guard * (1 - posture.open);
     this.hands.update(body, m, pose, stride);
     this.cloth.update(body, m);
-    this.lastX = me.x;
-    this.lastZ = me.z;
-    this.lastTime = view.time;
   }
 
   /** Turns the body to the camera and back, always the short way, whatever the player's own direction does meanwhile. */
@@ -260,14 +269,15 @@ export class Mover {
   /** Landings, collisions and blocks push on the body. */
   private feel(m: Moment, events: readonly GameEvent[]): void {
     const { me, foe } = m;
+    const { scale } = m.units;
     for (const e of events) {
       if (e.type === 'land' && e.player === me.id) {
-        this.landing = e.speed;
+        this.landing = e.speed / scale;
         this.sinceLanding = 0;
         this.stride.land();
       } else if (e.type === 'bump' || (e.type === 'block' && e.player === foe.id)) {
         const d = Math.hypot(m.foeAt.x, m.foeAt.z) || 1;
-        const hard = e.type === 'bump' ? clamp(e.speed * 0.8, 1.5, 4) : 2.5;
+        const hard = e.type === 'bump' ? clamp((e.speed * 0.8) / scale, 1.5, 4) : 2.5;
         this.joltX.speed -= (m.foeAt.x / d) * hard;
         this.joltZ.speed -= (m.foeAt.z / d) * hard;
       }
@@ -278,6 +288,7 @@ export class Mover {
     const { ground: g } = this;
     const { me } = m;
     const { pose } = this.posture;
+    g.units = m.units;
     g.x = me.x;
     g.z = me.z;
     g.vx = me.vx;
@@ -306,7 +317,7 @@ export class Mover {
     if (me.shotForm === 'euro') g.kneeSide = me.ballHand > 0 ? 0 : 1;
     const plays = me.hasBall && m.view.phase === 'live';
     g.insideX = plays && me.wantX * Math.sign(me.x) < OVER;
-    g.insideZ = plays && me.wantZ * Math.sign(me.z - (COURT.baselineZ + COURT.topZ) / 2) < OVER;
+    g.insideZ = plays && me.wantZ * Math.sign(me.z - (m.units.baselineZ + m.units.topZ) / 2) < OVER;
     // The left foot lands while the right hand pushes the ball down, and the other way round.
     g.beat = me.dribblePhase + (me.ballHand > 0 ? 0 : 0.5);
     g.beatLength = me.dribbling && me.action === 'free' ? me.speed * me.dribblePeriod : 0;
@@ -329,14 +340,14 @@ export class Mover {
     if (me.coming === 'between' && me.dribbling) {
       // The feet go apart while the ball is still on its way up before it.
       g.split = me.ballHand > 0 ? -1 : 1;
-      g.splitBy = PARTED.apart;
+      g.splitBy = PARTED.apart / g.units.scale;
       g.splitIn = (1 - me.dribblePhase) * me.dribblePeriod + PARTED.first;
       return;
     }
     if (me.cross !== 'between' || !me.dribbling || me.handSide * me.ballHand > PARTED.past) return;
     const move = me.action === 'crossover';
     g.split = me.ballHand > 0 ? 1 : -1;
-    g.splitBy = PARTED.apart;
+    g.splitBy = PARTED.apart / g.units.scale;
     g.splitIn = Math.max(0, move ? PARTED.halfway * me.actionLength - me.actionTime : (PARTED.halfway - me.dribblePhase) * me.dribblePeriod);
   }
 
@@ -370,7 +381,7 @@ export class Mover {
 
     const grounded = me.airborne ? 0 : 1;
     this.weight += (grounded - this.weight) * (1 - Math.exp(-dt * SWING_IN));
-    const full01 = clamp01((stride.pace - 0.5) / (MOVE.runSpeed * 0.8)) * grounded;
+    const full01 = clamp01((stride.pace - 0.5) / (m.units.run * 0.8)) * grounded;
     this.running += (full01 - this.running) * (1 - Math.exp(-dt * SWING_IN));
     const run = this.running;
     const upright = 1 - this.posture.guard * 0.75 * (1 - this.posture.open);
@@ -532,10 +543,10 @@ export class Mover {
   /** Nobody hangs in the air like a statue. */
   private fly(m: Moment, pose: Pose): void {
     const { me, velocity } = m;
-    if (me.airborne) this.rise = clamp(me.vy / JUMP.speed, -1, 1);
+    if (me.airborne) this.rise = clamp(me.vy / m.units.jump, -1, 1);
     const share = this.rise * (1 - this.weight);
     if (Math.abs(share) < 1e-3) return;
-    const forward = clamp(-velocity.z / MOVE.runSpeed, -1, 1);
+    const forward = clamp(-velocity.z / m.units.run, -1, 1);
     const swing = FLY.legs * lerp(FLY.standing, 1, Math.abs(forward)) * (forward < -0.2 ? -1 : 1);
     for (const side of SIDES) {
       pose[legAt(side) + L.forward] -= swing * share;
@@ -605,7 +616,7 @@ export class Mover {
     let flat = f.planted ? 1 : 1 - smooth(f.swing / 0.25);
     if (mood.hop > 0.005) flat = 0;
 
-    const late = (this.posture.spring * PUSH_ON) / JUMP.speed;
+    const late = (this.posture.spring * PUSH_ON) / m.units.jump;
     const air = me.airborne ? smooth((m.inAir - late) / LIFT_OFF) * smooth(m.toLanding / TOUCH_DOWN) : 0;
     if (air > 0) {
       const at = legAt(side);

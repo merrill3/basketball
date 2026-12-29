@@ -38,8 +38,11 @@ export class Character {
   /** `dt` is game time: 0 while paused, slower in slow motion. Feet that come down are added to `steps`. */
   update(me: PlayerView, foe: PlayerView, view: GameView, events: readonly GameEvent[], dt: number, steps?: Footfall[]): void {
     this.mover.update(me, foe, view, events, dt);
-    for (const fall of this.mover.falls) steps?.push({ player: me.id, ...fall });
-    this.group.position.set(me.x, me.y + this.mover.mood.hop, me.z);
+    const { scale } = this.mover.moment.units;
+    // The mover measures in the lengths of the figure: see motion/units.ts.
+    for (const { x, z, vx, vz, strain } of this.mover.falls) steps?.push({ player: me.id, x: x * scale, z: z * scale, vx: vx * scale, vz: vz * scale, strain });
+    this.group.scale.setScalar(scale);
+    this.group.position.set(me.x, me.y + this.mover.mood.hop * scale, me.z);
     this.group.rotation.set(0, this.mover.moment.yaw, 0);
     // Only help during play: the picture of the winner stays clean.
     this.outline.visible = view.phase !== 'over';

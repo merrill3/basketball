@@ -12,6 +12,7 @@ import { OUTFITS } from '../src/render/characters/shape/outfits.ts';
 import type { Look } from '../src/render/characters/shape/outfits.ts';
 import type { GameView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
+import { BODIES } from '../src/sim/body.ts';
 import { Game } from '../src/sim/game.ts';
 import type { PersonId } from '../src/config.ts';
 import { Opponent } from '../src/sim/opponent.ts';
@@ -197,7 +198,7 @@ const SEEDS = Number(process.env.SEEDS ?? 4);
 
 /** Plays from 8 to 8 to the end and twelve seconds on. Notes jumps of a body and turns that go the long way. */
 function ending(level: PersonId, seed: number, bad: string[]): number {
-  const game = new Game({ seed, firstBall: (seed % 2) as PlayerId });
+  const game = new Game({ seed, firstBall: (seed % 2) as PlayerId, bodies: [BODIES.you, BODIES[level]] });
   game.score[0] = game.score[1] = 8;
   const players = [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)] as const;
   const views = new ViewBuffer(game);
@@ -221,7 +222,8 @@ function ending(level: PersonId, seed: number, bad: string[]): number {
       mover.update(me, view.players[1 - id], view, events, 1 / FPS);
       const at = [BONE.head, BONE.hips, limbBone(0, 'hand'), limbBone(1, 'hand')].map((bone) => {
         const p = new Vector3().applyMatrix4(rig.skeleton.bones[bone].matrixWorld).applyAxisAngle(UP, mover.moment.yaw);
-        return p.add(new Vector3(me.x, me.y + mover.mood.hop, me.z));
+        const { scale } = mover.moment.units;
+        return p.multiplyScalar(scale).add(new Vector3(me.x, me.y + mover.mood.hop * scale, me.z));
       });
       const { mood } = mover;
       const name = Object.entries(SHOWS).find(([, show]) => show === (mood as unknown as { show: Show | null }).show)?.[0];

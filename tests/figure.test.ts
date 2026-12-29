@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
-import { BALL, COURT, HANDLES, OPPONENT, SPIN } from '../src/config.ts';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { BALL, BUILDS, COURT, HANDLES, OPPONENT, SPIN } from '../src/config.ts';
 import type { Side } from '../src/render/characters/bones.ts';
 import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
@@ -10,12 +10,15 @@ import { hairJoints } from '../src/render/characters/shape/hair.ts';
 import { OUTFITS } from '../src/render/characters/shape/outfits.ts';
 import type { GameView, PlayerView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
+import type { Body } from '../src/sim/body.ts';
+import { BODIES, USUAL_BODY, bodyOf } from '../src/sim/body.ts';
 import { Game } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import type { GameEvent, PlayerId, PlayerInput } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
-import { liveGame } from './support/court.ts';
+import type { Setup } from './support/court.ts';
+import { liveGame as anyGame } from './support/court.ts';
 
 /** Pictures per second, and game steps in each of them. */
 const FPS = 60;
@@ -46,9 +49,21 @@ class Figure {
   /** Where a joint is on the court, or a point this far along its bone. */
   at(bone: number, along = 0): Vector3 {
     const joint = new Vector3(0, -along, 0).applyMatrix4(this.rig.skeleton.bones[bone].matrixWorld);
-    joint.applyAxisAngle(UP, this.mover.moment.yaw);
+    joint.applyAxisAngle(UP, this.mover.moment.yaw).multiplyScalar(this.mover.moment.units.scale);
     return joint.add(new Vector3(this.me.x, this.me.y, this.me.z));
   }
+}
+
+/** Shorter and taller than anybody so far, so that whoever comes next fits in between. */
+const SHORT = bodyOf({ ...BUILDS.you, height: 1.7, mass: 64 });
+const TALL = bodyOf({ ...BUILDS.you, height: 2.08, mass: 110 });
+let bodies: readonly [Body, Body] = [USUAL_BODY, USUAL_BODY];
+
+/** A game in play between the two bodies of this round. */
+function liveGame(setup: Setup): Game {
+  const game = anyGame(setup);
+  game.players.forEach((p, id) => (p.body = bodies[id]));
+  return game;
 }
 
 type Keys = (time: number) => Partial<PlayerInput>;
@@ -99,7 +114,17 @@ const ERRAND: Keys = (t) =>
 const nothing: Keys = () => ({});
 const runner = (): Game => liveGame({ offense: 1, me: [5, 8], foe: [-6, 1] });
 
-describe('figures', () => {
+describe.each([
+  ['of the usual size', USUAL_BODY, USUAL_BODY],
+  ['who are short, against somebody tall,', SHORT, TALL],
+  ['who are tall, against somebody short,', TALL, SHORT],
+])('figures %s', (_, first, second) => {
+  beforeAll(() => {
+    bodies = [first, second];
+  });
+  /** A light one is off sooner, and at the line sooner. */
+  const sooner = first.start > 1 ? 0.92 : 1;
+
   it('leave a planted foot where it was put down', () => {
     const last: Vector3[] = [];
     let farthest = 0;
@@ -196,7 +221,8 @@ describe('figures', () => {
         });
       }
     }
-    expect(blocks).toBeGreaterThan(8);
+    // Over somebody this much taller there is nothing to block, not from in front.
+    expect(blocks).toBeGreaterThan(first === SHORT ? -1 : 8);
   });
 
   it('reach past the head of a shooter, not through it', () => {
@@ -219,7 +245,7 @@ describe('figures', () => {
   });
 
   it('keep their feet inside when a dribbler stops at a line', () => {
-    for (const stop of [0.72, 0.8, 0.81]) {
+    for (const stop of [0.72, 0.8, 0.81].map((t) => t * sooner)) {
       for (const next of [{}, { moveX: -1, sprint: true }, { moveZ: -1, sprint: true }]) {
         let farthest = 0;
         const game = liveGame({ me: [3, 6], foe: [-6, 1] });
@@ -237,7 +263,8 @@ describe('figures', () => {
   });
 
   it('stand still where they have stopped, also with their toes at a line', () => {
-    for (const [x, z, degrees, letGo] of TO_THE_LINE) {
+    for (const [x, z, degrees, usual] of TO_THE_LINE) {
+      const letGo = usual * sooner;
       const game = liveGame({ me: [x, z], foe: [-6, 9] });
       const turn = (degrees * Math.PI) / 180;
       const keys: Keys = (t) => (t < letGo ? { moveX: Math.sin(turn), moveZ: Math.cos(turn), sprint: true } : {});
@@ -419,7 +446,7 @@ describe('figures', () => {
     expect(nearest).toBeGreaterThan(0.3);
   });
 
-  it('keep both the ball and their head whole in every dunk', () => {
+  it.runIf(first.dunks)('keep both the ball and their head whole in every dunk', () => {
     for (const [stick, both] of [[[0, 0], false], [[1, 0], false], [[-1, 0], false], [[0, 1], true]] as const) {
       const game = liveGame({ me: [0, 7], foe: [-6, 9] });
       let pressed = Infinity;
@@ -459,7 +486,7 @@ describe('figures', () => {
   });
 
   it.each(['lesia', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
-    const game = new Game({ seed: 3, firstBall: 0 });
+    const game = new Game({ seed: 3, firstBall: 0, bodies: first === USUAL_BODY ? [BODIES.you, BODIES[level]] : [first, second] });
     const me = new ScriptedPlayer(0, 5);
     const foe = new Opponent(1, level, 6);
     const watched = [0, 1].map(() => ({ hand: -1, head: new Vector3(), speed: new Vector3(), pictures: 0 }));

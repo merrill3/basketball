@@ -1,9 +1,10 @@
 import { Vector3 } from 'three';
-import { HOOP, MOVE, SIM } from '../../../config.ts';
 import { clamp01, lerp, rightX, rightZ } from '../../../sim/vec.ts';
-import type { GameView, PlayerView } from '../../view.ts';
+import type { BallView, GameView, PlayerView } from '../../view.ts';
 import type { Side } from '../bones.ts';
 import { Spring } from './spring.ts';
+import type { Units } from './units.ts';
+import { unitsFor } from './units.ts';
 
 const v = new Vector3();
 
@@ -31,12 +32,13 @@ const OVER = 0.12;
 
 /**
  * The game as one player sees it: everything is measured from their feet,
- * x to their right, y up, z to their back.
+ * x to their right, y up, z to their back, and in the lengths of the figure: see units.ts.
  */
 export class Moment {
-  me!: PlayerView;
-  foe!: PlayerView;
-  view!: GameView;
+  units!: Units;
+  readonly me = {} as PlayerView;
+  readonly foe = {} as PlayerView;
+  readonly view = {} as GameView;
   dt = 0;
   /** Direction the figure faces in the world. */
   yaw = 0;
@@ -62,6 +64,7 @@ export class Moment {
   /** The hand on the side of the ball. Whoever jumps or reaches for it with one hand stays with that hand. */
   near: Side = 1;
 
+  private readonly seenBall = {} as BallView;
   private readonly worldPush = new Vector3();
   private pullX = 0;
   private pullZ = 0;
@@ -74,14 +77,14 @@ export class Moment {
   private lastVz = 0;
 
   read(me: PlayerView, foe: PlayerView, view: GameView, turn: number, dt: number): void {
-    this.me = me;
-    this.foe = foe;
-    this.view = view;
+    if (this.me.body !== me.body || this.foe.body !== foe.body) this.units = unitsFor(me.body, foe.body);
+    this.measure(me, foe, view);
+    ({ me, foe, view } = this);
     this.dt = dt;
     this.yaw = me.yaw + turn;
     this.toMe(view.ball.x, view.ball.y, view.ball.z, this.ball);
     this.toMe(foe.x, foe.y, foe.z, this.foeAt);
-    this.toMe(0, HOOP.rimHeight, 0, this.ring);
+    this.toMe(0, this.units.ringHeight, 0, this.ring);
     this.turnToMe(me.vx, me.vz, this.velocity);
     this.turnToMe(me.wantX, me.wantZ, this.want);
     this.leanInto(dt);
@@ -97,14 +100,26 @@ export class Moment {
       this.inAir = me.airborne ? this.inAir + dt : 0;
     }
     this.turnToMe(this.worldPush.x, this.worldPush.z, this.push);
-    const g = SIM.gravity;
+    const g = this.units.gravity;
     this.toLanding = me.airborne ? (me.vy + Math.sqrt(Math.max(0, me.vy * me.vy + 2 * g * me.y))) / g : 0;
+  }
+
+  /** Copies what is in the picture, in the lengths of this figure. */
+  private measure(me: PlayerView, foe: PlayerView, view: GameView): void {
+    const { scale } = this.units;
+    Object.assign(this.view, view);
+    this.view.ball = Object.assign(this.seenBall, view.ball);
+    this.view.players = me.id === 0 ? [Object.assign(this.me, me), Object.assign(this.foe, foe)] : [Object.assign(this.foe, foe), Object.assign(this.me, me)];
+    for (const p of [this.me, this.foe]) {
+      for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'speed', 'wantX', 'wantZ'] as const) p[k] /= scale;
+    }
+    for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz'] as const) this.seenBall[k] /= scale;
   }
 
   private leanInto(dt: number): void {
     const { me } = this;
     const calm = this.view.phase === 'live' ? 1 : CALM;
-    const perSpeed = me.airborne ? 0 : LEAN.perSpeed * calm;
+    const perSpeed = me.airborne ? 0 : LEAN.perSpeed * this.units.scale * calm;
     const far = LEAN.most * calm;
     let x = (me.wantX - me.vx) * perSpeed;
     let z = (me.wantZ - me.vz) * perSpeed;
@@ -143,14 +158,14 @@ export class Moment {
     const closing = ((this.me.vx - this.foe.vx) * toFoeX + (this.me.vz - this.foe.vz) * toFoeZ) / gap;
     const then = gap - Math.max(0, closing) * ahead;
     if (then > 1.4) return 0;
-    const allowed = lerp(least, most, clamp01((then - MOVE.bodyRadius * 2.2) / 0.6));
+    const allowed = lerp(least, most, clamp01((then - this.units.touching * 1.1) / 0.6));
     return Math.max(0, (x * toFoeX + z * toFoeZ) / gap - allowed) / gap;
   }
 
   private goOn(changeX: number, changeZ: number, dt: number): void {
     const speed = Math.hypot(this.lastVx, this.lastVz);
     const lost = speed > 0.05 && !this.me.airborne ? Math.max(0, -(changeX * this.lastVx + changeZ * this.lastVz) / speed) : 0;
-    const kick = speed > 0.05 ? (Math.min(lost, speed) / speed) * GO_ON.share : 0;
+    const kick = speed > 0.05 ? (Math.min(lost, speed) / speed) * GO_ON.share * this.units.scale : 0;
     this.onwardX.speed += this.lastVx * kick;
     this.onwardZ.speed += this.lastVz * kick;
     this.onwardX.sway(0, GO_ON.rate, GO_ON.loose, dt);
