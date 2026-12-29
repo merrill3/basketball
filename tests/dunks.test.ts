@@ -16,7 +16,7 @@ interface Dunk {
 }
 
 /** A sprint at the hoop, a tap on Dunk, and the stick somewhere `delay` seconds later, for `long` seconds. */
-function dunk(id: PlayerId, way: Way, { delay = 0, long = 9, from = [0.5, 7] as [number, number], seed = 1 } = {}): Dunk {
+function dunk(id: PlayerId, way: Way, { delay = 0, long = 9, from = [0.5, 7] as [number, number], seed = 1, again = 0, aim = 0, cuts = false } = {}): Dunk {
   const away: [number, number] = [-6, 9];
   const game = liveGame({ seed, offense: id, me: id === 0 ? from : away, foe: id === 0 ? away : from });
   const p = game.players[id];
@@ -29,11 +29,19 @@ function dunk(id: PlayerId, way: Way, { delay = 0, long = 9, from = [0.5, 7] as 
     const d = Math.hypot(p.pos.x, p.pos.z);
     const x = -p.pos.x / d;
     const z = -p.pos.z / d;
+    if (cuts && pressed >= 0 && !p.shot) {
+      // Somebody slides into the way, 1.2 m ahead.
+      const foe = game.players[id === 0 ? 1 : 0];
+      foe.pos.x = p.pos.x + x * 1.2;
+      foe.pos.z = p.pos.z + z * 1.2;
+    }
     if (pressed < 0 && game.shotAhead(id) === 'dunk') pressed = i;
-    const on = { moveX: x, moveZ: z, sprint: true };
+    const c = Math.cos(aim);
+    const s = Math.sin(aim);
+    const on = { moveX: x * c - z * s, moveZ: z * c + x * s, sprint: true };
     if (pressed < 0) return on;
     const since = (i - pressed) * STEP;
-    const shoot = since < 0.09;
+    const shoot = since < 0.09 || (again > 0 && since >= again && since < again + 0.08);
     if (since < delay || since >= delay + long) return { ...on, shoot };
     const [moveX, moveZ] = { on: [x, z], off: [0, 0], left: [z, -x], right: [-z, x], back: [-x, -z] }[way];
     return { moveX, moveZ, shoot };
@@ -90,6 +98,29 @@ describe('dunks', () => {
   it('take a short flick of the thumb', () => {
     expect(dunk(0, 'back', { delay: 0.12, long: 0.08 }).shot?.form).toBe('behind');
     expect(dunk(0, 'right', { delay: 0.12, long: 0.08 }).shot?.form).toBe('around');
+  });
+
+  it('stay the one that was picked when the button is tapped twice', () => {
+    for (const again of [0.15, 0.2, 0.25]) {
+      expect(dunk(0, 'back', { delay: 0.03, long: 0.08, again }).shot?.form).toBe('behind');
+      expect(dunk(0, 'right', { delay: 0.03, long: 0.08, again }).shot?.form).toBe('around');
+    }
+  });
+
+  it('become a layup when somebody steps in, wherever the stick is', () => {
+    for (const way of ['on', 'off', 'left', 'back'] as const) {
+      expect(dunk(0, way, { cuts: true, from: [0.5, 8] }).shot?.kind).toBe('layup');
+    }
+  });
+
+  it('never turn into a fake when the run is a little off the hoop', () => {
+    for (let degrees = 0; degrees <= 38; degrees++) {
+      for (const seed of [1, 2, 3]) {
+        const { shot } = dunk(0, 'on', { aim: (degrees * Math.PI) / 180, seed, long: 0 });
+        if (shot) expect(shot.kind).not.toBe('jumper');
+        else expect(degrees).toBeGreaterThan(35);
+      }
+    }
   });
 
   it('take turns by themselves when the defender is beaten and the stick stays on the hoop', () => {

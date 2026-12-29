@@ -152,7 +152,13 @@
 
 /* Shot feedback */
 #feedback {
+  --fit: 1;
   width: 100%;
+}
+
+/* Long names of dunks still have to fit beside the clock. */
+#feedback[data-long] {
+  --fit: 0.7;
 }
 
 /* As tall as the clock beside it. */
@@ -188,7 +194,7 @@
 }
 
 :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-  font-size: calc(40 * var(--u));
+  font-size: calc(var(--fit) * 40 * var(--u));
 }
 
 .scale {
@@ -307,7 +313,7 @@
 
   #feedback-word,
   :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-    font-size: 17px;
+    font-size: calc(var(--fit) * 17px);
   }
 
   .scale {
@@ -336,7 +342,7 @@
 
   #feedback-word,
   :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-    font-size: 15px;
+    font-size: calc(var(--fit) * 15px);
     font-stretch: 100%;
   }
 

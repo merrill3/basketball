@@ -1,4 +1,4 @@
-import { COURT, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE } from '../config.ts';
+import { COURT, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
@@ -35,6 +35,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     finishes: 0,
     trick: null,
     trickSide: 1,
+    comesAround: 0,
     hang: 0,
     wantX: 0,
     wantZ: 0,
@@ -248,7 +249,7 @@ export function turnToward(p: PlayerState, yaw: number, dt: number, pushed = fal
   let left = wrapAngle(yaw - p.facing);
   // Nearly the other way around: whoever is turning already goes on the same way.
   if (Math.abs(left) > 2.6 && left * p.turning < 0) left += Math.sign(p.turning) * Math.PI * 2;
-  const most = radians(turn.most);
+  const most = radians(p.comesAround > 0 ? Math.min(turn.most, TRICKS.comeAround.most) : turn.most);
   const stop = radians(turn.stop);
   const far = Math.abs(left);
   const wanted = Math.sign(left) * Math.min(most, far * (ease ?? turn.ease), Math.sqrt(1.6 * stop * far));

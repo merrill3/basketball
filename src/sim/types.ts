@@ -152,6 +152,8 @@ export interface PlayerState {
   /** What the stick has asked for since the press for a dunk, and to which side of the way to the hoop. */
   trick: Trick | null;
   trickSide: 1 | -1;
+  /** Seconds left in which the body turns no faster than the feet can step, after landing with the back to the court. */
+  comesAround: number;
   /** Seconds left of holding on to the ring after a dunk. */
   hang: number;
   /** Speed the feet are working toward, along the ground. What the body does with it takes a moment. */

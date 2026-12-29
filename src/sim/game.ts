@@ -404,6 +404,7 @@ export class Game {
     }
     p.shoulderCooldown = Math.max(0, p.shoulderCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
+    if (!p.airborne) p.comesAround = Math.max(0, p.comesAround - STEP);
     p.bumped = Math.max(0, p.bumped - STEP);
     const stands = p.action === 'free' && speedOf(p) < SHOULDER.setSpeed && Math.hypot(input.moveX, input.moveZ) < 0.2;
     p.setFor = stands ? p.setFor + STEP : 0;
@@ -421,7 +422,8 @@ export class Game {
     // Holding the key keeps the jump waiting until the body is ready for it.
     if (shootDown) {
       p.jumpBuffer = CONTROLS.inputBuffer;
-      p.trick = null;
+      // A second tap while the dunk is on its way changes nothing about it.
+      if (!p.forDunk && p.action !== 'gather' && p.action !== 'shoot') p.trick = null;
       p.forFinish = hasBall && this.shotAhead(p.id) !== 'jumper';
     } else if (!input.shoot && !(p.forFinish && isHandMove(p))) {
       // A tap for a layup outlasts the crossover it came in.
@@ -430,8 +432,10 @@ export class Game {
     p.catchPause = Math.max(0, p.catchPause - STEP);
     if (!p.airborne) p.catchCare = Math.max(0, p.catchCare - STEP);
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
-    if (hasBall && p.action === 'free' && (p.forDunk || (p.jumpBuffer > 0 && p.forFinish)) && this.shotAhead(p.id) === 'dunk') {
+    if (hasBall && p.action === 'free' && (p.forDunk || (p.jumpBuffer > 0 && p.forFinish && this.shotAhead(p.id) === 'dunk'))) {
       // It is going to be a dunk: the run goes on by itself, and the thumb is free to pick which one.
+      // The turn toward the hoop may cost a little speed, and somebody may step in: it goes on all the same.
+      if (p.jumpBuffer > 0 && p.catchPause <= 0 && this.almostDunks(p)) p.forDunk = true;
       this.readTrick(p, input);
       input = straightAt(input, p);
     }
@@ -458,7 +462,7 @@ export class Game {
         this.sayFinish(p, hasBall ? this.pickFinish(p, input) : 'layup');
         // The time in which a shoulder stays a shoulder begins when the button says so.
         if (p.leans && p.handMove !== 'shoulder') p.leanHold = SHOULDER.keep.time;
-        if (this.runsUp(p, input, hasBall)) break;
+        if (this.runsUp(p, hasBall)) break;
         if (p.jumpBuffer > 0 && (hasBall ? p.catchPause <= 0 : this.phase === 'live')) {
           p.jumpBuffer = 0;
           if (hasBall) this.startShot(p, input);
@@ -544,6 +548,7 @@ export class Game {
       const { shot } = this.ball;
       const own = p.action === 'shoot' && shot?.shooter === p.id;
       // A shooter watches the ball go; one who got blocked comes down off balance.
+      if (own && shot.form === 'behind') p.comesAround = TRICKS.comeAround.time;
       this.setAction(p, 'land', own && (shot.blocked || shot.kind === 'jumper') ? JUMP.followThrough : JUMP.landTime);
       this.events.push({ type: 'land', player: p.id, speed: landing });
     }
@@ -827,26 +832,25 @@ export class Game {
   }
 
   /** A press for a dunk a step or two too early waits on the run, for as long as it can still be one. */
-  private runsUp(p: PlayerState, input: PlayerInput, hasBall: boolean): boolean {
+  private runsUp(p: PlayerState, hasBall: boolean): boolean {
     if (hasBall && p.jumpBuffer > 0 && this.almostDunks(p)) {
       p.forDunk = true;
       p.jumpBuffer = CONTROLS.inputBuffer;
       return true;
     }
     if (!p.forDunk) return false;
-    const turnedAway = input.moveX * p.pos.x + input.moveZ * p.pos.z > 0;
-    if (hasBall && (input.shoot || !turnedAway)) {
+    if (hasBall) {
       if (this.kindOf(p) !== 'jumper') return false;
       // Somebody stepped in, but it is still a way to a layup.
       if (hoopDistance(p.pos) > FINISH.range && towardHoop(p) > FINISH.minSpeed) {
         p.jumpBuffer = CONTROLS.inputBuffer;
         return true;
       }
-      if (input.shoot) return false;
+      if (p.held.shoot) return false;
     }
     // Neither of them any more: the press is forgotten, rather than a jump shot out of the blue.
     p.forDunk = false;
-    if (!input.shoot) p.jumpBuffer = 0;
+    if (!p.held.shoot) p.jumpBuffer = 0;
     return false;
   }
 

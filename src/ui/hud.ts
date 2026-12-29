@@ -180,6 +180,7 @@ export class Hud {
     slight = false,
   ): void {
     setText(this.feedbackWord, word);
+    this.feedback.toggleAttribute('data-long', kind === 'dunk' && word.split(' ').some((part) => part.length > 6));
     setText(this.feedbackSlight, slight ? 'A touch' : '');
     setText(this.feedbackPressure, pressure);
     if (kind === 'blocked') this.feedback.dataset.pressure = 'smothered';

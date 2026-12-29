@@ -196,7 +196,7 @@ export class CameraRig {
     this.place();
     // Back up while anything that matters is outside the safe part of the picture.
     const need = this.overflow(view);
-    if (need > 0) this.extra.update(Math.min(CAMERA.maxExtra, this.extra.value + need * 10), 22, dt);
+    if (need > 0) this.extra.update(Math.min(CAMERA.maxExtra + this.closer.value, this.extra.value + need * 10), 22, dt);
     else this.extra.update(Math.max(0, this.extra.value - 0.12), 10, dt);
     this.kick *= Math.exp(-9 * dt);
     this.place();

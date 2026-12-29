@@ -529,6 +529,8 @@ export const TRICKS = {
   ease: 0.3,
   /** Straight on, with the defender beaten and at `FINISH.showSpeed`, every other dunk is one of these, in turn. */
   show: ['tomahawk', 'mill', 'behind', 'around'] as const,
+  /** Landing with the back to the court: how fast the body comes around, in degrees per second, and for how long that holds. */
+  comeAround: { most: 380, time: 0.6 },
 };
 
 export const FINISH_MOVES = {
