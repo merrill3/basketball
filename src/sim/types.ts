@@ -324,6 +324,8 @@ export type GameEvent =
   | { type: 'check'; offense: PlayerId }
   | { type: 'live'; offense: PlayerId }
   | { type: 'clockTick'; seconds: number }
+  /** The clock ran out. With a tie, the next basket wins. */
+  | { type: 'timeUp'; tied: boolean }
   | { type: 'over'; winner: PlayerId };
 
 export interface PlayerStats {

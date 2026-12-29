@@ -1,5 +1,5 @@
 import type { Difficulty } from './config.ts';
-import { FEEL, RULES } from './config.ts';
+import { FEEL, GAME_LENGTHS, RULES, SCORING } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
@@ -11,6 +11,8 @@ import type { Footfall, GameView } from './render/view.ts';
 import { ViewBuffer } from './render/view.ts';
 import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
+import type { GameLength, Scoring } from './sim/rules.ts';
+import { rulesOf } from './sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { byId } from './ui/dom.ts';
@@ -53,6 +55,9 @@ const stored = {
 
 const isLevel = (v: string | null): v is Difficulty => v === 'easy' || v === 'medium' || v === 'hard';
 
+/** What was stored, or the first of the list if this version does not know it. */
+const oneOf = <T extends string>(all: readonly T[], v: string | null): T => all.find((each) => each === v) ?? all[0];
+
 /** Runs the screens, the clock and the game, and hands each frame to the graphics and sound. */
 export class App {
   private readonly stage: Stage;
@@ -69,6 +74,8 @@ export class App {
 
   private screen: Screen = 'title';
   private level: Difficulty;
+  private length: GameLength;
+  private scoring: Scoring;
   private game: Game;
   private views: ViewBuffer;
   private opponent: Opponent;
@@ -92,6 +99,8 @@ export class App {
     this.keyboard = new Keyboard(window);
     const saved = stored.read('level');
     this.level = isLevel(saved) ? saved : 'medium';
+    this.length = oneOf(GAME_LENGTHS, stored.read('length'));
+    this.scoring = oneOf(SCORING, stored.read('scoring'));
     sound.setOn(stored.read('sound') !== 'off');
     this.guarding.on = stored.read('guarding') !== 'off';
 
@@ -106,6 +115,15 @@ export class App {
         resume: () => this.resume(),
         restart: () => this.start(this.level),
         quit: () => this.toTitle(),
+        settings: () => this.setScreen('settings'),
+        chooseLength: (length) => {
+          this.length = length;
+          stored.write('length', length);
+        },
+        chooseScoring: (scoring) => {
+          this.scoring = scoring;
+          stored.write('scoring', scoring);
+        },
         rematch: () => {
           // Whoever lost starts with the ball.
           this.firstBall = this.game.winner === 0 ? 1 : 0;
@@ -124,7 +142,7 @@ export class App {
           return this.guarding.on;
         },
       },
-      this.level,
+      { level: this.level, length: this.length, scoring: this.scoring },
     );
     this.ui.showSound(sound.on);
     this.ui.showGuarding(this.guarding.on);
@@ -136,11 +154,12 @@ export class App {
     window.addEventListener('keydown', (e) => {
       // These sit next to the game keys and would move the keyboard from the page to the browser.
       if (this.screen === 'playing' && (e.code === 'Tab' || e.code === 'AltLeft')) e.preventDefault();
-      if (e.code !== 'Escape' || (this.screen !== 'playing' && this.screen !== 'paused')) return;
+      if (e.code !== 'Escape' || this.screen === 'title' || this.screen === 'results') return;
       // Together with Shift, the sprint key, it would open Chrome's task manager.
       e.preventDefault();
       if (e.repeat) return;
       if (this.screen === 'playing') this.pause();
+      else if (this.screen === 'settings') this.toTitle();
       else this.resume();
     });
     window.addEventListener('contextmenu', (e) => {
@@ -194,6 +213,7 @@ export class App {
     return new Game({
       seed: Math.floor(Math.random() * 2 ** 31),
       firstBall: this.firstBall,
+      rules: rulesOf(this.length, this.scoring),
       waitForStart,
     });
   }
@@ -220,8 +240,8 @@ export class App {
     this.touch.setEnabled(screen === 'playing');
     this.ui.show(screen);
     if (screen === 'title') this.backButton.release();
-    else if (screen === 'playing') this.backButton.hold();
-    return this.stage.setShot(screen === 'title' ? 'title' : screen === 'results' ? 'results' : 'play');
+    else if (screen === 'playing' || screen === 'settings') this.backButton.hold();
+    return this.stage.setShot(screen === 'title' || screen === 'settings' ? 'title' : screen === 'results' ? 'results' : 'play');
   }
 
   private start(level: Difficulty): void {
@@ -274,8 +294,8 @@ export class App {
 
   /** Back pauses a running game. From a menu it goes to the title, and from there it leaves. */
   private back(): void {
-    if (this.screen === 'paused' || this.screen === 'results') this.toTitle();
-    else this.pause();
+    if (this.screen === 'playing') this.pause();
+    else if (this.screen !== 'title') this.toTitle();
   }
 
   private finish(): void {
@@ -285,6 +305,7 @@ export class App {
       won: game.winner === 0,
       score: [game.score[0], game.score[1]],
       stats: game.stats,
+      rules: game.rules,
       opponent: card.name,
       level: card.level,
       minutes: game.time / 60,
@@ -308,7 +329,7 @@ export class App {
     const view = this.views.sample(this.owed / STEP);
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.stage.render(view, this.events, dt, dt * speed);
-    this.sound.update(view, this.events, this.stage.steps, dt, this.screen);
+    this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
     if (this.screen === 'title') this.ui.pinLabels((level) => this.stage.windowOnScreen(level));
     this.events.length = 0;
 

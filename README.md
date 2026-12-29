@@ -1,8 +1,8 @@
 # Eleven Floors
 
 A 1-on-1 half-court basketball game for the browser. You play a neighbor on the
-court between two eleven-floor housing blocks at dusk. Every point lights another
-floor of your block, and the first block that is lit to the top wins.
+court between two eleven-floor housing blocks at dusk. Baskets light your
+block floor by floor, and the first block that is lit to the top wins.
 
 TypeScript, Vite and Three.js. Characters, court and sounds are all made in code.
 There is no backend and no account.
@@ -148,7 +148,10 @@ The opponent has nothing like it. The pause menu turns it off.
 
 ## Rules
 
-- A basket from inside the arc is worth 1, from outside 2. First to 11, win by 2.
+- A basket from inside the arc is worth 1, from outside 2. The first to 11 wins, even by one point.
+- **Settings** on the title offers other games: first to 15 or 21, or 2, 3 or 5 minutes on the clock,
+  and baskets that count 2 and 3. The clock runs only while the ball is in play. A shot in the air
+  when it runs out still counts, and after a tie the next basket wins.
 - After a basket the other player gets the ball at the top.
 - After a defensive rebound or a steal, take the ball back past the arc before you
   score. A basket before that does not count and gives the ball away.
@@ -188,9 +191,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 97% | 11.2 : 7.1 | 2.5 |
-| Medium | 70% | 11.2 : 9.9 | 2.7 |
-| Hard | 30% | 9.8 : 11.3 | 2.6 |
+| Easy | 96% | 11.0 : 7.0 | 2.5 |
+| Medium | 65% | 10.3 : 9.1 | 2.5 |
+| Hard | 32% | 9.0 : 10.3 | 2.4 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

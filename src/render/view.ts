@@ -1,6 +1,8 @@
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
+import type { GameRules } from '../sim/rules.ts';
+import { STREET_RULES } from '../sim/rules.ts';
 import type { Action, Cross, Finish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, STAMINA } from '../config.ts';
@@ -98,6 +100,11 @@ export interface GameView {
   /** What the small button would do for you right now with the ball. */
   handMove: HandMove;
   shotClock: number;
+  /** Seconds left in a game with a clock. */
+  clock: number | null;
+  /** The next basket wins. */
+  overtime: boolean;
+  rules: GameRules;
   score: [number, number];
   winner: PlayerId | null;
 }
@@ -177,6 +184,9 @@ const blankView = (): GameView => ({
   finishAhead: 'layup',
   handMove: 'cross',
   shotClock: 0,
+  clock: null,
+  overtime: false,
+  rules: STREET_RULES,
   score: [0, 0],
   winner: null,
 });
@@ -215,6 +225,9 @@ export class ViewBuffer {
     v.finishAhead = game.finishGives(0);
     v.handMove = game.handMove(0);
     v.shotClock = game.shotClock;
+    v.clock = game.clock;
+    v.overtime = game.overtime;
+    v.rules = game.rules;
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];
     v.winner = game.winner;
@@ -299,6 +312,9 @@ export class ViewBuffer {
     out.finishAhead = b.finishAhead;
     out.handMove = b.handMove;
     out.shotClock = b.shotClock;
+    out.clock = b.clock;
+    out.overtime = b.overtime;
+    out.rules = b.rules;
     out.score[0] = b.score[0];
     out.score[1] = b.score[1];
     out.winner = b.winner;

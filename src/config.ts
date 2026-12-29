@@ -875,12 +875,13 @@ export const REBOUND = {
 /* Rules                                                               */
 /* ------------------------------------------------------------------ */
 
+/** What the settings offer: points to win, or minutes on the clock. The first one is the usual game. See src/sim/rules.ts. */
+export const GAME_LENGTHS = ['11', '15', '21', '2:00', '3:00', '5:00'] as const;
+/** Points for a basket from inside and from outside the arc. */
+export const SCORING = ['1-2', '2-3'] as const;
+
+/** The same in every game. */
 export const RULES = {
-  target: 11,
-  winBy: 2,
-  /** Points for a basket from inside and from outside the arc. */
-  insidePoints: 1,
-  outsidePoints: 2,
   shotClock: 14,
   /** Pause after a basket and after a turnover, before the ball goes to the top. */
   afterScore: 1.5,
@@ -975,6 +976,8 @@ export interface OpponentTuning {
 
 /** How the opponent plays on every level. */
 export const TACTICS = {
+  /** In a game with a clock: with so many seconds left it counts whether a basket would still save the game. */
+  lastSeconds: 14,
   /** Room it gives you on defense, in meters: close to the hoop, where you can shoot, and far out. */
   roomInside: 0.92,
   roomShooter: 1.18,

@@ -8,6 +8,14 @@ import { byId, make, setText } from './dom.ts';
 
 /** The shot clock turns urgent with this many seconds left. */
 const LOW_CLOCK = 4;
+/** The clock of the game does with this many. */
+const LAST_SECONDS = 10;
+
+const asClock = (time: number): string => {
+  const seconds = Math.max(0, Math.ceil(time - 0.001));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
 /** Layups with a name of their own. */
 const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse' };
 const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
@@ -51,6 +59,7 @@ export class Hud {
   private readonly foeName = byId('foe-name');
   private readonly clock = new Counter('clock');
   private readonly clockBox = byId('clock');
+  private readonly gameClock = byId('game-clock');
   private readonly takeBack = byId('take-back');
   private readonly stamina = byId('stamina');
   private readonly staminaName = byId('stamina-name');
@@ -82,7 +91,16 @@ export class Hud {
   update(view: GameView, events: readonly GameEvent[], dt: number): void {
     this.myScore.set(view.score[0]);
     this.foeScore.set(view.score[1]);
-    const seconds = Math.max(0, Math.ceil(view.shotClock - 0.001));
+    const { clock } = view;
+    if (this.gameClock.hidden !== (clock === null)) this.gameClock.hidden = clock === null;
+    if (clock !== null) {
+      setText(this.gameClock, view.overtime ? 'Overtime' : asClock(clock));
+      this.gameClock.classList.toggle('word', view.overtime);
+      this.gameClock.classList.toggle('low', clock <= LAST_SECONDS);
+    }
+    // Nobody can use more of the shot clock than there is left of the game.
+    const left = clock === null || view.overtime ? view.shotClock : Math.min(view.shotClock, clock);
+    const seconds = Math.max(0, Math.ceil(left - 0.001));
     this.clock.set(seconds);
     this.clockBox.classList.toggle('low', view.phase === 'live' && seconds <= LOW_CLOCK);
 
@@ -132,6 +150,10 @@ export class Hud {
       }
       case 'score':
         if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc', e.player === 0 ? 'good' : 'bad');
+        break;
+      case 'timeUp':
+        if (e.tied) this.announce('Overtime', 'Next basket wins', 'good');
+        else this.announce('Time', view.score[0] > view.score[1] ? 'You had more' : 'They had more', view.score[0] > view.score[1] ? 'good' : 'bad');
         break;
       default:
         break;

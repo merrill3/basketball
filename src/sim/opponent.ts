@@ -14,7 +14,6 @@ import {
   REBOUND,
   REBOUND_HELP,
   REVERSE,
-  RULES,
   SHOT,
   SHOULDER,
   SPIN,
@@ -382,11 +381,16 @@ export class Opponent {
     if (!this.out.shoot) this.stayInBounds(me);
   }
 
-  /** Points this shot is worth on average, as the opponent judges it. */
-  private shotWorth(x: number, z: number, contest: number): number {
+  /** What this shot is worth on average, as the opponent judges it. A sure basket from inside is 1. */
+  private shotWorth(game: Game, x: number, z: number, contest: number): number {
     const d = Math.hypot(x, z);
-    const points = isBeyondArc(x, z) ? RULES.outsidePoints / RULES.insidePoints : 1;
-    if (d < FINISH.range * 0.8) return 0.97 * (1 - 0.55 * contest);
+    const { inside, outside } = game.rules;
+    // On the last seconds of the clock, a basket that does not even tie the game is worth little.
+    const behind = game.score[other(this.id)] - game.score[this.id];
+    const tooLittle = !game.overtime && game.clock !== null && game.clock < TACTICS.lastSeconds && behind > inside && behind <= outside;
+    const near = tooLittle ? 0.4 : 1;
+    const points = isBeyondArc(x, z) ? outside / inside : near;
+    if (d < FINISH.range * 0.8) return near * 0.97 * (1 - 0.55 * contest);
     const range = d < 4.5 ? 0.97 : d < 7 ? lerp(0.97, 0.74, (d - 4.5) / 2.5) : lerp(0.74, 0.3, (d - 7) / 1.5);
     const hands = 1 - clamp(this.tuning.timingSpread * 4.2, 0, 0.5);
     return points * Math.max(0.02, range) * hands * (1 - 0.8 * contest);
@@ -434,14 +438,14 @@ export class Opponent {
   private think(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight): void {
     const { rng, tuning } = this;
     const d = hoopDistance(me.pos);
-    const left = game.shotClock;
+    const left = game.overtime || game.clock === null ? game.shotClock : Math.min(game.shotClock, game.clock);
     const lane = this.lane(me, foe);
     const gap = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
     const open = this.clock < this.openUntil;
 
     const rush = open ? 0 : this.rushing(me, foe, seen);
     const contest = this.expectedContest(me, foe, rush) * (open ? 0.35 : 1);
-    const shoot = this.shotWorth(me.pos.x, me.pos.z, contest);
+    const shoot = this.shotWorth(game, me.pos.x, me.pos.z, contest);
 
     // A drive is worth more against someone too close, leaning away, or beaten.
     const side = this.driveSide(lane.off, seen, me);

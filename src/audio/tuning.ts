@@ -117,6 +117,8 @@ export const LIGHTS = {
   last: { first: 0.44, louder: 3, rate: 0.62 },
   /** Semitones each floor is higher than the one below. */
   climb: 0.6,
+  /** Up to this floor. In long games the score goes on far above the roof. */
+  highest: 14,
   /** How far left or right the block is heard. */
   x: 6,
 };

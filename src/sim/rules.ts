@@ -1,0 +1,41 @@
+import { GAME_LENGTHS, SCORING } from '../config.ts';
+
+export type GameLength = (typeof GAME_LENGTHS)[number];
+export type Scoring = (typeof SCORING)[number];
+
+/** What one game is played for. Another mode is another set of these. */
+export interface GameRules {
+  /** Points for a basket from inside and from outside the arc. */
+  inside: number;
+  outside: number;
+  /** Whoever gets this many points first wins at once. Null: only the clock ends the game. */
+  target: number | null;
+  /** Seconds on the clock, which runs only while the ball is in play. Null: no clock. */
+  seconds: number | null;
+}
+
+/** "11" is a number of points to win, "3:00" a time on the clock. */
+export function rulesOf(length: GameLength, scoring: Scoring): GameRules {
+  const [inside, outside] = scoring.split('-').map(Number);
+  const [minutes, seconds] = length.split(':').map(Number);
+  return seconds === undefined
+    ? { inside, outside, target: minutes, seconds: null }
+    : { inside, outside, target: null, seconds: minutes * 60 + seconds };
+}
+
+/** The game everybody starts with. */
+export const STREET_RULES: GameRules = rulesOf(GAME_LENGTHS[0], SCORING[0]);
+
+/** The blocks that keep score have this many floors. */
+export const FLOORS = 11;
+
+/**
+ * How many floors of your block these points light. The top floor is for the winner. More than the
+ * block has go on as lamps on the roof. With a clock, nobody knows the end: one floor for every
+ * basket from inside.
+ */
+export function floorsFor(points: number, { target, inside }: GameRules): number {
+  if (target === null) return Math.ceil(points / inside);
+  if (points >= target) return FLOORS + points - target;
+  return Math.min(FLOORS - 1, Math.ceil((points * FLOORS) / target));
+}

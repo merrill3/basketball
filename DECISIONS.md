@@ -13,6 +13,16 @@ are in [`src/config.ts`](src/config.ts).
 
 ## Rules
 
+- Street games are often won by two. This one was too, until it felt like an extra rule: now the
+  first to 11 wins, and 10:10 is a real last basket.
+- What a game is played for is one small set of values, `GameRules` in `src/sim/rules.ts`: points for
+  each basket, points to win, seconds on the clock. Another mode is another set.
+- Games to 11, 15 or 21 all fill the same eleven floors, and the top floor is for the winner. In games
+  with a clock every floor is worth one basket from inside.
+- After a tie at the end of the clock, whoever did not have the first ball of the game gets it, and the
+  next basket wins. The shot clock never shows more than what is left of the game.
+- With 14 seconds left and one long shot behind, the neighbors go looking for that long shot.
+- Longer games give luck less room, so Ostap wins more of them than of games to 11.
 - You get the first ball. In a rematch, whoever lost gets it.
 - Ring height, arc and width are those of a real court. The far line is 11 m from
   the hoop.
@@ -252,7 +262,7 @@ are in [`src/config.ts`](src/config.ts).
 ## Screens
 
 - The game pauses itself when its window loses focus.
-- Difficulty, sound and Guarding help are remembered.
+- Difficulty, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
 - A player or a ball hidden behind a body shows through it.
 - After the game the winner walks to the middle, in front of their lit block.

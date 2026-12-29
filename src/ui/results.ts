@@ -1,3 +1,5 @@
+import type { GameRules } from '../sim/rules.ts';
+import { floorsFor } from '../sim/rules.ts';
 import type { PlayerStats } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -5,6 +7,7 @@ export interface Results {
   won: boolean;
   score: [number, number];
   stats: [PlayerStats, PlayerStats];
+  rules: GameRules;
   opponent: string;
   level: string;
   minutes: number;
@@ -46,11 +49,11 @@ function row(label: string, mine: Numbers, theirs: Numbers): HTMLElement {
   return tr;
 }
 
-/** Builds a block with one floor for every point. */
-function stack(id: string, points: number, tallest: number): void {
+/** Builds a block with as many floors as the points lit. */
+function stack(id: string, floors: number, tallest: number): void {
   const block = byId(id);
   block.style.setProperty('--floors', String(tallest));
-  block.replaceChildren(...Array.from({ length: points }, () => document.createElement('i')));
+  block.replaceChildren(...Array.from({ length: floors }, () => document.createElement('i')));
 }
 
 export function fillResults(r: Results): void {
@@ -61,9 +64,10 @@ export function fillResults(r: Results): void {
   setText(byId('result-foe-name'), r.opponent);
   setText(byId('stat-foe-name'), r.opponent);
   byId('results').dataset.winner = r.won ? 'you' : 'foe';
-  const tallest = Math.max(...r.score);
-  stack('floors-me', r.score[0], tallest);
-  stack('floors-foe', r.score[1], tallest);
+  const [mine, theirs] = r.score.map((points) => floorsFor(points, r.rules));
+  const tallest = Math.max(mine, theirs);
+  stack('floors-me', mine, tallest);
+  stack('floors-foe', theirs, tallest);
 
   const shooting = (s: PlayerStats, made: Read, taken: Read): Numbers => ({
     main: share(made(s), taken(s)),

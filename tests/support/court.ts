@@ -1,5 +1,6 @@
 import { Game, STEP } from '../../src/sim/game.ts';
 import { exposure } from '../../src/sim/hands.ts';
+import type { GameRules } from '../../src/sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput, ShotFlight } from '../../src/sim/types.ts';
 import { idleInput } from '../../src/sim/types.ts';
 import { flatDistance, set, yawOf } from '../../src/sim/vec.ts';
@@ -11,11 +12,12 @@ export interface Setup {
   /** Where to stand, as [x, z]. */
   me?: [number, number];
   foe?: [number, number];
+  rules?: GameRules;
 }
 
 /** A game that is already in play, with both players where the test needs them. */
 export function liveGame(setup: Setup = {}): Game {
-  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0 });
+  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0, rules: setup.rules });
   const idle = idleInput();
   for (let i = 0; i < 600 && game.phase !== 'live'; i++) game.step([idle, idle]);
   if (game.phase !== 'live') throw new Error('the game never went live');

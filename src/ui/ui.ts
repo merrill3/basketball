@@ -1,7 +1,10 @@
 import type { Difficulty } from '../config.ts';
+import { GAME_LENGTHS, SCORING } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
+import type { GameLength, GameRules, Scoring } from '../sim/rules.ts';
+import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 import { Hud } from './hud.ts';
@@ -10,7 +13,14 @@ import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
 import { fillResults } from './results.ts';
 
-export type Screen = 'title' | 'playing' | 'paused' | 'results';
+export type Screen = 'title' | 'settings' | 'playing' | 'paused' | 'results';
+
+/** What was chosen last time. */
+export interface Choices {
+  level: Difficulty;
+  length: GameLength;
+  scoring: Scoring;
+}
 
 export interface UiActions {
   start(level: Difficulty): void;
@@ -20,6 +30,9 @@ export interface UiActions {
   quit(): void;
   rematch(): void;
   chooseLevel(level: Difficulty): void;
+  settings(): void;
+  chooseLength(length: GameLength): void;
+  chooseScoring(scoring: Scoring): void;
   toggleSound(): boolean;
   toggleGuarding(): boolean;
 }
@@ -53,6 +66,37 @@ function describe(level: Difficulty): HTMLElement {
   return box;
 }
 
+/** One choice in the settings: big and short, with a small word that says what it counts. */
+function option<T extends string>(group: string, value: T, [big, small]: [string, string], on: boolean, pick: (value: T) => void): HTMLElement {
+  const label = make('label', 'option');
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = group;
+  input.checked = on;
+  input.addEventListener('change', () => {
+    if (input.checked) pick(value);
+  });
+  const text = make('span', '');
+  text.append(make('b', 'big', big), ' ', make('small', '', small));
+  label.append(input, text);
+  return label;
+}
+
+const minutesOf = (seconds: number): number => Math.round(seconds / 60);
+
+const howItEnds = ({ target, seconds }: GameRules): string =>
+  seconds === null ? `First to ${target} points` : `${minutesOf(seconds)} minutes on the clock`;
+
+const nameLength = (length: GameLength): [string, string] => {
+  const { target, seconds } = rulesOf(length, SCORING[0]);
+  return seconds === null ? [String(target), 'points'] : [String(minutesOf(seconds)), 'minutes'];
+};
+
+const nameScoring = (scoring: Scoring): [string, string] => {
+  const { inside, outside } = rulesOf(GAME_LENGTHS[0], scoring);
+  return [`${inside} & ${outside}`, 'inside & outside'];
+};
+
 /** Inside another page, the keyboard may only be taken after a first click or key press. */
 const mayTakeFocus = (): boolean => window.top === window || navigator.userActivation?.hasBeenActive !== false;
 
@@ -65,6 +109,7 @@ function pin(el: HTMLElement, name: string, at: number): void {
 export class Ui {
   private readonly screens: Record<Exclude<Screen, 'playing'>, HTMLElement> = {
     title: byId('title'),
+    settings: byId('settings'),
     paused: byId('paused'),
     results: byId('results'),
   };
@@ -77,16 +122,20 @@ export class Ui {
   ) as Record<Difficulty, HTMLElement>;
   private readonly levels = byId('levels');
   private readonly question = this.levels.querySelector('legend')!;
-  private readonly guardingButton = byId('guarding');
+  private readonly guardingButtons = document.querySelectorAll<HTMLButtonElement>('[data-guarding]');
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
   private focusTimer = 0;
   private deafUntil = 0;
   private level: Difficulty = 'medium';
+  private length: GameLength;
+  private scoring: Scoring;
   private readonly actions: UiActions;
 
-  constructor(actions: UiActions, level: Difficulty) {
+  constructor(actions: UiActions, chosen: Choices) {
     this.actions = actions;
+    this.length = chosen.length;
+    this.scoring = chosen.scoring;
     byId('start').addEventListener('click', () => actions.start(this.level));
     // While the other thumb steers, a phone reports the touch but no click.
     byId('pause').addEventListener('pointerdown', () => actions.pause());
@@ -95,6 +144,24 @@ export class Ui {
     byId('quit').addEventListener('click', () => actions.quit());
     byId('rematch').addEventListener('click', () => actions.rematch());
     byId('change').addEventListener('click', () => actions.quit());
+    byId('open-settings').addEventListener('click', () => actions.settings());
+    byId('settings-done').addEventListener('click', () => actions.quit());
+    byId('settings').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.repeat && e.target instanceof HTMLInputElement) actions.quit();
+    });
+    const pickLength = (length: GameLength): void => {
+      this.length = length;
+      actions.chooseLength(length);
+      this.describeGame();
+    };
+    byId('lengths').append(...GAME_LENGTHS.map((each) => option('length', each, nameLength(each), each === chosen.length, pickLength)));
+    const pickScoring = (scoring: Scoring): void => {
+      this.scoring = scoring;
+      actions.chooseScoring(scoring);
+      this.describeGame();
+    };
+    byId('scoring').append(...SCORING.map((each) => option('scoring', each, nameScoring(each), each === chosen.scoring, pickScoring)));
+    this.describeGame();
 
     for (const each of LEVELS) {
       const input = this.input(each);
@@ -123,9 +190,11 @@ export class Ui {
     for (const button of this.soundButtons) {
       button.addEventListener('click', () => this.showSound(actions.toggleSound()));
     }
-    this.guardingButton.addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
-    this.input(level).checked = true;
-    this.pick(level);
+    for (const button of this.guardingButtons) {
+      button.addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
+    }
+    this.input(chosen.level).checked = true;
+    this.pick(chosen.level);
   }
 
   /** Makes the menus work for two thumbs, one of which may still be on the screen. */
@@ -161,6 +230,18 @@ export class Ui {
     this.actions.chooseLevel(level);
   }
 
+  /** Says on the title and in the settings what the game is played for. */
+  private describeGame(): void {
+    const rules = rulesOf(this.length, this.scoring);
+    setText(byId('game-rules'), `${howItEnds(rules)}. Inside the arc counts ${rules.inside}, outside ${rules.outside}.`);
+    setText(
+      byId('settings-note'),
+      rules.seconds === null
+        ? `The first to ${rules.target} wins, even by a single point.`
+        : 'The clock stops when the ball is out of play. After a tie, the next basket wins.',
+    );
+  }
+
   /** Ties each neighbor's label to their window in the block. */
   pinLabels(windowOf: (level: Difficulty) => { x: number; y: number }): void {
     for (const each of LEVELS) {
@@ -173,8 +254,10 @@ export class Ui {
   }
 
   showGuarding(on: boolean): void {
-    setText(this.guardingButton, on ? 'Guarding help on' : 'Guarding help off');
-    this.guardingButton.setAttribute('aria-pressed', String(on));
+    for (const button of this.guardingButtons) {
+      setText(button, on ? 'Guarding help on' : 'Guarding help off');
+      button.setAttribute('aria-pressed', String(on));
+    }
   }
 
   showSound(on: boolean): void {

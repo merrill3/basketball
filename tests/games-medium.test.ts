@@ -13,7 +13,7 @@ describe('120 games on medium', () => {
     expect(series.longestMinutes).toBeLessThan(15);
     for (const [a, b] of series.scores) {
       expect(Math.max(a, b)).toBeGreaterThanOrEqual(11);
-      expect(Math.abs(a - b)).toBeGreaterThanOrEqual(2);
+      expect(Math.min(a, b)).toBeLessThan(11);
     }
   });
 

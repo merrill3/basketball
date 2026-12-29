@@ -1,5 +1,6 @@
 import type { Difficulty } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
+import { floorsFor } from '../../sim/rules.ts';
 import { lerp } from '../../sim/vec.ts';
 import { LEVELS } from '../../ui/opponents.ts';
 import type { Shot } from '../stage.ts';
@@ -70,7 +71,7 @@ class Bulb {
   }
 }
 
-/** One block and the points it shows. */
+/** One block and the floors it shows. */
 class Block {
   readonly floors: Bulb[][];
   private readonly roof: Bulb[];
@@ -83,28 +84,28 @@ class Block {
     this.roof = tower.roof.map((lamp) => new Bulb(lamp));
   }
 
-  show(points: number, rng: Rng): void {
-    if (points > this.shown) {
-      const gap = Math.min(NEXT_FLOOR, PATIENCE / (points - this.shown));
-      for (let p = this.shown; p < points; p++) this.light(p, (p - this.shown) * gap, rng);
-    } else if (points < this.shown) {
-      for (let p = points; p < this.shown; p++) {
+  show(floors: number, rng: Rng): void {
+    if (floors > this.shown) {
+      const gap = Math.min(NEXT_FLOOR, PATIENCE / (floors - this.shown));
+      for (let p = this.shown; p < floors; p++) this.light(p, (p - this.shown) * gap, rng);
+    } else if (floors < this.shown) {
+      for (let p = floors; p < this.shown; p++) {
         const wait = (this.shown - 1 - p) * SWEEP;
         for (const bulb of this.at(p)) bulb.turn(0, wait);
       }
     }
-    this.shown = points;
+    this.shown = floors;
   }
 
-  /** The bulbs that stand for one point: a whole floor, or one lamp on the roof after the eleventh. */
-  private at(point: number): readonly Bulb[] {
-    if (point < TOWER.floors) return this.floors[point];
-    const over = point - TOWER.floors;
+  /** The bulbs of one floor from the ground up. After the eleventh, one lamp on the roof each. */
+  private at(floor: number): readonly Bulb[] {
+    if (floor < TOWER.floors) return this.floors[floor];
+    const over = floor - TOWER.floors;
     return over < this.roof.length ? [this.roof[over]] : [];
   }
 
-  private light(point: number, wait: number, rng: Rng): void {
-    const bulbs = this.at(point);
+  private light(floor: number, wait: number, rng: Rng): void {
+    const bulbs = this.at(floor);
     // One after another, but not in a tidy row: people do not live in one.
     const first = Math.floor(rng.next() * bulbs.length);
     bulbs.forEach((bulb, i) => {
@@ -166,8 +167,8 @@ export class Scoreboard {
 
   update(view: GameView, dt: number): void {
     const { title } = this;
-    this.blocks[0].show(title ? 0 : view.score[0], this.rng);
-    this.blocks[1].show(title ? 0 : view.score[1], this.rng);
+    this.blocks[0].show(title ? 0 : floorsFor(view.score[0], view.rules), this.rng);
+    this.blocks[1].show(title ? 0 : floorsFor(view.score[1], view.rules), this.rng);
     // After the points of the last game went out, only the neighbors' own windows stay.
     if (title) for (const level of LEVELS) this.windowOf(level).turn(level === this.level ? CHOSEN : WAITING, 0);
     this.blocks[0].update(this.lamps, !title && view.winner === 0, dt);

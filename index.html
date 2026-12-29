@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Eleven Floors</title>
-    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins, by two. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard." />
+    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins. In the settings you can play to more points, count baskets as two and three, or play against the clock. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- From the home screen of a phone it opens without the bars of the browser. -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -31,6 +31,7 @@
       <!-- On the top edge: the clock, with messages beside it -->
       <div class="sky">
         <div class="shot-clock">
+          <output id="game-clock" aria-label="Time left" aria-live="off" hidden></output>
           <output id="clock" class="big" aria-label="Shot clock" aria-live="off">14</output>
         </div>
         <div id="take-back" hidden>Take it back past the arc</div>
@@ -79,7 +80,7 @@
       <div class="house">
         <h1 id="name" class="big"><span>Eleven</span> <span>Floors</span></h1>
         <p class="rules">
-          Every point lights another floor of your block. First to eleven, win by two.
+          Baskets light your block, floor by floor. <span id="game-rules">First to 11 points. Inside the arc counts 1, outside 2.</span>
           <!-- Only where the browser can do it: src/ui/install.ts -->
           <button id="install" hidden>Install the game</button>
         </p>
@@ -94,7 +95,7 @@
 
         <div class="go">
           <button id="start" class="main big" data-focus>Play</button>
-          <button data-sound>Sound on</button>
+          <button id="open-settings">Settings</button>
         </div>
         <div class="controls">
           <div class="shoot">
@@ -125,6 +126,27 @@
       </div>
     </section>
 
+    <!-- Settings. The choices come from src/config.ts -->
+    <section id="settings" class="screen" aria-labelledby="settings-name" hidden>
+      <div class="house">
+        <h2 id="settings-name" class="big">Settings</h2>
+        <fieldset>
+          <legend>Play to</legend>
+          <div id="lengths" class="options"></div>
+        </fieldset>
+        <fieldset>
+          <legend>A basket counts</legend>
+          <div id="scoring" class="options"></div>
+        </fieldset>
+        <div class="rest">
+          <p id="settings-note" role="status"></p>
+          <button data-guarding>Guarding help on</button>
+          <button data-sound>Sound on</button>
+          <button id="settings-done" class="main big" data-focus>Done</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Pause -->
     <section id="paused" class="screen" aria-labelledby="paused-name" hidden>
       <div class="house">
@@ -132,7 +154,7 @@
         <button id="resume" class="main big" data-focus>Resume</button>
         <button id="restart">Restart</button>
         <button id="quit">Quit to title</button>
-        <button id="guarding">Guarding help on</button>
+        <button data-guarding>Guarding help on</button>
         <button data-sound>Sound on</button>
         <ul class="thumbs for-touch">
           <li><b>Shoot, Lay up</b> Hold to jump, let go at the top. A quick tap on Shoot only fakes.</li>

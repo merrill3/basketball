@@ -67,6 +67,8 @@ import {
   walkTo,
 } from './movement.ts';
 import { Rng } from './rng.ts';
+import type { GameRules } from './rules.ts';
+import { STREET_RULES } from './rules.ts';
 import {
   aimFor,
   airTimeOf,
@@ -146,6 +148,8 @@ export interface GameOptions {
   seed: number;
   /** Who starts with the ball. */
   firstBall?: PlayerId;
+  /** What is played for. Without it: first to eleven. */
+  rules?: GameRules;
   /** Hold both players on their marks until `begin` is called, for a title screen. */
   waitForStart?: boolean;
 }
@@ -173,7 +177,13 @@ export class Game {
   needsClear = false;
   shotClock = RULES.shotClock;
   winner: PlayerId | null = null;
+  readonly rules: GameRules;
+  /** Seconds left, in a game with a clock. */
+  clock: number | null;
+  /** The clock ran out on a tie: the next basket wins. */
+  overtime = false;
 
+  private readonly firstBall: PlayerId;
   private waiting: boolean;
   private readonly walk = idleInput();
   private nextOffense: PlayerId;
@@ -192,7 +202,9 @@ export class Game {
   constructor(options: GameOptions) {
     this.rng = new Rng(options.seed);
     this.waiting = options.waitForStart ?? false;
-    this.offense = options.firstBall ?? 0;
+    this.rules = options.rules ?? STREET_RULES;
+    this.clock = this.rules.seconds;
+    this.firstBall = this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
     this.ball = createBall(this.offense);
     this.startCheck(this.offense);
@@ -353,6 +365,19 @@ export class Game {
     this.phaseTime = 0;
     this.deadLength = pause;
     this.nextOffense = nextOffense;
+    if (this.clock === 0 && !this.overtime) this.settle();
+  }
+
+  /** The clock is at zero and nothing is in the air any more. */
+  private settle(): void {
+    const [mine, theirs] = this.score;
+    const tied = mine === theirs;
+    if (tied) {
+      this.overtime = true;
+      // Whoever did not have the first ball of the game has this one.
+      this.nextOffense = other(this.firstBall);
+    } else this.winner = mine > theirs ? 0 : 1;
+    this.events.push({ type: 'timeUp', tied });
   }
 
   /** The next play waits for a ball that is still up at the hoop. */
@@ -1764,7 +1789,7 @@ export class Game {
       return;
     }
     const { shooter, outside } = shot;
-    const points = outside ? RULES.outsidePoints : RULES.insidePoints;
+    const points = outside ? this.rules.outside : this.rules.inside;
     this.score[shooter] += points;
     const stats = this.stats[shooter];
     stats.points += points;
@@ -1783,9 +1808,8 @@ export class Game {
       shot,
       clean: !shot.touchedRim && !shot.touchedBoard,
     });
-    const mine = this.score[shooter];
-    const theirs = this.score[other(shooter)];
-    if (mine >= RULES.target && mine - theirs >= RULES.winBy) this.winner = shooter;
+    const { target } = this.rules;
+    if (this.overtime || (target !== null && this.score[shooter] >= target)) this.winner = shooter;
     this.endPlay(other(shooter), RULES.afterScore, true);
   }
 
@@ -1992,7 +2016,20 @@ export class Game {
       return;
     }
 
-    // The clock waits while a shot is in the air.
+    if (this.clock !== null && !this.overtime) {
+      const before = Math.ceil(this.clock);
+      this.clock = Math.max(0, this.clock - STEP);
+      // A shot that left the hands in time still counts, until it comes down.
+      const shot = ball.owner === null ? ball.shot : null;
+      if (this.clock === 0 && (!shot || shot.blocked || shot.touchedFloor)) {
+        this.endPlay(this.offense, RULES.afterScore);
+        return;
+      }
+      const now = Math.ceil(this.clock);
+      if (now < before && now > 0 && now <= 4) this.events.push({ type: 'clockTick', seconds: now });
+    }
+
+    // The shot clock waits while a shot is in the air.
     if (ball.owner === null && ball.shot) return;
     const before = Math.ceil(this.shotClock);
     this.shotClock -= STEP;
@@ -2002,6 +2039,6 @@ export class Game {
       return;
     }
     const now = Math.ceil(this.shotClock);
-    if (now < before && now <= 4) this.events.push({ type: 'clockTick', seconds: now });
+    if (now < before && now <= 4 && (this.clock === null || this.clock > this.shotClock)) this.events.push({ type: 'clockTick', seconds: now });
   }
 }

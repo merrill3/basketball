@@ -195,7 +195,7 @@ kbd {
     animation: leave 170ms ease-out forwards;
   }
 
-  .shot-clock .low span {
+  #clock.low span {
     animation: tick 180ms ease-out;
   }
 

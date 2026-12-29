@@ -1,6 +1,7 @@
 /** Plays whole games without graphics. Used by the balance report and the tests. */
 import type { Difficulty, OpponentTuning } from '../src/config.ts';
 import { Game, STEP } from '../src/sim/game.ts';
+import type { GameRules } from '../src/sim/rules.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import type { GameEvent, PlayerId, PlayerInput, PlayerStats } from '../src/sim/types.ts';
 import { ScriptedPlayer } from './scripted-player.ts';
@@ -27,8 +28,9 @@ export function playMatch(
   players: [Controller, Controller],
   firstBall: PlayerId,
   onEvent?: (e: GameEvent, game: Game) => void,
+  rules?: GameRules,
 ): MatchResult {
-  const game = new Game({ seed, firstBall });
+  const game = new Game({ seed, firstBall, rules });
   const counts: Record<string, number> = {};
   const limit = (MAX_MINUTES * 60) / STEP;
   for (let i = 0; i < limit && game.phase !== 'over'; i++) {
@@ -50,10 +52,12 @@ export function playMatch(
 }
 
 /** The scripted player (side 0) against the computer opponent (side 1). */
-export function scriptedMatch(seed: number, level: Difficulty | OpponentTuning): MatchResult {
+export function scriptedMatch(seed: number, level: Difficulty | OpponentTuning, rules?: GameRules): MatchResult {
   return playMatch(
     seed,
     [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)],
     (seed % 2) as PlayerId,
+    undefined,
+    rules,
   );
 }

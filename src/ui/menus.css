@@ -1,26 +1,28 @@
 /* Pause and results: the same stack of floors as on the title. */
 
-/* Pause: the game stays in sight behind the menu. */
-#paused {
+/* Pause: the game stays in sight behind the menu. So does the yard behind the settings. */
+:is(#paused, #settings) {
   background: rgb(43 33 28 / 60%);
 }
 
+#settings .house,
 #paused .house {
   width: min(100cqw, max(424 * var(--u), 340px));
 }
 
+#settings :is(h2, legend, #settings-note),
 #paused .house > h2,
 #paused .house > dl {
   background: var(--umber);
 }
 
-#paused h2 {
+:is(#paused, #settings) h2 {
   margin: 0;
   padding: calc(24 * var(--u)) var(--edge) calc(24 * var(--u) - 0.135em);
   font-size: calc(52 * var(--u));
 }
 
-#paused button:not(.main) {
+:is(#paused, #settings) button:not(.main) {
   padding-left: var(--edge);
   font-size: max(15px, calc(18 * var(--u)));
   text-align: left;
@@ -36,6 +38,115 @@
   padding: 0 calc(20 * var(--u)) calc(18 * var(--u)) var(--edge);
   background: var(--umber);
   color: color-mix(in srgb, var(--chalk) 65%, var(--umber));
+}
+
+/* Settings: two rows of choices, big enough for a thumb. */
+#settings fieldset {
+  min-width: 0;
+}
+
+#settings legend {
+  width: 100%;
+  margin-bottom: var(--gap);
+  padding: calc(8 * var(--u)) var(--edge);
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--gap);
+}
+
+.option {
+  position: relative;
+  grid-column: span 2;
+  min-height: max(52px, calc(58 * var(--u)));
+  background: var(--umber);
+  cursor: pointer;
+}
+
+#scoring .option {
+  grid-column: span 3;
+}
+
+.option span {
+  display: grid;
+  gap: 0.5em;
+  align-content: center;
+  height: 100%;
+  padding: 0.6em 0.4em 0.5em calc(14 * var(--u));
+}
+
+.option:nth-child(3n + 1) span,
+#scoring .option:first-child span {
+  padding-left: var(--edge);
+}
+
+.option b {
+  font-size: max(18px, calc(24 * var(--u)));
+}
+
+.option small {
+  font-size: max(13px, calc(14 * var(--u)));
+  line-height: 1;
+}
+
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  background: var(--chalk);
+  color: var(--umber);
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid currentcolor;
+  outline-offset: -5px;
+}
+
+#settings-note {
+  /* Two lines, so that nothing below moves when the words change. */
+  min-height: calc(2.7em + 20 * var(--u));
+  padding: calc(10 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u)) var(--edge);
+}
+
+#settings .rest {
+  display: grid;
+  gap: var(--gap);
+}
+
+@media (max-aspect-ratio: 5/6) {
+  #settings .house {
+    width: 100cqw;
+  }
+}
+
+/* A phone on its side: two blocks next to each other, so that nothing hides below the edge. */
+@media (max-height: 519px) and (min-aspect-ratio: 5/6) {
+  #settings .house {
+    grid-template: auto auto auto / minmax(0, 1fr) minmax(0, 0.8fr);
+    width: min(100cqw, 720px);
+  }
+
+  #settings :is(h2, fieldset) {
+    grid-column: 1;
+  }
+
+  #settings .rest {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: end;
+  }
+
+  #settings .rest :is(p, button, button:not(.main)) {
+    padding-left: calc(20 * var(--u));
+  }
 }
 
 /* Results */
@@ -87,12 +198,14 @@
 
 .floors {
   display: grid;
-  gap: calc(2 * var(--u));
+  /* Many floors are thinner, and so are the gaps. */
+  --gap: min(2 * var(--u), 20 * var(--u) / var(--floors));
+  gap: var(--gap);
   margin-top: calc(8 * var(--u));
 }
 
 .floors i {
-  height: calc(100 * var(--u) / var(--floors) - 2 * var(--u));
+  height: calc(100 * var(--u) / var(--floors) - var(--gap));
   background: var(--you);
 }
 

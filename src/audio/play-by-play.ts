@@ -1,5 +1,6 @@
 import type { GameView } from '../render/view.ts';
 import type { GameEvent, PlayerId } from '../sim/types.ts';
+import { floorsFor } from '../sim/rules.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { Agenda } from './agenda.ts';
 import type { Deck } from './deck.ts';
@@ -54,7 +55,10 @@ export class PlayByPlay {
         if (e.shot.kind === 'dunk' && !e.shot.blocked) deck.play('dunk', LEVEL.dunk);
         break;
       case 'score':
-        this.lightFloors(e.player, e.points, view.score[e.player], view.winner !== null);
+        {
+          const now = floorsFor(view.score[e.player], view.rules);
+          this.lightFloors(e.player, now - floorsFor(view.score[e.player] - e.points, view.rules), now, view.winner !== null);
+        }
         break;
       case 'block':
         deck.play('block', LEVEL.block, { x: e.x, z: e.z });
@@ -93,6 +97,9 @@ export class PlayByPlay {
       case 'violation':
         if (e.kind === 'shotClock') deck.play('horn', LEVEL.horn, { x: SIGNALS.hornX, dull: SIGNALS.hornTreble, bus: 'yard' });
         else deck.play('whistle', LEVEL.whistle, { x: SIGNALS.whistleX, dull: SIGNALS.whistleTreble, bus: 'yard' });
+        break;
+      case 'timeUp':
+        deck.play('horn', LEVEL.horn, { x: SIGNALS.hornX, dull: SIGNALS.hornTreble, bus: 'yard' });
         break;
       case 'over':
         deck.play(e.winner === 0 ? 'lastWhistleWon' : 'lastWhistleLost', LEVEL.lastWhistle, {
@@ -165,13 +172,14 @@ export class PlayByPlay {
   }
 
   /** One clunk for every new floor, a little higher each time. Yours are on the left, the neighbor's on the right. */
-  private lightFloors(player: PlayerId, points: number, score: number, won: boolean): void {
+  /** One click for every floor that comes on, up to `top`. */
+  private lightFloors(player: PlayerId, floors: number, top: number, won: boolean): void {
     const x = player === 0 ? -LIGHTS.x : LIGHTS.x;
-    for (let i = 0; i < points; i++) {
-      const rate = 2 ** (((score - points + i) * LIGHTS.climb) / 12);
+    for (let i = 0; i < floors; i++) {
+      const rate = 2 ** (((Math.min(top, LIGHTS.highest) - floors + i) * LIGHTS.climb) / 12);
       this.agenda.add((won ? LIGHTS.last.first : LIGHTS.first) + i * LIGHTS.gap, () => {
         this.deck.play('light', LEVEL.light, { x, rate });
-        if (won && i === points - 1) this.deck.play('light', LEVEL.light + LIGHTS.last.louder, { x, rate: LIGHTS.last.rate });
+        if (won && i === floors - 1) this.deck.play('light', LEVEL.light + LIGHTS.last.louder, { x, rate: LIGHTS.last.rate });
       });
     }
   }

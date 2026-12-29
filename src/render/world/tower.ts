@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import type { Rng } from '../../sim/rng.ts';
+import { FLOORS } from '../../sim/rules.ts';
 import { lump, tube } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
 import type { Bay } from './facade.ts';
@@ -17,7 +18,7 @@ export const TOWER = {
   width: 17,
   depth: 12,
   floorHeight: 2.8,
-  floors: 11,
+  floors: FLOORS,
   /** Height of the ground floor entrance level below floor 1. */
   base: 1.6,
 };
@@ -25,7 +26,7 @@ export const TOWER = {
 /** Along the front, from the edge next to the gap: the painted stripe, then window and balcony bays in turn. */
 const STRIPE = 2;
 const BAYS = [2.7, 3.45, 2.7, 3.45, 2.7];
-/** Lamps on the roof: one for every point past the eleventh. */
+/** Lamps on the roof: one for every floor that the points are worth past the eleventh. */
 const ROOF_LAMPS = 9;
 /** Paint of the insulation that some people put around their own flat. */
 const PATCHES = [0xa5906c, 0x7d8471, 0x9a7a62, 0x808387, 0xb3a68f];
