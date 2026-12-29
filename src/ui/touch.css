@@ -194,12 +194,12 @@ body[data-controls='touch'] {
   background: var(--chalk);
 }
 
-/* A strip along the foot of your score, above everything the left thumb and its stick can cover. */
+/* A strip along the foot of your score, as wide as that (see hud.ts), above everything the left thumb and its stick can cover. */
 body[data-controls='touch'] #stamina {
   top: calc(112 * var(--u) + var(--safe-top));
   bottom: auto;
   display: block;
-  width: max(min(200 * var(--u), 36cqw), var(--mine, 0px));
+  width: var(--mine, calc(min(200 * var(--u), 36cqw) + var(--safe-left)));
   padding: 4px calc(20 * var(--u)) 5px calc(20 * var(--u) + var(--safe-left));
 }
 

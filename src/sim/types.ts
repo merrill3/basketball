@@ -165,6 +165,8 @@ export interface PlayerState {
   holding: boolean;
   /** 0..1: turned sideways, with the ball tucked away from a close defender. */
   guarded: number;
+  /** 0..1: how well the ball is kept away from a hand. The same, but it goes on during a dribble move and begins with the play. */
+  cover: number;
   /** Running away from the hoop with the ball, back turned to it, and for how many seconds they have run away so far. */
   backTurned: boolean;
   awayRun: number;

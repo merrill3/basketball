@@ -53,7 +53,9 @@ interface Sight {
   /** It is within reach of a hand from here on. */
   loose: number;
   /** How much the dribbler protects it. */
-  guarded: number;
+  cover: number;
+  /** Seconds since the check. */
+  playTime: number;
   period: number;
   dribblePhase: number;
   ballX: number;
@@ -126,6 +128,7 @@ export class Opponent {
   private overplay = 0;
   /** Waits for a good moment to reach for the ball, until then. */
   private eyesBallUntil = 0;
+  private eyesOff = 0;
 
   private watchUntil = 0;
   private readShot = false;
@@ -274,7 +277,8 @@ export class Opponent {
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
     now.loose = looseFrom(foe);
-    now.guarded = foe.guarded;
+    now.cover = foe.cover;
+    now.playTime = game.phaseTime;
     now.period = dribblePeriod(foe);
     now.dribblePhase = foe.dribblePhase;
     now.ballX = ball.pos.x;
@@ -1006,22 +1010,24 @@ export class Opponent {
 
   private maybeSteal(me: PlayerState, seen: Sight, gap: number): void {
     const { rng, tuning, out } = this;
-    if (gap > STEAL.reach + 0.45 || me.stealCooldown > 0 || me.stamina < 18) return;
+    if (seen.playTime < TACTICS.settles || gap > STEAL.reach + 0.45 || me.stealCooldown > 0 || me.stamina < 18) return;
     if (rng.chance(tuning.stealRate * STEP)) {
-      if (rng.chance(tuning.stealPatience)) this.eyesBallUntil = this.clock + rng.range(...TACTICS.eyesBall);
-      else {
+      if (rng.chance(tuning.stealPatience)) {
+        this.eyesBallUntil = this.clock + rng.range(...TACTICS.eyesBall);
+        this.eyesOff = rng.gauss() * TACTICS.eyesOff;
+      } else {
         out.steal = true;
         return;
       }
     }
     if (this.clock < this.eyesBallUntil) {
       // Wait until the ball will be low, near and not behind the dribbler when the hand arrives.
-      const phase = (seen.dribblePhase + (tuning.reaction + 0.09) / seen.period) % 1;
+      const phase = (seen.dribblePhase + Math.max(0, tuning.reaction + 0.09 + this.eyesOff) / seen.period) % 1;
       if (exposureAt(phase) < seen.loose) return;
       const ahead = tuning.reaction * tuning.anticipation;
       const ball = { x: seen.ballX + seen.vx * ahead, z: seen.ballZ + seen.vz * ahead };
       if (Math.hypot(ball.x - me.pos.x, ball.z - me.pos.z) > STEAL.reach - 0.1) return;
-      if (isShielded(me.pos, ball, this.guess(seen), seen.guarded)) return;
+      if (isShielded(me.pos, ball, this.guess(seen), seen.cover)) return;
       this.eyesBallUntil = 0;
       out.steal = true;
     }

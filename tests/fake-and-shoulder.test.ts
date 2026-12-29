@@ -38,7 +38,7 @@ describe('a fake', () => {
   it('sends an opponent up now and then, and less often the more you do it', () => {
     const bites = (before: number): number => {
       let jumps = 0;
-      for (let seed = 1; seed <= 60; seed++) {
+      for (let seed = 1; seed <= 240; seed++) {
         const game = liveGame({ me: [0, 5], foe: [0, 3.9] });
         const foe = new Opponent(1, { ...OPPONENT.medium, stealRate: 0 }, seed);
         for (let i = 0; i < before; i++) {
@@ -50,7 +50,7 @@ describe('a fake', () => {
         const seen = play(game, 1.1, (_, i) => ({ shoot: i * STEP > 0.3 && i * STEP < 0.4 }), (g) => ({ ...foe.update(g) }));
         if (find(seen, 'jump')?.player === 1) jumps++;
       }
-      return jumps / 60;
+      return jumps / 240;
     };
     const fresh = bites(0);
     expect(fresh).toBeGreaterThan(0.15);

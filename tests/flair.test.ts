@@ -139,9 +139,12 @@ describe('playing with the ball', () => {
     const p = game.players[0];
     expect(looseFrom(p)).toBe(STEAL.exposedAt);
     // With a defender close it only leaves the hand for good near the floor.
-    expect(looseFrom({ ...p, guarded: 1 })).toBe(STEAL.guardedAt);
+    expect(looseFrom({ ...p, cover: 1 })).toBe(STEAL.guardedAt);
     play(game, 2, undefined, undefined, () => p.flourish === 'behind');
     expect(looseFrom(p)).toBe(FLAIR.kinds.behind.loose);
+    // Playing with it stays riskier than a plain dribble, but it is no gift.
+    expect(looseFrom({ ...p, cover: 1 })).toBe(STEAL.playingAt);
+    expect(STEAL.playingAt).toBeLessThan(STEAL.guardedAt);
   });
 
   it('stops when somebody gets close, and when the ball is gone', () => {

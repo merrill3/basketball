@@ -674,6 +674,8 @@ export const HAND_MOVES = {
   /** A word on the button stays for this many seconds, or nobody could read it. Only a thumb that has moved this short ago gets a new one sooner. */
   stays: 0.4,
   answer: 0.06,
+  /** With the body on the defender it makes room for Shoulder after this long. */
+  gives: 0.15,
 };
 
 /** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
@@ -838,11 +840,11 @@ export interface FlourishTuning {
  */
 export const FLAIR = {
   kinds: {
-    between: { time: 0.5, height: 0.62, carry: 0.08, most: 3.6, room: 1.05, loose: 0.36 },
-    behind: { time: 0.56, height: 0.74, carry: 0.3, most: 4.4, room: 1.05, loose: 0.38 },
+    between: { time: 0.5, height: 0.62, carry: 0.08, most: 3.6, room: 1.27, loose: 0.36 },
+    behind: { time: 0.56, height: 0.74, carry: 0.3, most: 4.4, room: 1.27, loose: 0.38 },
     front: { time: 0.44, height: 0.56, carry: 0.06, most: 3.6, room: 1.3, loose: 0.26 },
     inOut: { time: 0.56, height: 0.72, carry: 0.36, most: 4.4, room: 1.5, loose: 0.32 },
-    pound: { time: 0.46, height: 0.8, carry: 0.05, most: 3.8, room: 1.05, loose: 0.42 },
+    pound: { time: 0.46, height: 0.8, carry: 0.05, most: 3.8, room: 1.27, loose: 0.42 },
     high: { time: 0.98, height: 1.5, carry: 0.03, most: 3, room: 1.4, loose: 0.3 },
   } as Record<Flourish, FlourishTuning>,
   /** On a jog the body is up, so the ball comes up to at least this height in the hand. */
@@ -917,6 +919,11 @@ export const STEAL = {
   exposedAt: 0.45,
   /** With a defender close the dribbler keeps the ball low and tight: only so near the floor can a hand get in. */
   guardedAt: 0.75,
+  /** The same while the dribbler plays with the ball: a little easier. */
+  playingAt: 0.72,
+  /** Share of all that care that is left in the middle of a crossover, a spin or a step back, and how near the floor the ball has to be then. */
+  moving: 0.6,
+  crossingAt: 0.9,
   /** The ball is protected when the dribbler's body is within this distance of your reach. With you close, the other arm is out as well. */
   shield: 0.27,
   guardedShield: 0.38,
@@ -1138,6 +1145,9 @@ export const TACTICS = {
   releaseTime: 0.54,
   /** Once it has its eyes on the ball it waits for a good moment to reach for this long, in seconds. */
   eyesBall: [0.6, 1.4] as [number, number],
+  /** They judge that moment wrong by so many seconds (standard deviation), and let the first moments of a play pass. */
+  eyesOff: 0.05,
+  settles: 0.35,
   /** How long it goes at an opening after you miss a steal or lose your balance. */
   openingTime: 0.5,
   /** Shortest and longest wait at the top before its first step, so nobody can time a steal by the clock. */
@@ -1297,7 +1307,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],
-    stealRate: 2,
+    stealRate: 3,
     stealPatience: 0.92,
     crossoverChance: 0.65,
     showChance: 0.45,

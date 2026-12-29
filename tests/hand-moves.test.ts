@@ -256,3 +256,16 @@ describe('a hesitation', () => {
     expect(['gather', 'shoot']).toContain(other.players[0].action);
   });
 });
+
+describe('a thumb that sweeps to the other side', () => {
+  it('passes the middle on its way, and still gets the crossover', () => {
+    for (const middle of [0, 1, 3, 10]) {
+      for (const wait of [0.02, 0.1, 0.3, 0.5]) {
+        const game = liveGame({ me: [-3, 8], foe: [-1.4, 5.6] });
+        const at = 60 + middle + Math.round(wait / STEP);
+        const seen = play(game, 1.4, (i) => ({ moveX: i < 60 ? 1 : i < 60 + middle ? 0 : -1, crossover: i >= at && i < at + 3 }));
+        expect(did(seen), `${middle} steps in the middle, ${wait} s later`).toEqual(['cross']);
+      }
+    }
+  });
+});

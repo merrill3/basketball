@@ -288,6 +288,7 @@ export class Game {
       each.shot = null;
       each.holding = each === p;
       each.guarded = 0;
+      each.cover = 0;
       each.backTurned = false;
       each.awayRun = 0;
       each.noGrab = 0;
@@ -463,7 +464,10 @@ export class Game {
       const steps = Math.hypot(input.moveX, input.moveZ) > 0.2;
       p.holding = this.phase === 'live' && !steps && this.phaseTime < RULES.checkHold;
     }
-    p.guarded += ((hasBall ? this.threatTo(p) : 0) - p.guarded) * Math.min(1, STEP / 0.1);
+    const threat = hasBall ? this.threatTo(p) : 0;
+    const shows = p.holding || (p.action !== 'free' && p.action !== 'shoulder');
+    p.guarded += ((shows ? 0 : threat) - p.guarded) * Math.min(1, STEP / 0.1);
+    p.cover += (threat * (isHandMove(p) ? STEAL.moving : 1) - p.cover) * Math.min(1, STEP / 0.1);
     p.stealBuffer = stealDown ? CONTROLS.inputBuffer : Math.max(0, p.stealBuffer - STEP);
     p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
     this.rememberRun(p, hasBall, pushed);
@@ -644,7 +648,6 @@ export class Game {
 
   /** How much a dribbler has to protect the ball: a defender close by, and not beaten yet. */
   private threatTo(p: PlayerState): number {
-    if ((p.action !== 'free' && p.action !== 'shoulder') || p.holding) return 0;
     const foe = this.players[other(p.id)];
     const gap = flatDistance(p.pos, foe.pos);
     const near = 1 - clamp01((gap - DRIBBLE.guardNear) / (DRIBBLE.guardFar - DRIBBLE.guardNear));
@@ -1405,7 +1408,7 @@ export class Game {
     const p = this.players[id];
     const foe = this.players[other(id)];
     const ready = this.phase === 'live' && this.ball.owner === id && p.action === 'free' && p.crossoverCooldown <= 0;
-    if (!ready || this.pressGives(id) !== 'cross' || caughtBy(foe, flatDistance(p.pos, foe.pos)) <= 0) return 0;
+    if (!ready || this.handMove(id) !== 'cross' || this.pressGives(id) !== 'cross' || caughtBy(foe, flatDistance(p.pos, foe.pos)) <= 0) return 0;
     return p.sinceOut < FLAIR.beat ? 1 : beatAhead(p);
   }
 
@@ -1449,7 +1452,8 @@ export class Game {
     p.sinceWas = anew ? Infinity : p.sinceWas + STEP;
     if (!anew && p.handMove === move) return;
     // A word stays until it can be read and answered, unless the thumb asks for something else or it has become impossible.
-    const asked = p.heldFor < HAND_MOVES.answer && move !== 'cross';
+    // On its way from one side to the other a thumb passes words that nobody meant and nobody could read. A shoulder waits only a little.
+    const asked = (move === 'shoulder' && p.handMoveFor >= HAND_MOVES.gives) || (p.heldFor < HAND_MOVES.answer && (move !== 'cross' || p.handMoveFor < HAND_MOVES.readable));
     if (!anew && !asked && p.handMoveFor < HAND_MOVES.stays && this.canStill(p, p.handMove)) return;
     if (!anew && p.handMoveFor >= HAND_MOVES.readable) {
       p.handMoveWas = p.handMove;
@@ -1468,6 +1472,8 @@ export class Game {
     const pushed = Math.hypot(p.heldX, p.heldZ);
     const straight = pushed < 0.2 ? 0 : (p.heldX * ahead.x + p.heldZ * ahead.z) / pushed;
     if (move === 'spin') return !foe.airborne && gap < SPIN.range + SPIN.keep + SPIN.late && straight > -0.3;
+    // Without a push, or not at all.
+    if (move === 'hesitation') return pushed < 0.2;
     return move !== 'stepBack' || straight < 0.3;
   }
 
@@ -1787,7 +1793,7 @@ export class Game {
     if (d > STEAL.reach) return false;
     const angle = Math.abs(wrapAngle(yawOf(dx, dz) - p.facing));
     if (d > 0.2 && angle > radians(STEAL.halfAngle)) return false;
-    return !isShielded(p.pos, ball.pos, foe.pos, foe.guarded);
+    return !isShielded(p.pos, ball.pos, foe.pos, foe.cover);
   }
 
   private winSteal(p: PlayerState): void {

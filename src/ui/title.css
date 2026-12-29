@@ -182,7 +182,7 @@
 }
 
 /* While the game loads there are no windows yet to hang anything on, and nothing to press. */
-body:not([data-ready]) :is(#levels, #open-settings) {
+body:not([data-ready]) :is(#levels, #practice, #open-settings) {
   visibility: hidden;
 }
 

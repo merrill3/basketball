@@ -233,4 +233,14 @@ describe('the opponent plays basketball', () => {
     expect(has(seen, 'cleared')).toBe(true);
     expect(has(seen, 'shot')).toBe(false);
   });
+
+  it('does not get the ball for free from somebody who only waits with it', () => {
+    let lost = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = liveGame({ seed, me: [0, 7.9], foe: [0, 6.4] });
+      const foe = new Opponent(1, 'hard', seed);
+      if (has(play(g, 8, () => ({}), (game) => foe.update(game)), 'steal')) lost++;
+    }
+    expect(lost / 40).toBeLessThan(0.3);
+  });
 });

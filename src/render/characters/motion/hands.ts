@@ -59,6 +59,8 @@ const THROWN = 18;
 const PASS = 0.36;
 /** Meters per second at which a hand that is closer than that comes out. */
 const AWAY = 1.2;
+/** And no faster than this on the way around it. */
+const AROUND = 12;
 /** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
 const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
 /**
@@ -103,6 +105,8 @@ class Hand {
   readonly curl = new Spring(0.4);
   /** Seconds in which the arm still comes down slowly. */
   sinks = 0;
+  /** On its way around the shoulder. */
+  around = false;
 }
 
 /** The hand of this player has met the shot of the other one. */
@@ -235,7 +239,13 @@ export class Hands {
       const near = Math.min(PASS, goal.distanceTo(shoulder), h.last.distanceTo(shoulder) + AWAY * dt);
       h.goal.copy(goal);
       goal.add(h.gap);
-      this.passShoulder(body, near);
+      // The way around the shoulder can end with a sudden step: then the hand takes its time.
+      const pushed = this.passShoulder(body, near);
+      if (pushed || h.around) {
+        goal.sub(h.last);
+        h.around = pushed || goal.length() > AROUND * dt;
+        goal.clampLength(0, AROUND * dt).add(h.last);
+      }
       h.speed.copy(goal).sub(h.last).divideScalar(dt);
     } else if (dt <= 0) {
       const near = Math.min(PASS, goal.distanceTo(shoulder));
@@ -270,13 +280,14 @@ export class Hands {
     body.setHand(side, fingers, palm, curl);
   }
 
-  /** Moves a goal that is too close to the shoulder out to `near`, and the closer it is the more to the front. */
-  private passShoulder(body: Body, near: number): void {
+  /** Moves a goal that is too close to the shoulder out to `near`, and the closer it is the more to the front. True if it was too close. */
+  private passShoulder(body: Body, near: number): boolean {
     elbow.copy(goal).sub(shoulder);
     const far = elbow.length();
-    if (far >= near) return;
+    if (far >= near) return false;
     elbow.addScaledVector(body.chest.z, -1.6 * (near - far)).setLength(near);
     goal.copy(shoulder).add(elbow);
+    return true;
   }
 
   /** Where the pose and the arm swing put the wrist. */

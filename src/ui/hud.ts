@@ -81,6 +81,9 @@ export class Hud {
 
   constructor() {
     this.stamina.style.setProperty('--again', `${(100 * STAMINA.sprintAgainAt) / STAMINA.max}%`);
+    // The strip of stamina below your score on a phone is as wide as the score.
+    const plate = byId('my-score').parentElement!;
+    new ResizeObserver(() => this.el.style.setProperty('--mine', `${plate.offsetWidth}px`)).observe(plate);
   }
 
   setVisible(on: boolean): void {
@@ -151,7 +154,10 @@ export class Hud {
         else this.announce('Stolen', '', 'bad');
         break;
       case 'crossover':
-        if (e.player === 0 && e.caught > 0.5) this.announce('On the beat', 'Caught them leaning', 'good');
+        if (e.player !== 0) break;
+        if (e.caught > 0.5) this.announce('On the beat', 'Caught them leaning', 'good');
+        // Whoever practices wants to know that the press was right, even if it did not do much.
+        else if (e.caught > 0 && isPractice(view.rules)) this.announce('On the beat', 'It bites more once they move', 'good');
         break;
       case 'shoulder':
         if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '', e.player === 0 ? 'bad' : 'good');
