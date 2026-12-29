@@ -97,6 +97,10 @@ are in [`src/config.ts`](src/config.ts).
   used to be hit so low that it lay almost dead on the ground.
 - Loose balls are picked up from .78 m away, for both players. Farther than an arm the ball would jump into
   the hands by itself, so it stops there. The one who lost it needs a moment longer than the thief.
+- Taking the ball away was the easiest way to win: one press after the other got six steals a game from Ostap. Now a hand
+  has to come a little closer, and a dribbler who faces you keeps more of the ball to themselves. The same presses get about two.
+  In return the opponents reach more often, and wait for a moment when the ball is open: about 1.5 to 2 steals a game for Ostap,
+  one for Lesia, one in two games for Tymko.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
   ball. A ball in both hands cannot be stolen, and reaching for it does nothing.
 - Q cuts back against the way you are going. Standing still, it goes toward your
@@ -121,7 +125,9 @@ are in [`src/config.ts`](src/config.ts).
 - The dribble moves share that button too. The stick says what you want anyway: at them, away from them, or
   neither. The direction counts from the defender if they stand between you and the hoop, and from the hoop if not.
 - What the button says holds a little longer than it takes to appear, so a thumb that shakes does not change the move.
-  If the word changes only because the players moved, a press in the next 0.2 s still gives the move it said before.
+  A word that only changes because the players moved stays for at least 0.4 s if that move would still work, and a press in the
+  0.2 s after a change gives the move that could be read before. A word that was there for less than 0.12 s does not count.
+- A step back goes straight away from the defender if the stick no longer pulls away when it begins.
 - A spin goes away from the hand with the ball, unless the stick leans clearly to the other side.
   A clear pull away beats the shoulder at once.
 - A dribble move beats somebody the same way a crossover does: whoever still goes the wrong way a moment later
@@ -134,6 +140,9 @@ are in [`src/config.ts`](src/config.ts).
   on the beat. Until the time to read a crossover is over, the defender's legs push up to 55% less hard the right way:
   about 0.2 s for somebody who slides along, 0.07 s from a stand, next to nothing with set feet. Every time makes the
   next one weaker for a while. A fancy dribble without a crossover does nothing at all, and a short message says when it worked.
+- The light for the beat exists only in practice. Against the neighbors it would play the game for you. There the defender also
+  never gets wary of it, so that you can try it again and again.
+- The ring under you gets thick once your feet are set, after 0.16 s without moving, but only while the other one has the ball.
 - The opponents do it too: Tymko hardly ever, Ostap most. Both players can take the ball a little earlier out of a fancy dribble.
 - A press of Shoot during a step back or a hesitation waits for the feet and then goes straight into the shot.
 - Opponents step back only against a defender who backs up, and drive past one who then comes flying.
@@ -251,7 +260,8 @@ are in [`src/config.ts`](src/config.ts).
   with it, Jump and Steal without it, Rebound while nobody has it. The small one does what it said when you
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
-  tiny and stay above the thumbs. The stamina hangs below your score.
+  tiny and stay above the thumbs. The stamina is a strip at the foot
+  of your score, where neither thumb nor stick gets.
 - The buttons stay plain and round, with a word and no picture.
 - The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot.
   While the ball is loose it only gets a light edge, and turns white once you are on your way to the ball.

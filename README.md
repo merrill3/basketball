@@ -96,7 +96,8 @@ their own habits: Tymko shows off, Lesia is low and quick, Ostap pounds.
 is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
 somebody who stands still with set feet and faces you it does nothing but cost you your stride:
 opponents set theirs now and then, so do not lean on them for long.
-On defense that is your answer as well: let go of the stick and hold your ground.
+On defense that is your answer as well: let go of the stick and hold your ground. The ring under you
+gets thick the moment your feet are set.
 
 **Near the hoop:** a shot while moving toward the rim becomes a layup. Sprint at it
 with some stamina left and it becomes a dunk, unless somebody stands in the way. Which
@@ -139,7 +140,8 @@ the hoop still decides who gets it. A press at their shot counts too, and pushin
 roughly toward the ball is enough to run to the right spot. Pull the stick away for a moment to call it off.
 After your own block or a steal that knocks the ball loose you go after it by yourself.
 
-**Steals and loose balls:** three of four steals land in your hands at once. The others knock the
+**Steals and loose balls:** wait for an open ball. Whoever guards it with their body, or has you right in front of them,
+loses it far less often, so pressing Steal over and over gets you little. Three of four steals land in your hands at once. The others knock the
 ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
 your knees already bent for a jump. The opponent has the same reach.
 
@@ -153,6 +155,11 @@ run along with them instead of past them. A light push is enough to keep up, a r
 ends at arm's length, and your direction bends by at most 35 degrees. With no push it does
 nothing, and a hard push against their run switches it off for as long as you keep at it.
 The opponent has nothing like it. The pause menu turns it off.
+
+**Practice:** the button next to Play starts a game against a bot that is far easier than anybody from the block.
+There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the
+beat: a ring closes in on it while the ball is on its way down between the legs, and it lights up when a crossover would be on
+the beat. With a keyboard a small Q does the same.
 
 ## Rules
 
@@ -199,9 +206,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 93% | 10.9 : 7.2 | 2.5 |
-| Medium | 63% | 10.1 : 9.1 | 2.4 |
-| Hard | 28% | 8.8 : 10.5 | 2.3 |
+| Easy | 94% | 11.0 : 7.3 | 2.5 |
+| Medium | 58% | 10.1 : 9.5 | 2.4 |
+| Hard | 28% | 8.4 : 10.5 | 2.2 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
