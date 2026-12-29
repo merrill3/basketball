@@ -99,8 +99,10 @@ are in [`src/config.ts`](src/config.ts).
   the hands by itself, so it stops there. The one who lost it needs a moment longer than the thief.
 - Taking the ball away was the easiest way to win: one press after the other got six steals a game from Ostap. Now a hand
   has to come a little closer, and a dribbler who faces you keeps more of the ball to themselves. The same presses get about two.
-  In return the opponents reach more often, and wait for a moment when the ball is open: about 1.5 to 2 steals a game for Ostap,
-  one for Lesia, one in two games for Tymko.
+  In return the opponents reach more often, and wait for a moment when the ball is open. How often that works depends on you:
+  Ostap gets about three a game from somebody who strolls around in front of him, and less than one from somebody who goes at once
+  or shields the ball. Lesia and Tymko get fewer. Nobody reaches in the first third of a second after the check.
+- A fancy dribble is only a little easier to steal than a plain one, and players begin one only with the defender out of reach.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
   ball. A ball in both hands cannot be stolen, and reaching for it does nothing.
 - Q cuts back against the way you are going. Standing still, it goes toward your
@@ -123,7 +125,7 @@ are in [`src/config.ts`](src/config.ts).
   button under the thumb. The stick decides: straight into a defender within arm's length it is a shoulder,
   any other way a crossover. The button says which.
 - The dribble moves share that button too. The stick says what you want anyway: at them, away from them, or
-  neither. The direction counts from the defender if they stand between you and the hoop, and from the hoop if not.
+  neither. The shoulder waits until you have leaned on them for 0.15 s, so that brushing past does not start one. The direction counts from the defender if they stand between you and the hoop, and from the hoop if not.
 - What the button says holds a little longer than it takes to appear, so a thumb that shakes does not change the move.
   A word that only changes because the players moved stays for at least 0.4 s if that move would still work, and a press in the
   0.2 s after a change gives the move that could be read before. A word that was there for less than 0.12 s does not count.

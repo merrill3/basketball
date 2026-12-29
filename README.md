@@ -89,7 +89,7 @@ low from hand to hand, in and out, hard pounds, way up high. There is no button 
 and by themselves they do nothing to a defender. But press Cross just as the ball comes up from between the legs, from
 behind the back or out of an in-and-out, and you are **on the beat**: a defender on the move pushes off about 0.2 s
 later than usual. Feet that are set hardly fall for it, and the same defender falls for it less right after.
-In return the ball is a little easier to steal while it is on such a way. The same goes for the opponents, and each has
+The ball is a little easier to steal while it is on such a way, so they stop when somebody comes close. The same goes for the opponents, and each has
 their own habits: Tymko shows off, Lesia is low and quick, Ostap pounds.
 
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
@@ -141,7 +141,7 @@ roughly toward the ball is enough to run to the right spot. Pull the stick away 
 After your own block or a steal that knocks the ball loose you go after it by yourself.
 
 **Steals and loose balls:** wait for an open ball. Whoever guards it with their body, or has you right in front of them,
-loses it far less often, so pressing Steal over and over gets you little. Three of four steals land in your hands at once. The others knock the
+loses it far less often, so pressing Steal over and over gets you little. The opponents wait for an open ball too: do not stroll around in front of them with it. Three of four steals land in your hands at once. The others knock the
 ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
 your knees already bent for a jump. The opponent has the same reach.
 
@@ -206,9 +206,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 94% | 11.0 : 7.3 | 2.5 |
-| Medium | 58% | 10.1 : 9.5 | 2.4 |
-| Hard | 28% | 8.4 : 10.5 | 2.2 |
+| Easy | 95% | 11.0 : 7.1 | 2.5 |
+| Medium | 59% | 10.0 : 9.5 | 2.5 |
+| Hard | 26% | 8.6 : 10.6 | 2.3 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

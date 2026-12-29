@@ -1307,7 +1307,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],
-    stealRate: 3,
+    stealRate: 2.5,
     stealPatience: 0.92,
     crossoverChance: 0.65,
     showChance: 0.45,
