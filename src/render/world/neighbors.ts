@@ -1,7 +1,7 @@
 import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
-import type { Difficulty } from '../../config.ts';
+import type { PersonId } from '../../config.ts';
 import { smooth } from '../../sim/vec.ts';
-import { LEVELS } from '../../ui/opponents.ts';
+import { NEIGHBORS } from '../../people.ts';
 import { LAYER } from './facade.ts';
 import { LOOKOUTS } from './lookouts.ts';
 import { windowSpot } from './tower.ts';
@@ -23,9 +23,9 @@ interface Figure {
   rock: number;
 }
 
-const FIGURES: Record<Difficulty, Figure> = {
+const FIGURES: Record<PersonId, Figure> = {
   // Tymko: thin neck, a mop of hair, and he waves with the whole arm.
-  easy: {
+  tymko: {
     body: [
       [[-0.15, -0.1], [0.14, -0.1], [0.17, 0.5], [0.06, 0.6], [0.045, 0.72], [-0.045, 0.72], [-0.06, 0.6], [-0.17, 0.5]],
       [[-0.17, 0.5], [-0.31, 0.12], [-0.24, 0.03], [-0.08, 0.42]],
@@ -35,7 +35,7 @@ const FIGURES: Record<Difficulty, Figure> = {
     rock: 0.03,
   },
   // Lesia: hand on the hip, the braid over her shoulder.
-  medium: {
+  lesia: {
     body: [
       [[-0.14, -0.1], [0.15, -0.1], [0.13, 0.2], [0.18, 0.5], [0.06, 0.6], [0.05, 0.7], [-0.05, 0.7], [-0.06, 0.6], [-0.18, 0.5], [-0.12, 0.2]],
       [[0.17, 0.52], [0.37, 0.24], [0.33, 0.17], [0.13, 0.04], [0.12, 0.12], [0.26, 0.24], [0.1, 0.46]],
@@ -46,7 +46,7 @@ const FIGURES: Record<Difficulty, Figure> = {
     rock: 0.02,
   },
   // Ostap: a wall with a beard. He lifts his mug, and that is the whole greeting.
-  hard: {
+  ostap: {
     body: [
       [[-0.27, -0.1], [0.27, -0.1], [0.29, 0.2], [0.31, 0.48], [0.14, 0.61], [0.1, 0.7], [-0.1, 0.7], [-0.14, 0.61], [-0.31, 0.48], [-0.29, 0.2]],
       [[-0.31, 0.49], [-0.45, 0.22], [-0.38, 0.06], [-0.26, -0.02], [-0.2, 0.1], [-0.27, 0.2], [-0.2, 0.42]],
@@ -71,10 +71,10 @@ class Neighbor {
   private near = 0;
   private time = 0;
 
-  constructor(level: Difficulty) {
-    this.figure = FIGURES[level];
-    const at = windowSpot(LOOKOUTS[level], new Vector3());
-    this.x = at.x + LOOKOUTS[level].stand;
+  constructor(person: PersonId) {
+    this.figure = FIGURES[person];
+    const at = windowSpot(LOOKOUTS[person], new Vector3());
+    this.x = at.x + LOOKOUTS[person].stand;
     this.y = at.y - 0.72;
     // Between the glass and the frame.
     this.group.position.set(at.x, this.y, at.z + LAYER * 1.9);
@@ -107,14 +107,14 @@ class Neighbor {
 /** The people you can call down, seen against the light of their own windows on the title screen. */
 export class Neighbors {
   readonly group = new Group();
-  private readonly all = LEVELS.map((level) => ({ level, figure: new Neighbor(level) }));
+  private readonly all = NEIGHBORS.map((person) => ({ person, figure: new Neighbor(person) }));
 
   constructor() {
     for (const { figure } of this.all) this.group.add(figure.group);
   }
 
   /** `at` is who stands at the window, or null while a game runs. */
-  update(at: Difficulty | null, dt: number): void {
-    for (const { level, figure } of this.all) figure.update(level === at, dt);
+  update(at: PersonId | null, dt: number): void {
+    for (const { person, figure } of this.all) figure.update(person === at, dt);
   }
 }

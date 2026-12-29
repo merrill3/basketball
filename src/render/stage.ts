@@ -1,4 +1,4 @@
-import type { Difficulty, Rival } from '../config.ts';
+import type { PersonId, Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import type { Footfall, GameView } from './view.ts';
 
@@ -22,7 +22,7 @@ export interface Stage {
   /** Changes the picture and returns how many seconds the camera needs to get there. */
   setShot(shot: Shot): number;
   /** Where that neighbor's window is on screen, in CSS pixels. */
-  windowOnScreen(level: Difficulty): { x: number; y: number };
+  windowOnScreen(person: PersonId): { x: number; y: number };
   /**
    * Draws one frame. `events` are the game events since the last frame. `dt` is
    * real time, `gameDt` is game time and is 0 while paused.

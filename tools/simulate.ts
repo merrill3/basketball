@@ -10,14 +10,14 @@
 import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import type { Difficulty } from '../src/config.ts';
+import type { PersonId } from '../src/config.ts';
 import { COURT } from '../src/config.ts';
 import type { PlayerStats } from '../src/sim/types.ts';
 import { scriptedMatch } from './match.ts';
 import type { LabShot } from './shot-lab.ts';
 import { percentage } from './shot-lab.ts';
 
-const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
+const NEIGHBORS: PersonId[] = ['tymko', 'lesia', 'ostap'];
 const DISTANCES = [3, 4.5, 5.8, 7, 8.5];
 /** Straight on, from the wing and near the corner. */
 const ANGLES = [0, 35, 70];
@@ -37,7 +37,7 @@ const CONDITIONS: [string, Omit<LabShot, 'distance'>][] = [
 
 type Job =
   | { type: 'shots'; row: number; column: number }
-  | { type: 'games'; level: Difficulty; from: number; count: number };
+  | { type: 'games'; level: PersonId; from: number; count: number };
 
 interface GameTotals {
   games: number;
@@ -135,7 +135,7 @@ function printGames(answers: Answer[]): boolean {
   console.log('            games   finished   scripted player wins   average score   minutes   shooting');
   const rates: number[] = [];
   let allFinished = true;
-  for (const level of LEVELS) {
+  for (const level of NEIGHBORS) {
     const sum = emptyTotals();
     for (const { job, totals } of answers) {
       if (job.type !== 'games' || job.level !== level || !totals) continue;
@@ -179,7 +179,7 @@ async function main(): Promise<void> {
   const shotJobs: Job[] = CONDITIONS.flatMap((_, row) =>
     DISTANCES.map((_d, column): Job => ({ type: 'shots', row, column })),
   );
-  const gameJobs: Job[] = LEVELS.flatMap((level) =>
+  const gameJobs: Job[] = NEIGHBORS.flatMap((level) =>
     Array.from({ length: Math.ceil(games / GAMES_PER_JOB) }, (_, i): Job => {
       const from = i * GAMES_PER_JOB + 1;
       return { type: 'games', level, from, count: Math.min(GAMES_PER_JOB, games - i * GAMES_PER_JOB) };

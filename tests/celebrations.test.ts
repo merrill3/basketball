@@ -13,7 +13,7 @@ import type { Look } from '../src/render/characters/shape/outfits.ts';
 import type { GameView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { Game } from '../src/sim/game.ts';
-import type { Difficulty } from '../src/config.ts';
+import type { PersonId } from '../src/config.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { wrapAngle } from '../src/sim/vec.ts';
 import type { GameEvent, PlayerId, ShotFlight } from '../src/sim/types.ts';
@@ -124,7 +124,7 @@ describe('celebrations', () => {
 
   it('are over as soon as the ball is live or in their hands', () => {
     for (const end of ['live', 'ball'] as const) {
-      const stage = new Stage('easy');
+      const stage = new Stage('tymko');
       stage.run(0.6, [score('dunk')]);
       expect(stage.mover.mood.share).toBeGreaterThan(0.9);
       if (end === 'live') stage.game.phase = 'live';
@@ -177,7 +177,7 @@ describe('celebrations', () => {
   });
 
   it("slap the floor with Lesia's hands and not above it", () => {
-    const stage = new Stage('medium', { ...STYLES.medium, thrilled: [SHOWS.slap] });
+    const stage = new Stage('lesia', { ...STYLES.lesia, thrilled: [SHOWS.slap] });
     const heights: number[] = [];
     stage.run(1.4, [score('dunk')], () => heights.push(stage.palm(1).y));
     expect(Math.min(...heights)).toBeGreaterThan(0.01);
@@ -187,7 +187,7 @@ describe('celebrations', () => {
   it('turn the short way and never snap, in whole endings of games', () => {
     const bad: string[] = [];
     let turns = 0;
-    for (const level of ['easy', 'medium', 'hard'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
+    for (const level of ['tymko', 'lesia', 'ostap'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
     expect(turns).toBeGreaterThan(SEEDS);
     expect(bad).toEqual([]);
   });
@@ -196,7 +196,7 @@ describe('celebrations', () => {
 const SEEDS = Number(process.env.SEEDS ?? 4);
 
 /** Plays from 8 to 8 to the end and twelve seconds on. Notes jumps of a body and turns that go the long way. */
-function ending(level: Difficulty, seed: number, bad: string[]): number {
+function ending(level: PersonId, seed: number, bad: string[]): number {
   const game = new Game({ seed, firstBall: (seed % 2) as PlayerId });
   game.score[0] = game.score[1] = 8;
   const players = [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)] as const;

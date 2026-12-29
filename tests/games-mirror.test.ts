@@ -8,7 +8,7 @@ it('gives neither side an advantage when both play the same way', () => {
   for (let seed = 0; seed < games; seed++) {
     const r = playMatch(
       seed,
-      [new Opponent(0, 'medium', seed * 3 + 1), new Opponent(1, 'medium', seed * 5 + 2)],
+      [new Opponent(0, 'lesia', seed * 3 + 1), new Opponent(1, 'lesia', seed * 5 + 2)],
       (seed % 2) as 0 | 1,
     );
     expect(r.finished).toBe(true);

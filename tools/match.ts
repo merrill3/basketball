@@ -1,5 +1,5 @@
 /** Plays whole games without graphics. Used by the balance report and the tests. */
-import type { Difficulty, HandleName, OpponentTuning } from '../src/config.ts';
+import type { PersonId, HandleName, OpponentTuning } from '../src/config.ts';
 import { OPPONENT } from '../src/config.ts';
 import { Game, STEP } from '../src/sim/game.ts';
 import type { GameRules } from '../src/sim/rules.ts';
@@ -54,7 +54,7 @@ export function playMatch(
 }
 
 /** The scripted player (side 0) against the computer opponent (side 1). */
-export function scriptedMatch(seed: number, level: Difficulty | OpponentTuning, rules?: GameRules): MatchResult {
+export function scriptedMatch(seed: number, level: PersonId | OpponentTuning, rules?: GameRules): MatchResult {
   return playMatch(
     seed,
     [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)],

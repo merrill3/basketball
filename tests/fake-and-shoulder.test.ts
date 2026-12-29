@@ -40,7 +40,7 @@ describe('a fake', () => {
       let jumps = 0;
       for (let seed = 1; seed <= 240; seed++) {
         const game = liveGame({ me: [0, 5], foe: [0, 3.9] });
-        const foe = new Opponent(1, { ...OPPONENT.medium, stealRate: 0 }, seed);
+        const foe = new Opponent(1, { ...OPPONENT.lesia, stealRate: 0 }, seed);
         for (let i = 0; i < before; i++) {
           game.events.length = 0;
           game.events.push({ type: 'fake', player: 0 });
@@ -91,7 +91,7 @@ describe('a fake', () => {
   });
 
   it('beats a blocker: a shot right after it is blocked less often than a plain one', () => {
-    const blocked = (level: 'easy' | 'medium' | 'hard', fakes: boolean): number => {
+    const blocked = (level: 'tymko' | 'lesia' | 'ostap', fakes: boolean): number => {
       let count = 0;
       for (let seed = 1; seed <= 80; seed++) {
         const game = liveGame({ seed, me: [0, 5], foe: [0, 3.8] });
@@ -110,7 +110,7 @@ describe('a fake', () => {
       return count;
     };
     let [plain, after] = [0, 0];
-    for (const level of ['easy', 'medium', 'hard'] as const) {
+    for (const level of ['tymko', 'lesia', 'ostap'] as const) {
       plain += blocked(level, false);
       after += blocked(level, true);
     }
@@ -214,7 +214,7 @@ describe('a shoulder', () => {
   });
 
   it('is held now and then by the opponents, the hard one most', () => {
-    const held = (level: 'medium' | 'hard'): number => {
+    const held = (level: 'lesia' | 'ostap'): number => {
       let count = 0;
       for (let seed = 1; seed <= 200; seed++) {
         const game = liveGame({ seed, me: [0, 7.7], foe: [0, 5] });
@@ -238,7 +238,7 @@ describe('a shoulder', () => {
       }
       return count / 200;
     };
-    const [medium, hard] = [held('medium'), held('hard')];
+    const [medium, hard] = [held('lesia'), held('ostap')];
     expect(medium).toBeGreaterThan(0.08);
     expect(hard).toBeGreaterThan(medium);
     expect(hard).toBeLessThan(0.6);

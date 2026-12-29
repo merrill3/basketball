@@ -1,4 +1,4 @@
-import type { Difficulty, Rival } from './config.ts';
+import type { PersonId, Rival } from './config.ts';
 import { FEEL, GAME_LENGTHS, OPPONENT, RULES, SCORING } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
@@ -16,7 +16,7 @@ import { practiceRules, rulesOf } from './sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { byId } from './ui/dom.ts';
-import { OPPONENTS } from './ui/opponents.ts';
+import { PEOPLE, personFrom } from './people.ts';
 import type { Screen } from './ui/ui.ts';
 import { Ui } from './ui/ui.ts';
 
@@ -53,7 +53,6 @@ const stored = {
   },
 };
 
-const isLevel = (v: string | null): v is Difficulty => v === 'easy' || v === 'medium' || v === 'hard';
 
 /** What was stored, or the first of the list if this version does not know it. */
 const oneOf = <T extends string>(all: readonly T[], v: string | null): T => all.find((each) => each === v) ?? all[0];
@@ -73,7 +72,7 @@ export class App {
   onTitle: () => void = () => {};
 
   private screen: Screen = 'title';
-  private level: Difficulty;
+  private person: PersonId;
   /** Who is on the court now: the neighbor you picked, or the practice bot. */
   private rival: Rival;
   private length: GameLength;
@@ -99,9 +98,8 @@ export class App {
     this.stage = stage;
     this.sound = sound;
     this.keyboard = new Keyboard(window);
-    const saved = stored.read('level');
-    this.level = isLevel(saved) ? saved : 'medium';
-    this.rival = this.level;
+    this.person = personFrom(stored.read('person'), stored.read('level'));
+    this.rival = this.person;
     this.length = oneOf(GAME_LENGTHS, stored.read('length'));
     this.scoring = oneOf(SCORING, stored.read('scoring'));
     sound.setOn(stored.read('sound') !== 'off');
@@ -113,7 +111,7 @@ export class App {
 
     this.ui = new Ui(
       {
-        start: (level) => this.start(level),
+        start: (person) => this.start(person),
         practice: () => this.start('bot'),
         pause: () => this.pause(),
         resume: () => this.resume(),
@@ -133,7 +131,7 @@ export class App {
           this.firstBall = this.game.winner === 0 ? 1 : 0;
           this.start(this.rival);
         },
-        chooseLevel: (level) => this.chooseLevel(level),
+        choose: (person) => this.choose(person),
         toggleSound: () => {
           this.sound.unlock();
           this.sound.setOn(!this.sound.on);
@@ -146,7 +144,7 @@ export class App {
           return this.guarding.on;
         },
       },
-      { level: this.level, length: this.length, scoring: this.scoring },
+      { person: this.person, length: this.length, scoring: this.scoring },
     );
     this.ui.showSound(sound.on);
     this.ui.showGuarding(this.guarding.on);
@@ -182,8 +180,8 @@ export class App {
   }
 
   /** For tests and tools: the running game and which screen is up. */
-  get state(): { game: Game; screen: Screen; level: Difficulty } {
-    return { game: this.game, screen: this.screen, level: this.level };
+  get state(): { game: Game; screen: Screen; person: PersonId } {
+    return { game: this.game, screen: this.screen, person: this.person };
   }
 
   /** Phones start with the touch controls. After that, whatever was used last decides. */
@@ -231,11 +229,11 @@ export class App {
     if (!this.touch.stick) this.ui.restStick();
   }
 
-  private chooseLevel(level: Difficulty): void {
-    this.level = level;
-    this.rival = level;
-    stored.write('level', level);
-    this.stage.setOpponent(level);
+  private choose(person: PersonId): void {
+    this.person = person;
+    this.rival = person;
+    stored.write('person', person);
+    this.stage.setOpponent(person);
   }
 
   /** Returns how many seconds the camera needs to get there. */
@@ -255,7 +253,7 @@ export class App {
       this.rival = rival;
       this.firstBall = 0;
       this.stage.setOpponent(rival);
-    } else this.chooseLevel(rival);
+    } else this.choose(rival);
     const fromTitle = this.screen === 'title';
     // From the title the players are already on their marks, so play grows out of that picture.
     if (!fromTitle || rival === 'bot' || this.game.phase !== 'check' || this.game.offense !== this.firstBall) {
@@ -290,9 +288,9 @@ export class App {
 
   private toTitle(): void {
     this.firstBall = 0;
-    if (this.rival !== this.level) {
-      this.rival = this.level;
-      this.stage.setOpponent(this.level);
+    if (this.rival !== this.person) {
+      this.rival = this.person;
+      this.stage.setOpponent(this.person);
     }
     this.game = this.newGame(true);
     this.views = new ViewBuffer(this.game);
@@ -301,7 +299,7 @@ export class App {
     this.slowLeft = 0;
     this.startIn = 0;
     this.owed = 0;
-    this.stage.setOpponent(this.level);
+    this.stage.setOpponent(this.person);
     this.setScreen('title');
     this.onTitle();
   }
@@ -314,14 +312,13 @@ export class App {
 
   private finish(): void {
     const { game } = this;
-    const card = OPPONENTS[this.level];
+    const card = PEOPLE[this.person];
     this.ui.showResults({
       won: game.winner === 0,
       score: [game.score[0], game.score[1]],
       stats: game.stats,
       rules: game.rules,
       opponent: card.name,
-      level: card.level,
       minutes: game.time / 60,
     });
     this.setScreen('results');
@@ -344,7 +341,7 @@ export class App {
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
-    if (this.screen === 'title') this.ui.pinLabels((level) => this.stage.windowOnScreen(level));
+    if (this.screen === 'title') this.ui.pinLabels((person) => this.stage.windowOnScreen(person));
     this.events.length = 0;
 
     if (this.screen === 'playing' && this.game.phase === 'over') {

@@ -182,7 +182,7 @@
 }
 
 /* While the game loads there are no windows yet to hang anything on, and nothing to press. */
-body:not([data-ready]) :is(#levels, #practice, #open-settings) {
+body:not([data-ready]) :is(#people, #practice, #open-settings) {
   visibility: hidden;
 }
 
@@ -191,7 +191,7 @@ body:not([data-ready]) #start {
 }
 
 /* The neighbors: each label hangs on a line from their window. */
-#levels {
+#people {
   --row: calc(48 * var(--l));
   position: absolute;
   inset: 0;
@@ -199,8 +199,8 @@ body:not([data-ready]) #start {
   pointer-events: none;
 }
 
-#levels legend,
-#levels label {
+#people legend,
+#people label {
   position: absolute;
   top: 0;
   left: calc(var(--block) - 186 * var(--l));
@@ -210,7 +210,7 @@ body:not([data-ready]) #start {
   transform: translateY(min(var(--y) - var(--row) / 2, 100cqh - 100%));
 }
 
-#levels legend {
+#people legend {
   padding: calc(6 * var(--l)) calc(10 * var(--l));
   font-size: max(13px, calc(14.4 * var(--l)));
   font-stretch: 94%;
@@ -219,13 +219,13 @@ body:not([data-ready]) #start {
   transform: translateY(calc(var(--y) - var(--row) / 2 - var(--gap) - 100%));
 }
 
-#levels label {
+#people label {
   pointer-events: auto;
   cursor: pointer;
 }
 
 /* The line, from the label to the edge of the window. */
-#levels label::after {
+#people label::after {
   content: '';
   position: absolute;
   top: calc(var(--row) / 2 - 1px);
@@ -235,7 +235,7 @@ body:not([data-ready]) #start {
   background: var(--chalk);
 }
 
-#levels input {
+#people input {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -270,20 +270,20 @@ body:not([data-ready]) #start {
   line-height: 1.3;
 }
 
-#levels label:hover {
+#people label:hover {
   background: var(--umber-raised);
 }
 
-#levels label:has(:checked) {
+#people label:has(:checked) {
   background: var(--foe);
 }
 
-#levels label:has(:checked) .note {
+#people label:has(:checked) .note {
   display: block;
 }
 
 /* On the very edge of the slab: these are small, and the text needs the room. */
-#levels label:has(:focus-visible) {
+#people label:has(:focus-visible) {
   outline: 3px solid var(--chalk);
   outline-offset: -3px;
 }

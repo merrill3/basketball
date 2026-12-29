@@ -11,7 +11,7 @@ describe('the opponent plays fair', () => {
   it('only presses keys: it never changes the game itself', () => {
     const game = new Game({ seed: 5 });
     const me = new ScriptedPlayer(0, 1);
-    const foe = new Opponent(1, 'hard', 2);
+    const foe = new Opponent(1, 'ostap', 2);
     for (let i = 0; i < 120 * 40; i++) {
       const before = JSON.stringify([game.players, game.ball, game.score, game.shotClock, game.rng]);
       const input = foe.update(game);
@@ -25,12 +25,12 @@ describe('the opponent plays fair', () => {
   it('gets no help from the rules, which do not know the difficulty', async () => {
     const { readFileSync } = await import('node:fs');
     for (const file of ['game', 'movement', 'shooting', 'ball', 'hands', 'court']) {
-      expect(readFileSync(`src/sim/${file}.ts`, 'utf8'), file).not.toMatch(/OPPONENT|Difficulty/);
+      expect(readFileSync(`src/sim/${file}.ts`, 'utf8'), file).not.toMatch(/OPPONENT|PersonId/);
     }
   });
 
   it('is held to the same top speed and jump as the player on every difficulty', () => {
-    for (const level of ['easy', 'medium', 'hard'] as const) {
+    for (const level of ['tymko', 'lesia', 'ostap'] as const) {
       const fastest = [0, 0];
       let highest = 0;
       let sinceContact = 0;
@@ -59,7 +59,7 @@ describe('the opponent plays fair', () => {
   });
 
   it('cannot react before its reaction time', () => {
-    for (const level of ['easy', 'hard'] as const) {
+    for (const level of ['tymko', 'ostap'] as const) {
       const game = liveGame({ me: [0, 7.2], foe: [0, 5.9] });
       const foe = new Opponent(1, level, 11);
       // Let it settle in front of a standing dribbler, then run to one side.
@@ -79,7 +79,7 @@ describe('the opponent plays fair', () => {
 
 describe('the opponent plays basketball', () => {
   it('jumps at shots right in front of it, a good one more often, and never before it can have seen them', () => {
-    const jumps = (level: 'easy' | 'hard'): number => {
+    const jumps = (level: 'tymko' | 'ostap'): number => {
       let n = 0;
       for (let seed = 0; seed < 40; seed++) {
         const game = liveGame({ seed, me: [0, 5.5], foe: [0, 4.4] });
@@ -98,8 +98,8 @@ describe('the opponent plays basketball', () => {
       }
       return n;
     };
-    const hard = jumps('hard');
-    const easy = jumps('easy');
+    const hard = jumps('ostap');
+    const easy = jumps('tymko');
     expect(hard).toBeGreaterThan(24);
     expect(easy).toBeGreaterThan(4);
     expect(easy).toBeLessThan(hard - 6);
@@ -109,7 +109,7 @@ describe('the opponent plays basketball', () => {
     let fooled = 0;
     for (let seed = 0; seed < 60; seed++) {
       const game = liveGame({ seed, me: [0, 5.5], foe: [0, 4.4] });
-      const foe = new Opponent(1, 'hard', seed);
+      const foe = new Opponent(1, 'ostap', seed);
       play(game, 0.6, undefined, (g) => ({ ...foe.update(g) }));
       // A quick shot from close by, and as soon as it is gone one from far away.
       play(game, 0.45, (_, i) => ({ shoot: i < 6 }), (g) => ({ ...foe.update(g) }));
@@ -125,7 +125,7 @@ describe('the opponent plays basketball', () => {
     let past = 0;
     for (let seed = 0; seed < 30; seed++) {
       const game = liveGame({ seed, me: [-3, 7.2], foe: [-2.4, 5.8] });
-      const foe = new Opponent(1, 'hard', seed);
+      const foe = new Opponent(1, 'ostap', seed);
       let most = 0;
       play(
         game,
@@ -143,7 +143,7 @@ describe('the opponent plays basketball', () => {
 
   it('stays between the ball and the hoop', () => {
     const game = liveGame({ me: [0, 7.4], foe: [2, 7] });
-    const foe = new Opponent(1, 'medium', 3);
+    const foe = new Opponent(1, 'lesia', 3);
     let inFront = 0;
     let total = 0;
     play(
@@ -172,7 +172,7 @@ describe('the opponent plays basketball', () => {
       const count: Record<string, number> = { jumper: 0, layup: 0, dunk: 0 };
       for (let seed = 0; seed < 40; seed++) {
         const game = liveGame({ seed, offense: 1, me: [0, 7.7 - gap], foe: [0, 7.7] });
-        const foe = new Opponent(1, 'hard', seed);
+        const foe = new Opponent(1, 'ostap', seed);
         const seen = play(
           game,
           13,
@@ -203,7 +203,7 @@ describe('the opponent plays basketball', () => {
     const roomIn = (seed: number, shots: number, outside: boolean): number => {
       const game = liveGame({ me: [0, 7.3], foe: [0, 5.6] });
       // Without its steals, which would end the wait.
-      const foe = new Opponent(1, { ...OPPONENT.hard, stealRate: 0 }, seed);
+      const foe = new Opponent(1, { ...OPPONENT.ostap, stealRate: 0 }, seed);
       for (let i = 0; i < shots; i++) {
         game.events.length = 0;
         game.events.push({ type: 'shot', player: 0, shot: flight(0, { outside }) });
@@ -223,7 +223,7 @@ describe('the opponent plays basketball', () => {
 
   it('takes the ball back past the arc after winning it', () => {
     const game = liveGame({ offense: 0, me: [6, 9], foe: [0.5, 2] });
-    const foe = new Opponent(1, 'medium', 8);
+    const foe = new Opponent(1, 'lesia', 8);
     game.ball.owner = null;
     game.ball.lastTouch = 0;
     Object.assign(game.ball.pos, { x: 0.5, y: 1, z: 2 });
@@ -238,7 +238,7 @@ describe('the opponent plays basketball', () => {
     let lost = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const g = liveGame({ seed, me: [0, 7.9], foe: [0, 6.4] });
-      const foe = new Opponent(1, 'hard', seed);
+      const foe = new Opponent(1, 'ostap', seed);
       if (has(play(g, 8, () => ({}), (game) => foe.update(game)), 'steal')) lost++;
     }
     expect(lost / 40).toBeLessThan(0.3);

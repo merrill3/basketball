@@ -106,7 +106,7 @@
     font-size: 14px;
   }
 
-  #levels {
+  #people {
     --row: 44px;
     position: static;
     display: flex;
@@ -116,20 +116,20 @@
     margin-top: 18cqh;
   }
 
-  #levels legend,
-  #levels label {
+  #people legend,
+  #people label {
     position: relative;
     left: 0;
     width: 100%;
     transform: none;
   }
 
-  #levels legend {
+  #people legend {
     margin-bottom: var(--gap);
     padding: 5px var(--edge);
   }
 
-  #levels label::after {
+  #people label::after {
     display: none;
   }
 
@@ -153,7 +153,7 @@
 
 /* Low as well: better no picture between name and menu than a hidden Play button. */
 @media (max-width: 639px) and (max-height: 599px) {
-  #levels {
+  #people {
     margin-top: 0;
   }
 

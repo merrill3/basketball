@@ -9,7 +9,6 @@ export interface Results {
   stats: [PlayerStats, PlayerStats];
   rules: GameRules;
   opponent: string;
-  level: string;
   minutes: number;
 }
 

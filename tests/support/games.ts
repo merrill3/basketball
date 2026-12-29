@@ -1,4 +1,4 @@
-import type { Difficulty } from '../../src/config.ts';
+import type { PersonId } from '../../src/config.ts';
 import { scriptedMatch } from '../../tools/match.ts';
 
 export interface Series {
@@ -12,7 +12,7 @@ export interface Series {
   steals: number;
 }
 
-export function playSeries(level: Difficulty, games: number): Series {
+export function playSeries(level: PersonId, games: number): Series {
   const series: Series = { played: games, finished: 0, winRate: 0, longestMinutes: 0, scores: [], steals: 0 };
   let wins = 0;
   for (let seed = 1; seed <= games; seed++) {

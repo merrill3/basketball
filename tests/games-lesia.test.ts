@@ -6,7 +6,7 @@ import { playSeries } from './support/games.ts';
  * all three means the same scripted player wins less often as it gets harder.
  */
 describe('120 games on medium', () => {
-  const series = playSeries('medium', 120);
+  const series = playSeries('lesia', 120);
 
   it('all finish, in a sensible time, with a legal final score', () => {
     expect(series.finished).toBe(series.played);

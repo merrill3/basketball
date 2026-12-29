@@ -46,12 +46,12 @@ describe('practice', () => {
   });
 
   it('the bot is far easier than anybody from the block', () => {
-    const lost = (level: 'bot' | 'easy'): number => {
+    const lost = (level: 'bot' | 'tymko'): number => {
       let points = 0;
       for (let seed = 1; seed <= 16; seed++) points += scriptedMatch(seed, OPPONENT[level]).score[1];
       return points;
     };
-    expect(lost('bot')).toBeLessThan(0.65 * lost('easy'));
+    expect(lost('bot')).toBeLessThan(0.65 * lost('tymko'));
   });
 });
 

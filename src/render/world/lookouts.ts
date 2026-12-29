@@ -1,5 +1,5 @@
-import type { Difficulty } from '../../config.ts';
-import { OPPONENTS } from '../../ui/opponents.ts';
+import type { PersonId } from '../../config.ts';
+import { PEOPLE } from '../../people.ts';
 
 /** A window of the right block where a neighbor waits on the title screen. */
 export interface Lookout {
@@ -11,15 +11,15 @@ export interface Lookout {
   stand: number;
 }
 
-const at = (level: Difficulty, bay: number, stand: number): Lookout => ({ floor: OPPONENTS[level].floor, bay, stand });
+const at = (person: PersonId, bay: number, stand: number): Lookout => ({ floor: PEOPLE[person].floor, bay, stand });
 
 /**
  * Spread over the front, where neither the posts of the fence nor the crowd
  * cover them. Those come close to the lower two from the right, so the people
  * there stand in the left half.
  */
-export const LOOKOUTS: Record<Difficulty, Lookout> = {
-  easy: at('easy', 2, -0.25),
-  medium: at('medium', 0, -0.25),
-  hard: at('hard', 2, 0.12),
+export const LOOKOUTS: Record<PersonId, Lookout> = {
+  tymko: at('tymko', 2, -0.25),
+  lesia: at('lesia', 0, -0.25),
+  ostap: at('ostap', 2, 0.12),
 };

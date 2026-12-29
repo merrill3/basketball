@@ -1026,9 +1026,9 @@ export const RULES = {
 /* Opponent                                                            */
 /* ------------------------------------------------------------------ */
 
-export type Difficulty = 'easy' | 'medium' | 'hard';
+export type PersonId = 'tymko' | 'lesia' | 'ostap';
 /** Everybody who can stand across from you: the neighbors, and the dummy you practice against. */
-export type Rival = Difficulty | 'bot';
+export type Rival = PersonId | 'bot';
 
 export interface OpponentTuning {
   /** How it plays with the ball. */
@@ -1221,7 +1221,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     reboundRead: 0.3,
     pathRead: 0.4,
   },
-  easy: {
+  tymko: {
     handle: 'showy',
     reaction: 0.36,
     anticipation: 0.15,
@@ -1258,7 +1258,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     reboundRead: 0.5,
     pathRead: 0.72,
   },
-  medium: {
+  lesia: {
     handle: 'quick',
     reaction: 0.27,
     anticipation: 0.4,
@@ -1295,7 +1295,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     reboundRead: 0.86,
     pathRead: 0.9,
   },
-  hard: {
+  ostap: {
     handle: 'heavy',
     reaction: 0.2,
     anticipation: 0.85,

@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three';
 import { Group, Mesh } from 'three';
-import type { Difficulty } from '../../config.ts';
+import type { PersonId } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
@@ -37,7 +37,7 @@ export class World {
   private readonly scoreboard: Scoreboard;
   private readonly homes: HomeLights;
   private readonly cat: Cat;
-  private level: Difficulty = 'medium';
+  private person: PersonId = 'lesia';
   private shot: Shot = 'play';
 
   constructor() {
@@ -68,14 +68,14 @@ export class World {
   }
 
   /** The middle of that neighbor's window, which the title screen labels. */
-  windowOf(level: Difficulty, out: Vector3): Vector3 {
-    return windowSpot(LOOKOUTS[level], out);
+  windowOf(person: PersonId, out: Vector3): Vector3 {
+    return windowSpot(LOOKOUTS[person], out);
   }
 
   /** Lights that neighbor's window on the title screen. */
-  setOpponent(level: Difficulty): void {
-    this.level = level;
-    this.scoreboard.setOpponent(level);
+  setOpponent(person: PersonId): void {
+    this.person = person;
+    this.scoreboard.setOpponent(person);
   }
 
   setShot(shot: Shot): void {
@@ -91,6 +91,6 @@ export class World {
     this.homes.update(dt);
     this.cat.update(dt);
     this.scoreboard.update(view, dt);
-    this.neighbors.update(this.shot === 'title' ? this.level : null, dt);
+    this.neighbors.update(this.shot === 'title' ? this.person : null, dt);
   }
 }

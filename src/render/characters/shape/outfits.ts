@@ -130,7 +130,7 @@ export const OUTFITS: Record<Look, Outfit> = {
   },
 
   // Tymko: all arms and legs, in a shirt from an older cousin.
-  easy: {
+  tymko: {
     fine: true,
     limbs: 0.88,
     trunk: 0.9,
@@ -160,7 +160,7 @@ export const OUTFITS: Record<Look, Outfit> = {
   },
 
   // Lesia: ready for anything, down to the knee pads.
-  medium: {
+  lesia: {
     fine: true,
     limbs: 0.92,
     trunk: 0.94,
@@ -197,7 +197,7 @@ export const OUTFITS: Record<Look, Outfit> = {
   },
 
   // Ostap: a wall with a beard.
-  hard: {
+  ostap: {
     fine: true,
     limbs: 1.2,
     trunk: 1.15,

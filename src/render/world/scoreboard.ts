@@ -1,8 +1,8 @@
-import type { Difficulty } from '../../config.ts';
+import type { PersonId } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
 import { floorsFor } from '../../sim/rules.ts';
 import { lerp } from '../../sim/vec.ts';
-import { LEVELS } from '../../ui/opponents.ts';
+import { NEIGHBORS } from '../../people.ts';
 import type { Shot } from '../stage.ts';
 import type { GameView } from '../view.ts';
 import type { Lamps } from './lamps.ts';
@@ -142,7 +142,7 @@ export class Scoreboard {
   private readonly lamps: Lamps;
   private readonly blocks: [Block, Block];
   private readonly rng = new Rng(77);
-  private level: Difficulty = 'medium';
+  private person: PersonId = 'lesia';
   private title = false;
 
   constructor(lamps: Lamps, yours: Tower, theirs: Tower) {
@@ -150,18 +150,18 @@ export class Scoreboard {
     this.blocks = [new Block(yours), new Block(theirs)];
   }
 
-  setOpponent(level: Difficulty): void {
-    this.level = level;
+  setOpponent(person: PersonId): void {
+    this.person = person;
   }
 
   setShot(shot: Shot): void {
     const title = shot === 'title';
-    if (this.title && !title) for (const level of LEVELS) this.windowOf(level).turn(0, 0);
+    if (this.title && !title) for (const person of NEIGHBORS) this.windowOf(person).turn(0, 0);
     this.title = title;
   }
 
-  private windowOf(level: Difficulty): Bulb {
-    const { floor, bay } = LOOKOUTS[level];
+  private windowOf(person: PersonId): Bulb {
+    const { floor, bay } = LOOKOUTS[person];
     return this.blocks[1].floors[floor - 1][bay];
   }
 
@@ -170,7 +170,7 @@ export class Scoreboard {
     this.blocks[0].show(title ? 0 : floorsFor(view.score[0], view.rules), this.rng);
     this.blocks[1].show(title ? 0 : floorsFor(view.score[1], view.rules), this.rng);
     // After the points of the last game went out, only the neighbors' own windows stay.
-    if (title) for (const level of LEVELS) this.windowOf(level).turn(level === this.level ? CHOSEN : WAITING, 0);
+    if (title) for (const person of NEIGHBORS) this.windowOf(person).turn(person === this.person ? CHOSEN : WAITING, 0);
     this.blocks[0].update(this.lamps, !title && view.winner === 0, dt);
     this.blocks[1].update(this.lamps, !title && view.winner === 1, dt);
   }

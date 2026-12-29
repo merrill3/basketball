@@ -1,6 +1,6 @@
 import type { Camera, Object3D } from 'three';
 import { Color, Fog, PCFShadowMap, Scene as ThreeScene, Vector3, WebGLRenderer } from 'three';
-import type { Difficulty, Rival } from '../config.ts';
+import type { PersonId, Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
@@ -51,7 +51,7 @@ export class Scene implements Stage {
     this.three.background = new Color(PALETTE.skyLow);
     this.three.fog = new Fog(PALETTE.haze, 45, 330);
     addLights(this.three);
-    this.foe = this.neighbor('medium');
+    this.foe = this.neighbor('lesia');
     this.three.add(
       this.world.group,
       this.crowd.group,
@@ -76,11 +76,11 @@ export class Scene implements Stage {
     for (const [o, visible, frustumCulled] of before) Object.assign(o, { visible, frustumCulled });
   }
 
-  private neighbor(level: Rival): Character {
-    let c = this.neighbors.get(level);
+  private neighbor(person: Rival): Character {
+    let c = this.neighbors.get(person);
     if (!c) {
-      c = new Character(level);
-      this.neighbors.set(level, c);
+      c = new Character(person);
+      this.neighbors.set(person, c);
     }
     return c;
   }
@@ -121,8 +121,8 @@ export class Scene implements Stage {
   }
 
   /** Where that neighbor's window is on screen, in CSS pixels. */
-  windowOnScreen(level: Difficulty): { x: number; y: number } {
-    this.world.windowOf(level, this.point).project(this.rig.camera);
+  windowOnScreen(person: PersonId): { x: number; y: number } {
+    this.world.windowOf(person, this.point).project(this.rig.camera);
     return {
       x: ((this.point.x + 1) / 2) * this.width,
       y: ((1 - this.point.y) / 2) * this.height,

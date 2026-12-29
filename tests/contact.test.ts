@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Difficulty } from '../src/config.ts';
+import type { PersonId } from '../src/config.ts';
 import { BALL, COURT, CROSSOVER, HOOP, JUMP, MOVE, RULES } from '../src/config.ts';
 import { stepLooseBall, createBall } from '../src/sim/ball.ts';
 import { Game, STEP } from '../src/sim/game.ts';
@@ -22,7 +22,7 @@ import {
   shootWith,
 } from './support/court.ts';
 
-const LEVELS: Difficulty[] = ['easy', 'medium', 'hard'];
+const NEIGHBORS: PersonId[] = ['tymko', 'lesia', 'ostap'];
 
 /** Inside the outline of the backboard, seen from the front. */
 const atBoard = (p: Vec3): boolean =>
@@ -73,7 +73,7 @@ describe('crossover', () => {
   });
 
   /** In how many of 100 tries the opponent trips, after it was fooled this often a moment ago. */
-  const fooled = (level: Difficulty, before = 0): number => {
+  const fooled = (level: PersonId, before = 0): number => {
     let trips = 0;
     for (let seed = 1; seed <= 100; seed++) {
       const game = new Game({ seed, firstBall: 0 });
@@ -97,7 +97,7 @@ describe('crossover', () => {
   };
 
   it('fools an easy opponent most and a hard one least', () => {
-    const [easy, medium, hard] = LEVELS.map((level) => fooled(level));
+    const [easy, medium, hard] = NEIGHBORS.map((level) => fooled(level));
     expect(easy).toBeGreaterThan(medium + 15);
     expect(medium).toBeGreaterThan(hard + 8);
     expect(hard).toBeGreaterThan(3);
@@ -105,7 +105,7 @@ describe('crossover', () => {
   });
 
   it('works less often on someone who has just been fooled', () => {
-    expect(fooled('medium', 3)).toBeLessThan(fooled('medium') - 12);
+    expect(fooled('lesia', 3)).toBeLessThan(fooled('lesia') - 12);
   });
 });
 
@@ -189,7 +189,7 @@ describe('protecting the ball', () => {
 });
 
 describe('whole games', () => {
-  it.each(LEVELS)('move the ball and the bodies like real ones on %s', (level) => {
+  it.each(NEIGHBORS)('move the ball and the bodies like real ones on %s', (level) => {
     let fastestHold = 0;
     let longestStep = 0;
     let overlap = 0;

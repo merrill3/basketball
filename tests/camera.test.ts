@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import type { Difficulty } from '../src/config.ts';
+import type { PersonId } from '../src/config.ts';
 import { CameraRig } from '../src/render/camera.ts';
 import type { GameView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
@@ -21,7 +21,7 @@ type OnScreen = (x: number, y: number, z: number) => [number, number];
 /** Watches a whole game. `onScreen` says where a point of the court is, in pixels from the middle of the picture. */
 function watch(
   [width, height]: readonly [number, number],
-  level: Difficulty,
+  level: PersonId,
   seed: number,
   show: (view: GameView, onScreen: OnScreen) => void,
 ): void {
@@ -58,7 +58,7 @@ describe('camera', () => {
     const check = ([x, y]: [number, number]): void => {
       if (Math.abs(x) > width / 2 || Math.abs(y) > height / 2) missing++;
     };
-    for (const level of ['easy', 'medium', 'hard'] as const) {
+    for (const level of ['tymko', 'lesia', 'ostap'] as const) {
       watch([width, height], level, 5, (view, onScreen) => {
         pictures++;
         for (const p of view.players) {
@@ -101,7 +101,7 @@ describe('camera', () => {
     for (const seed of [1, 4, 6]) {
       let before: number[] | null = null;
       let moved: number[] | null = null;
-      watch(SCREENS[0], 'medium', seed, (_, onScreen) => {
+      watch(SCREENS[0], 'lesia', seed, (_, onScreen) => {
         const now = marks.flatMap(([x, y, z]) => onScreen(x, y, z));
         const moves = before?.map((at, i) => now[i] - at) ?? null;
         if (moves && moved) moves.forEach((m, i) => (hardest = Math.max(hardest, Math.abs(m - moved![i]))));

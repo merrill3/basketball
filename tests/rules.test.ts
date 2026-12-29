@@ -423,7 +423,7 @@ describe('other games', () => {
 
   it('are played to the end by the opponents', () => {
     for (const [length, scoring] of [['15', '2-3'], ['2:00', '1-2'], ['2:00', '2-3']] as const) {
-      const r = scriptedMatch(3, 'hard', rulesOf(length, scoring));
+      const r = scriptedMatch(3, 'ostap', rulesOf(length, scoring));
       expect(r.finished, `${length} ${scoring}`).toBe(true);
       expect(r.score[0]).not.toBe(r.score[1]);
     }
