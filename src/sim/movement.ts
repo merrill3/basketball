@@ -33,6 +33,8 @@ export function createPlayer(id: PlayerId): PlayerState {
     awayRun: 0,
     shot: null,
     finishes: 0,
+    trick: null,
+    trickSide: 1,
     hang: 0,
     wantX: 0,
     wantZ: 0,

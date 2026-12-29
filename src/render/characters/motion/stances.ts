@@ -406,6 +406,65 @@ export const STANCES = {
     leftLeg: { foot: [0.02, 0.72, -0.36], point: 1.2 },
   }, stand),
 
+  /** The axe is up: the elbow high, the ball far down behind the head, the free arm out ahead at the ring. */
+  cocked: stance({
+    crouch: -0.07,
+    shift: [0, -0.05],
+    hips: [-0.12, -0.12, 0],
+    chest: [-0.5, -0.2, -0.06],
+    right: { hand: [0.12, 0.3, -0.2], elbow: [0.7, 0.75, 0.35], twist: 1.4, bend: -0.45, curl: 0.25 },
+    left: { hand: [0.12, 0.3, 0.44], elbow: [0.8, -0.6, 0], twist: 0.9, curl: 0.15 },
+    rightLeg: { foot: [0.04, 0.46, 0.16], point: 0.5 },
+    leftLeg: { foot: [0.04, 0.6, -0.4], point: 1.25 },
+  }, stand),
+
+  /** In the turn: the ball close in both hands, the knees up, everything near the middle. */
+  tuck: stance({
+    crouch: -0.03,
+    hips: [0, 0.06, 0],
+    chest: [0, 0.12, 0],
+    right: { hand: [-0.02, 0.02, 0.3], elbow: [0.9, -0.35, 0], twist: 1, bend: 0.1, curl: 0.2 },
+    left: { hand: [-0.04, 0, 0.3], elbow: [0.9, -0.35, 0], twist: 0.6, bend: 0.1, curl: 0.2 },
+    rightLeg: { foot: [0.04, 0.5, 0.1], point: 0.6 },
+    leftLeg: { foot: [0.03, 0.64, -0.22], point: 1.1 },
+  }, stand),
+
+  /** With the back to the ring: the ball goes up over the face, the back begins to arch. */
+  overBack: stance({
+    crouch: -0.06,
+    shift: [0, -0.04],
+    hips: [0, -0.1, 0],
+    chest: [0, -0.26, 0],
+    nod: -0.1,
+    right: { hand: [-0.08, 0.53, 0.06], elbow: [0.9, 0.1, 0.6], twist: 1.4, bend: -0.2, curl: 0.2 },
+    left: { hand: [-0.08, 0.53, 0.06], elbow: [0.9, 0.1, 0.6], twist: 0.3, bend: -0.1, curl: 0.2 },
+    rightLeg: { foot: [0.09, 0.56, -0.18], point: 0.9 },
+    leftLeg: { foot: [0.09, 0.64, -0.24], point: 1.1 },
+  }, stand),
+
+  /** Down behind the head: one bow from the hands to the toes. */
+  slamBack: stance({
+    crouch: -0.07,
+    shift: [0, -0.08],
+    hips: [0, -0.18, 0],
+    chest: [0, -0.46, 0],
+    nod: -0.15,
+    right: { hand: [-0.04, 0.5, -0.2], elbow: [1, 0.3, 0.5], twist: 1.4, bend: -0.5, curl: 0.3 },
+    left: { hand: [-0.04, 0.5, -0.2], elbow: [1, 0.3, 0.5], twist: 0.3, bend: -0.4, curl: 0.3 },
+    rightLeg: { foot: [0.12, 0.6, -0.3], point: 1.1 },
+    leftLeg: { foot: [0.12, 0.66, -0.34], point: 1.2 },
+  }, stand),
+
+  hangBack: stance({
+    crouch: -0.06,
+    hips: [0, -0.04, 0],
+    chest: [0, -0.24, 0],
+    right: { hand: [0, 0.54, -0.12], elbow: [1, 0.1, 0.4], twist: 1.4, bend: -0.2, curl: 0.9 },
+    left: { hand: [0, 0.54, -0.12], elbow: [1, 0.1, 0.4], twist: 1.4, bend: -0.2, curl: 0.9 },
+    rightLeg: { foot: [0.09, 0.64, 0], point: 0.7 },
+    leftLeg: { foot: [0.08, 0.73, -0.06], point: 0.8 },
+  }, stand),
+
   /** The ball goes down through the ring, the whole body folds behind it. */
   slam: stance({
     crouch: -0.05,

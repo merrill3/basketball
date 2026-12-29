@@ -95,9 +95,18 @@ const FINISHES: Record<Exclude<Form, 'jumper'>, Way> = {
   // Behind the head first, and over the ring from there.
   one: [[0, 0.33, 0.16, 1.05], [0.18, 0.3, 0.18, 1.3], [0.38, 0.12, 0.2, 1.95], [0.56, -0.08, 0.19, 2.24], [0.72, 0, 0.17, 2.36], [1, 0.2, 0.12, 2.4]],
   two: [[0, 0.33, 0.04, 1.05], [0.18, 0.3, 0.03, 1.3], [0.38, 0.18, 0.02, 1.95], [0.56, 0.04, 0.01, 2.3], [0.72, 0.06, 0, 2.38], [1, 0.2, 0, 2.4]],
+  // Cocked far behind the head, and over it like an axe.
+  tomahawk: [[0, 0.33, 0.16, 1.05], [0.18, 0.3, 0.18, 1.38], [0.36, 0.02, 0.26, 1.92], [0.52, -0.38, 0.22, 1.92], [0.68, -0.44, 0.19, 1.84], [0.84, -0.06, 0.15, 2.32], [1, 0.2, 0.12, 2.4]],
+  // Both hands up in front of the face and back over the head, to the ring behind it.
+  behind: [[0, 0.33, 0.04, 1.05], [0.2, 0.33, 0.04, 1.3], [0.42, 0.3, 0.02, 1.8], [0.62, 0.14, 0, 2.28], [0.8, -0.08, 0, 2.4], [1, -0.26, 0, 2.36]],
+  // Kept close while the body turns, and up with one hand when the ring comes into sight.
+  around: [[0, 0.33, 0.12, 1.05], [0.2, 0.31, 0.1, 1.18], [0.46, 0.3, 0.12, 1.36], [0.62, 0.27, 0.22, 1.72], [0.8, 0.16, 0.18, 2.26], [1, 0.2, 0.12, 2.4]],
   // Down past the hip, out and all the way round.
   mill: [[0, 0.32, 0.2, 0.98], [0.16, 0.18, 0.34, 0.9], [0.3, -0.16, 0.46, 1.02], [0.43, -0.3, 0.54, 1.46], [0.56, -0.2, 0.42, 2.02], [0.7, 0, 0.24, 2.36], [1, 0.2, 0.12, 2.4]],
 };
+
+/** From this share of the flight on, a dunk leaves its way for the ring. Those that take the ball far around begin later than the others. */
+const OVER_RING: Partial<Record<Form, number>> = { tomahawk: 0.62, around: 0.62 };
 
 /** One number of a way at a time in between its points, without corners. */
 function along(way: Way, part: 1 | 2 | 3, time: number): number {
@@ -190,7 +199,8 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
   );
   if (p.shot?.kind === 'dunk' && p.shot.slam && p.airborne) {
     // Over the front of the ring, then down onto the slam point.
-    const k = smooth((p.actionTime / p.shot.apexTime - 0.5) / 0.5);
+    const from = OVER_RING[p.shot.form] ?? 0.5;
+    const k = smooth((p.actionTime / p.shot.apexTime - from) / (1 - from));
     ball.pos.x = lerp(ball.pos.x, p.shot.slam.x, k);
     ball.pos.y = lerp(ball.pos.y, p.shot.slam.y, k);
     ball.pos.z = lerp(ball.pos.z, p.shot.slam.z, k);

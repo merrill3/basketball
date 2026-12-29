@@ -36,6 +36,15 @@ export const smooth = (t: number): number => {
   return c * c * (3 - 2 * c);
 };
 
+/** Goes from 0 to 1 at an even pace, but gets going and stops over this share of the way. */
+export function easeBoth(t: number, share: number): number {
+  const c = clamp01(t);
+  const most = 1 / (1 - share);
+  if (c < share) return (most * c * c) / (2 * share);
+  if (c > 1 - share) return 1 - (most * (1 - c) ** 2) / (2 * share);
+  return most * (c - share / 2);
+}
+
 /** Wraps an angle into -PI..PI. */
 export function wrapAngle(a: number): number {
   let r = a % (Math.PI * 2);

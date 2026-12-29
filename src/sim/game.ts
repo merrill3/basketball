@@ -23,6 +23,7 @@ import {
   STAMINA,
   STEAL,
   STEP_BACK,
+  TRICKS,
 } from '../config.ts';
 import { createBall, hitBody, stepLooseBall } from './ball.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
@@ -112,6 +113,7 @@ import {
   vec,
   wrapAngle,
   yawOf,
+  easeBoth,
 } from './vec.ts';
 
 /** Length of one game step in seconds. */
@@ -123,6 +125,12 @@ const IDLE = idleInput();
 const towardHoop = (p: PlayerState): number => -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / Math.max(0.01, hoopDistance(p.pos));
 
 /** The dribble at the hip is this far around from the front of the body. */
+/** The same buttons with the stick at the hoop, on a sprint. */
+const straightAt = (input: PlayerInput, p: PlayerState): PlayerInput => {
+  const d = Math.max(0.01, hoopDistance(p.pos));
+  return { ...input, moveX: -p.pos.x / d, moveZ: -p.pos.z / d, sprint: true };
+};
+
 const HIP_ANGLE = radians(98);
 
 const WAYS_ACROSS: readonly Cross[] = ['front', 'behind', 'between'];
@@ -413,6 +421,7 @@ export class Game {
     // Holding the key keeps the jump waiting until the body is ready for it.
     if (shootDown) {
       p.jumpBuffer = CONTROLS.inputBuffer;
+      p.trick = null;
       p.forFinish = hasBall && this.shotAhead(p.id) !== 'jumper';
     } else if (!input.shoot && !(p.forFinish && isHandMove(p))) {
       // A tap for a layup outlasts the crossover it came in.
@@ -421,6 +430,11 @@ export class Game {
     p.catchPause = Math.max(0, p.catchPause - STEP);
     if (!p.airborne) p.catchCare = Math.max(0, p.catchCare - STEP);
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
+    if (hasBall && p.action === 'free' && (p.forDunk || (p.jumpBuffer > 0 && p.forFinish)) && this.shotAhead(p.id) === 'dunk') {
+      // It is going to be a dunk: the run goes on by itself, and the thumb is free to pick which one.
+      this.readTrick(p, input);
+      input = straightAt(input, p);
+    }
     updateStamina(p, input, STEP);
 
     // Whoever is not running on their own goes on as they are.
@@ -595,7 +609,8 @@ export class Game {
   /** The shooter looks at the hoop. After a layup or a dunk the body flies on the way it is, past the hoop. */
   private faceShot(p: PlayerState): void {
     const { shot } = this.ball;
-    if (p.shot?.form === 'reverse') turnToward(p, 0, STEP);
+    if (p.shot?.kind === 'dunk') this.turnInDunk(p, p.shot);
+    else if (p.shot?.form === 'reverse') turnToward(p, 0, STEP);
     else if (p.shot || (shot?.shooter === p.id && shot.kind === 'jumper')) this.faceHoop(p);
     else turnToward(p, p.facing, STEP);
   }
@@ -878,7 +893,12 @@ export class Game {
       sideX,
       sideZ,
       run: Math.max(0, toward),
+      turnFrom: 0,
+      turnBy: 0,
+      turnAt: 0,
+      turnEnd: 0,
     };
+    if (kind === 'dunk') this.useTrick(p, p.shot);
     p.forDunk = false;
     beginCarry(this.ball, p, finish === 'euro' ? 0.12 : bend + 0.1);
   }
@@ -891,13 +911,56 @@ export class Game {
     const near = flatDistance(p.pos, foe.pos) < FINISH.closeRange;
     if (kind === 'dunk') {
       const beaten = hoopDistance(foe.pos) > hoopDistance(p.pos) + FINISH.beatenBy;
-      if (beaten && toward > FINISH.showSpeed && p.finishes % 3 === 2) return 'mill';
+      if (beaten && toward > FINISH.showSpeed && p.finishes % 2 === 0) return TRICKS.show[(p.finishes / 2) % TRICKS.show.length];
       return p.finishes % 2 === (near ? 1 : 0) ? 'two' : 'one';
     }
     if (toward < FINISH.offBothFeet) return 'power';
     // On the long arm the ball gets under the ring if the way is too short.
     if (hoopDistance(p.pos) < FINISH.rollRange) return 'lay';
     return p.finishes % 3 === 0 ? (near ? 'lay' : 'roll') : near ? 'roll' : 'lay';
+  }
+
+  /** The stick after a press for a dunk. A push to the side or back counts even if the thumb is gone again. */
+  private readTrick(p: PlayerState, input: PlayerInput): void {
+    const pushed = Math.hypot(input.moveX, input.moveZ);
+    if (pushed < 0.2) {
+      if (p.heldFor >= FINISH_MOVES.letGo) p.trick ??= 'tomahawk';
+      return;
+    }
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    const straight = -(input.moveX * p.pos.x + input.moveZ * p.pos.z) / (d * pushed);
+    if (straight > TRICKS.side) return;
+    p.trick = straight < TRICKS.back ? 'behind' : 'around';
+    p.trickSide = input.moveX * p.pos.z - input.moveZ * p.pos.x < 0 ? -1 : 1;
+  }
+
+  /** Goes over to the dunk that the stick asks for, and plans the turn that belongs to it. */
+  private useTrick(p: PlayerState, shot: ShotAttempt): void {
+    const side = p.trick === 'around' ? p.trickSide : -p.ballHand;
+    const form = p.trick ?? shot.form;
+    const same = form === shot.form && (form !== 'around' || p.trick === null || shot.turnBy === 0 || side * shot.turnBy < 0);
+    if (same && (shot.turnEnd > 0 || (form !== 'around' && form !== 'behind'))) return;
+    shot.form = form;
+    shot.turnFrom = p.facing;
+    shot.turnAt = p.action === 'shoot' ? shot.bend + p.actionTime : p.actionTime;
+    shot.turnEnd = 0;
+    if (form !== 'around' && form !== 'behind') return;
+    shot.turnEnd = shot.bend + shot.apexTime * TRICKS.turned;
+    // Yaw grows to the left.
+    shot.turnBy = -side * Math.PI * (form === 'around' ? 2 : 1) + wrapAngle(yawOf(-p.pos.x, -p.pos.z) - p.facing);
+  }
+
+  /** The body in a dunk: at the hoop, or around as planned. */
+  private turnInDunk(p: PlayerState, shot: ShotAttempt): void {
+    if (shot.turnEnd <= 0) {
+      this.faceHoop(p);
+      return;
+    }
+    const time = p.action === 'shoot' ? shot.bend + p.actionTime : p.actionTime;
+    const k = clamp01((time - shot.turnAt) / (shot.turnEnd - shot.turnAt));
+    const to = wrapAngle(shot.turnFrom + shot.turnBy * easeBoth(k, TRICKS.ease));
+    p.turning = wrapAngle(to - p.facing) / STEP;
+    p.facing = to;
   }
 
   /** After a dunk that counts: hands on the ring, the body swings under it. */
@@ -984,7 +1047,11 @@ export class Game {
     const { shot } = p;
     if (shot) {
       if (!input.shoot) shot.letGo = true;
-      if (shot.form === 'reverse') turnToward(p, yawOf(shot.sideX, 0), STEP);
+      if (shot.kind === 'dunk') {
+        this.readTrick(p, input);
+        this.useTrick(p, shot);
+        this.turnInDunk(p, shot);
+      } else if (shot.form === 'reverse') turnToward(p, yawOf(shot.sideX, 0), STEP);
       else this.faceHoop(p);
       if (shot.form === 'euro' && p.actionTime < shot.steps) this.euroStep(p, shot);
       else if (shot.kind === 'jumper') {
@@ -1100,6 +1167,10 @@ export class Game {
     const t = p.actionTime;
 
     if (shot.kind === 'dunk') {
+      if (t < TRICKS.until) {
+        this.readTrick(p, input);
+        this.useTrick(p, shot);
+      }
       // Whatever the defender does until the ball goes down counts.
       if (t >= shot.apexTime * 0.5) {
         const { spread } = aimFor('dunk', 0, 0, contestLevel(p, this.players[other(p.id)]));

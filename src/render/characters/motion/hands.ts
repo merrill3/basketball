@@ -29,7 +29,7 @@ const ACROSS = 0.24;
 /** Seconds that a dunker may hang on to the ring. */
 const LONGEST_HANG = 0.3;
 /** The hand that only helps leaves the ball at this part of a shot. */
-const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, reverse: 0.5, one: 0.34, two: 9, mill: 0.18 };
+const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, reverse: 0.5, one: 0.34, two: 9, mill: 0.18, tomahawk: 0.28, behind: 9, around: 0.6 };
 /** With both hands on it they are this far apart around the ring, in radians from the middle. */
 const TWO_ON_RING = 0.6;
 /** Distance from the palm to the ring in a hooked hand. */
@@ -309,7 +309,7 @@ export class Hands {
       // The other hand lets go early in a layup and in a dunk.
       return me.shotProgress < LET_GO[me.shotForm] ? 'ball' : 'free';
     }
-    if ((main || me.shotForm === 'two') && this.sinceDunk > 0 && (this.sinceDunk < LONGEST_HANG || me.hang > 0) && me.airborne) {
+    if ((main || withBoth(me.shotForm)) && this.sinceDunk > 0 && (this.sinceDunk < LONGEST_HANG || me.hang > 0) && me.airborne) {
       this.hookPoint(m, side, turned);
       if (turned.distanceTo(shoulder) < 0.74) return 'ring';
     }
@@ -469,11 +469,13 @@ export class Hands {
     const main = me.ballHand === s;
     const t = me.shotProgress;
     const mix = (a: Grip, b: Grip, share: number): void => hold.mix(a, b, share, s);
-    if (me.shotKind && !main) mix(GRIPS.hold, GRIPS.guide, smooth(t / 0.4));
+    if (me.shotKind && !main && me.shotForm === 'behind') mix(GRIPS.hold, GRIPS.dunkBack, smooth((t - 0.4) / 0.4));
+    else if (me.shotKind && !main) mix(GRIPS.hold, GRIPS.guide, smooth(t / 0.4));
     else if (me.shotKind === 'jumper') mix(GRIPS.shotLow, GRIPS.shotHigh, smooth((t - 0.1) / 0.4));
     else if (me.shotKind === 'layup') mix(GRIPS.shotLow, GRIPS.layup, smooth((t - 0.1) / 0.45));
     else if (me.shotKind === 'dunk') {
-      if (t < 0.55) mix(GRIPS.shotLow, GRIPS.dunkUnder, smooth((t - 0.1) / 0.35));
+      if (me.shotForm === 'behind') mix(GRIPS.shotLow, GRIPS.dunkBack, smooth((t - 0.4) / 0.4));
+      else if (t < 0.55) mix(GRIPS.shotLow, GRIPS.dunkUnder, smooth((t - 0.1) / 0.35));
       else mix(GRIPS.dunkUnder, GRIPS.dunkOver, smooth((t - 0.6) / 0.35));
     } else if (!me.dribbling) mix(GRIPS.hold, GRIPS.hold, 0);
     else if (this.sinceCatch < TWO_HANDS) mix(GRIPS.hold, GRIPS.dribble, main ? smooth(this.sinceCatch / TWO_HANDS) : 0);
@@ -483,7 +485,7 @@ export class Hands {
   /** The point of the ring closest to the player, a little below the metal where the palm goes. */
   private hookPoint(m: Moment, side: Side, out: Vector3): Vector3 {
     // Two hands go beside each other.
-    const way = Math.atan2(-m.ring.x, -m.ring.z) + (m.me.shotForm === 'two' ? signOf(side) * TWO_ON_RING : 0);
+    const way = Math.atan2(-m.ring.x, -m.ring.z) + (m.me.shotForm === 'two' ? signOf(side) * TWO_ON_RING : m.me.shotForm === 'behind' ? -signOf(side) * TWO_ON_RING : 0);
     out.copy(m.ring);
     out.x += Math.sin(way) * HOOP.rimRadius;
     out.z += Math.cos(way) * HOOP.rimRadius;
@@ -491,6 +493,9 @@ export class Hands {
     return out;
   }
 }
+
+/** Dunks with both hands on the ball, and on the ring after it. */
+const withBoth = (form: Form): boolean => form === 'two' || form === 'behind';
 
 /** An arm that reaches from the shoulder to `to` goes past the head of the other one, not through it. */
 function passHead(to: Vector3, m: Moment): void {

@@ -98,6 +98,18 @@ A dunk needs no timing and no holding: one tap when the button turns red, up to 
 early, and you run on until you are close enough. If somebody steps in the way it becomes a
 layup that leaves your hands a little off the top. Somebody who jumps behind you hardly bothers a dunk. A layup forgives more than a jump shot.
 
+**Dunks for show:** once you have pressed Dunk, the run goes on by itself and your thumb is free to pick which one:
+
+| Stick after the press | Dunk |
+|---|---|
+| Still at the hoop | One hand or two, now and then a surprise when the defender is beaten |
+| Let go | **Tomahawk:** cocked far behind the head |
+| To the side | **360:** a full turn to that side |
+| Back, away from the hoop | **Reverse dunk:** with the back to the ring |
+
+You have until just after your feet leave the ground. They all go in equally often, so pick what you like.
+The opponents show off too, each with a favorite.
+
 With a defender around you the stick picks the way to finish, and the button says which:
 
 | Stick | Button says | What it is for |
@@ -172,9 +184,9 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 96% | 11.3 : 7.3 | 2.5 |
-| Medium | 64% | 10.8 : 9.8 | 2.7 |
-| Hard | 25% | 9.1 : 11.0 | 2.5 |
+| Easy | 97% | 11.2 : 7.1 | 2.5 |
+| Medium | 70% | 11.2 : 9.9 | 2.7 |
+| Hard | 30% | 9.8 : 11.3 | 2.6 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

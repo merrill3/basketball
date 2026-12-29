@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { STEP } from '../src/sim/game.ts';
+import type { PlayerId, ShotFlight } from '../src/sim/types.ts';
+import { wrapAngle, yawOf } from '../src/sim/vec.ts';
+import { find, liveGame, play } from './support/court.ts';
+
+type Way = 'on' | 'off' | 'left' | 'right' | 'back';
+interface Dunk {
+  shot: ShotFlight | undefined;
+  made: boolean;
+  /** How far the body has turned in all when the ball goes down, and how far it looks away from the hoop then. */
+  turned: number;
+  away: number;
+  /** The fastest the ball went before that. */
+  fastest: number;
+}
+
+/** A sprint at the hoop, a tap on Dunk, and the stick somewhere `delay` seconds later, for `long` seconds. */
+function dunk(id: PlayerId, way: Way, { delay = 0, long = 9, from = [0.5, 7] as [number, number], seed = 1 } = {}): Dunk {
+  const away: [number, number] = [-6, 9];
+  const game = liveGame({ seed, offense: id, me: id === 0 ? from : away, foe: id === 0 ? away : from });
+  const p = game.players[id];
+  let pressed = -1;
+  let turned = 0;
+  let last = 0;
+  let fastest = 0;
+  let end = 0;
+  const run = (_: typeof game, i: number): object => {
+    const d = Math.hypot(p.pos.x, p.pos.z);
+    const x = -p.pos.x / d;
+    const z = -p.pos.z / d;
+    if (pressed < 0 && game.shotAhead(id) === 'dunk') pressed = i;
+    const on = { moveX: x, moveZ: z, sprint: true };
+    if (pressed < 0) return on;
+    const since = (i - pressed) * STEP;
+    const shoot = since < 0.09;
+    if (since < delay || since >= delay + long) return { ...on, shoot };
+    const [moveX, moveZ] = { on: [x, z], off: [0, 0], left: [z, -x], right: [-z, x], back: [-x, -z] }[way];
+    return { moveX, moveZ, shoot };
+  };
+  const still = (): object => ({});
+  const seen = play(game, 3, id === 0 ? run : still, id === 1 ? run : still, () => {
+    if (p.shot) {
+      turned += pressed < 0 || p.shot.turnBy === 0 ? 0 : wrapAngle(p.facing - last);
+      fastest = Math.max(fastest, Math.hypot(game.ball.vel.x, game.ball.vel.y, game.ball.vel.z));
+      end = Math.abs(wrapAngle(p.facing - yawOf(-p.pos.x, -p.pos.z)));
+    }
+    last = p.facing;
+    return false;
+  });
+  return { shot: find(seen, 'shot')?.shot, made: find(seen, 'score') !== undefined, turned, away: end, fastest };
+}
+
+describe('dunks', () => {
+  it('are picked with the stick after the press, for both players', () => {
+    for (const id of [0, 1] as const) {
+      expect(dunk(id, 'off').shot?.form).toBe('tomahawk');
+      expect(dunk(id, 'left').shot?.form).toBe('around');
+      expect(dunk(id, 'right').shot?.form).toBe('around');
+      expect(dunk(id, 'back').shot?.form).toBe('behind');
+      expect(['one', 'two']).toContain(dunk(id, 'on').shot?.form);
+    }
+  });
+
+  it('all go in when nobody is there, from in front and from the side', () => {
+    for (const from of [[0.5, 7], [5, 5], [-6, 3]] as [number, number][]) {
+      for (const way of ['on', 'off', 'left', 'right', 'back'] as const) {
+        for (const delay of [0, 0.1, 0.2]) {
+          const d = dunk(0, way, { from, delay });
+          expect(d.shot?.kind).toBe('dunk');
+          expect(d.made).toBe(true);
+          expect(d.fastest).toBeLessThanOrEqual(15.01);
+        }
+      }
+    }
+  });
+
+  it('turn once around to the side of the push, or half around to end with the back to the ring', () => {
+    const left = dunk(0, 'left');
+    const right = dunk(0, 'right');
+    const back = dunk(0, 'back');
+    expect(left.turned).toBeGreaterThan(5.9);
+    expect(right.turned).toBeLessThan(-5.9);
+    expect(left.away).toBeLessThan(0.25);
+    expect(right.away).toBeLessThan(0.25);
+    expect(Math.abs(back.turned)).toBeGreaterThan(2.8);
+    expect(back.away).toBeGreaterThan(2.8);
+  });
+
+  it('take a short flick of the thumb', () => {
+    expect(dunk(0, 'back', { delay: 0.12, long: 0.08 }).shot?.form).toBe('behind');
+    expect(dunk(0, 'right', { delay: 0.12, long: 0.08 }).shot?.form).toBe('around');
+  });
+
+  it('take turns by themselves when the defender is beaten and the stick stays on the hoop', () => {
+    const forms = new Set<string>();
+    for (let n = 0; n < 8; n++) {
+      const g = liveGame({ me: [0, 7], foe: [-6, 9] });
+      g.players[0].finishes = n;
+      const seen = play(g, 2, () => ({ moveZ: -1, sprint: true, shoot: g.players[0].pos.z < 2.3 }));
+      forms.add(find(seen, 'shot')?.shot.form ?? '');
+    }
+    for (const form of ['tomahawk', 'mill', 'behind', 'around']) expect(forms).toContain(form);
+  });
+});

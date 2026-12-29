@@ -32,6 +32,8 @@ export const GRIPS = {
   /** A dunk swings from under the ball to on top of it. */
   dunkUnder: { from: [0.08, -0.5, -0.86], fingers: [0, 0.86, -0.5], elbow: [0.6, -0.1, 0.9], curl: 0.25 },
   dunkOver: { from: [0.05, 0.7, -0.71], fingers: [0, 0.71, 0.7], elbow: [0.75, 0.1, 0.5], curl: 0.3 },
+  /** Over the head and down behind it: the palms on the near side of the ball, the fingers to the back. */
+  dunkBack: { from: [0.35, 0.45, 0.8], fingers: [0, 0.85, -0.5], elbow: [0.95, 0.25, 0.6], curl: 0.3 },
 } satisfies Record<string, Grip>;
 
 /** A grip in motion, blended from the ones above. Same directions, with x to the right. */
