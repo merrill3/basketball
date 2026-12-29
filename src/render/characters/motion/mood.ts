@@ -40,6 +40,8 @@ export class Mood {
   private beats: Show | null = null;
   /** One show follows another without a stop in between. */
   private flows = false;
+  /** A show has begun since the last picture, maybe the same one again. */
+  private begun = false;
   /** 0..1: room for arms that are far out. */
   private room = 1;
   private show: Show | null = null;
@@ -60,7 +62,7 @@ export class Mood {
     this.show = this.beats = null;
     this.beat.fill(0);
     this.rest.fill(0);
-    this.flows = this.turned = false;
+    this.flows = this.turned = this.begun = false;
     this.time = this.hop = this.spin = this.share = this.count = this.round = 0;
     this.won = false;
     this.blockedAt = this.fooledAt = -9;
@@ -134,16 +136,18 @@ export class Mood {
     for (let i = 0; i < pose.length; i++) {
       const now = added[i] * this.share;
       // Another show, or none: nothing jumps, the rest of the last one fades.
-      if (show !== this.beats) rest[i] += beat[i] - now;
+      if (show !== this.beats || this.begun) rest[i] += beat[i] - now;
       beat[i] = now;
       rest[i] *= left;
       pose[i] += now + rest[i];
     }
     this.beats = show;
+    this.begun = false;
   }
 
   private begin(show: Show): void {
     this.flows = this.share > 0.9;
+    this.begun = true;
     this.show = show;
     this.time = this.flows ? DELAY : 0;
   }

@@ -123,7 +123,7 @@ const flap: Show = {
 
 const bow: Show = { length: 2.1, keys: [[0, STANCES.flourish], [0.2, STANCES.flourish], [0.5, STANCES.bow], [1.2, STANCES.bow], [1.65, STANCES.flourish]], stands: true, turns: true };
 
-const point: Show = { length: 1.7, keys: [[0, STANCES.point]], stands: true };
+const point: Show = { length: 1.7, keys: [[0, STANCES.point]] };
 
 /** Easy, was it not? */
 const easy: Show = {
