@@ -213,13 +213,15 @@ describe('what you see on defense', () => {
       put(game, 0, 0, 7 - gap);
       put(game, 1, 0, 7);
       game.players[1].holding = held;
+      // The ball follows its dribbler.
+      if (!held) play(game, 0.05);
       const views = new ViewBuffer(game);
       views.capture(game);
       return canReachFor(views.sample(1));
     };
-    expect(possible(1.2, false)).toBe(true);
-    expect(possible(1.2, true)).toBe(false);
-    expect(possible(3, false)).toBe(false);
+    expect(possible(1, false)).toBe(true);
+    expect(possible(1, true)).toBe(false);
+    expect(possible(1.7, false)).toBe(false);
   });
 
   /** The neighbor starts a jump shot at the top with you `gap` meters in front of them, or behind. Every picture until it is gone. */

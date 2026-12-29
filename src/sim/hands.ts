@@ -604,7 +604,7 @@ export function hasWayToRim(from: Vec3, kind: 'layup' | 'dunk'): boolean {
 }
 
 /** The dribbler's body stands between a reaching hand and the ball. */
-export function isShielded(from: Flat, ball: Flat, body: Flat): boolean {
+export function isShielded(from: Flat, ball: Flat, body: Flat, guarded: number): boolean {
   const dx = ball.x - from.x;
   const dz = ball.z - from.z;
   const bx = body.x - from.x;
@@ -612,7 +612,7 @@ export function isShielded(from: Flat, ball: Flat, body: Flat): boolean {
   const d = Math.hypot(dx, dz);
   if (d < 1e-6) return false;
   const along = (bx * dx + bz * dz) / d;
-  return along > 0 && along < d && Math.abs(bx * dz - bz * dx) / d < STEAL.shield;
+  return along > 0 && along < d && Math.abs(bx * dz - bz * dx) / d < lerp(STEAL.shield, STEAL.guardedShield, guarded);
 }
 
 /** The backboard is between a player and something at the height of the ball. */

@@ -138,6 +138,8 @@ describe('playing with the ball', () => {
     const game = playing(['behind']);
     const p = game.players[0];
     expect(looseFrom(p)).toBe(STEAL.exposedAt);
+    // With a defender close it only leaves the hand for good near the floor.
+    expect(looseFrom({ ...p, guarded: 1 })).toBe(STEAL.guardedAt);
     play(game, 2, undefined, undefined, () => p.flourish === 'behind');
     expect(looseFrom(p)).toBe(FLAIR.kinds.behind.loose);
   });

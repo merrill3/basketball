@@ -5,8 +5,8 @@ import type { GameView } from './view.ts';
 
 export const BEHIND = 'You were behind them';
 
-/** A step and a stretched arm get this much closer to the ball while you reach for it. */
-const LUNGE = 0.45;
+/** The step into it gets you this much closer to the ball while you reach. */
+const LUNGE = 0.25;
 
 /** A jump at a shot carries you toward it, at least this far: see leapAtBall in src/sim/game.ts. */
 const LEAP = 0.4;

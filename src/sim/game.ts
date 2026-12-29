@@ -1433,20 +1433,37 @@ export class Game {
   private sayMove(p: PlayerState, move: HandMove): void {
     const anew = p.handMoveFor < 0;
     p.handMoveFor = anew ? 0 : p.handMoveFor + STEP;
+    p.sinceWas = anew ? Infinity : p.sinceWas + STEP;
     if (!anew && p.handMove === move) return;
+    // A word stays until it can be read and answered, unless the thumb asks for something else or it has become impossible.
+    const asked = p.heldFor < HAND_MOVES.answer && move !== 'cross';
+    if (!anew && !asked && p.handMoveFor < HAND_MOVES.stays && this.canStill(p, p.handMove)) return;
+    if (!anew && p.handMoveFor >= HAND_MOVES.readable) {
+      p.handMoveWas = p.handMove;
+      p.sinceWas = 0;
+    }
     p.handMoveFor = 0;
-    p.handMoveWas = anew ? move : p.handMove;
     p.handMove = move;
   }
 
-  /** What a press does right now. That is what the button says, or what it said a moment ago if the thumb did not move since. */
+  /** What the button said a moment ago would still make sense now. */
+  private canStill(p: PlayerState, move: HandMove): boolean {
+    const foe = this.players[other(p.id)];
+    const gap = flatDistance(p.pos, foe.pos);
+    if (move === 'shoulder') return !foe.airborne && gap < SHOULDER.late && p.shoulderCooldown <= 0;
+    const ahead = this.wayAhead(p);
+    const pushed = Math.hypot(p.heldX, p.heldZ);
+    const straight = pushed < 0.2 ? 0 : (p.heldX * ahead.x + p.heldZ * ahead.z) / pushed;
+    if (move === 'spin') return !foe.airborne && gap < SPIN.range + SPIN.keep + SPIN.late && straight > -0.3;
+    return move !== 'stepBack' || straight < 0.3;
+  }
+
+  /** What a press does right now. That is what the button says, or what you could read there a moment ago if the thumb did not move since. */
   pressGives(id: PlayerId): HandMove {
     const p = this.players[id];
     const now = this.handMove(id);
-    if (p.handMoveFor >= HAND_MOVES.grace || p.heldFor <= p.handMoveFor + STEP) return now;
-    // There has to be somebody to push.
-    const reach = flatDistance(p.pos, this.players[other(id)].pos) < SHOULDER.keep.range;
-    return p.handMoveWas === 'shoulder' && !(reach && p.shoulderCooldown <= 0) ? now : p.handMoveWas;
+    if (p.sinceWas >= HAND_MOVES.grace || p.heldFor <= p.sinceWas + STEP) return now;
+    return this.canStill(p, p.handMoveWas) ? p.handMoveWas : now;
   }
 
   private startMove(p: PlayerState, input: PlayerInput): void {
@@ -1517,9 +1534,12 @@ export class Game {
   }
 
   private startStepBack(p: PlayerState, input: PlayerInput): void {
-    const pushed = Math.max(0.01, Math.hypot(input.moveX, input.moveZ));
-    p.dashX = input.moveX / pushed;
-    p.dashZ = input.moveZ / pushed;
+    const { x, z } = this.wayAhead(p);
+    const pushed = Math.hypot(input.moveX, input.moveZ);
+    // The thumb may be somewhere else by now: then it is straight away from them.
+    const pulls = pushed > 0.2 && input.moveX * x + input.moveZ * z < 0;
+    p.dashX = pulls ? input.moveX / pushed : -x;
+    p.dashZ = pulls ? input.moveZ / pushed : -z;
     spendStamina(p, STAMINA.stepBackCost);
     this.setAction(p, 'stepBack', STEP_BACK.time);
     beginCarry(this.ball, p, 0.08);
@@ -1754,7 +1774,7 @@ export class Game {
     if (d > STEAL.reach) return false;
     const angle = Math.abs(wrapAngle(yawOf(dx, dz) - p.facing));
     if (d > 0.2 && angle > radians(STEAL.halfAngle)) return false;
-    return !isShielded(p.pos, ball.pos, foe.pos);
+    return !isShielded(p.pos, ball.pos, foe.pos, foe.guarded);
   }
 
   private winSteal(p: PlayerState): void {

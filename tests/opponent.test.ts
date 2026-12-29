@@ -202,7 +202,8 @@ describe('the opponent plays basketball', () => {
   it('comes closer to someone who only shoots from outside', () => {
     const roomIn = (seed: number, shots: number, outside: boolean): number => {
       const game = liveGame({ me: [0, 7.3], foe: [0, 5.6] });
-      const foe = new Opponent(1, 'hard', seed);
+      // Without its steals, which would end the wait.
+      const foe = new Opponent(1, { ...OPPONENT.hard, stealRate: 0 }, seed);
       for (let i = 0; i < shots; i++) {
         game.events.length = 0;
         game.events.push({ type: 'shot', player: 0, shot: flight(0, { outside }) });
@@ -212,7 +213,7 @@ describe('the opponent plays basketball', () => {
       play(game, 2.5, undefined, (g) => ({ ...foe.update(g) }));
       return flatDistance(game.players[0].pos, game.players[1].pos);
     };
-    /** The middle one of nine games: now and then a steal ends the wait. */
+    /** The middle one of nine games. */
     const room = (shots: number, outside: boolean): number =>
       Array.from({ length: 9 }, (_, i) => roomIn(i + 1, shots, outside)).sort((a, b) => a - b)[4];
     const fresh = room(0, true);

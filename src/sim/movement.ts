@@ -72,6 +72,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     handMove: 'cross',
     handMoveFor: 0,
     handMoveWas: 'cross',
+    sinceWas: Infinity,
     finish: 'layup',
     finishFor: 0,
     finishWas: 'layup',

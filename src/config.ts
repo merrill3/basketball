@@ -669,6 +669,11 @@ export const HAND_MOVES = {
    */
   grace: 0.2,
   still: 0.9,
+  /** Nobody can have read a word that stood there for less than this. */
+  readable: 0.12,
+  /** A word on the button stays for this many seconds, or nobody could read it. Only a thumb that has moved this short ago gets a new one sooner. */
+  stays: 0.4,
+  answer: 0.06,
 };
 
 /** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
@@ -676,6 +681,8 @@ export const SPIN = {
   /** Farther away than this it is a crossover. Once the button says Spin it keeps its word for this much longer, in meters. */
   range: 1.75,
   keep: 0.2,
+  /** And a press that comes a little late still counts this much farther away. */
+  late: 0.3,
   /** How straight the push has to go at them, and how much less is enough once the button says so (1 is dead on). */
   aim: 0.8,
   keepAim: 0.68,
@@ -740,6 +747,8 @@ export const SHOULDER = {
   aim: 0.72,
   /** The same two while you are already leaning on them, and for how long it counts at least, in seconds. */
   keep: { range: 1.18, aim: 0.45, time: 0.35 },
+  /** A press that comes a little late still reaches somebody this close. */
+  late: 1.35,
   /** Length of the move, and when the shoulder lands. */
   time: 0.24,
   lands: 0.06,
@@ -901,13 +910,16 @@ export const STEAL = {
   activeFrom: 0.05,
   activeTo: 0.17,
   /** Distance from your body to the ball that still counts. */
-  reach: 1.12,
+  reach: 1.07,
   /** Half-angle in front of you that the hand covers, in degrees. */
   halfAngle: 80,
   /** The ball must be this far from the dribbling hand (0 = in the hand, 1 = on the floor). */
   exposedAt: 0.45,
-  /** The ball is protected when the dribbler's body is within this distance of your reach. */
+  /** With a defender close the dribbler keeps the ball low and tight: only so near the floor can a hand get in. */
+  guardedAt: 0.75,
+  /** The ball is protected when the dribbler's body is within this distance of your reach. With you close, the other arm is out as well. */
   shield: 0.27,
+  guardedShield: 0.38,
   /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
   cleanChance: 0.75,
   /** The knock sends it up and past the thief, slow enough to run down: speed along the ground and upward. */
@@ -1032,7 +1044,7 @@ export interface OpponentTuning {
   contestChance: number;
   /** Shortest and longest time it needs to make up its mind and jump, after it has seen the shot. */
   jumpDelay: [number, number];
-  /** How often it thinks of reaching while the ball is near, per second. It then waits for a good moment or not: see stealPatience. */
+  /** How often it gets its eyes on the ball while it is near, per second. It then waits for a good moment or not: see stealPatience. */
   stealRate: number;
   /** Chance that it waits for an exposed ball instead of just reaching. */
   stealPatience: number;
@@ -1122,6 +1134,8 @@ export const TACTICS = {
   mostTrust: 0.6,
   /** Time it counts on from the decision to shoot until the ball leaves its hands. */
   releaseTime: 0.54,
+  /** Once it has its eyes on the ball it waits for a good moment to reach for this long, in seconds. */
+  eyesBall: [0.6, 1.4] as [number, number],
   /** How long it goes at an opening after you miss a steal or lose your balance. */
   openingTime: 0.5,
   /** Shortest and longest wait at the top before its first step, so nobody can time a steal by the clock. */
@@ -1169,8 +1183,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     shotEye: 0.05,
     contestChance: 0.6,
     jumpDelay: [0, 0.06],
-    stealRate: 0.08,
-    stealPatience: 0.2,
+    stealRate: 1,
+    stealPatience: 0.6,
     crossoverChance: 0.25,
     showChance: 0.3,
     onBeat: 0.05,
@@ -1206,8 +1220,8 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.02, 0.15],
-    stealRate: 0.13,
-    stealPatience: 0.6,
+    stealRate: 2,
+    stealPatience: 0.9,
     crossoverChance: 0.5,
     showChance: 0.4,
     onBeat: 0.1,
@@ -1243,7 +1257,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],
-    stealRate: 0.18,
+    stealRate: 2,
     stealPatience: 0.92,
     crossoverChance: 0.65,
     showChance: 0.45,

@@ -210,8 +210,9 @@ export interface PlayerState {
   handMove: HandMove;
   /** For how many seconds that has been so. Below zero during anything but standing and running: then the button starts anew. */
   handMoveFor: number;
-  /** What it would have done before that. */
+  /** The last thing it said before that for long enough to be read, and how many seconds ago it stopped saying so. */
   handMoveWas: HandMove;
+  sinceWas: number;
   /** And the big one near the hoop: now, for how many seconds, and before that. */
   finish: Finish;
   finishFor: number;

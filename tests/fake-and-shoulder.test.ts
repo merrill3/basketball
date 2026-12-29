@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOT, SHOULDER } from '../src/config.ts';
+import { OPPONENT, SHOT, SHOULDER } from '../src/config.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { flatDistance } from '../src/sim/vec.ts';
@@ -40,7 +40,7 @@ describe('a fake', () => {
       let jumps = 0;
       for (let seed = 1; seed <= 60; seed++) {
         const game = liveGame({ me: [0, 5], foe: [0, 3.9] });
-        const foe = new Opponent(1, 'medium', seed);
+        const foe = new Opponent(1, { ...OPPONENT.medium, stealRate: 0 }, seed);
         for (let i = 0; i < before; i++) {
           game.events.length = 0;
           game.events.push({ type: 'fake', player: 0 });

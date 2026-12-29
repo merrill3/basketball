@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HESITATION, SPIN, STEP_BACK } from '../src/config.ts';
+import { HAND_MOVES, HESITATION, SPIN, STEP_BACK } from '../src/config.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
 import { speedOf } from '../src/sim/movement.ts';
@@ -71,6 +71,36 @@ describe('the stick picks the move of the hands', () => {
     expect(game.pressGives(0)).toBe('cross');
     play(game, 2 * STEP, () => ({ moveX: -1 }));
     expect(game.pressGives(0)).toBe(game.handMove(0));
+  });
+
+  it('stays up long enough to be read', () => {
+    // Runs up to a defender who then steps back and to the side: without a rest the button would say something else each time.
+    const game = liveGame({ me: [0, 9], foe: [0, 6.4] });
+    const words: [HandMove, number][] = [];
+    for (let i = 0; i < 2 / STEP; i++) {
+      const far = Math.floor(i / 9) % 2 ? 2.1 : 1.5;
+      put(game, 1, 0, Math.max(1.6, game.players[0].pos.z - far));
+      play(game, STEP, () => ({ moveZ: -0.4 }));
+      const now = game.handMove(0);
+      if (words.at(-1)?.[0] === now) words.at(-1)![1] += STEP;
+      else words.push([now, STEP]);
+    }
+    expect(words.length).toBeGreaterThan(2);
+    for (const [word, seconds] of words.slice(0, -1)) expect(seconds, word).toBeGreaterThan(HAND_MOVES.stays - 0.02);
+  });
+
+  it('gives the spin you could read, even if it turned into a shoulder just now', () => {
+    const lean = (wait: number): string[] => {
+      const game = liveGame({ me: [0, 6], foe: [0, 4.6] });
+      let changed = -1;
+      return play(game, 1.5, (i) => {
+        if (changed < 0 && game.handMove(0) === 'shoulder') changed = i;
+        return { moveZ: -1, crossover: changed >= 0 && i === changed + Math.round(wait / STEP) };
+      }).flatMap((e) => (e.type === 'move' ? [e.move] : e.type === 'shoulder' ? ['shoulder'] : []));
+    };
+    expect(lean(0)).toEqual(['spin']);
+    expect(lean(HAND_MOVES.grace / 2)).toEqual(['spin']);
+    expect(lean(HAND_MOVES.grace + 0.05)).toEqual(['shoulder']);
   });
 
   it('starts anew after a fake', () => {

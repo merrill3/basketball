@@ -52,7 +52,8 @@ export function flourishSide(kind: Flourish, t: number): number {
 }
 
 /** From here on a hand can get at the ball: 0 in the dribbler's hand, 1 on the floor. */
-export const looseFrom = (p: PlayerState): number => (p.flourish ? FLAIR.kinds[p.flourish].loose : STEAL.exposedAt);
+export const looseFrom = (p: PlayerState): number =>
+  p.flourish ? FLAIR.kinds[p.flourish].loose : lerp(STEAL.exposedAt, STEAL.guardedAt, p.guarded);
 
 /** There is no time for it, or no need. `gap` is the distance to the defender. */
 const mayPlay = (p: PlayerState): boolean =>

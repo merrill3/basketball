@@ -150,7 +150,7 @@ describe('protecting the ball', () => {
       steals += has(seen, 'steal') ? 1 : 0;
     }
     expect(reaches).toBeGreaterThan(200);
-    expect(steals / reaches).toBeLessThan(0.13);
+    expect(steals / reaches).toBeLessThan(0.09);
   });
 
   it('cannot save a low ball from a hand on the same side', () => {
@@ -251,7 +251,7 @@ describe('whole games', () => {
     }
     expect(fastestHold).toBeLessThan(15.01);
     // A sprint is 5 cm per step. A shove can add to it.
-    expect(longestStep).toBeLessThan(0.13);
+    expect(longestStep).toBeLessThan(0.09);
     expect(overlap).toBeLessThan(0.1);
     expect(throughBoard).toBe(0);
     // A ball that is handed around the body may brush it. It is never carried through.

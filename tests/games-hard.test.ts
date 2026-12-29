@@ -21,4 +21,9 @@ describe('120 games on hard', () => {
     expect(series.winRate).toBeGreaterThanOrEqual(5);
     expect(series.winRate).toBeLessThanOrEqual(45);
   });
+
+  it('takes the ball away a couple of times a game', () => {
+    expect(series.steals).toBeGreaterThan(0.9);
+    expect(series.steals).toBeLessThan(3);
+  });
 });
