@@ -489,7 +489,7 @@ export const FINISH = {
   /**
    * The finish looks like the way there, for both players. Slower than this it goes up off both feet, with both hands.
    * Next to a defender this near a layup is mostly rolled in past their arms, and every other dunk needs both hands.
-   * With the defender beaten, this much farther from the hoop, and this much speed there is time for a windmill.
+   * With the defender beaten, this much farther from the hoop, and this much speed there is time for a show: see TRICKS.
    */
   offBothFeet: 2.8,
   closeRange: 1.3,
@@ -514,6 +514,25 @@ export const FINISH = {
  * Finishes past a defender near the hoop. The stick picks one: let go on the run for a floater, to the side for a
  * euro step, on along the baseline for a reverse layup. Straight at the hoop stays a layup.
  */
+/**
+ * Dunks for show. They go in as often as the plain ones. After the press the stick picks one: let go for a tomahawk,
+ * to the side for a full turn that way, back for one with the back to the ring.
+ */
+export const TRICKS = {
+  /** Less than this along the way to the hoop is to the side, less than the other is back: cosines. */
+  side: 0.55,
+  back: -0.5,
+  /** The stick counts until this many seconds after the feet have left the ground. */
+  until: 0.06,
+  /** The body has turned by this share of the way to the top. It gets going and stops over this share of the turn. */
+  turned: 0.96,
+  ease: 0.3,
+  /** Straight on, with the defender beaten and at `FINISH.showSpeed`, every other dunk is one of these, in turn. */
+  show: ['tomahawk', 'mill', 'behind', 'around'] as const,
+  /** Landing with the back to the court: how fast the body comes around, in degrees per second, and for how long that holds. */
+  comeAround: { most: 380, time: 0.6 },
+};
+
 export const FINISH_MOVES = {
   /** The defender counts when they are this near, at least this far ahead, and at most this far off the straight way. */
   sees: 2.7,
@@ -919,6 +938,8 @@ export interface OpponentTuning {
   hesitationChance: number;
   /** Share of drives that end in a layup, although there would be the speed for a dunk. */
   layupShare: number;
+  /** How often a dunk is each of the ones for show. */
+  tricks: Record<'tomahawk' | 'behind' | 'around', number>;
   /** Met by a defender on the way to the hoop: chance of a floater over them, a euro step around them, and along the baseline a reverse. */
   floaterChance: number;
   euroChance: number;
@@ -1035,6 +1056,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.08,
     hesitationChance: 0.6,
     layupShare: 0.7,
+    tricks: { tomahawk: 0.05, behind: 0.5, around: 0.15 },
     floaterChance: 0.2,
     euroChance: 0.25,
     reverseChance: 0.3,
@@ -1069,6 +1091,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.45,
     hesitationChance: 0.2,
     layupShare: 0.55,
+    tricks: { tomahawk: 0.05, behind: 0.15, around: 0.5 },
     floaterChance: 0.4,
     euroChance: 0.45,
     reverseChance: 0.55,
@@ -1103,6 +1126,7 @@ export const OPPONENT: Record<Difficulty, OpponentTuning> = {
     stepBackChance: 0.2,
     hesitationChance: 0.25,
     layupShare: 0.15,
+    tricks: { tomahawk: 0.5, behind: 0.05, around: 0.05 },
     floaterChance: 0.25,
     euroChance: 0.6,
     reverseChance: 0.5,
@@ -1165,6 +1189,9 @@ export const CAMERA = {
   maxExtra: 15,
   /** Size of the camera kick on a dunk, in meters. */
   dunkKick: 0.16,
+  /** While a dunker is in the air it comes this much closer, at this pace, as long as everything stays in the picture. */
+  dunkPush: 2.6,
+  dunkPace: 7,
   /** Seconds to glide from the title to the game and from the game to the results. The first play waits for it. */
   glideTime: 1.3,
   /** Fixed framing of the title: where the camera stands and looks, its lens, and a slow drift. */

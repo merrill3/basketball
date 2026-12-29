@@ -350,6 +350,30 @@ describe('figures', () => {
     expect(nearest).toBeGreaterThan(0.3);
   });
 
+  it('keep both the ball and their head whole in every dunk', () => {
+    for (const [stick, both] of [[[0, 0], false], [[1, 0], false], [[-1, 0], false], [[0, 1], true]] as const) {
+      const game = liveGame({ me: [0, 7], foe: [-6, 9] });
+      let pressed = Infinity;
+      let nearest = Infinity;
+      let loose = 0;
+      const keys: Keys = (t) => {
+        if (pressed > t && game.shotAhead(0) === 'dunk') pressed = t;
+        return pressed > t ? { moveZ: -1, sprint: true } : { moveX: stick[0], moveZ: stick[1], shoot: t < pressed + 0.1 };
+      };
+      film(game, 2, [keys, nothing], ([me], view) => {
+        const p = view.players[0];
+        if (p.shotKind !== 'dunk' || p.released) return;
+        const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+        nearest = Math.min(nearest, me.at(BONE.head, -0.1).distanceTo(ball));
+        if (p.shotProgress < 0.35) return;
+        for (const side of SIDES) if (both || side === (p.ballHand > 0 ? 1 : 0)) loose = Math.max(loose, me.palm(side).distanceTo(ball));
+      });
+      expect(nearest).toBeGreaterThan(0.3);
+      expect(nearest).toBeLessThan(1);
+      expect(loose).toBeLessThan(0.17);
+    }
+  });
+
   it('bring the ball up in front of the body, also out of a run', () => {
     let nearest = Infinity;
     for (const [moveX, moveZ] of [[1, 0], [0, -1], [-0.7, 0.7]]) {

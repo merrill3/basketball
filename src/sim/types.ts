@@ -88,13 +88,22 @@ export interface ShotAttempt {
   luck: [number, number] | null;
   /** Speed toward the hoop when it began. */
   run: number;
+  /** A dunk that turns the body: which way it looked, how far it turns, and from when until when, in seconds since the shot began. */
+  turnFrom: number;
+  turnBy: number;
+  turnAt: number;
+  turnEnd: number;
 }
 
 /**
  * Ways to finish: a jump shot, an overhand layup, a finger roll, off both feet with both hands;
- * a floater, a layup out of a euro step, one from the far side of the ring; a dunk with one hand, with two, and a windmill.
+ * a floater, a layup out of a euro step, one from the far side of the ring; a dunk with one hand, with two, a windmill,
+ * one from far behind the head, one with the back to the ring, and one after a full turn.
  */
-export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'floater' | 'euro' | 'reverse' | 'one' | 'two' | 'mill';
+export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'floater' | 'euro' | 'reverse' | 'one' | 'two' | 'mill' | Trick;
+
+/** Dunks that the stick asks for. */
+export type Trick = 'tomahawk' | 'behind' | 'around';
 
 /** Ways to bring the ball to the other hand. */
 export type Cross = 'front' | 'between' | 'behind';
@@ -140,6 +149,11 @@ export interface PlayerState {
   shot: ShotAttempt | null;
   /** Layups and dunks so far. With room they take turns, too. */
   finishes: number;
+  /** What the stick has asked for since the press for a dunk, and to which side of the way to the hoop. */
+  trick: Trick | null;
+  trickSide: 1 | -1;
+  /** Seconds left in which the body turns no faster than the feet can step, after landing with the back to the court. */
+  comesAround: number;
   /** Seconds left of holding on to the ring after a dunk. */
   hang: number;
   /** Speed the feet are working toward, along the ground. What the body does with it takes a moment. */

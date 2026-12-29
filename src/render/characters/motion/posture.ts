@@ -149,7 +149,26 @@ const MILL: Track = [
   [0.7, STANCES.soar],
   [0.98, STANCES.slam],
 ];
-const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, one: ONE, two: TWO, mill: MILL };
+const TOMAHAWK: Track = [
+  [0.12, STANCES.gather],
+  [0.42, STANCES.cocked],
+  [0.74, STANCES.cocked],
+  [0.98, STANCES.slam],
+];
+const BEHIND: Track = [
+  [0.13, STANCES.gather],
+  [0.42, STANCES.tuck],
+  [0.66, STANCES.overBack],
+  [0.98, STANCES.slamBack],
+];
+const AROUND: Track = [
+  [0.12, STANCES.gather],
+  [0.36, STANCES.tuck],
+  [0.56, STANCES.tuck],
+  [0.78, STANCES.soar],
+  [0.98, STANCES.slam],
+];
+const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, one: ONE, two: TWO, mill: MILL, tomahawk: TOMAHAWK, behind: BEHIND, around: AROUND };
 /**
  * Holding on to the ring: speed in m/s from which the swing grows, how far the body swings in radians, seconds for once
  * there and back, the legs a moment later and farther, and how long it goes on without holding on.
@@ -168,6 +187,14 @@ const DUNKED_TWO: Track = [
   [1.6, STANCES.hangTwo],
   [1.85, STANCES.drop],
 ];
+/** With the back to the ring: hanging from hands behind the head. */
+const DUNKED_BEHIND: Track = [
+  [1, STANCES.slamBack],
+  [1.15, STANCES.hangBack],
+  [1.6, STANCES.hangBack],
+  [1.85, STANCES.drop],
+];
+const AFTER_DUNK: Partial<Record<Form, Track>> = { two: DUNKED_TWO, behind: DUNKED_BEHIND };
 /** Jumps without the ball, by seconds since the feet left the ground. */
 const BLOCK: Track = [
   [-0.03, STANCES.load],
@@ -485,8 +512,8 @@ export class Posture {
         } else {
           const form = FINISHES[me.shotForm === 'jumper' ? 'lay' : me.shotForm];
           const time = me.shotKind === 'layup' ? Math.max(1, me.shotProgress) : me.hang > 0 ? 1.4 : me.shotProgress;
-          this.finish(me.shotKind === 'dunk' ? (me.shotForm === 'two' ? DUNKED_TWO : DUNKED) : form, time, hand, knee);
-          if (me.shotKind === 'dunk') this.swingOnRing();
+          this.finish(me.shotKind === 'dunk' ? (AFTER_DUNK[me.shotForm] ?? DUNKED) : form, time, hand, knee);
+          if (me.shotKind === 'dunk') this.swingOnRing(me.shotForm === 'behind' ? -1 : 1);
         }
         return;
       }
@@ -525,9 +552,9 @@ export class Posture {
   }
 
   /** The hands stop at the ring, the rest of the body does not: it swings on under it, the legs last. */
-  private swingOnRing(): void {
+  private swingOnRing(ahead: 1 | -1): void {
     const { aim } = this;
-    const way = lerp(SWING.least, SWING.most, this.arrival) * this.holds;
+    const way = lerp(SWING.least, SWING.most, this.arrival) * this.holds * ahead;
     const turn = (Math.PI * 2) / SWING.period;
     const body = Math.sin(this.swung * turn) * way;
     const legs = Math.sin(Math.max(0, this.swung - SWING.late) * turn) * way * SWING.legs;

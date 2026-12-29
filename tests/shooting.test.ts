@@ -64,7 +64,7 @@ describe('shooting', () => {
     }
   });
 
-  it('forgets a tap for a dunk when you turn away before you get there', () => {
+  it('goes through with a dunk after the tap, also when the stick is pulled back: that picks which one', () => {
     const game = liveGame({ me: [0, 7], foe: AWAY });
     const me = game.players[0];
     let pressed = -1;
@@ -74,7 +74,7 @@ describe('shooting', () => {
       return { moveZ: back ? 1 : -1, sprint: true, shoot: pressed >= 0 && i < pressed + 8 };
     });
     expect(pressed).toBeGreaterThan(0);
-    expect(has(seen, 'shot')).toBe(false);
+    expect(find(seen, 'shot')?.shot.form).toBe('behind');
   });
 
   it('is harder with a hand in the face, though perfect timing gets part of it back', () => {

@@ -247,7 +247,7 @@ body[data-screen='paused'] :is(#pad, #pause) {
 @media (max-height: 479px) and (min-aspect-ratio: 1) {
   body[data-controls='touch'] #paused .house {
     grid-template-columns: calc(250px + var(--safe-left)) 1fr;
-    width: calc(min(100cqw, 640px) + var(--safe-left));
+    width: calc(min(100cqw, 780px) + var(--safe-left));
     max-width: 100cqw;
   }
 

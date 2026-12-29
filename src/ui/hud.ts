@@ -10,6 +10,7 @@ import { byId, make, setText } from './dom.ts';
 const LOW_CLOCK = 4;
 /** Layups with a name of their own. */
 const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse' };
+const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
@@ -164,7 +165,7 @@ export class Hud {
     const against = far ? `${pressure}, long range` : shot.kind === 'layup' ? `${pressure} ${NAMES[shot.form] ?? 'layup'}` : pressure;
     this.feedback.dataset.pressure = shot.pressure;
 
-    if (shot.kind === 'dunk') this.showFeedback('Dunk', against, 'dunk');
+    if (shot.kind === 'dunk') this.showFeedback(DUNKS[shot.form] ?? 'Dunk', against, 'dunk');
     else if (shot.timing === 'perfect') this.showFeedback('Perfect', against, 'perfect');
     else {
       const slight = Math.abs(shot.timingError) < window + (SHOT.closeWindow - SHOT.perfectWindow);
@@ -179,6 +180,7 @@ export class Hud {
     slight = false,
   ): void {
     setText(this.feedbackWord, word);
+    this.feedback.toggleAttribute('data-long', kind === 'dunk' && word.split(' ').some((part) => part.length > 6));
     setText(this.feedbackSlight, slight ? 'A touch' : '');
     setText(this.feedbackPressure, pressure);
     if (kind === 'blocked') this.feedback.dataset.pressure = 'smothered';

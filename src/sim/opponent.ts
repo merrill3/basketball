@@ -30,7 +30,7 @@ import { dribblePeriod, exposure, exposureAt, isShielded } from './hands.ts';
 import { meetBall, riseTime } from './intercept.ts';
 import { speedOf } from './movement.ts';
 import { Rng } from './rng.ts';
-import type { Action, PlayerId, PlayerInput, PlayerState, ShotKind } from './types.ts';
+import type { Action, PlayerId, PlayerInput, PlayerState, ShotKind, Trick } from './types.ts';
 import { idleInput, other } from './types.ts';
 import { clamp, clamp01, lerp } from './vec.ts';
 
@@ -96,6 +96,9 @@ export class Opponent {
   private weighedFinish = false;
   /** This drive ends in a layup, not in a dunk. */
   private laysUp = false;
+  /** The dunk for show it has picked, and for which of its finishes. */
+  private trick: Trick | null = null;
+  private dunkFor = -1;
   private sawSlip = false;
   private openUntil = 0;
   private stickX = 0;
@@ -718,7 +721,24 @@ export class Opponent {
     if (!shot) return;
     if (this.shotOffset === null) this.shotOffset = this.rng.gauss() * this.tuning.timingSpread;
     const up = me.action === 'shoot' ? me.actionTime : -1;
+    if (shot.kind === 'dunk') this.showOff(me);
     this.out.shoot = shot.kind === 'dunk' || up < shot.apexTime + this.shotOffset - STEP;
+  }
+
+  /** Picks a dunk with the stick, as the player does. Everybody has a favorite. */
+  private showOff(me: PlayerState): void {
+    if (this.dunkFor !== me.finishes) {
+      this.dunkFor = me.finishes;
+      const { tomahawk, behind, around } = this.tuning.tricks;
+      const roll = this.rng.next();
+      this.trick = roll < tomahawk ? 'tomahawk' : roll < tomahawk + behind ? 'behind' : roll < tomahawk + behind + around ? 'around' : null;
+    }
+    const d = Math.max(0.01, hoopDistance(me.pos));
+    const x = -me.pos.x / d;
+    const z = -me.pos.z / d;
+    const side = me.ballHand;
+    this.out.moveX = this.trick === 'tomahawk' ? 0 : this.trick === 'behind' ? -x : this.trick === 'around' ? z * side : x;
+    this.out.moveZ = this.trick === 'tomahawk' ? 0 : this.trick === 'behind' ? -z : this.trick === 'around' ? -x * side : z;
   }
 
   /** After a rebound or steal: back past the arc by the most open way. */

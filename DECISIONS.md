@@ -29,7 +29,9 @@ are in [`src/config.ts`](src/config.ts).
 - One tap is enough for a dunk. It waits on a sprint from up to 3.6 m until you are close
   enough. Before, letting go turned it into a layup, although the button said Dunk.
 - When somebody steps in the way after the tap, the ball goes up as a layup by itself, a bit
-  worse than one you time. Turn away, and the tap is forgotten.
+  worse than one you time.
+- After the tap the run goes on without the stick, because the thumb now picks the dunk. So a tap on Dunk
+  cannot be taken back any more by turning away: pulling back gives a reverse dunk.
 - To lay it up instead, stop sprinting. The button says which one you get.
 - Perfect means within 0.05 s of the top. Just outside it a shot is at once a good deal
   worse, and it does not shrug off a defender any more. Before, almost perfect was as good.
@@ -181,6 +183,10 @@ are in [`src/config.ts`](src/config.ts).
   standstill. Three dunks: one hand, two hands, and a windmill, which needs top speed and
   a beaten defender. Where several fit they take turns. None of them
   gives a bonus.
+- Three more dunks are picked with the stick after the press: tomahawk, reverse and 360. They are only for show:
+  same way to the ring, same chance. Ostap likes the tomahawk, Lesia the 360, Tymko the reverse.
+- With the defender beaten at top speed, every other dunk is one of the four big ones, also without the stick.
+- During a dunk the camera comes 2.6 m closer, as long as both players stay in the picture. Not with reduced motion.
 - You, Tymko, Lesia and Ostap each run, rest, stop and celebrate in their own way. This is
   only drawn. The numbers behind all four bodies are the same.
 - Between plays the ball handler dribbles to the mark and picks the ball up there.

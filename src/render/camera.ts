@@ -45,6 +45,7 @@ export class CameraRig {
   private readonly lookX = new Spring();
   private readonly lookZ = new Spring(3);
   private readonly extra = new Spring();
+  private readonly closer = new Spring();
   /** 0 while you have the ball, 1 while you guard. */
   private readonly guarding = new Spring();
   /** Whom it follows, and for how many seconds. */
@@ -186,6 +187,8 @@ export class CameraRig {
     go(this.lookX, lead.x * (1 - share) + wide * g.side * g.pan * clamp01(1 + lead.x / g.fade));
     go(this.lookZ, lead.z * (1 - share));
     go(this.guarding, guards, g.slower);
+    const dunks = view.phase !== 'over' && !this.calm && view.players.some((p) => p.shotKind === 'dunk' && p.airborne);
+    this.closer.update(dunks ? CAMERA.dunkPush : 0, dunks ? CAMERA.dunkPace : CAMERA.dunkPace / 2, dt);
     this.started = true;
 
     this.camera.fov = this.lens(CAMERA.fov, lerp(CAMERA.sideFov, CAMERA.tall.sideFov, this.tall));
@@ -193,7 +196,7 @@ export class CameraRig {
     this.place();
     // Back up while anything that matters is outside the safe part of the picture.
     const need = this.overflow(view);
-    if (need > 0) this.extra.update(Math.min(CAMERA.maxExtra, this.extra.value + need * 10), 22, dt);
+    if (need > 0) this.extra.update(Math.min(CAMERA.maxExtra + this.closer.value, this.extra.value + need * 10), 22, dt);
     else this.extra.update(Math.max(0, this.extra.value - 0.12), 10, dt);
     this.kick *= Math.exp(-9 * dt);
     this.place();
@@ -201,7 +204,7 @@ export class CameraRig {
 
   private place(): void {
     const { camera } = this;
-    const d = this.back.value + this.extra.value;
+    const d = this.back.value - this.closer.value + this.extra.value;
     const g = CAMERA.guarding;
     const up = this.guarding.value;
     const x = Math.sin(this.angle.value) * d + this.sideways.value;
