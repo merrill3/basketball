@@ -1,7 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import { BONE, HAIR_BONE, HAIR_BONES } from '../bones.ts';
-import { clumps } from './anatomy.ts';
+import { beardStrands, clumps, curls } from './anatomy.ts';
 import { AROUND, CROWN, darker, onHead } from './head.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Sculpt, Skin } from './sculpt.ts';
@@ -50,6 +50,18 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
       const p = onHead(i, y + (CROWN - y) * t, off + quiff * front * t);
       return { ...p, y: p.y + (t > 0.5 ? thick * t + quiff * front * 0.8 : 0) };
     });
+  if (sculpt.fine) {
+    // Follows the roundness of the skull, and is thickest where the quiff is.
+    const fine = (t: number): Corner[] =>
+      edge.map((y, i) => {
+        const front = Math.max(0, Math.cos((AROUND[i] * Math.PI) / 180));
+        const p = onHead(i, y + (CROWN - y) * t, (thick + quiff * front * t) * (1 - t ** 4 * 0.7));
+        return { ...p, y: p.y + (thick + quiff * front) * t ** 2.5 };
+      });
+    const steps = [0.04, 0.2, 0.4, 0.58, 0.74, 0.87, 0.96];
+    sculpt.skin([row(0, 0.001), ...steps.map(fine)], [...steps, 1].map(() => paint), { end: true, every: 0.014, relief: clumps, soft: 0.6 });
+    return;
+  }
   const rows = [row(0, 0.001), row(0.04, thick * 0.8), row(0.4, thick), row(0.78, thick), row(0.97, thick * 0.6)];
   sculpt.skin(rows, [paint, paint, paint, paint, paint], { end: true, relief: clumps, soft: 0.6 });
 }
@@ -99,6 +111,10 @@ function braid(sculpt: Sculpt, outfit: Outfit): void {
 
 /** A heap of curls. Each curl is a lump, big on top and small at the neck. */
 function mop(sculpt: Sculpt, paint: number): void {
+  if (sculpt.fine) {
+    curlyMop(sculpt, paint);
+    return;
+  }
   const rng = new Rng(7);
   const place = new Matrix4();
   const turn = new Quaternion();
@@ -123,6 +139,42 @@ function mop(sculpt: Sculpt, paint: number): void {
   curl(0, 1.935, 0.056, -0.03);
 }
 
+/** One mass of curls that stands off the head, with a few loose ones around the edge. */
+function curlyMop(sculpt: Sculpt, paint: number): void {
+  const line = [1.862, 1.86, 1.846, 1.815, 1.79, 1.768, 1.76];
+  const edge = AROUND.map((_, i) => line[Math.min(i, 12 - i)]);
+  const loose: Skin = [[BONE.head, 0.6], [HAIR_BONE, 0.4]];
+  const row = (t: number, off: number, up: number, skin: Skin): Corner[] =>
+    edge.map((y, i) => {
+      const p = onHead(i, y + (CROWN - y) * t, off);
+      return { ...p, y: p.y + up, skin };
+    });
+  sculpt.skin(
+    [
+      row(0.02, 0.001, 0, SKULL),
+      row(0, 0.02, 0, SKULL),
+      row(0.2, 0.036, 0.004, SKULL),
+      row(0.45, 0.041, 0.012, loose),
+      row(0.7, 0.04, 0.024, loose),
+      row(0.88, 0.033, 0.036, loose),
+      row(0.98, 0.016, 0.047, loose),
+    ],
+    [darker(paint, 0.6), darker(paint, 0.85), paint, paint, paint, paint, paint],
+    { end: true, across: 4, every: 0.013, relief: curls, hollows: 1.6, soft: 0.6 },
+  );
+  const rng = new Rng(7);
+  const place = new Matrix4();
+  const turn = new Quaternion();
+  for (let i = 0; i < 8; i++) {
+    const at = (i * 5) % 12;
+    const p = onHead(at, edge[at] + rng.range(0.0, 0.055), 0.03);
+    turn.setFromEuler(new Euler(rng.range(0, 6), rng.range(0, 6), rng.range(0, 6)));
+    const size = rng.range(0.014, 0.021);
+    place.compose(new Vector3(p.x, p.y, p.z), turn, new Vector3(size, size * 1.5, size));
+    sculpt.lump(place, 0, rng.chance(0.5) ? darker(paint, 0.88) : paint, SKULL);
+  }
+}
+
 /** Full and square, from ear to ear and well below the chin. */
 function beard(sculpt: Sculpt, { hair: paint, jaw }: Outfit): void {
   // Highest at the sideburns, dipping under the cheekbones, up again for the mustache.
@@ -143,7 +195,7 @@ function beard(sculpt: Sculpt, { hair: paint, jaw }: Outfit): void {
   sculpt.skin(
     [row(0, 0.001), row(-0.008, 0.014), low(1.706, 0.076, 0.112), low(1.668, 0.066, 0.112), low(1.636, 0.045, 0.094), low(1.622, 0.02, 0.07)],
     [paint, paint, paint, darker(paint, 0.9), darker(paint, 0.8), darker(paint, 0.7)],
-    { end: true },
+    { end: true, relief: beardStrands, soft: 0.5 },
   );
   sculpt.patch(
     [

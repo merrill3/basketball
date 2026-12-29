@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { BONE, SIDES, signOf } from '../bones.ts';
-import { faceBones, flushed } from './anatomy.ts';
+import { faceBones, flushed, stubble } from './anatomy.ts';
 import { lay } from './fine.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Outline, Ring, Sculpt, Skin } from './sculpt.ts';
@@ -53,7 +53,8 @@ export function onHead(column: number, y: number, off: number, jaw = 1): Corner 
 export function head(sculpt: Sculpt, outfit: Outfit): void {
   const { skin } = outfit;
   const shade = darker(skin, 0.86);
-  const scalp = outfit.hairstyle === 'shaved' ? darker(skin, 0.8) : skin;
+  const shaved = outfit.hairstyle === 'shaved';
+  const scalp = shaved && !sculpt.fine ? darker(skin, 0.8) : skin;
   const surface = sculpt.loft(
     FACE,
     HEAD.map(([y, width, front, back]): Ring => ({
@@ -68,10 +69,13 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
       start: true,
       end: true,
       every: 0.012,
-      relief: faceBones,
+      relief: faceBones(outfit.bust ? 0.7 : 1),
       flush: flushed,
       // The shadow of a beard along the jaw.
-      tone: ({ y, z }) => 1 - 0.09 * Math.min(1, Math.max(0, (1.745 - y) / 0.03)) * (z < 0.03 ? 1 : 0),
+      tone: (at) => {
+        const jaw = outfit.bust ? 0 : 0.09 * Math.min(1, Math.max(0, (1.745 - at.y) / 0.03)) * (at.z < 0.03 ? 1 : 0);
+        return 1 - jaw - (shaved ? 0.26 * stubble(at) : 0);
+      },
     },
   );
   if (sculpt.rough) return;
@@ -112,8 +116,9 @@ function fineFace(sculpt: Sculpt, outfit: Outfit, surface: readonly Corner[][]):
   const at = (y: number, width: number, reach: number): Ring => ({
     y,
     z: -0.085,
-    width,
-    front: reach,
+    width: width * (0.4 + 0.6 * outfit.nose),
+    // It grows from the face outward, its root stays in place.
+    front: 0.013 + (reach - 0.013) * outfit.nose,
     back: 0.004,
     skin: SKULL,
     paint: skin,
@@ -160,25 +165,27 @@ function fineFace(sculpt: Sculpt, outfit: Outfit, surface: readonly Corner[][]):
       [0.041, eye + open * 0.65, eye + open * 0.65 + 0.0032],
       [0.0505, eye - 0.0005, eye + 0.0025],
     ], 0.0026, 0x231a18);
+    const brow = 0.0035 * outfit.brows;
     strip([
-      [0.0125, 1.8225, 1.8295],
-      [0.022, 1.8245, 1.8325],
-      [0.036, 1.8275, 1.8345],
-      [0.048, 1.827, 1.831],
-      [0.057, 1.8225, 1.8245],
+      [0.0125, 1.826 - brow, 1.826 + brow],
+      [0.022, 1.8285 - brow * 1.1, 1.8285 + brow * 1.1],
+      [0.036, 1.831 - brow, 1.831 + brow],
+      [0.048, 1.829 - brow * 0.6, 1.829 + brow * 0.6],
+      [0.057, 1.8235 - brow * 0.3, 1.8235 + brow * 0.3],
     ], 0.0025, outfit.hair);
+    const full = outfit.lips;
     const mouth = 1.7385;
     strip([
-      [0, mouth - 0.0008, mouth + 0.0052],
-      [0.006, mouth - 0.0004, mouth + 0.0062],
-      [0.015, mouth, mouth + 0.0038],
+      [0, mouth - 0.0008, mouth + 0.0052 * full],
+      [0.006, mouth - 0.0004, mouth + 0.0062 * full],
+      [0.015, mouth, mouth + 0.0038 * full],
       [0.0235, mouth, mouth + 0.0008],
-    ], 0.002, darker(skin, 0.68));
+    ], 0.002, mix(darker(skin, 0.68), LIPS, outfit.bust ? 0.35 : 0));
     strip([
-      [0, mouth - 0.0085, mouth - 0.0008],
-      [0.009, mouth - 0.0078, mouth - 0.0004],
+      [0, mouth - 0.0085 * full, mouth - 0.0008],
+      [0.009, mouth - 0.0078 * full, mouth - 0.0004],
       [0.0235, mouth - 0.0006, mouth],
-    ], 0.0022, darker(skin, 0.82));
+    ], 0.0022, mix(darker(skin, 0.82), LIPS, outfit.bust ? 0.35 : 0));
     strip([
       [0, mouth - 0.0014, mouth + 0.0002],
       [0.014, mouth - 0.001, mouth + 0.0006],
@@ -215,6 +222,11 @@ function ear(sculpt: Sculpt, s: 1 | -1, skin: number, shade: number): void {
     }));
   sculpt.skin([at(0.07, 1), at(0.092, 1), at(0.088, 0.6)], [skin, skin, shade], { end: true });
 }
+
+const LIPS = 0xa5503f;
+/** Part of the way from one color to another. */
+const mix = (from: number, to: number, t: number): number =>
+  [16, 8, 0].reduce((sum, at) => sum | (Math.round(((from >> at) & 255) * (1 - t) + ((to >> at) & 255) * t) << at), 0);
 
 /** The same color with less light. */
 export const darker = (color: number, k: number): number =>

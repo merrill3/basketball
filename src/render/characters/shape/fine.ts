@@ -1,4 +1,5 @@
-import type { Vector3 } from 'three';
+import type { Matrix4 } from 'three';
+import { IcosahedronGeometry, Matrix3, Vector3 } from 'three';
 import type { Corner, Detail, Ends, Paint, Skin } from './sculpt.ts';
 import { Sculpt, middleOf } from './sculpt.ts';
 
@@ -12,6 +13,8 @@ const SOFT = 0.7;
 const HOLLOWS = { strength: 1.5, dark: 0.24, light: 0.07 };
 /** Strokes of the brush: columns and rings that one of them covers, and how much lighter or darker it gets. */
 const STROKE = { wide: 2, long: 3, vary: 0.045 };
+/** Light and dark along the strands of a curl. */
+const LOCKS = 0.1;
 /** Bones that can move one corner. */
 const MOST_BONES = 4;
 
@@ -106,6 +109,26 @@ export class FineSculpt extends Sculpt {
     if (start) close(grid[0], 0, true);
     if (end) close(grid[grid.length - 1], rings.length - 1, false);
     return grid;
+  }
+
+  /** A curl or a knot of hair: round, with strands around it. */
+  override lump(placed: Matrix4, detail: number, paint: Paint, skin: Skin): void {
+    const g = new IcosahedronGeometry(1, detail + 1);
+    const p = g.getAttribute('position');
+    const turned = new Matrix3().getNormalMatrix(placed);
+    const at = new Vector3();
+    const n = new Vector3();
+    const corner = (i: number): Fine => {
+      at.fromBufferAttribute(p, i);
+      const tone = 1 + LOCKS * Math.sin(at.y * 9 + at.x * 3);
+      n.copy(at).applyMatrix3(turned).normalize();
+      at.applyMatrix4(placed);
+      return { x: at.x, y: at.y, z: at.z, skin, turn: 0, nx: n.x, ny: n.y, nz: n.z, tone, flush: 0 };
+    };
+    for (let i = 0; i < p.count; i += 3) {
+      this.soften(corner(i), corner(i + 1), corner(i + 2), typeof paint === 'function' ? paint(i / 3) : paint, SOFT, 1);
+    }
+    g.dispose();
   }
 
   /** One face whose light runs over into its neighbors. */

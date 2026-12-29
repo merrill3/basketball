@@ -158,9 +158,13 @@ are in [`src/config.ts`](src/config.ts).
 
 ## How they look
 
-- On trial: your own player is sculpted finer than the others (`fine` in `outfits.ts`), with rounded
-  muscles, folds in the cloth, a nose, lips and eyelids, single fingers and laces. The three neighbors
-  and the crowd stay cut from flat faces until that is decided.
+- On trial: all four players are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
+  muscles, folds in the cloth, a nose, lips and eyelids, single fingers and laces.
+- Proportions are those of real people 1.92 m tall. `tests/fine-figure.test.ts` measures neck,
+  shoulders, arms, knees and calves in centimeters and compares them with what people have.
+- Everyone has a build of their own: Tymko is a thin teenager, Lesia an athlete with narrower
+  shoulders and softer features, Ostap broad and heavy. All are equally tall and reach equally
+  far, because the game counts on that.
 - The finer figure runs through the same rings as the simple one. Joints, reach, grip on the ball and
   the outline behind another player are the same, so nothing about the game changes.
 - It is still painted and made in code: no pictures, no scans, no outside models. Strokes of slightly

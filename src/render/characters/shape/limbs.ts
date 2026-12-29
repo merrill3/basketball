@@ -1,4 +1,4 @@
-import { armMuscles, flushed, legMuscles, sockRolls } from './anatomy.ts';
+import { armMuscles, flushed, legMuscles, sleeveWrinkles, sockRolls } from './anatomy.ts';
 import { JOINT, limbBone, signOf } from '../bones.ts';
 import type { LIMB, Side } from '../bones.ts';
 import type { Outfit } from './outfits.ts';
@@ -21,8 +21,8 @@ interface Slice {
 const ARM: readonly Slice[] = [
   { down: -0.05, size: [0.03, 0.034, 0.036, -0.016, 0], slope: 0.012, bones: { girdle: 0.55, upperArm: 0.45 } },
   { down: -0.03, size: [0.052, 0.054, 0.056, -0.006, 0], slope: 0.024, bones: { girdle: 0.25, upperArm: 0.75 } },
-  { down: 0.008, size: [0.064, 0.067, 0.067, 0.003, 0], slope: 0.02, bones: { upperArm: 1 } },
-  { down: 0.065, size: [0.061, 0.064, 0.061, 0.004, 0], slope: 0.006, bones: { upperArm: 1 } },
+  { down: 0.008, size: [0.061, 0.065, 0.065, 0.001, 0], slope: 0.02, bones: { upperArm: 1 } },
+  { down: 0.065, size: [0.058, 0.063, 0.06, 0.002, 0], slope: 0.006, bones: { upperArm: 1 } },
   { down: 0.125, size: [0.046, 0.055, 0.052, 0, 0], bones: { upperArm: 1 } },
   { down: 0.19, size: [0.046, 0.058, 0.053, 0, -0.002], bones: { upperArm: 1 } },
   { down: 0.258, size: [0.037, 0.04, 0.043, 0, 0.002], bones: { upperArm: 1 } },
@@ -38,12 +38,12 @@ const LEG: readonly Slice[] = [
   // Slim under the shorts, which trail behind the leg and would let it poke through.
   { down: 0.2, size: [0.044, 0.05, 0.046, 0.004, 0], bones: { thigh: 1 } },
   { down: 0.28, size: [0.054, 0.062, 0.056, 0.002, -0.002], bones: { thigh: 1 } },
-  { down: 0.33, size: [0.06, 0.069, 0.061, 0.001, -0.001], bones: { thigh: 1 } },
-  { down: 0.375, size: [0.055, 0.06, 0.054, 0, 0], bones: { thigh: 1 } },
-  { down: 0.44, size: [0.052, 0.062, 0.046, 0, 0], bones: { knee: 1 } },
-  { down: 0.49, size: [0.049, 0.053, 0.05, 0, 0], bones: { shin: 1 } },
-  { down: 0.56, size: [0.055, 0.047, 0.067, 0.003, 0.002], bones: { shin: 1 } },
-  { down: 0.635, size: [0.052, 0.044, 0.063, 0.003, 0.002], bones: { shin: 1 } },
+  { down: 0.33, size: [0.063, 0.071, 0.064, 0.001, -0.001], bones: { thigh: 1 } },
+  { down: 0.375, size: [0.061, 0.066, 0.06, 0, 0], bones: { thigh: 1 } },
+  { down: 0.44, size: [0.057, 0.066, 0.055, 0, 0], bones: { knee: 1 } },
+  { down: 0.49, size: [0.054, 0.056, 0.056, 0, 0], bones: { shin: 1 } },
+  { down: 0.56, size: [0.056, 0.049, 0.069, 0.003, 0.002], bones: { shin: 1 } },
+  { down: 0.635, size: [0.053, 0.046, 0.065, 0.003, 0.002], bones: { shin: 1 } },
   { down: 0.74, size: [0.037, 0.037, 0.043, 0, 0], bones: { shin: 1 } },
   { down: 0.81, size: [0.031, 0.034, 0.036, 0, 0.002], bones: { shin: 0.75, foot: 0.25 } },
   { down: 0.865, size: [0.032, 0.038, 0.038, 0, 0.002], bones: { shin: 0.2, foot: 0.8 } },
@@ -86,6 +86,8 @@ interface Cover {
   amount: number;
   /** How far the cloth stands off the skin. */
   off?: number;
+  /** Moves the top of the limb toward the body, in meters. */
+  narrow?: number;
   paint: (down: number) => number;
 }
 
@@ -97,7 +99,7 @@ function rings(slices: Slice[], side: Side, joint: { x: number; y: number; z: nu
     const k = 1 + (cover.amount - 1) * (1 - 0.5 * Math.min(1, bony));
     const off = cover.off ?? 0;
     return {
-      x: s * (joint.x + x),
+      x: s * (joint.x + x - (cover.narrow ?? 0) * Math.min(1, Math.max(0, (0.24 - down) / 0.16))),
       y: joint.y - down,
       z: joint.z + z,
       width: width * k + off,
@@ -120,9 +122,9 @@ export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const cloth = sleeve ? Math.max(top, sleeve.from) : wrist;
   if (cloth > top) {
     const bare = stretch(ARM, [top, sleeve ? cloth + 0.02 : wrist]);
-    sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, paint: () => skin }), {
+    sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, narrow: outfit.narrow, paint: () => skin }), {
       start: true,
-      relief: armMuscles,
+      relief: armMuscles(outfit.muscle),
       flush: flushed,
     });
   }
@@ -130,14 +132,22 @@ export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const covered = stretch(ARM, [cloth, 0.572]);
   sculpt.loft(
     ARM_SHAPE,
-    rings(covered, side, JOINT.shoulder, { amount, off: 0.005, paint: () => sleeve.color }),
-    { start: true, end: true },
+    rings(covered, side, JOINT.shoulder, { amount, off: 0.005, narrow: outfit.narrow, paint: () => sleeve.color }),
+    {
+      start: true,
+      end: true,
+      relief: (() => {
+        const muscles = armMuscles(outfit.muscle);
+        return (at) => muscles(at) + sleeveWrinkles(at.y);
+      })(),
+    },
   );
 }
 
 /** Hip to ankle, with the sock and, for some, a knee pad. */
 export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const { limbs: amount, skin } = outfit;
+  const muscles = legMuscles(outfit.muscle);
   const sock = outfit.socks[side];
   const cuff = JOINT.hip.y - sock.top;
   const ankle = LEG[LEG.length - 1].down;
@@ -145,7 +155,7 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     LEG_SHAPE,
     rings(stretch(LEG, [LEG[0].down, cuff + 0.02]), side, JOINT.hip, { amount, paint: () => skin }),
     // Dark up inside the shorts.
-    { start: true, relief: legMuscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - 0.57) / 0.08)) },
+    { start: true, relief: muscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - 0.57) / 0.08)) },
   );
 
   const cuts = [cuff, cuff + 0.034];
@@ -161,9 +171,9 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   };
   sculpt.loft(LEG_SHAPE, rings(stretch(LEG, cuts), side, JOINT.hip, { amount, off: 0.006, paint }), {
     start: true,
-    relief: (at) => legMuscles(at) + sockRolls(at.y),
+    relief: (at) => muscles(at) + sockRolls(at.y),
   });
-  if (outfit.kneePads !== undefined) kneePad(sculpt, side, outfit.kneePads);
+  if (outfit.kneePads !== undefined) kneePad(sculpt, side, outfit);
 }
 
 const STRIPE = 0.022;
@@ -178,6 +188,7 @@ const KNEE_PAD: Slice[] = [
   { down: 0.522, size: [0.052, 0.052, 0.056, 0, 0], bones: { shin: 1 } },
 ];
 
-function kneePad(sculpt: Sculpt, side: Side, color: number): void {
-  sculpt.loft(LEG_SHAPE, rings(KNEE_PAD, side, JOINT.hip, { amount: 1, paint: () => color }));
+function kneePad(sculpt: Sculpt, side: Side, outfit: Outfit): void {
+  const color = outfit.kneePads ?? outfit.skin;
+  sculpt.loft(LEG_SHAPE, rings(KNEE_PAD, side, JOINT.hip, { amount: 1, off: sculpt.fine ? 0.006 : 0, paint: () => color }));
 }

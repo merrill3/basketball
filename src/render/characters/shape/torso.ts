@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { clamp01 } from '../../../sim/vec.ts';
 import { BONE, JOINT, SIDES, limbBone, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
-import { jerseyFolds, shortsFolds } from './anatomy.ts';
+import { jerseyFolds, shortsFolds, sleeveFolds } from './anatomy.ts';
 import { lay } from './fine.ts';
 import { skinOf } from './limbs.ts';
 import type { Outfit } from './outfits.ts';
@@ -99,9 +99,10 @@ export function shirt(sculpt: Sculpt, outfit: Outfit): void {
     ring(1.65, 0.078, 0.053, 0.072, withShoulder(0.2), tee ? dark : trim, scoop(neck)),
     ring(1.61, 0.064, 0.045, 0.055, withShoulder(0.1), dark, scoop(neck)),
   ];
-  const surface = sculpt.loft(TRUNK, rings, { across: 5, every: 0.017, relief: jerseyFolds, hollows: 0.8 });
+  const surface = sculpt.loft(TRUNK, rings, { across: 4, every: 0.02, relief: jerseyFolds(outfit.bust === true), hollows: 0.8 });
   if (tee) for (const side of SIDES) sleeve(sculpt, side, outfit);
   if (sculpt.rough) return;
+  if (sculpt.fine && !tee) for (const side of SIDES) armpit(sculpt, side, outfit);
   if (outfit.number) number(sculpt, outfit.number, trim, sculpt.fine ? surface : rings.map((r) => sculpt.ring(TRUNK, r)));
   if (!tee) for (const side of SIDES) if (!outfit.sleeves[side]) armHole(sculpt, side, outfit);
 }
@@ -150,6 +151,36 @@ function onBack(surface: readonly Corner[][], x: number, y: number, off: number)
   return { x, y, z, skin };
 }
 
+/**
+ * The armpit: skin that hangs on the chest at one end and on the arm at the
+ * other, so it stretches when the arm goes up. Below it lies hidden in both.
+ */
+function armpit(sculpt: Sculpt, side: Side, outfit: Outfit): void {
+  const s = signOf(side);
+  const inset = outfit.narrow ?? 0;
+  const thick = 0.75 + 0.25 * outfit.limbs;
+  const sleeve = outfit.sleeves[side];
+  const paint = sleeve && sleeve.from < 0 ? sleeve.color : outfit.skin;
+  const at = (x: number, y: number, high: number, deep: number, chest: number, girdle: number): Corner[] => {
+    const own = skinOf(side, { girdle, upperArm: 1 - chest - girdle });
+    const skin: Skin = [[BONE.chest, chest], ...own];
+    return round(8).map(([u, v]) => ({
+      x: s * (x - inset),
+      y: y - v * high * thick,
+      z: JOINT.shoulder.z + u * deep * thick,
+      skin,
+    }));
+  };
+  const rings = [
+    at(0.115, 1.525, 0.05, 0.055, 0.8, 0.2),
+    at(0.145, 1.527, 0.052, 0.058, 0.5, 0.4),
+    at(0.17, 1.53, 0.05, 0.055, 0.2, 0.4),
+    at(0.192, 1.535, 0.046, 0.05, 0, 0.2),
+    at(0.205, 1.535, 0.036, 0.04, 0, 0),
+  ];
+  sculpt.skin(rings, rings.map(() => paint), { across: 2, end: true });
+}
+
 /** A band around the shoulder where a sleeveless shirt ends. */
 function armHole(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const s = signOf(side);
@@ -166,7 +197,9 @@ function armHole(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   // The finer one is a narrow binding.
   const out = sculpt.fine ? 0.006 : 0.014;
   const rings = [at(-0.02, 1.02 * k), at(out, 1.02 * k), at(out + 0.002, 0.9 * k), at(-0.01, 0.84 * k)];
-  sculpt.skin(rings, [outfit.trim, outfit.trim, outfit.shirtDark, outfit.shirtDark]);
+  // What shows of its inside is mostly shoulder.
+  const inside = sculpt.fine ? outfit.skin : outfit.shirtDark;
+  sculpt.skin(rings, [outfit.trim, outfit.trim, inside, inside]);
 }
 
 /** A wide short sleeve that hangs off the shoulder. */
@@ -195,15 +228,17 @@ function sleeve(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     at(0.246, 0.081, 0.09, own, outfit.shirtDark, 0.006),
     at(0.242, 0.071, 0.08, own, outfit.shirtDark, 0.006),
     at(0.16, 0.056, 0.062, own, outfit.shirtDark),
-  ], { start: true });
+  ], { start: true, relief: (p) => sleeveFolds(s * p.x - shoulder.x, p.y, p.z - shoulder.z) });
 }
 
 /** Loose shorts: a seat and two wide legs. */
 export function shorts(sculpt: Sculpt, outfit: Outfit): void {
   const { shorts: cloth, shortsStripe: stripe, trunk: k } = outfit;
   const hips: Skin = [[BONE.hips, 1]];
+  // The stripe starts at the waist, or it would break off where the hip bends.
+  const seatPaint = (column: number): number => (column === 2 || column === 7 ? stripe : cloth);
   const seat = (y: number, width: number, front: number, back: number): Ring =>
-    ({ y, width: width * k, front: front * k, back: back * k, skin: hips, paint: cloth });
+    ({ y, width: width * k, front: front * k, back: back * k, skin: hips, paint: seatPaint });
   sculpt.loft(TRUNK, [
     seat(1.08, 0.13, 0.095, 0.1),
     seat(0.98, 0.158, 0.108, 0.124),
@@ -211,7 +246,7 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
     seat(0.855, 0.12, 0.095, 0.105),
   ], { end: true, across: 2 });
 
-  const wide = 0.75 + 0.25 * outfit.limbs;
+  const wide = (0.75 + 0.25 * outfit.limbs) * (outfit.shortsCut ?? 1);
   for (const side of SIDES) {
     const s = signOf(side);
     // Point 2 of 8 is the outside of the leg on the right, point 6 on the left.
@@ -247,15 +282,21 @@ export function neck(sculpt: Sculpt, outfit: Outfit): void {
   const chest: Skin = [[BONE.chest, 1]];
   const at = (y: number, width: number, front: number, back: number, z: number, own: Ring['skin']): Ring => {
     // A thick neck starts above the collar. Under the shirt it would only poke through.
-    const k = 1 + (outfit.neck - 1) * (y > 1.65 ? 1 : 0.25);
-    return { y, z, width: width * k, front: front * k, back: back * k, skin: own, paint: skin };
+    // At the top it has to stay inside the head.
+    const k = 1 + (outfit.neck - 1) * (y > 1.72 ? 0.35 : y > 1.65 ? 1 : 0.25);
+    // Lower down it has to stay inside the collar.
+    const fit = y < 1.65 ? Math.min(1, outfit.trunk) : 1;
+    return { y, z, width: width * k * fit, front: front * k, back: back * k, skin: own, paint: skin };
   };
   sculpt.loft(round(8), [
     at(1.5, 0.12, 0.08, 0.09, 0.006, chest),
     at(1.6, 0.106, 0.06, 0.066, 0.012, [[BONE.chest, 0.85], [BONE.neck, 0.15]]),
-    at(1.642, 0.068, 0.054, 0.056, 0.016, [[BONE.chest, 0.4], [BONE.neck, 0.6]]),
-    at(1.68, 0.057, 0.054, 0.057, 0.016, [[BONE.neck, 1]]),
-    at(1.735, 0.057, 0.052, 0.062, 0.012, [[BONE.neck, 0.4], [BONE.head, 0.6]]),
+    // The muscle from the shoulders runs up into the neck.
+    at(1.642, 0.083, 0.056, 0.068, 0.016, [[BONE.chest, 0.4], [BONE.neck, 0.6]]),
+    at(1.66, 0.068, 0.057, 0.066, 0.016, [[BONE.chest, 0.15], [BONE.neck, 0.85]]),
+    at(1.69, 0.061, 0.057, 0.063, 0.016, [[BONE.neck, 1]]),
+    at(1.735, 0.061, 0.052, 0.071, 0.012, [[BONE.neck, 0.4], [BONE.head, 0.6]]),
+    at(1.78, 0.054, 0.042, 0.081, 0.012, [[BONE.head, 1]]),
   ], {
     // The jaw keeps the light off the throat.
     tone: ({ y, z }) => 1 - 0.3 * Math.min(1, Math.max(0, (y - 1.62) / 0.06)) * (z < 0.02 ? 1 : 0.4),

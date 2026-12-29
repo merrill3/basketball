@@ -21,9 +21,18 @@ export interface Outfit {
   /** How far the belly sticks out. */
   belly: number;
   neck: number;
+  /** How far the muscles stand out. */
+  muscle: number;
+  /** Moves the shoulders in, in meters. The joints stay where they are. */
+  narrow?: number;
+  bust?: boolean;
   /** Width of the jaw and size of the eyes. */
   jaw: number;
   eyes: number;
+  /** Thickness of the brows and fullness of the lips. */
+  brows: number;
+  lips: number;
+  nose: number;
 
   skin: number;
   hair: number;
@@ -39,6 +48,8 @@ export interface Outfit {
   sleeves: [Sleeve | null, Sleeve | null];
 
   shorts: number;
+  /** Width of their legs, 1 is baggy. */
+  shortsCut?: number;
   shortsStripe: number;
   socks: [Sock, Sock];
   shoes: { upper: number; sole: number; accent: number };
@@ -64,8 +75,12 @@ export const OUTFITS: Record<Look, Outfit> = {
     trunk: 1,
     belly: 1,
     neck: 1,
+    muscle: 1,
     jaw: 1,
     eyes: 1,
+    brows: 1,
+    lips: 1,
+    nose: 1,
     skin: 0xd3a68a,
     hair: 0x2b2220,
     hairstyle: 'crop',
@@ -87,12 +102,17 @@ export const OUTFITS: Record<Look, Outfit> = {
 
   // Tymko: all arms and legs, in a shirt from an older cousin.
   easy: {
-    limbs: 0.84,
+    fine: true,
+    limbs: 0.88,
     trunk: 0.9,
     belly: 1,
-    neck: 0.84,
+    neck: 0.92,
+    muscle: 0.55,
     jaw: 0.88,
     eyes: 1.25,
+    brows: 0.9,
+    lips: 0.95,
+    nose: 0.95,
     skin: 0xe2bb9f,
     hair: 0x7a4c2a,
     hairstyle: 'mop',
@@ -112,12 +132,19 @@ export const OUTFITS: Record<Look, Outfit> = {
 
   // Lesia: ready for anything, down to the knee pads.
   medium: {
-    limbs: 0.95,
+    fine: true,
+    limbs: 0.92,
     trunk: 0.94,
     belly: 1,
-    neck: 0.84,
-    jaw: 0.9,
-    eyes: 1.15,
+    neck: 0.88,
+    muscle: 0.5,
+    bust: true,
+    narrow: 0.011,
+    jaw: 0.83,
+    eyes: 1.3,
+    brows: 0.65,
+    lips: 1.25,
+    nose: 0.8,
     skin: 0xd9ad92,
     hair: 0x4a2d1e,
     hairstyle: 'braid',
@@ -130,6 +157,7 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: 0x6a625c, from: -0.05 },
     ],
     shorts: 0x37302e,
+    shortsCut: 0.84,
     shortsStripe: PALETTE.foe,
     socks: [
       { color: 0xc9bda6, top: 0.24 },
@@ -141,12 +169,17 @@ export const OUTFITS: Record<Look, Outfit> = {
 
   // Ostap: a wall with a beard.
   hard: {
-    limbs: 1.24,
+    fine: true,
+    limbs: 1.2,
     trunk: 1.15,
     belly: 1.22,
-    neck: 1.24,
+    neck: 1.17,
+    muscle: 1.05,
     jaw: 1.14,
     eyes: 0.9,
+    brows: 1.4,
+    lips: 1,
+    nose: 1.15,
     skin: 0xc7977c,
     hair: 0x3a2921,
     hairstyle: 'shaved',
