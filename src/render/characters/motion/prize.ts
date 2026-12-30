@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { PRIZE } from '../../../config.ts';
 import type { PrizeKind } from '../../../config.ts';
-import { palmLifts, wheelAt } from '../../../sim/prize.ts';
+import { brushOf, palmLifts, wheelAt } from '../../../sim/prize.ts';
 import type { Prize } from '../../../sim/prize.ts';
 import { clamp01, lerp, smooth } from '../../../sim/vec.ts';
 import type { Side } from '../bones.ts';
@@ -32,15 +32,7 @@ const sit: Show = {
 
 export const PRIZE_SHOWS: Record<PrizeKind, Show> = {
   throw: { length: up.lets + 1.6, keys: [[0, STANCES.heave], [up.dips * 0.6, STANCES.heave], [up.lets - 0.08, STANCES.thrown]] },
-  hug: {
-    length: forever,
-    keys: [[0, STANCES.hug]],
-    live: (pose, t) => {
-      const rocks = Math.sin(t * 2.7) * smooth((t - 1.6) / 0.6);
-      pose[P.shiftX] += rocks * 0.045;
-      pose[P.chestRoll] += rocks * 0.09;
-    },
-  },
+  spin: { length: forever, keys: [[0, STANCES.stand], [0.5, STANCES.stand], [1.1, STANCES.twirl]] },
   foot: { length: forever, keys: [[0, STANCES.stand], [0.35, STANCES.stand], [0.85, STANCES.trophy]] },
   seat: sit,
   wheel: { length: forever, keys: [[0, STANCES.steer]] },
@@ -70,6 +62,9 @@ export function bendsFor(m: Moment): boolean {
 }
 const NEAR = 1.1;
 
+/** 0..1: how much of a hand is one finger under the ball, and not a palm on it. */
+export const pointing = (prize: Prize | null, main: boolean): number => (prize?.kind === 'spin' && main ? smooth((prize.time - PRIZE.spin.lets) / 0.25) : 0);
+
 /** Whatever has to be exactly in time with the ball. */
 export function carryAlong(prize: Prize, hand: Side, pose: Pose): void {
   if (prize.kind === 'palm') blend(pose, STANCES.tooHigh[hand], palmLifts(prize.time));
@@ -88,6 +83,8 @@ export const seated = (prize: Prize | null): number => (prize?.kind === 'seat' ?
 export function handAt(prize: Prize, main: boolean): 'ball' | 'knee' | 'free' {
   const { kind, time: t } = prize;
   switch (kind) {
+    case 'spin':
+      return main || t < PRIZE.spin.lets || brushOf(t) !== null ? 'ball' : 'free';
     case 'foot':
       return t < 0.12 ? 'ball' : 'free';
     case 'seat':
@@ -103,10 +100,14 @@ export function handAt(prize: Prize, main: boolean): 'ball' | 'knee' | 'free' {
   }
 }
 
-/** Around it from both sides, one arm higher than the other: the palms lie on the far side of the ball. */
-const HUG: readonly [Grip, Grip] = [
-  { from: [0.12, -0.42, 0.9], fingers: [-1, -0.05, 0.1], elbow: [1, -0.75, -0.1], curl: 0.3 },
-  { from: [0.12, 0.42, 0.9], fingers: [-1, 0.05, 0.1], elbow: [1, -0.55, -0.1], curl: 0.3 },
+/** The twist before the toss, the left hand back and the right hand forward, and turned around when it lets go. */
+const TWIST: Grip = { from: [0.8, 0, -0.6], fingers: [0.2, 0.5, 0.9], elbow: [1, -0.4, -0.2], curl: 0.2 };
+const TWISTED: Grip = { from: [0.8, 0, 0.6], fingers: [-0.3, 0.5, 0.9], elbow: [1, -0.4, -0.2], curl: 0.2 };
+/** One finger up, the palm toward the face. And the other hand along the outside of the ball, from the front to the back. */
+const FINGER: Grip = { from: [0.5, 0, 0.86], fingers: [0, 1, 0], elbow: [0.7, -1, 0.1], curl: 0.95 };
+const BRUSH: readonly [Grip, Grip] = [
+  { from: [0.75, 0.1, 0.66], fingers: [-0.5, 0.6, 0.6], elbow: [1, -0.4, 0.2], curl: 0.15 },
+  { from: [0.8, 0.1, -0.6], fingers: [0.3, 0.7, 0.6], elbow: [1, -0.4, 0.2], curl: 0.15 },
 ];
 const WHEEL: Grip = { from: [1, 0, -0.1], fingers: [0, 0.75, 0.65], elbow: [0.9, -0.8, -0.3], curl: 0.45 };
 const UNDER: Grip = { from: [0.05, -0.97, -0.2], fingers: [0.1, -0.2, 1], elbow: [0.5, -1, -0.3], curl: 0.3 };
@@ -114,10 +115,19 @@ const OVERHEAD: Grip = { from: [0.1, -0.95, 0.1], fingers: [0.5, 0.1, -0.85], el
 const HEAVE: Grip = { from: [0.72, -0.62, -0.3], fingers: [0.1, 0.55, 0.8], elbow: [1, -0.3, -0.1], curl: 0.2 };
 
 /** How a hand lies on the ball meanwhile. */
-export function gripFor(prize: Prize, side: Side, hold: Hold): void {
+export function gripFor(prize: Prize, side: Side, main: boolean, hold: Hold): void {
   const s = signOf(side);
   const k = smooth(prize.time / 0.35);
-  if (prize.kind === 'hug') hold.mix(GRIPS.hold, HUG[side], k, s);
+  if (prize.kind === 'spin') {
+    const { twists, lets } = PRIZE.spin;
+    const t = prize.time;
+    const brush = brushOf(t);
+    const [before, after] = main ? [TWIST, TWISTED] : [TWISTED, TWIST];
+    if (!main && brush !== null) hold.mix(BRUSH[0], BRUSH[1], Math.max(0, brush), s);
+    else if (t < twists) hold.mix(GRIPS.hold, before, smooth(t / twists), s);
+    else if (t < lets || !main) hold.mix(before, after, smooth((t - twists) / (lets - twists)), s);
+    else hold.mix(after, FINGER, pointing(prize, main), s);
+  }
   else if (prize.kind === 'palm') {
     const lifted = palmLifts(prize.time);
     if (lifted > 0) hold.mix(UNDER, OVERHEAD, lifted, s);
@@ -180,10 +190,10 @@ export function footFor(prize: Prize | null, side: Side, m: Moment, toes: Vector
 const still = { share: 0, pitch: 0 };
 const swung = new Vector3();
 
-/** Where they look: at the ball while something happens with it, back at you over the shoulder, or straight ahead. */
+/** Where they look: at the ball while something happens with it, or straight ahead. */
 export function eyesFor(prize: Prize, m: Moment, goal: Vector3): void {
   const { kind, stage, time: t } = prize;
   if (stage === 'fetch' || kind === 'throw' || (kind === 'punt' && t < punt.strikes + 1.2) || (kind === 'foot' && t < 0.9) || (kind === 'seat' && t < 0.4)) goal.copy(m.ball);
-  else if (kind === 'hug' && stage === 'show' && t > 1.4) m.toMe(m.me.x, 1.5, m.me.z + 4, goal);
+  else if (kind === 'spin' && stage === 'show' && (t < 2.2 || (t - PRIZE.spin.lets + PRIZE.spin.reaches) % PRIZE.spin.every < 1)) goal.copy(m.ball);
   else goal.set(0, 1.75, -6);
 }
