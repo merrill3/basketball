@@ -178,8 +178,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   between opponent and hoop, late like eyes, at up to 80 % of a run (70 was announced), and for 0.42 s after a
   crossover, spin or hesitation they go on the old way. Simulated slow thumb, 600 games: in front 73/68/69 ->
   77/72/72 %, wins 84/57/27 -> 88/61/26, steals unchanged; fooled 21/7/5 % less on Easy/Medium/Hard (the owner allows
-  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner on a real
-  thumb: "the strength of guard is fine". To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
+  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner after a few
+  games: too strong. Now (gameplay 0b734bf, combined): sideways at half, straight back at two thirds; the button
+  no longer lights up when they shoot. Simulated: a slow thumb that steers wins 89/51/26, one that only holds Guard
+  83/43/24. Open with the owner: the ring under the player still turns white at a shot, the same signal. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
   often as steering.
 - **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
   neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes
