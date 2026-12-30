@@ -495,6 +495,8 @@ are in [`src/config.ts`](src/config.ts).
   you would learn the circle. A circle that springs open again would give every fake away.
 - Defense practice says Hold Guard and Let go in chalk at the shooter's feet, until one try was in time. That letting go is the
   block is what nobody guessed.
+- The end of a round says how many were in time, and that big is early and small is late. Helpers who
+  looked at it fresh did not understand it without words. The lines of the court nearly go, so that only the row is there.
 - At the end the row gets feet and a face. The head is a circle of its own, because the last try may be too small for a face.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.

@@ -210,7 +210,7 @@ The opponent has nothing like it. **Settings** turn it off, also in the middle o
 **Dribbling** opens the open game with the practice bot below until it has rounds of its own. In Shooting you shoot eleven times, one place after the other, and only have to press and let go. The circle that closes in on you stays on
 the court as the mark of that try: larger than your ring was too early, smaller was too late, and one in time has the size of the
 ring and is filled in yellow. It is the moment that counts there, not whether the ball goes in. After the last one you see from
-above what they add up to.
+above what they add up to, with how many were in time.
 
 In **Defense** the practice bot takes the eleven shots, and you stand in front of it: hold Guard and let go as its feet leave
 the ground. On the first four a circle closes in around its feet. After that there is none, and some shots begin with a fake.
