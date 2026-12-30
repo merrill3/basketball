@@ -568,6 +568,40 @@ describe.each([
     expect(spins).toBeGreaterThan(100);
   });
 
+  it('have the hand on the ball once it is back from a bounce, in a step back and in a fake stop', () => {
+    const seen = { stepBack: 0, hesitation: 0 };
+    for (const look of ['you', 'marko', 'ostap'] as const)
+      for (const move of ['stepBack', 'hesitation'] as const)
+        for (const hand of [1, -1] as const)
+          for (let start = 1.2; start < 1.65; start += 0.08) {
+            const back = move === 'stepBack';
+            const game = liveGame({ me: [0, back ? 8 : 11], foe: [0, 6.7] });
+            game.players[0].ballHand = hand;
+            game.players[0].handSide = hand;
+            let frames = 0;
+            let brushes = 0;
+            const keys: Keys = (t) => {
+              const crossover = t >= start && t < start + 0.02;
+              if (t >= start - 0.05) return { moveZ: back ? 0.95 : 0, crossover };
+              return !back && t > start - 0.6 ? { moveZ: -1, sprint: true } : { moveX: Math.sin(t * 5) * 0.3 };
+            };
+            film(game, start + 0.45, [keys, nothing], ([me], view) => {
+              const p = view.players[0];
+              if (p.action !== move) return;
+              seen[move]++;
+              frames++;
+              const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+              if (p.dribblePhase < 0.02) expect(me.palm(p.ballHand > 0 ? 1 : 0).distanceTo(ball), `${look} ${move} ${start}`).toBeLessThan(0.32);
+              for (const side of SIDES) {
+                const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+                if (Math.min(fromLine(ball, hip, knee), fromLine(ball, knee, ankle)) < 0.09) brushes++;
+              }
+            }, STYLES[look]);
+            expect(brushes / Math.max(1, frames), `${look} ${move} ${start}`).toBeLessThan(0.15);
+          }
+    expect(Math.min(seen.stepBack, seen.hesitation)).toBeGreaterThan(200);
+  });
+
   it('stand up tall while they hesitate', () => {
     for (const start of [0.5, 0.57, 0.64, 0.7, 0.77]) {
       const game = liveGame({ me: [0, 10], foe: [-5, 6] });

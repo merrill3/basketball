@@ -119,6 +119,9 @@ const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
   behind: { middle: -0.36, bend: 4, floorAt: 0.6 },
 };
 
+/** Dribbling for show the feet keep stepping, and the ball goes this much farther ahead of them, in meters. */
+const CLEAR = 0.08;
+
 /**
  * Through the legs the ball comes from in front and goes on under the front thigh: this far behind the middle of the body on the
  * other side, from this share of the way there. It is brought back to the front when the bounce is this far along, and with
@@ -493,11 +496,13 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     up = p.airborne ? lerp(1.1, 1.95, clamp01(p.pos.y / 0.7)) : 1.1;
   } else {
     const s = exposure(p);
-    const speed = clamp01(speedOf(p) / p.body.sprint);
+    // On a step back the ball comes along, it does not run ahead.
+    const speed = p.action === 'stepBack' ? 0 : clamp01(speedOf(p) / p.body.sprint);
     const ahead = lerp(DRIBBLE.forwardStanding, DRIBBLE.forwardSprinting, speed);
     const tucked = lerp(ahead, DRIBBLE.forwardGuarded, p.guarded);
     // On its way to the other hand the ball passes the body, never through it.
-    const { middle, bend } = WAYS[p.cross];
+    const { bend } = WAYS[p.cross];
+    const middle = WAYS[p.cross].middle + (p.flourish === 'front' ? CLEAR : 0);
     const between = lerp(middle, tucked, Math.abs(p.handSide) ** bend);
     const there = p.handSide * p.ballHand;
     const plays = p.flourish === 'between' || comesBack(p);
