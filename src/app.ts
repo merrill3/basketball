@@ -1,5 +1,5 @@
 import type { Level, PersonId, Rival } from './config.ts';
-import { FEEL, GAME_LENGTHS, OPPONENT, RULES, SCORING } from './config.ts';
+import { FEEL, OPPONENT, RULES } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
@@ -12,8 +12,8 @@ import { ViewBuffer } from './render/view.ts';
 import { BODIES } from './sim/body.ts';
 import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
-import type { GameLength, Scoring } from './sim/rules.ts';
-import { practiceRules, rulesOf } from './sim/rules.ts';
+import type { GameName } from './sim/rules.ts';
+import { gameFrom, practiceRules, rulesOf } from './sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { hasTiming, noteOf } from './render/shot-note.ts';
@@ -58,9 +58,6 @@ const stored = {
 };
 
 
-/** What was stored, or the first of the list if this version does not know it. */
-const oneOf = <T extends string>(all: readonly T[], v: string | null): T => all.find((each) => each === v) ?? all[0];
-
 /** The title, and the pages that open from it. */
 const isMenu = (screen: Screen): boolean => screen === 'title' || screen === 'pick' || screen === 'how' || screen === 'settings';
 
@@ -90,8 +87,8 @@ export class App {
   private level: Level;
   /** Who is on the court now: the neighbor you picked, or the practice bot. */
   private rival: Rival;
-  private length: GameLength;
-  private scoring: Scoring;
+  /** What is played for: see GAMES. */
+  private chosen: GameName;
   private game: Game;
   private views: ViewBuffer;
   private opponent: Opponent;
@@ -118,8 +115,7 @@ export class App {
     this.person = personFrom(stored.read('person'), stored.read('level'));
     this.level = levelFrom(stored.read('difficulty'), this.person);
     this.rival = this.person;
-    this.length = oneOf(GAME_LENGTHS, stored.read('length'));
-    this.scoring = oneOf(SCORING, stored.read('scoring'));
+    this.chosen = gameFrom(stored.read('length'));
     sound.setOn(stored.read('sound') !== 'off');
     this.guarding.on = stored.read('guarding') !== 'off';
 
@@ -139,13 +135,9 @@ export class App {
         how: () => this.setScreen('how'),
         settings: () => this.setScreen('settings'),
         frame: (frame) => this.stage.frameTitle(frame),
-        chooseLength: (length) => {
-          this.length = length;
-          stored.write('length', length);
-        },
-        chooseScoring: (scoring) => {
-          this.scoring = scoring;
-          stored.write('scoring', scoring);
+        chooseGame: (name) => {
+          this.chosen = name;
+          stored.write('length', name);
         },
         rematch: () => {
           // Whoever lost starts with the ball.
@@ -169,7 +161,7 @@ export class App {
           return this.guarding.on;
         },
       },
-      { person: this.person, level: this.level, length: this.length, scoring: this.scoring },
+      { person: this.person, level: this.level, game: this.chosen },
     );
     this.ui.showSound(sound.on);
     this.ui.showGuarding(this.guarding.on);
@@ -243,7 +235,7 @@ export class App {
       firstBall: this.firstBall,
       handles: ['calm', OPPONENT[this.rival].handle],
       bodies: [BODIES.you, BODIES[this.rival]],
-      rules: this.rival === 'bot' ? practiceRules(this.scoring) : rulesOf(this.length, this.scoring),
+      rules: this.rival === 'bot' ? practiceRules(this.chosen) : rulesOf(this.chosen),
       waitForStart,
     });
   }

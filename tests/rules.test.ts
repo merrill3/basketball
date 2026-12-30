@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { COURT, RULES } from '../src/config.ts';
+import { COURT, GAMES, RULES } from '../src/config.ts';
 import { isBeyondArc } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
-import { floorsFor, rulesOf, STREET_RULES } from '../src/sim/rules.ts';
+import { floorsFor, gameFrom, rulesOf, STREET_RULES } from '../src/sim/rules.ts';
 import type { GameEvent, PlayerId } from '../src/sim/types.ts';
 import { set } from '../src/sim/vec.ts';
 import { scriptedMatch } from '../tools/match.ts';
@@ -312,27 +312,37 @@ describe('other games', () => {
     play(game, seconds, undefined, undefined, (_, s) => has(s, 'over') || has(s, 'live'));
 
   it('knows every choice of the settings', () => {
-    expect(rulesOf('11', '1-2')).toEqual(STREET_RULES);
-    expect(rulesOf('21', '2-3')).toEqual({ inside: 2, outside: 3, target: 21, seconds: null });
-    expect(rulesOf('3:00', '1-2')).toEqual({ inside: 1, outside: 2, target: null, seconds: 180 });
+    expect(rulesOf('11')).toEqual(STREET_RULES);
+    const ones = { inside: 1, outside: 2 };
+    const twos = { inside: 2, outside: 3 };
+    for (const name of ['5', '11'] as const) expect(rulesOf(name)).toEqual({ ...ones, target: +name, seconds: null });
+    for (const name of ['20', '30', '50'] as const) expect(rulesOf(name)).toEqual({ ...twos, target: +name, seconds: null });
+    for (const [name, seconds] of [['1:00', 60], ['2:30', 150], ['4:00', 240]] as const) {
+      expect(rulesOf(name)).toEqual({ ...ones, target: null, seconds });
+    }
   });
 
-  it('counts two and three, up to 21', () => {
-    const game = liveGame({ rules: rulesOf('21', '2-3') });
-    game.score[0] = 17;
+  it('remembers what was chosen, and gives the usual game for one that is gone', () => {
+    for (const { name } of GAMES) expect(gameFrom(name)).toBe(name);
+    for (const gone of [null, '', '15', '21', '2:00', '3:00', '5:00', 'toString']) expect(gameFrom(gone)).toBe('11');
+  });
+
+  it('counts two and three, up to 20', () => {
+    const game = liveGame({ rules: rulesOf('20') });
+    game.score[0] = 16;
     dropIn(game, 0, 1);
     expect(has(nextStop(game), 'over')).toBe(false);
-    expect(game.score[0]).toBe(19);
+    expect(game.score[0]).toBe(18);
     dropIn(game, 0, 2);
     expect(find(nextStop(game), 'over')?.winner).toBe(0);
-    expect(game.score[0]).toBe(22);
+    expect(game.score[0]).toBe(21);
   });
 
   it('runs the clock only while the ball is in play', () => {
-    const game = liveGame({ rules: rulesOf('2:00', '1-2') });
-    expect(game.clock).toBeCloseTo(120, 5);
+    const game = liveGame({ rules: rulesOf('2:30') });
+    expect(game.clock).toBeCloseTo(150, 5);
     play(game, 1);
-    expect(game.clock).toBeCloseTo(119, 1);
+    expect(game.clock).toBeCloseTo(149, 1);
     dropIn(game, 0, 1);
     play(game, 1, undefined, undefined, settled);
     const stopped = game.clock!;
@@ -341,7 +351,7 @@ describe('other games', () => {
   });
 
   it('ends with the clock, for whoever has more', () => {
-    const game = liveGame({ offense: 0, rules: rulesOf('2:00', '1-2') });
+    const game = liveGame({ offense: 0, rules: rulesOf('2:30') });
     game.score[1] = 1;
     game.clock = 0.5;
     const seen = nextStop(game);
@@ -350,7 +360,7 @@ describe('other games', () => {
   });
 
   it('counts a shot that was in the air in time', () => {
-    const game = liveGame({ offense: 0, rules: rulesOf('2:00', '1-2') });
+    const game = liveGame({ offense: 0, rules: rulesOf('2:30') });
     game.score[1] = 1;
     game.clock = 0.05;
     dropIn(game, 0, 2);
@@ -363,7 +373,7 @@ describe('other games', () => {
   });
 
   it('gives a miss at the end no second chance', () => {
-    const game = liveGame({ offense: 0, rules: rulesOf('2:00', '1-2') });
+    const game = liveGame({ offense: 0, rules: rulesOf('2:30') });
     game.score[1] = 1;
     game.clock = 0.05;
     looseBall(game, [2, 2, 3], [0, 0, 0], 0);
@@ -375,7 +385,7 @@ describe('other games', () => {
   });
 
   it('goes on after a tie until the next basket', () => {
-    const game = liveGame({ offense: 0, rules: rulesOf('2:00', '2-3') });
+    const game = liveGame({ offense: 0, rules: rulesOf('2:30') });
     game.score[0] = game.score[1] = 8;
     game.clock = 0.1;
     const seen = nextStop(game);
@@ -391,23 +401,24 @@ describe('other games', () => {
   });
 
   it('lights the top floor for the winner, whatever the points', () => {
-    for (const target of ['11', '15', '21'] as const) {
-      const rules = rulesOf(target, '1-2');
+    for (const target of ['5', '11', '20', '30', '50'] as const) {
+      const rules = rulesOf(target);
       expect(floorsFor(0, rules)).toBe(0);
-      expect(floorsFor(1, rules)).toBe(1);
+      expect(floorsFor(rules.inside, rules)).toBeGreaterThan(0);
       expect(floorsFor(+target - 1, rules)).toBeLessThanOrEqual(10);
       expect(floorsFor(+target, rules)).toBe(11);
       for (let p = 1; p <= +target; p++) expect(floorsFor(p, rules)).toBeGreaterThanOrEqual(floorsFor(p - 1, rules));
     }
     // With a clock there is room for a high score: a block has 11 floors, and a few lamps on its roof.
-    expect(floorsFor(30, rulesOf('5:00', '1-2'))).toBe(15);
-    expect(floorsFor(16, rulesOf('2:00', '1-2'))).toBe(16);
+    expect(floorsFor(30, rulesOf('4:00'))).toBe(15);
+    expect(floorsFor(26, rulesOf('2:30'))).toBe(13);
+    expect(floorsFor(13, rulesOf('1:00'))).toBe(13);
     // The usual game: one floor for every point.
     for (let p = 0; p <= 12; p++) expect(floorsFor(p, STREET_RULES)).toBe(p);
   });
 
   it('ends with the play before when there is too little left for a shot', () => {
-    const game = liveGame({ rules: rulesOf('2:00', '1-2') });
+    const game = liveGame({ rules: rulesOf('2:30') });
     game.clock = 0.5;
     dropIn(game, 0, 1);
     expect(find(nextStop(game), 'timeUp')).toMatchObject({ tied: false, late: null });
@@ -415,16 +426,16 @@ describe('other games', () => {
   });
 
   it('says when a shot was still in the hands at the end', () => {
-    const game = liveGame({ rules: rulesOf('2:00', '1-2') });
+    const game = liveGame({ rules: rulesOf('2:30') });
     game.clock = 0.2;
     const seen = play(game, 1, shootWith(0), undefined, (_, s) => has(s, 'timeUp'));
     expect(find(seen, 'timeUp')).toMatchObject({ tied: true, late: 0 });
   });
 
   it('are played to the end by the opponents', () => {
-    for (const [length, scoring] of [['15', '2-3'], ['2:00', '1-2'], ['2:00', '2-3']] as const) {
-      const r = scriptedMatch(3, 'ostap', rulesOf(length, scoring));
-      expect(r.finished, `${length} ${scoring}`).toBe(true);
+    for (const { name } of GAMES) {
+      const r = scriptedMatch(3, 'ostap', rulesOf(name));
+      expect(r.finished, name).toBe(true);
       expect(r.score[0]).not.toBe(r.score[1]);
     }
   });

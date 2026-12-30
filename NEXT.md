@@ -23,9 +23,9 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the title page and the settings, done over. Three directions are shown: hopscotch in chalk,
-  all eight in a row, an old intercom. The owner leans to the hopscotch and has not chosen yet. No brown boxes,
-  nothing flashy.
+- **Look and interface:** the title becomes a chalk hopscotch of eleven boxes seen from above (the owner chose it).
+  A tap on a box brings that neighbor's page. Three parts, each with a version to play: (1) title and neighbor's
+  page, (2) How to play, (3) Settings, drawn from the list of games. The title's camera is on gameplay's ground.
 
 ## To come back to
 
@@ -58,6 +58,10 @@ One step at a time, with a version to play after each.
   hoop your score can be cut off at the edge, and a timing word and "Loose ball" can touch.
 
 - Ostap's folded arms float a little above each other, seen from close up (characters).
+
+- Once the owner has played the hopscotch title and kept it, the lit windows are no longer seen. Then unused, for the
+  characters session to remove: the figures in `src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title
+  part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
 
 ## Seen in real games and still open
 
