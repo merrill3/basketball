@@ -73,7 +73,7 @@ export class HowPage {
     drawArrow(this.after, plan, hook(plan.pager.x + plan.pager.w - HOOK), 72, true);
     drawArrow(this.back, plan, plan.back, 60, false, true);
     if (running) drawSlab(this.go, plan, 'Resume', 'Back into the game');
-    else drawSlab(this.go, plan, 'Try it', drill === 'defense' ? 'Eleven shots to block' : drill ? 'Eleven shots in a row' : 'Alone with the practice bot');
+    else drawSlab(this.go, plan, 'Try it', drill === 'defense' ? 'Eleven shots to block' : drill === 'dribbling' ? 'Eleven tries to fool the bot' : drill ? 'Eleven shots in a row' : 'Alone with the practice bot');
     drawRow(this.chapters, CHAPTERS, plan, plan.row, 80, { chosen: chapter });
     this.chapters.forEach(({ el }, i) => el.setAttribute('aria-pressed', String(i === chapter)));
   }

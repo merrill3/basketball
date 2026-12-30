@@ -7,7 +7,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp, clamp01 } from '../../sim/vec.ts';
 import { LooseBall } from '../loose.ts';
 import type { Call } from '../stage.ts';
-import { floorWord, guardHint, tryWord } from '../shot-note.ts';
+import { crossHint, crossWord, floorWord, guardHint, tryWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
 import { floorPaint } from './floor-paint.ts';
@@ -358,11 +358,13 @@ export class Chalk {
     }
     this.time = view.time;
     this.left = Math.max(0, this.left - dt);
-    const guards = view.round?.part === 'defense';
+    // The other two parts are about what the bot does, so their words lie at its feet.
+    const part = view.round?.part;
+    const byBot = part === 'defense' || part === 'dribbling';
     for (const e of events) {
-      if (guards && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
+      if (byBot && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
         this.callLeft = this.loose = 0;
-        this.note.write(tryWord(e.try));
+        this.note.write(part === 'dribbling' ? crossWord(e.try) : tryWord(e.try));
         this.note.placeBeside(view.players[1], [view.players[0]], picture);
         this.left = FEEL.feedbackTime;
       }
@@ -376,7 +378,7 @@ export class Chalk {
       this.left = FEEL.feedbackTime;
     }
     this.counted = view.phase === 'live' && (this.counted || events.some((e) => e.type === 'tried'));
-    const hint = this.counted ? null : guardHint(view);
+    const hint = this.counted ? null : (guardHint(view) ?? crossHint(view));
     if (hint && hint !== this.hinted) {
       this.left = this.hints = 0;
       this.hint.write(hint);

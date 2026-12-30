@@ -3,19 +3,20 @@ import { Vector3 } from 'three';
 import { COURT, PRACTICE } from '../src/config.ts';
 import { CameraRig } from '../src/render/camera.ts';
 import { closingAt, RING } from '../src/render/court/ground-shader.ts';
+import type { RowPart } from '../src/render/court/row.ts';
 import { placeFor, rowOf, sizeOf } from '../src/render/court/row.ts';
 import type { TitleFrame } from '../src/render/stage.ts';
 import { framedRow } from '../src/render/title-yard.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { Game } from '../src/sim/game.ts';
-import type { Part, Try } from '../src/sim/types.ts';
+import type { Try } from '../src/sim/types.ts';
 import { FLOORS } from '../src/sim/rules.ts';
 import { planTitle } from '../src/ui/hopscotch.ts';
 
 const at = (off: number, good = Math.abs(off) <= 0.05): Try => ({ x: 0, z: 5, off, good, progress: 1 + off / 0.55 });
 const many = (off: (i: number) => number, count: number = PRACTICE.tries): Try[] => Array.from({ length: count }, (_, i) => at(off(i)));
 /** A whole practice of somebody who hits it every time, who is always much too early or too late, and of everybody else. */
-const ROWS: [string, Try[], Part?][] = [
+const ROWS: [string, Try[], RowPart?][] = [
   ['always good', many(() => 0)],
   ['always far too early', many(() => -0.4)],
   ['always far too late', many(() => 0.4)],
