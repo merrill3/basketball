@@ -24,7 +24,7 @@
   height: 46px;
 }
 
-/* The top edge, between stamina and pause: the ball never comes this far up. */
+/* The top edge, off the corner with Pause: the ball never comes this far up. */
 .sky {
   position: absolute;
   inset: calc(var(--safe-top) + 6 * var(--u)) calc(var(--safe-right) + 60px) auto calc(var(--safe-left) + 60px);
@@ -62,43 +62,4 @@
   background: rgb(43 33 28 / 60%);
   font-size: max(15px, calc(20 * var(--u)));
   font-weight: 700;
-}
-
-/* Stamina: a line of paint that wears off from the right, over the faint line of chalk it was painted on. */
-#stamina {
-  position: absolute;
-  bottom: calc(14px + var(--safe-bottom));
-  left: calc(20 * var(--u) + var(--safe-left));
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: #f1e7d2;
-  font-size: 14px;
-  font-weight: 700;
-  text-shadow: 0 1px 3px rgb(30 24 17 / 85%);
-}
-
-.track {
-  position: relative;
-  width: min(128px, 28cqw);
-  height: 16px;
-}
-
-#stamina-fill {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(0 calc(100% * (1 - var(--left, 1))) 0 0);
-}
-
-/* While winded: sprinting starts again when the line has grown past this stroke. */
-#stamina.winded .track::after {
-  content: '';
-  position: absolute;
-  inset: -1px auto -1px var(--again);
-  width: 3px;
-  background: #f1e7d2;
-}
-
-#stamina.winded #stamina-fill {
-  filter: saturate(0.2) brightness(1.15);
 }
