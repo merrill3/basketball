@@ -316,6 +316,9 @@ describe.each([
     const start = 0.7;
     for (const [moveX, moveZ] of [[0, 0], [0.8, -0.6], [1, 0], [-1, 0]]) {
       const game = liveGame({ me: [0, 6], foe: [0, 4.9] });
+      // On the side they push to: a cut toward the ball's own side keeps it in that hand.
+      const [dribbler] = game.players;
+      dribbler.ballHand = dribbler.handSide = moveX < 0 ? -1 : 1;
       let nearest = Infinity;
       let through = false;
       const keys = (t: number): Partial<PlayerInput> => ({
