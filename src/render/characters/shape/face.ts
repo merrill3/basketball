@@ -76,7 +76,7 @@ export const heads = (jaw: readonly Row[]): Girth[] => [...jaw, ...CROWN].map(([
 /** Degrees from the nose. Close together in front, where the features are. */
 const TURNS = [0, 3, 6, 9, 12.5, 16.5, 21, 26.5, 33, 41, 50, 60, 72, 86, 102, 120, 140, 160, 180];
 /** And closer together on the cheeks, for the edge of a beard. */
-const BEARD_TURNS = [...TURNS, 29.5, 37, 45.5, 55, 66, 79, 94].sort((a, b) => a - b);
+const BEARD_TURNS = [...TURNS, 37, 45.5, 55, 66, 79].sort((a, b) => a - b);
 /** The same with a wide chisel. */
 const WIDE_TURNS = [0, 5, 10, 16.5, 25, 36, 50, 66, 86, 112, 145, 180];
 const allAround = (turns: readonly number[]): number[] => [...turns, ...turns.slice(1, -1).map((d) => -d).reverse()].map((d) => (d * Math.PI) / 180);
