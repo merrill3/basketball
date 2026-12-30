@@ -223,7 +223,7 @@ export const ZLATA: Record<string, Partial<Outfit>> = {
   },
   // Body 1 was picked, with a wish: a woman's body from the pelvis up, stronger thighs and seat, longer legs.
   woman: { ...HEAD, socks: LOW_SOCKS, shoes: { upper: 0x2f3438, sole: 0xd9ccb2, accent: 0xa8321f, low: true },
-    figure: woman({ hips: 0.2, waist: 0.12, ribs: 0.147, seat: 1, bust: 2.2, thigh: 1, calf: 1, cut: 0.7 },
+    figure: woman({ hips: 0.204, waist: 0.119, ribs: 0.147, seat: 1.02, bust: 2.2, thigh: 1.04, calf: 1, cut: 0.7 },
       { bra: { low: 1.315, neck: 1.468, side: 1.455, strap: 0.094 }, shorts: { waist: 1.1, hem: 0.805, ease: 0.004, flare: 0.006, rise: 0.032 }, soft: 0.8 }),
   },
 };
