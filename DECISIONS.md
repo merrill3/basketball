@@ -409,6 +409,9 @@ are in [`src/config.ts`](src/config.ts).
 - It turns with the phone and does not insist on sideways.
 - "Install the game" shows only where the browser can do it, and not in the app itself. It is the third
   choice in the last row of the settings.
+- The icon is the two blocks as an 11, chalked on the court, with the ball in front. The game draws it itself
+  (`tools/lab/icon.cjs`). The app opens with the same picture on the same ground, so there is no dark page before the title.
+- A phone or browser without 3D says so, instead of opening for ever.
 - Back pauses a running game instead of closing it, because a thumb near the edge of the
   screen makes that swipe by accident. From the pause it goes to the title, and from the
   title it leaves.

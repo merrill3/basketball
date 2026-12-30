@@ -54,15 +54,45 @@
   outline-offset: 3px;
 }
 
-/* Until the letters are there and the chalk is drawn: only the name, and nothing to press. */
-body:not([data-ready]) .chalked > :not(h1) {
+/*
+ * Until the letters are there and the chalk is drawn: the same picture as the icon, on the same ground, so that the
+ * app opens on the court. Nothing to press yet. The picture comes from tools/lab/icon.cjs, the ground from the yard.
+ */
+body:not([data-ready]) {
+  background: #595537;
+}
+
+body:not([data-ready]) :is(#court, .chalked > :not(h1, #cannot-draw)) {
   visibility: hidden;
 }
 
-body:not([data-ready]) #name {
-  inset: auto auto 12% 6%;
+body:not([data-ready]) #title {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+
+body:not([data-ready]) #title::before {
+  content: '';
+  width: min(62cqmin, 280px);
+  aspect-ratio: 1;
+  background: url('./opening.webp') center / contain;
+}
+
+body:not([data-ready]) :is(#name, #cannot-draw) {
+  position: static;
   color: #f1e7d2;
-  font-size: min(9cqw, 48px);
+}
+
+body:not([data-ready]) #name {
+  font-size: min(6cqw, 24px);
+}
+
+#cannot-draw {
+  max-width: 34ch;
+  margin: 0;
+  text-align: center;
 }
 
 /* So that the words stand out from the ground, and the figure stays in its own light. */
