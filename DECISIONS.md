@@ -543,3 +543,6 @@ are in [`src/config.ts`](src/config.ts).
 - There it stands half a step to the side, on the side that is not asked for, and the camera stands higher and farther back. Straight in front
   of you it was hidden behind your back at the very moment you have to watch it, and the higher camera alone changed little. In this round it
   also swings less after you, because the words lie on the ground.
+- The player got a friendly face, Marko a grin with a small beard on the chin, Ihor a full red beard: three men who are handsome in three ways.
+  The owner picked each from three. Marko's flat top and Ihor's knot stayed, they are how one knows them from far away.
+- Marko's face is painted lighter in the middle than the rest of the skin. At dusk it was one dark tone, and nobody could read it.

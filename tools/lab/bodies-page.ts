@@ -42,6 +42,8 @@ const MOMENTS = {
   tight: { offense: 'actor', gap: 1.4, seconds: 1.3 },
   run: { offense: 'actor', gap: 9, seconds: 0.85, actor: () => ({ moveZ: 1 }), from: 1 },
   sprint: { offense: 'other', gap: 9, seconds: 0.8, actor: () => ({ moveZ: 1, sprint: true }), from: 0 },
+  // Around the back to the other hand, on the run past somebody close.
+  around: { offense: 'actor', gap: 2, seconds: 0.6, actor: (g, t) => ({ moveX: 1, sprint: true, crossover: t > 0.45 && t < 0.6 }) },
   gather: { offense: 'actor', gap: 3.4, seconds: 0.5, shoots: true, then: (p) => p.shotProgress > 0.45 },
   release: { offense: 'actor', gap: 3.4, seconds: 0.5, shoots: true, then: (p) => p.released },
   guard: { offense: 'other', gap: 1.7, seconds: 1, actor: () => ({ shoot: true }) },

@@ -121,3 +121,15 @@ const legOf = ({ thigh: t, calf: c, seat }: Man): Slice[] => {
 
 export const man = (own: Man, clothes: Pick<Figure, 'bra' | 'shorts' | 'soft'> & Partial<Figure>): Figure =>
   ({ trunk: trunk(own), shape: shape(own), bust: [], shade: 0.16 * own.chest, under: 1.375, arm: armOf(own), leg: legOf(own), ...clothes });
+
+/**
+ * The bones a man's face has more of than every face has, 1 is usual: the ridge over the eyes, the corners of the jaw, a square
+ * chin, the cheekbones, and the flat place below them. Deeper than this, it looks like a painted stripe under a high sun.
+ */
+export const jawed = (ridge: number, jaw: number, chin: number, cheek: number, hollow: number): Hill[] => [
+  [0.024, 1.8035, -0.096, 0.0035 * ridge, 0.02, 0.0075, 0.03],
+  [0.058, 1.71, -0.02, 0.006 * jaw, 0.014, 0.014, 0.03],
+  [0.011, 1.684, -0.092, 0.004 * chin, 0.011, 0.009, 0.025],
+  [0.051, 1.762, -0.072, 0.0026 * cheek, 0.023, 0.017, 0.035],
+  [0.056, 1.728, -0.06, -0.0017 * hollow, 0.02, 0.02, 0.04],
+];
