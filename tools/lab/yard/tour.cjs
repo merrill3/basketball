@@ -154,6 +154,22 @@ const scenes = {
     console.log('drilled', JSON.stringify(end));
     await shot(page, `${out}/drilled.png`);
   },
+  // Defense practice: the bot is about to shoot and its feet tell you what to press.
+  async defense(page) {
+    await autopilot(page);
+    await page.evaluate(() => {
+      const a = window.elevenFloors;
+      const none = { moveX: 0, moveZ: 0, sprint: false, shoot: false, steal: false, crossover: false };
+      window.manual = { ...none, shoot: true };
+      window.reseed();
+      a.start('bot', 'defense');
+      window.ride(150);
+      let guard = 0;
+      while (!(a.stage.court.ground.uniforms.circles.value[1].w > 0.7) && guard++ < 900) window.ride(1);
+      window.ride(6);
+    });
+    await shot(page, `${out}/defense.png`);
+  },
   async practice(page) {
     await autopilot(page);
     await page.evaluate(() => {

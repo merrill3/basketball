@@ -1,13 +1,13 @@
 diff --git a/src/render/air.ts b/src/render/air.ts
 new file mode 100644
-index 0000000..3550be6
+index 0000000..9cc40a7
 --- /dev/null
 +++ b/src/render/air.ts
-@@ -0,0 +1,336 @@
+@@ -0,0 +1,348 @@
 +import type { Scene } from 'three';
 +import { CanvasTexture, Color, DirectionalLight, Fog, HemisphereLight, MathUtils, PerspectiveCamera, ShaderChunk, SpotLight, Vector2, Vector3, Vector4 } from 'three';
 +import type { Material } from 'three';
-+import { AIR, GAME_HOURS, hour, START } from './look.ts';
++import { AIR, GAME_HOURS, hour, clock } from './look.ts';
 +
 +/** Heights above the horizon, in degrees, at which a mood names the color of the sky. */
 +export const HEIGHTS = [0, 3, 7, 12, 19, 30, 50, 90];
@@ -25,21 +25,21 @@ index 0000000..3550be6
 +  [0, { sun: 0xffd296, sunK: 4.4, court: 1, lamp: 0, above: 0x9fbbe4, below: 0x8f7a60, aroundK: 1.7, front: 0xaebfd8, frontK: 0.3,
 +    sky: [0xf0e6d0, 0xe0e2d8, 0xc3d6dc, 0xa3c4d5, 0x85b0cb, 0x6c9cbf, 0x5788b1, 0x4875a2], haze: 0xe6dcc6, near: 60, far: 700, city: 0xc9bdb0,
 +    cloudLit: 0xfff0d2, cloudShade: 0xa9b4c8, stars: 0, moon: 0xffe6c0, moonUp: -7, homes: 0.03, line: -7, wire: 1.35 }],
-+  [0.3, { sun: 0xffb064, sunK: 4.2, court: 0, lamp: 0.82, above: 0x94aada, below: 0x74675e, aroundK: 1.55, front: 0x93a5cc, frontK: 0.3,
++  [0.3, { sun: 0xffb064, sunK: 4.2, court: 0, lamp: 0.82, above: 0x94aada, below: 0x8f7762, aroundK: 1.55, front: 0xb0aab0, frontK: 0.3,
 +    sky: [0xbcb0c0, 0xdcbdbd, 0xecc9b2, 0xdccbc2, 0xb1bccb, 0x88a5c8, 0x688bb6, 0x4f73a4], haze: 0xcdb9b6, near: 50, far: 560, city: 0xb09aa6,
 +    cloudLit: 0xffd9a4, cloudShade: 0xa39bb8, stars: 0, moon: 0xffdcb0, moonUp: -3, homes: 0.1, line: 7, wire: 1.15 }],
-+  [0.6, { sun: 0xff8f55, sunK: 4, court: 0, lamp: 1.65, above: 0x8a9ad0, below: 0x625c6a, aroundK: 1.5, front: 0x97a4cc, frontK: 0.5,
++  [0.6, { sun: 0xff8f55, sunK: 4, court: 0, lamp: 1.65, above: 0x8a9ad0, below: 0x937463, aroundK: 1.5, front: 0xc9ae9c, frontK: 0.5,
 +    sky: [0x7a7ea6, 0xa98ca6, 0xe09f98, 0xd8a5a8, 0xa99bba, 0x7988b6, 0x566da0, 0x40588e], haze: 0x9c8ea6, near: 45, far: 450, city: 0x7f7698,
 +    cloudLit: 0xffb487, cloudShade: 0x8a80a8, stars: 0, moon: 0xffe0b4, moonUp: 4.4, homes: 0.2, line: 25, wire: 0.95 }],
-+  [0.85, { sun: 0xff6f40, sunK: 3.7, court: 0, lamp: 1.7, above: 0x6b7fc0, below: 0x484762, aroundK: 1.32, front: 0x8a94c0, frontK: 0.4,
++  [0.85, { sun: 0xff6f40, sunK: 3.7, court: 0, lamp: 1.7, above: 0x6b7fc0, below: 0x8e6d58, aroundK: 1.36, front: 0xd0ab8e, frontK: 0.5,
 +    sky: [0x525e8e, 0x696696, 0x96749e, 0xa480a6, 0x8077aa, 0x5a669f, 0x3f508c, 0x2e3f79], haze: 0x686a92, near: 45, far: 420, city: 0x565b86,
 +    cloudLit: 0xf29078, cloudShade: 0x666494, stars: 0.35, moon: 0xffeecb, moonUp: 8.2, homes: 0.27, line: 36, wire: 0.8 }],
-+  [1, { sun: 0xff5a34, sunK: 0, court: 0, lamp: 2.25, above: 0x5f76bc, below: 0x363a55, aroundK: 1.25, front: 0x8c97c8, frontK: 0.6,
++  [1, { sun: 0xff5a34, sunK: 0, court: 0, lamp: 2.25, above: 0x5f76bc, below: 0x8a6a52, aroundK: 1.3, front: 0xd9b48e, frontK: 0.6,
 +    sky: [0x43548a, 0x405186, 0x3a4a7e, 0x334175, 0x2b386a, 0x243060, 0x1d2854, 0x192247], haze: 0x435280, near: 45, far: 420, city: 0x343f6c,
 +    cloudLit: 0x6d7cb4, cloudShade: 0x3f4b7c, stars: 1, moon: 0xfff5dc, moonUp: 10.4, homes: 0.32, line: 60, wire: 0.7 }],
 +];
 +
-+const NOON: Mood = { sun: 0xfff1d6, sunK: 3.9, court: 1, lamp: 0, above: 0xb4d0ee, below: 0x9c8d72, aroundK: 1.75, front: 0xffffff, frontK: 0.12,
++const NOON: Mood = { sun: 0xfff1d6, sunK: 3.9, court: 1, lamp: 0, above: 0xb4d0ee, below: 0xa98c6a, aroundK: 1.75, front: 0xffe8cc, frontK: 0.25,
 +  sky: [0xeef0e4, 0xdbe8e4, 0xbfdce2, 0x9fcadb, 0x82b9d4, 0x6ba8cb, 0x5595c0, 0x4585b4], haze: 0xe4e7dc, near: 90, far: 950, city: 0xcfd3cb,
 +  cloudLit: 0xffffff, cloudShade: 0xb4c6d6, stars: 0, moon: 0xffffff, moonUp: -20, homes: 0, line: -80, wire: 1.6 };
 +
@@ -50,10 +50,10 @@ index 0000000..3550be6
 +/** Toward the sun: low behind us on the left, or high behind us on the right. */
 +/** The hours before the evening. The sun comes up behind us on the right, and by day it stands high. */
 +const DAWN: [number, Mood][] = [
-+  [4.6, { sun: 0xff7a5a, sunK: 0, court: 0, lamp: 2.1, above: 0x6478bc, below: 0x3a3c56, aroundK: 1.27, front: 0x8c97c8, frontK: 0.55,
++  [4.6, { sun: 0xff7a5a, sunK: 0, court: 0, lamp: 2.1, above: 0x6478bc, below: 0x8a6a52, aroundK: 1.3, front: 0xd9b48e, frontK: 0.6,
 +    sky: [0x6a6c98, 0x5d6696, 0x4a588c, 0x3e4d82, 0x334276, 0x2a386a, 0x22305e, 0x1b2750], haze: 0x56628e, near: 40, far: 380, city: 0x3f4a76,
 +    cloudLit: 0x8084b4, cloudShade: 0x465282, stars: 0.7, moon: 0xfff5dc, moonUp: 5, homes: 0.2, line: 60, wire: 0.75 }],
-+  [5.6, { sun: 0xffb8a0, sunK: 3.4, court: 0, lamp: 1.2, above: 0xa3bcd8, below: 0x66686c, aroundK: 1.6, front: 0xa6bcd4, frontK: 0.4,
++  [5.6, { sun: 0xffb8a0, sunK: 3.4, court: 0, lamp: 1.2, above: 0xa3bcd8, below: 0x8a7a6c, aroundK: 1.6, front: 0xc2bcb8, frontK: 0.4,
 +    sky: [0xf4d8c0, 0xe6dcd0, 0xccd8d8, 0xb0cdd6, 0x94bbd0, 0x78a4c4, 0x5c8ab2, 0x4774a0], haze: 0xc6d2d4, near: 18, far: 235, city: 0xaebcc4,
 +    cloudLit: 0xffd9c4, cloudShade: 0xa4b6c8, stars: 0, moon: 0xffffff, moonUp: 4, homes: 0.07, line: 34, wire: 1.05 }],
 +  [6.8, { sun: 0xffc08c, sunK: 4, court: 0, lamp: 0.5, above: 0x9fb4dc, below: 0x78706a, aroundK: 1.62, front: 0x9caed0, frontK: 0.3,
@@ -66,7 +66,11 @@ index 0000000..3550be6
 +  [15, { ...NOON, sun: 0xffeac4, above: 0xaacaea, line: -40 }],
 +];
 +/** Every light of one day and night, by the clock. The evening the owner picked runs from five to ten. */
-+const DAY: [number, Mood][] = [...DAWN, ...EVENING.map(([p, m]): [number, Mood] => [17 + 5 * p, m]), [28.6, { ...DAWN[0]![1] }]];
++const DAY: [number, Mood][] = [...DAWN, ...EVENING.map(([p, m]): [number, Mood] => [17 + 5 * p, m]),
++  // Two in the night: the town sleeps, the moon has climbed, and the court keeps as much light as at ten.
++  [26, { ...EVENING[EVENING.length - 1]![1], homes: 0.07, moonUp: 11, city: 0x2c3560,
++    sky: [0x3a4a80, 0x364678, 0x31406f, 0x2a3866, 0x24305c, 0x1e2854, 0x182149, 0x141b3d] }],
++  [28.6, { ...DAWN[0]![1] }]];
 +/** Where the sun stands, by the clock. While it is down it goes around to the other side. */
 +const COURSE: [number, [number, number, number]][] = [[0, [0.66, 0.36, 0.66]], [8, [0.66, 0.36, 0.66]], [12.5, [0.22, 0.84, 0.5]], [15, [-0.3, 0.66, 0.62]], [17, [-0.62, 0.36, 0.7]], [22.5, [-0.62, 0.36, 0.7]], [22.6, [0.66, 0.36, 0.66]], [29, [0.66, 0.36, 0.66]]];
 +/** The lamp is on from a while after five in the afternoon until the sun is back on the court. */
@@ -77,6 +81,10 @@ index 0000000..3550be6
 +const SUN_AT = { evening: [-0.62, 0.36, 0.7], noon: [0.5, 0.76, 0.5], storm: [-0.66, 0.46, 0.6] } as const;
 +/** So far into the game the sun has left the whole court, and the lamp comes on. */
 +const LAMP_ON = 0.24;
++/** What the lamp at full strength 1 adds in the middle of the court, and all light there at five in the afternoon. */
++const LAMP_ON_COURT = 1.7;
++const AFTERNOON = 2.45;
++const bright = (c: Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 +export const LAMP_AT = { x: -16.9, y: 12.6, z: 5.2 };
 +const MIDDLE = new Vector3(0.6, 0, 3.6);
 +/** From this far away the near light plays the sun, and it covers this much around the middle. */
@@ -89,6 +97,8 @@ index 0000000..3550be6
 +  /** Height of the shadow on the left and the right tower, and at the middle of the court, and how fast it falls going away from the sun. */
 +  line: { value: new Vector4(-99, -99, -99, 0.315) },
 +  lampShare: { value: 0 },
++  /** How much light lies on the court. 1 is late afternoon, when the marks on it read best. */
++  glare: { value: 1 },
 +  /** Floors that points have painted, on the left and the right tower. */
 +  painted: { value: new Vector2(0, 0) },
 +  /** Clouds: lit side, shaded side. */
@@ -189,7 +199,7 @@ index 0000000..3550be6
 +    const { near } = this;
 +    near.castShadow = true;
 +    near.shadow.mapSize.set(2048, 2048);
-+    near.shadow.radius = 2.5;
++    near.shadow.radius = 1.5;
 +    near.target.position.copy(MIDDLE);
 +    this.front.position.set(6, 5, 14);
 +    scene.fog = new Fog(0xffffff, 45, 330);
@@ -232,6 +242,8 @@ index 0000000..3550be6
 +    front.color.set(m.front);
 +    front.intensity = m.frontK;
 +    const daylight = AIR !== 'evening' || !lampOn(p);
++    const direct = daylight ? m.sunK * sun.at.value.y * m.court : LAMP_ON_COURT * m.lamp;
++    sun.glare.value = (around.intensity * bright(around.color) + direct) / AFTERNOON;
 +    sun.lampShare.value = daylight ? 0 : 1;
 +    if (daylight) {
 +      near.position.copy(sun.at.value).multiplyScalar(FAR_AWAY).add(MIDDLE);
@@ -245,14 +257,14 @@ index 0000000..3550be6
 +      near.shadow.normalBias = 0.03;
 +    } else {
 +      near.position.set(LAMP_AT.x, LAMP_AT.y, LAMP_AT.z);
-+      near.angle = 0.98;
-+      near.penumbra = 0.25;
++      near.angle = 0.72;
++      near.penumbra = 0.2;
 +      near.color.set(0xffe0bc);
 +      near.intensity = 104 * m.lamp;
 +      near.shadow.camera.near = 4;
 +      near.shadow.camera.far = 42;
 +      near.shadow.bias = -0.0004;
-+      near.shadow.normalBias = 0.025;
++      near.shadow.normalBias = 0.06;
 +    }
 +    if (daylight) {
 +      if (near.map !== this.pool) near.map?.dispose();
@@ -339,7 +351,7 @@ index 0000000..3550be6
 +}
 +
 +/** The game reports how far it has come; pictures can hold the hour still. */
-+export const progress = (points: number): number => (START + GAME_HOURS * (hour.fixed ? hour.value : points)) % 24;
++export const progress = (points: number): number => (clock.start + GAME_HOURS * (hour.fixed ? hour.value : points)) % 24;
 diff --git a/src/render/court/chain-link.ts b/src/render/court/chain-link.ts
 index d36c0f5..dc0adb9 100644
 --- a/src/render/court/chain-link.ts
@@ -568,7 +580,7 @@ index 162b6ac..235a841 100644
    }
    for (const { corners } of PATCHES) {
 diff --git a/src/render/court/ground-shader.ts b/src/render/court/ground-shader.ts
-index 554ae53..a120da1 100644
+index 554ae53..67b94ab 100644
 --- a/src/render/court/ground-shader.ts
 +++ b/src/render/court/ground-shader.ts
 @@ -1,6 +1,7 @@
@@ -748,7 +760,15 @@ index 554ae53..a120da1 100644
  export const FRAGMENT_HEAD = /* glsl */ `
  #include <common>
  varying vec2 vSpot;
-@@ -95,8 +249,9 @@ const float RING = ${n(RING)};
+@@ -70,6 +224,7 @@ uniform vec4 stamina;
+ uniform vec3 staminaColor;
+ // Half the width of that ring.
+ uniform float ringHalf;
++uniform float glare;
+ // Chalk circles that close in: where a loose ball comes down, and on you while you go up for a shot in practice.
+ // Spot, size, and how clearly it shows.
+ uniform vec4 circles[2];
+@@ -95,8 +250,9 @@ const float RING = ${n(RING)};
  
  ${PAINT_TOOLS}
  float wearAt(vec2 spot) {
@@ -759,7 +779,7 @@ index 554ae53..a120da1 100644
  
  // How much court paint is left on a flake: 1 sound, 0.5 faded, 0 gone.
  float paintOn(vec3 flake) {
-@@ -105,6 +260,25 @@ float paintOn(vec3 flake) {
+@@ -105,6 +261,25 @@ float paintOn(vec3 flake) {
  }
  `;
  
@@ -785,7 +805,7 @@ index 554ae53..a120da1 100644
  export const FRAGMENT_COLOR = /* glsl */ `
  #include <color_fragment>
  vec3 markLight = vec3(0.0);
-@@ -119,15 +293,19 @@ vec3 markLight = vec3(0.0);
+@@ -119,15 +294,19 @@ vec3 markLight = vec3(0.0);
  
    float worn = wearAt(vSpot);
    float paint = 1.0;
@@ -806,7 +826,7 @@ index 554ae53..a120da1 100644
  
    float past = inside(BASE - 2.0 * HALF - z, px.y) * inside(z - TOP - 2.0 * HALF, px.y);
    float lines = stripe(x - WIDTH - HALF, HALF, px.x) * past;
-@@ -155,6 +333,7 @@ vec3 markLight = vec3(0.0);
+@@ -155,6 +334,7 @@ vec3 markLight = vec3(0.0);
    float onCourt = inside(BASE - z, px.y);
    lines = max(lines, stripe(arcSide, HALF, arcPx) * onCourt);
  
@@ -814,7 +834,7 @@ index 554ae53..a120da1 100644
    float kept = 1.0;
    if (lines > 0.0) {
      // The first number is where the line is gone, the second where it is worn thin.
-@@ -163,11 +342,12 @@ vec3 markLight = vec3(0.0);
+@@ -163,11 +343,12 @@ vec3 markLight = vec3(0.0);
      Flakes f = flakesAt(vSpot, ${n(LINE_FLAKE)}, widest);
      vec2 left = mix(step(limits, f.here.zz), step(limits, f.next.zz), f.share);
      // Too far away to see single flakes: use their average.
@@ -828,11 +848,36 @@ index 554ae53..a120da1 100644
    if (takeBack.x + takeBack.w > 0.0 && abs(arcSide) < 0.9) {
      // Meters along the line from its top. Grows to the right.
      float along = bent
+@@ -195,8 +376,10 @@ vec3 markLight = vec3(0.0);
+       vec2 out2 = (vSpot - ring.xy) / max(0.001, off);
+       float px = abs(dot(stepX, out2)) + abs(dot(stepY, out2));
+       float mark = min(1.0, stripe(off - ring.z, max(0.03, 0.8 * px), px)) * ring.w;
++      float bed = (1.0 - smoothstep(0.03, 0.1, abs(off - ring.z))) * ring.w;
++      diffuseColor.rgb *= 1.0 - 0.34 * bed;
+       diffuseColor.rgb *= 1.0 - 0.8 * mark;
+-      markLight += chalk * mark * 0.95;
++      markLight += chalk * mark * 0.95 * clamp(glare, 1.0, 1.4);
+     }
+   }
+ 
+@@ -210,8 +393,11 @@ vec3 markLight = vec3(0.0);
+     float band = min(1.0, stripe(ringAway - RING, max(ringHalf, 0.6 * ringPx), ringPx)) * stamina.w;
+     // It empties toward both sides. The far side is behind your legs, and the near one can be below the edge of the screen.
+     float left = inside((abs(abs(atan(fromYou.x, fromYou.y)) - 0.5 * PI) - 0.5 * PI * stamina.z) * RING, sidePx);
++    // A dark bed under it, and more of its own light when the ground is bright: at noon and under the lamp it would drown.
++    float bed = (1.0 - smoothstep(ringHalf, ringHalf + 0.075, abs(ringAway - RING))) * stamina.w;
++    diffuseColor.rgb *= 1.0 - bed * 0.42;
+     diffuseColor.rgb *= 1.0 - band * mix(0.45, 0.9, left);
+-    markLight += staminaColor * band * max(left, gasping);
++    markLight += staminaColor * band * max(left, gasping) * clamp(glare, 1.0, 1.7);
+   }
+ }
+ `;
 diff --git a/src/render/court/ground.ts b/src/render/court/ground.ts
-index 80a3ade..870c357 100644
+index 2aa7c7a..eb92f18 100644
 --- a/src/render/court/ground.ts
 +++ b/src/render/court/ground.ts
-@@ -7,10 +7,15 @@ import {
+@@ -7,10 +7,16 @@ import {
    Mesh,
    MeshLambertMaterial,
    RedFormat,
@@ -843,12 +888,13 @@ index 80a3ade..870c357 100644
  } from 'three';
  import { BALL, COURT, SIM } from '../../config.ts';
  import { FENCE } from '../../sim/court.ts';
++import { sun } from '../air.ts';
 +import { EDGE_X, LOOK, NEW, COATED, WET, WIDE } from '../look.ts';
 +import { mirror } from '../mirror.ts';
  import { hasHit } from '../../sim/loose.ts';
  import { Rng } from '../../sim/rng.ts';
  import type { GameEvent } from '../../sim/types.ts';
-@@ -32,13 +37,19 @@ import {
+@@ -32,13 +38,19 @@ import {
    VERTEX_HEAD,
    closingAt,
  } from './ground-shader.ts';
@@ -871,7 +917,15 @@ index 80a3ade..870c357 100644
  
  /** Soft shadow under a player and under the ball: radius and strength on the ground, then high up. */
  const FEET = { radius: [0.44, 0.26], strength: [0.62, 0.3], high: 1.2 };
-@@ -92,6 +103,11 @@ export class Ground {
+@@ -83,6 +95,7 @@ export class Ground {
+     asphalt: { value: new Color(PALETTE.asphalt).lerp(new Color(PALETTE.apron), 0.12) },
+     chalk: { value: new Color(PALETTE.lines) },
+     chalkWorn: { value: new Color(PALETTE.lineWear) },
++    glare: sun.glare,
+     contacts: { value: [spotless(), spotless(), spotless()] },
+     stamina: { value: spotless() },
+     ringHalf: { value: RING_HALF },
+@@ -92,6 +105,11 @@ export class Ground {
      covering: { value: 0 },
      takeBackColor: { value: new Color() },
      takeBack: { value: new Vector4(0, 0, 0, 0) },
@@ -883,7 +937,7 @@ index 80a3ade..870c357 100644
    };
    /** How clearly the circle for the timing of your shot shows: 0 not at all. */
    timingHelp = 0;
-@@ -239,16 +255,23 @@ function alongArc(x: number, z: number): number {
+@@ -239,16 +257,23 @@ function alongArc(x: number, z: number): number {
  
  /** The wear of every spot, as a small picture the shader can look up. */
  function wearMap(): DataTexture {
@@ -913,7 +967,7 @@ index 80a3ade..870c357 100644
    map.magFilter = LinearFilter;
    map.minFilter = LinearFilter;
    map.needsUpdate = true;
-@@ -282,3 +305,5 @@ function facets(): BufferGeometry {
+@@ -282,3 +307,5 @@ function facets(): BufferGeometry {
    g.setAttribute('patchShade', new BufferAttribute(patchShade, 1));
    return g;
  }
@@ -1108,10 +1162,10 @@ index 954adce..b3ea26b 100644
  }
 diff --git a/src/render/look.ts b/src/render/look.ts
 new file mode 100644
-index 0000000..4f426e9
+index 0000000..13c25c8
 --- /dev/null
 +++ b/src/render/look.ts
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,47 @@
 +/** A try, not the game: which direction is on, and how late it is there. */
 +export type Look = 'now' | 'wide' | 'sun' | 'paint' | 'water' | 'yard';
 +export type Air = 'evening' | 'noon' | 'storm';
@@ -1155,7 +1209,8 @@ index 0000000..4f426e9
 +/** Time of day at the first throw, in hours. The owner wants it to be the real one: `?clock=now`. */
 +const wanted = asked.get('clock') ?? clockNamed;
 +const now = new Date();
-+export const START = wanted === 'now' ? now.getHours() + now.getMinutes() / 60 : Number(wanted ?? 17);
++export const clock = { start: wanted === 'now' ? now.getHours() + now.getMinutes() / 60 : Number(wanted ?? 17) };
++(globalThis as { __clock?: typeof clock }).__clock = clock;
 +/** So many hours pass from the first throw to the last point. */
 +export const GAME_HOURS = Number(asked.get('hours') ?? hoursNamed ?? 5);
 diff --git a/src/render/mirror.ts b/src/render/mirror.ts
@@ -1214,7 +1269,7 @@ index 0000000..364ef97
 +  }
 +}
 diff --git a/src/render/palette.ts b/src/render/palette.ts
-index bf9e467..5c26cd7 100644
+index bf9e467..7dea7a4 100644
 --- a/src/render/palette.ts
 +++ b/src/render/palette.ts
 @@ -3,7 +3,9 @@
@@ -1222,13 +1277,13 @@ index bf9e467..5c26cd7 100644
   * the eye finds it first. You are always ochre, the neighbor is always brick.
   */
 -export const PALETTE = {
-+import { AIR, COATED, LOOK, NEW, PAINTED, RAINY, RUBBER, WET } from './look.ts';
++import { AIR, COATED, COURT_KIND, LOOK, NEW, PAINTED, RAINY, RUBBER, WET } from './look.ts';
 +
 +const TODAY = {
    // Sky, from the horizon up. The gap between the two towers glows.
    skyGlow: 0xe6ab6e,
    skyLow: 0xc4835c,
-@@ -66,3 +68,20 @@ export const PALETTE = {
+@@ -66,3 +68,22 @@ export const PALETTE = {
    ball: 0xe8682a,
    ballSeam: 0x3a231a,
  } as const;
@@ -1242,20 +1297,24 @@ index bf9e467..5c26cd7 100644
 +  concrete: 0xb3ada2, concreteDark: 0x8f8a82, seam: 0x716c66, windowDark: 0x37414b, windowSky: 0x7f909a,
 +  dirt: 0xb7a484, grass: 0x7b8449, leaf: 0x73843f, leafDark: 0x4b5c33, bark: 0x6a5a4b, metal: 0x6e6a67, metalDark: 0x4b4846, wood: 0xa07a4f, slate: 0x6f7d88,
 +};
-+const COATS: Partial<Colors> = { court: 0x7384b4, key: 0x46598c, asphalt: 0x807e7c, apron: 0x8b8274 };
++const COATS: Partial<Colors> = { court: 0x6979aa, key: 0x415385, asphalt: 0x807e7c, apron: 0x8b8274 };
 +/** New rubber: one green for the court, a deeper one for the key, and white lines. */
 +const GREEN: Partial<Colors> = { court: 0x448a5c, key: 0x2a6244, asphalt: 0x7d7b78, apron: 0x857e72, lines: 0xf6f3ea, lineWear: 0xf0ece0 };
++/** Today's green, darker: in plain daylight its pale paint left no room for chalk. */
++const WORN: Partial<Colors> = { court: 0x54807b, key: 0x3b6764, asphalt: 0x6b6a6d };
 +const NOON_GLASS: Partial<Colors> = { windowDark: 0x42535f };
 +const RAIN: Partial<Colors> = { court: 0x487c7a, key: 0x33605f, asphalt: 0x4c4f58, apron: 0x55524e, dirt: 0x6d5a46, grass: 0x5f7a3c, leaf: 0x64813c, leafDark: 0x3c5430, windowDark: 0x37444f };
-+export const PALETTE: Colors = { ...TODAY, ...(NEW ? FRESH : {}), ...(COATED ? COATS : {}), ...(PAINTED ? NOON_GLASS : {}), ...(RAINY ? RAIN : WET ? { court: RAIN.court!, key: RAIN.key!, asphalt: RAIN.asphalt! } : {}), ...(RUBBER ? GREEN : {}) };
++export const PALETTE: Colors = { ...TODAY, ...(NEW ? FRESH : {}), ...(COATED ? COATS : {}), ...(PAINTED ? NOON_GLASS : {}), ...(RAINY ? RAIN : WET ? { court: RAIN.court!, key: RAIN.key!, asphalt: RAIN.asphalt! } : {}), ...(RUBBER ? GREEN : {}), ...(COURT_KIND === 'old' && NEW ? WORN : {}) };
 +void AIR; void LOOK;
 diff --git a/src/render/scene.ts b/src/render/scene.ts
-index 2a2f53f..ea59987 100644
+index 619f370..b20e4fd 100644
 --- a/src/render/scene.ts
 +++ b/src/render/scene.ts
-@@ -13,6 +13,9 @@ import { rowOf } from './court/row.ts';
+@@ -12,7 +12,11 @@ import { Court } from './court/court.ts';
+ import { rowOf } from './court/row.ts';
  import { Crowd } from './crowd/crowd.ts';
  import { addLights } from './light.ts';
++import { sun } from './air.ts';
  import { PALETTE } from './palette.ts';
 +import { WET } from './look.ts';
 +import { Mirror } from './mirror.ts';
@@ -1263,7 +1322,7 @@ index 2a2f53f..ea59987 100644
  import { Sharpness } from './sharpness.ts';
  import type { Call, Shot, Stage, TitleFrame } from './stage.ts';
  import { framedAbove, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
-@@ -41,6 +44,7 @@ export class Scene implements Stage {
+@@ -41,6 +45,7 @@ export class Scene implements Stage {
    private readonly neighbors = new Map<Rival, Character>();
    private foe: Character;
    private readonly pixels = new Sharpness();
@@ -1271,7 +1330,7 @@ index 2a2f53f..ea59987 100644
    private readonly titleYard = new TitleYard();
    private shot: Shot = 'play';
    private frame: TitleFrame | null = null;
-@@ -70,7 +74,11 @@ export class Scene implements Stage {
+@@ -70,7 +75,11 @@ export class Scene implements Stage {
  
      this.three.background = new Color(PALETTE.skyLow);
      this.three.fog = new Fog(PALETTE.haze, 45, 330);
@@ -1284,7 +1343,28 @@ index 2a2f53f..ea59987 100644
      this.foe = this.neighbor('lesia');
      this.three.add(
        this.world.group,
-@@ -256,6 +264,7 @@ export class Scene implements Stage {
+@@ -143,6 +152,8 @@ export class Scene implements Stage {
+     this.shot = shot;
+     // From above nobody sees the windows, so the blocks keep them dark.
+     this.world.setShot(shot === 'results' ? shot : 'play');
++    // Nothing throws a shadow across a page with something to read on it.
++    this.world.calm = shot === 'title' || shot === 'pick' || shot === 'row';
+     this.titleYard.setNear(shot === 'pick');
+     // On its way to the page above the court and back, the camera still sees it.
+     if (shot !== 'title') this.boardOn = shot !== 'results';
+@@ -246,7 +257,10 @@ export class Scene implements Stage {
+   }
+ 
+   private light(dt: number): void {
+-    const [ground, lines] = DIM[this.shot] ?? [1, 1];
++    const page = DIM[this.shot];
++    // Chalk on a page is always the same cream, so the ground behind it gives way when more light lies on it.
++    const less = page ? Math.min(1, 1 / sun.glare.value) : 1;
++    const [ground, lines] = page ? [page[0] * less, page[1] * less] : [1, 1];
+     const { dim } = this;
+     if (dim[0] === ground && dim[1] === lines) return;
+     const close = (from: number, to: number): number => (Math.abs(from - to) < 0.002 ? to : ease(from, to, DIM_TIME, dt));
+@@ -256,6 +270,7 @@ export class Scene implements Stage {
    }
  
    draw(camera: Camera = this.rig.camera): void {
@@ -3060,7 +3140,7 @@ index 0000000..19ebe56
 +  }
 +}
 diff --git a/src/render/world/world.ts b/src/render/world/world.ts
-index f4ca240..fc06d96 100644
+index f4ca240..bb0c034 100644
 --- a/src/render/world/world.ts
 +++ b/src/render/world/world.ts
 @@ -1,10 +1,20 @@
@@ -3099,19 +3179,21 @@ index f4ca240..fc06d96 100644
  /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
  export class World {
    readonly group = new Group();
-@@ -32,6 +49,11 @@ export class World {
+@@ -32,6 +49,13 @@ export class World {
    private readonly lamps = new Lamps();
    private readonly breeze = new Breeze();
    private readonly sky = new Sky();
 +  private readonly heaven = NEW ? new Heaven() : null;
 +  private readonly town = NEW ? new Town() : null;
 +  private light: Light | null = null;
++  /** No long shadows: the ground is a page to read. */
++  calm = false;
 +  earth!: Mesh;
 +  private gone = 0;
    private readonly swifts = new Swifts();
    private readonly neighbors = new Neighbors();
    private readonly scoreboard: Scoreboard;
-@@ -52,21 +74,72 @@ export class World {
+@@ -52,21 +76,72 @@ export class World {
      this.viewpoints = yard.viewpoints;
      this.homes = new HomeLights(lamps, yard.homes, new Rng(55));
      this.cat = new Cat(yard.garages);
@@ -3182,13 +3264,13 @@ index f4ca240..fc06d96 100644
 +    const shaded = shadeOf(t);
 +    // The shadow moves one floor of the towers for every floor of the leader.
 +    const line = shaded <= 0 ? TOWER.base - 9 : TOWER.base + shaded * TOWER.floors * TOWER.floorHeight + (shaded >= 1 ? 9 : 0);
-+    light.set(t, line, line, this.shot === 'title' || this.shot === 'pick');
++    light.set(t, line, line, this.calm);
 +  }
 +
    /** The middle of that neighbor's window, which the title screen labels. */
    windowOf(person: PersonId, out: Vector3): Vector3 {
      return windowSpot(LOOKOUTS[person], out);
-@@ -87,6 +160,8 @@ export class World {
+@@ -87,6 +162,8 @@ export class World {
    update(view: GameView, _events: readonly GameEvent[], dt: number): void {
      this.breeze.update(dt);
      this.sky.update(dt);
