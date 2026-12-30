@@ -58,7 +58,7 @@ describe('a body', () => {
   });
 
   it('decides who can dunk, by a margin that nobody has to argue about', () => {
-    expect(EVERYBODY.filter((who) => !BODIES[who].dunks)).toEqual(['vasyl', 'lesia', 'halyna', 'zlata']);
+    expect(EVERYBODY.filter((who) => !BODIES[who].dunks)).toEqual(['vasyl', 'lesia', 'zlata', 'halyna']);
     for (const who of EVERYBODY) {
       const touch = BODIES[who].reach + BODIES[who].dunkJump ** 2 / (2 * SIM.gravity);
       expect(Math.abs(touch - FINISH.dunkTouch), who).toBeGreaterThan(0.03);

@@ -41,6 +41,8 @@ const HOOK = 0.05;
 /** How fast hands change jobs, in 1/seconds: by surprise, and once they are busy with the ball. */
 const REACT = 24;
 const GRAB = 42;
+/** Meters to the ball from which on a hand takes its time to get there, and all of it at twice that. */
+const LONG_WAY = 0.5;
 /** From the shoulder to the middle of the palm of a stretched arm. */
 const reachOf = (m: Moment): number => (LENGTH.upperArm + LENGTH.forearm) * m.units.arms + LENGTH.palm - 0.01;
 /** And this much farther with the shoulder pushed up. */
@@ -216,7 +218,7 @@ export class Hands {
     const job = this.jobOf(side, m);
     const changed = job !== h.job;
     h.sinks = changed ? (h.job === 'swat' && job === 'free' ? SINK.time : 0) : Math.max(0, h.sinks - dt);
-    const react = h.sinks > 0 ? SINK.rate : job === 'ball' || job === 'swat' ? lerp(REACT, GRAB, m.me.hands > 0 ? 1 : h.busy.value) : REACT;
+    let react = h.sinks > 0 ? SINK.rate : job === 'ball' || job === 'swat' ? lerp(REACT, GRAB, m.me.hands > 0 ? 1 : h.busy.value) : REACT;
     h.job = job;
     goal.copy(free);
     if (job !== 'free') {
@@ -243,6 +245,8 @@ export class Hands {
         h.goalSpeed.copy(palm);
         h.known = true;
       }
+      // From down on the knees up to the ball is a long way, however busy the hand was there.
+      if (job === 'ball' && m.me.hands === 0) react = lerp(react, REACT, clamp01((h.gap.length() - LONG_WAY) / LONG_WAY));
       closeGap(h.gap, h.gapSpeed, react, dt);
       // A hand that is already closer, at the head, is not pushed away at once.
       const near = Math.min(PASS, goal.distanceTo(shoulder), h.last.distanceTo(shoulder) + AWAY * dt);
