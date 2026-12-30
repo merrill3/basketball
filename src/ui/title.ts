@@ -168,7 +168,10 @@ export class TitlePage {
     const foot = name.size * 0.06;
     this.name.draw(plan, { x: name.x, y: name.y - above, w: wide, h: above + foot }, 5, String(this.lit), (s) => s.name(0, above, name.size, this.lit));
     this.boxes.forEach((_, i) => this.drawBox(i + 1));
-    for (const piece of this.play) drawSlab(piece, plan, `Play ${PEOPLE[this.person].name}`, `${LEVEL_NAMES[this.level]}, ${this.game}`);
+    const start = `Play ${PEOPLE[this.person].name}`;
+    drawSlab(this.play[0], plan, start, `${LEVEL_NAMES[this.level]}, ${this.game}`);
+    // Here the levels stand right below, with a ring around the one that is on.
+    drawSlab(this.play[1], plan, start, this.game[0].toUpperCase() + this.game.slice(1));
     drawRow(this.row, ['Practice', 'How to play', 'Settings'], plan, row, 40);
     drawRow(this.levels, LEVELS.map((each) => LEVEL_NAMES[each]), plan, row, 50, { chosen: LEVELS.indexOf(this.level) });
     [plan.back, plan.before, plan.after].forEach((at, i) => drawArrow(this.arrows[i], plan, at, 60 + i, i === 2, i === 0));

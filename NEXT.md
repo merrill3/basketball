@@ -13,23 +13,27 @@ One step at a time, with a version to play after each.
 
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
-- **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
+- **Parked by the owner:** a calmer camera when the ball changes hands; building practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
 - **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
   at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Games run a little longer (to 11: 2.5
   minutes in the middle, to 50: 6.0), Easy is unchanged at 90 % won. Still to measure: the README's win table.
-- **Dribbling (gameplay with characters), next by the owner's word:** one shared plan first, shown to the owner
-  before anything more is built.
+- **Dribbling (gameplay with characters), three steps, each with a version to play:** (1) with a defender close the
+  dribble is lower and quicker, and the ball does not go through a leg (the owner said yes; in work); (2) first step,
+  shoulder fake by Cross right after it, crossover out of it; (3) a fake stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Look and interface, by the owner's word:** draw one plan in pictures of how practice splits into Shooting,
+  Dribbling and Defense. Only the drawing; nothing is built before the owner has seen it.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
 - **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title and the first five improvements are combined; the owner kept the pause
-  from above and has not judged the rest. Now: the stamina bar goes, since the ring under the player shows it, and
-  a second round of five improvements, with the same limits.
+- **Look and interface:** the hopscotch title and the first round are accepted by the owner ("the screens all stay").
+  Combined and waiting for their verdict: no stamina bar (the ring empties toward both sides, red when out of
+  breath), a new app icon and loading picture, the level under Rematch. Kept by the owner: "All numbers" as a court with a mark per shot.
+- **Characters:** the practice bot is a pale mannequin now; combined, waits for the owner's verdict.
 
 ## To come back to
 
@@ -73,6 +77,10 @@ One step at a time, with a version to play after each.
 - With a defender 1.3 m away, the ball passes through the dribbler's own leg in about one case in seven during
   dribbles on the spot (worst Halyna, Ostap, Vasyl, Marko). The leg test only has the defender at 2.8 m, so it never
   saw it. Looks only. To be mended in the tight-dribble step, with the close defender added to the test.
+
+- A game starts with empty ground and cut-off players while the camera comes down (camera, parked).
+- Ostap's folded arms float a little (characters).
+- For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
 ## Seen in real games and still open
 

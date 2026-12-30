@@ -1,11 +1,10 @@
-import { STAMINA } from '../config.ts';
 import { isPractice } from '../sim/rules.ts';
 import type { GameEvent, Missed, ShotFlight } from '../sim/types.ts';
 import { clockText, secondsLeft } from '../render/clocks.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
 import { LooseBall } from '../render/loose.ts';
 import type { GameView } from '../render/view.ts';
-import { drawCorners } from './corners.ts';
+import { drawPause } from './page.ts';
 import { byId, setText } from './dom.ts';
 
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
@@ -49,9 +48,6 @@ export class Hud {
   private readonly foeName = byId('foe-name');
   private readonly clock = byId('clock');
   private readonly takeBack = byId('take-back');
-  private readonly stamina = byId('stamina');
-  private readonly staminaName = byId('stamina-name');
-  private readonly staminaFill = byId('stamina-fill');
   private readonly call = byId('call');
   private readonly callWhat = byId('call-what');
   private readonly callThen = byId('call-then');
@@ -65,8 +61,7 @@ export class Hud {
   private stays = false;
 
   constructor() {
-    drawCorners();
-    this.stamina.style.setProperty('--again', `${(100 * STAMINA.sprintAgainAt) / STAMINA.max}%`);
+    drawPause(byId('pause'));
   }
 
   setVisible(on: boolean): void {
@@ -88,11 +83,6 @@ export class Hud {
     setText(this.myScore, String(view.score[0]));
     setText(this.foeScore, String(view.score[1]));
     setText(this.clock, isPractice(view.rules) ? 'Practice' : `${secondsLeft(view)} ${clockText(view)}`.trim());
-
-    const me = view.players[0];
-    this.staminaFill.style.setProperty('--left', me.stamina.toFixed(3));
-    this.stamina.classList.toggle('winded', me.winded);
-    setText(this.staminaName, me.winded ? 'Out of breath' : 'Stamina');
 
     // The word itself lies on the court. This one is for those who listen instead of looking.
     const loose = this.ball.watch(view, dt);

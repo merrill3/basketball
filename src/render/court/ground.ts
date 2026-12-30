@@ -46,9 +46,9 @@ const UNDER_BALL = { radius: [0.21, 0.15], strength: [0.9, 0.72], high: 4.5 };
 
 /** The ring under you turns from ochre to brick below this much stamina. */
 const TIRED = 0.35;
-/** When you are out of breath the whole ring beats: beats per second, and how brightly its empty part glows with them. */
+/** When you are out of breath the whole ring beats: beats per second, and how brightly its empty part glows between them and with them. Nothing else says it, so it is never dark. */
 const PULSE = 2.4;
-const GASP = 0.5;
+const GASP = [0.5, 0.95] as const;
 
 /** How strongly the arc lights up when you, or the neighbor, must take the ball back. */
 const TAKE_BACK = [0.95, 0.24];
@@ -180,7 +180,7 @@ export class Ground {
     ring.w = ease(ring.w, view.phase === 'over' ? 0 : 0.9, 0.3, dt);
     const beat = 0.5 + 0.5 * Math.sin(this.clock * PULSE * Math.PI * 2);
     const tired = you.winded ? 1 : clamp01(1 - ring.z / TIRED);
-    this.uniforms.staminaColor.value.lerpColors(TEAM[0], TEAM[1], tired).multiplyScalar(you.winded ? 0.8 + 0.5 * beat : 1);
+    this.uniforms.staminaColor.value.lerpColors(TEAM[0], TEAM[1], tired).multiplyScalar(you.winded ? 1.5 + 0.7 * beat : 1);
     const guard = guardOf(view, this.goesUp);
     this.goesUp = guard.goesUp;
     const { covering, staminaColor } = this.uniforms;
@@ -188,7 +188,7 @@ export class Ground {
     const holds = you.feetSet && view.phase === 'live' && view.ball.owner === 1;
     this.uniforms.ringHalf.value = ease(this.uniforms.ringHalf.value, holds ? SET_HALF : RING_HALF, holds ? 0.03 : 0.06, dt);
     if (guard.goesUp) staminaColor.value.copy(ACT_NOW).multiplyScalar(1.5);
-    this.uniforms.gasping.value = ease(this.uniforms.gasping.value, you.winded ? GASP * beat : 0, 0.05, dt);
+    this.uniforms.gasping.value = ease(this.uniforms.gasping.value, you.winded ? GASP[0] + (GASP[1] - GASP[0]) * beat : 0, 0.05, dt);
   }
 
   private showTakeBack(view: GameView, events: readonly GameEvent[], dt: number): void {

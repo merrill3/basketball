@@ -100,6 +100,8 @@ of the game, and nobody notices.
 - The title is a chalk hopscotch seen from above. What it explains or lets you set lives in one place each:
   How to play, or Settings. No brown boxes, nothing flashy. No names in the boxes: the name shows once one is picked.
 - No single page that is too full. Against a generic look: the second or third idea, in the game's own style.
+- The look to keep following is a child's chalk drawing. After a game, "All numbers" is the court with a mark for
+  every shot.
 - Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
 - Shots: realism before comfort. A perfect release shows that you shot well; it does not promise a basket.
   Chances change smoothly with timing, distance and defender, without steps, at heights like in real games.

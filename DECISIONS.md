@@ -385,8 +385,7 @@ are in [`src/config.ts`](src/config.ts).
   with it, Jump and Steal without it, Rebound while nobody has it. The small one does what it said when you
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
-  tiny and stay above the thumbs. The stamina is a strip in the
-  upper left corner, where neither thumb nor stick gets.
+  tiny and stay above the thumbs.
 - The buttons stay plain and round, with a word and no picture.
 - The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. It stays ochre while you hold it on defense, so that this moment still shows.
 - On defense the big one says Guard, and Jump once they go up. A fake gets the same word as a shot, or the button would give it away.
@@ -410,6 +409,9 @@ are in [`src/config.ts`](src/config.ts).
 - It turns with the phone and does not insist on sideways.
 - "Install the game" shows only where the browser can do it, and not in the app itself. It is the third
   choice in the last row of the settings.
+- The icon is the two blocks as an 11, chalked on the court, with the ball in front. The game draws it itself
+  (`tools/lab/icon.cjs`). The app opens with the same picture on the same ground, so there is no dark page before the title.
+- A phone or browser without 3D says so, instead of opening for ever.
 - Back pauses a running game instead of closing it, because a thumb near the edge of the
   screen makes that swipe by accident. From the pause it goes to the title, and from the
   title it leaves.
@@ -418,10 +420,12 @@ are in [`src/config.ts`](src/config.ts).
 
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
-- What can be drawn in the yard is drawn there: words in chalk, numbers on the scoreboard. The upper edge only keeps stamina, pause and one line that
+- What can be drawn in the yard is drawn there: words in chalk, numbers on the scoreboard. The upper edge only keeps Pause and one line that
   says why something happened: that is too long for the court.
-- Stamina and Pause are strokes of chalk without a box around them. Stamina is a line of yellow paint that wears off from the
-  right; the faint line under it shows how much is gone, and a stroke across it where sprinting starts again.
+- Pause is two strokes of chalk without a box around them.
+- Stamina is only the ring under you: the owner found a bar as well too much. It empties toward both sides, because in whole
+  games on a phone held sideways its front was below the edge of the screen 6 to 11 % of the time, and the sides never were.
+  Out of breath the whole ring beats in bright red until you can sprint again.
 - Scores and clock stand together on the backboard: an old electronic scoreboard, yours on the left, theirs on the
   right. You look there when you shoot, and the clock never left the picture in tests. Drab metal, rust and dull lamps
   of one color; a faded stripe of paint under each score says whose it is. Its lamps get dim but never go out, because
@@ -446,6 +450,9 @@ are in [`src/config.ts`](src/config.ts).
   the shirt in front, and nobody could tell who was who.
 - Only a dunk of theirs says what your defense was missing. After every shot it was too much to read.
 - After the game the winner walks to the middle, in front of their lit block.
+- All numbers is the court itself with a mark for every shot, where it was let go: filled if it went in, an empty ring if it
+  missed. As a table it was sixteen numbers that could belong to any game. Marks at the hoop push each other aside, but never
+  across the arc. What a place cannot show stays in words: dunks, perfect releases, rebounds, steals, blocks.
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On
   defense it stands higher and more to the side, so you do not hide the ball handler.

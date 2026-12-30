@@ -202,8 +202,8 @@ vec3 markLight = vec3(0.0);
     vec2 sideways = vec2(-outward.y, outward.x);
     float sidePx = abs(dot(stepX, sideways)) + abs(dot(stepY, sideways));
     float band = min(1.0, stripe(ringAway - RING, max(ringHalf, 0.6 * ringPx), ringPx)) * stamina.w;
-    // It empties from the far side, so what is left stays in front of your feet.
-    float left = inside((abs(atan(fromYou.x, fromYou.y)) - PI * stamina.z) * RING, sidePx);
+    // It empties toward both sides. The far side is behind your legs, and the near one can be below the edge of the screen.
+    float left = inside((abs(abs(atan(fromYou.x, fromYou.y)) - 0.5 * PI) - 0.5 * PI * stamina.z) * RING, sidePx);
     diffuseColor.rgb *= 1.0 - band * mix(0.45, 0.9, left);
     markLight += staminaColor * band * max(left, gasping);
   }

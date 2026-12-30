@@ -13,12 +13,24 @@ let app: App | null = null;
 const updates = import.meta.env.PROD ? new Updates(() => !app || app.state.screen === 'title') : null;
 offerInstall(byId('install'));
 
-const canvas = document.querySelector<HTMLCanvasElement>('#court')!;
-app = new App(new Scene(canvas), new CourtSound());
-app.onTitle = () => {
-  updates?.look();
-  updates?.apply();
-};
+/** Some phones and browsers have no 3D, or none left when too much is open. */
+function yard(): Scene | null {
+  try {
+    return new Scene(document.querySelector<HTMLCanvasElement>('#court')!);
+  } catch {
+    byId('cannot-draw').hidden = false;
+    return null;
+  }
+}
+
+const scene = yard();
+if (scene) {
+  app = new App(scene, new CourtSound());
+  app.onTitle = () => {
+    updates?.look();
+    updates?.apply();
+  };
+}
 
 // Lets tests and curious players look at the running game.
 Object.assign(window, { elevenFloors: app });
