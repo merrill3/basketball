@@ -95,8 +95,8 @@ const FADE = { near: 1.05, far: 1.55, chest: 0.21, hips: 0.1, knee: STANCES.fade
 const FAKE: Track = [
   [0, STANCES.dip],
   [0.36, STANCES.show],
-  [0.52, STANCES.show],
-  [0.95, STANCES.secure],
+  [0.68, STANCES.show],
+  [1, STANCES.secure],
 ];
 const LAYUP: Track = [
   [0.14, STANCES.gather],

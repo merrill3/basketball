@@ -2,7 +2,8 @@
 
 One step at a time, with a version to play after each.
 
-1. **More neighbors**, each with clearly defined strengths. Zlata, Marko and Vasyl are there. Next: a long and slim shot blocker.
+1. **More neighbors**, each with clearly defined strengths. Zlata, Marko and Vasyl are there. An idea that would make a strong side matter:
+   the ball is easier to reach in the other hand, so that it pays to send somebody there. Next: a long and slim shot blocker.
    The title screen has room for seven, but at 320 px of width the names stand close together already. Playing as any of them comes later.
 2. **Sound**, later. Perhaps other kinds of games than one on one.
 

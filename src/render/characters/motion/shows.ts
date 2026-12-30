@@ -16,6 +16,8 @@ export interface Show {
   hops?: { from: number; count: number; rate: number; height: number };
   /** Whole turns on the spot, from one time to another. */
   spin?: { from: number; to: number; turns: number };
+  /** The hands rest on the knees, as long as the feet stand still. */
+  knees?: true;
   /** Needs both feet: it is over as soon as they walk. The others go on during the way back. */
   stands?: true;
   /** Meant for the yard: the body turns away from the hoop, toward the people and the camera. */
@@ -256,6 +258,7 @@ const held: Show = {
 const winded: Show = {
   length: 1.9,
   keys: [[0, STANCES.winded]],
+  knees: true,
   live: (pose, t) => {
     const breath = pulse(t, 1.25);
     pose[P.chestPitch] -= breath * 0.07;

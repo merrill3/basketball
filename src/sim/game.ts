@@ -226,12 +226,12 @@ export class Game {
     this.firstBall = this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
     this.ball = createBall(this.offense);
+    for (const p of this.players) p.handle = options.handles?.[p.id] ?? 'calm';
     this.startCheck(this.offense);
     for (const p of this.players) {
       const mark = this.markFor(p.id);
       set(p.pos, mark.x, 0, mark.z);
       p.facing = p.id === this.offense ? 0 : Math.PI;
-      p.handle = options.handles?.[p.id] ?? 'calm';
       p.body = options.bodies?.[p.id] ?? USUAL_BODY;
     }
     putInHands(this.ball, this.players[this.offense]);

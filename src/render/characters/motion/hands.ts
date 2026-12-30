@@ -142,6 +142,8 @@ export class Hands {
   private lastVz = 0;
   /** 0..1: how much of a guard the player is, and where the low hand believes the ball to be. */
   guard = 0;
+  /** A show in which the hands rest on the knees. */
+  onKnees = false;
   private readonly seen = [new Spring(), new Spring(), new Spring()] as const;
 
   reset(): void {
@@ -351,7 +353,7 @@ export class Hands {
     if (view.phase === 'live' && view.ball.owner === null && !me.airborne) {
       return far < 1.35 && m.ball.y < 2.5 && !(view.ball.shot?.shooter === me.id && view.ball.vy > 0) ? 'ready' : 'free';
     }
-    if (me.winded && stillStanding(m) && !guarding(m)) return 'knee';
+    if ((me.winded || this.onKnees) && stillStanding(m) && !guarding(m)) return 'knee';
     return 'free';
   }
 

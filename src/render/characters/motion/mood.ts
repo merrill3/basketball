@@ -58,6 +58,11 @@ export class Mood {
     this.style = style;
   }
 
+  /** Hands on the knees. */
+  get onKnees(): boolean {
+    return this.share > 0.5 && this.show?.knees === true;
+  }
+
   reset(): void {
     this.show = this.beats = null;
     this.beat.fill(0);
