@@ -26,7 +26,7 @@ const DRIBBLE_WAIT = 0.2;
  * from this gap to the ball on, in meters, and it opens up again over this share of a bounce while the ball comes back.
  * `soft` is how gently it gets to those ends, `rate` how fast it follows, in 1/seconds.
  */
-const WRIST = { most: 0.7, cup: 0.65, flick: 0.35, gap: 0.09, opens: 0.36, soft: 0.2, rate: 38 };
+const WRIST = { most: 0.7, cup: 0.76, flick: 0.35, gap: 0.09, opens: 0.36, soft: 0.2, rate: 38 };
 /** Above this height it goes down after the ball, by this share of what is above it. */
 const HIGH = { from: 1.1, share: 1.3 };
 /** A ball farther than this from the shoulder is still on its way to the hands. */
