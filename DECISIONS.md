@@ -494,6 +494,8 @@ are in [`src/config.ts`](src/config.ts).
   you would learn the circle. A circle that springs open again would give every fake away.
 - Defense practice says Hold Guard and Let go in chalk at the shooter's feet, until one try was in time. That letting go is the
   block is what nobody guessed.
+- The end of a round says how many were in time, and that big is early and small is late. Helpers who
+  looked at it fresh did not understand it without words. The lines of the court nearly go, so that only the row is there.
 - At the end the row gets feet and a face. The head is a circle of its own, because the last try may be too small for a face.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.
@@ -523,3 +525,5 @@ are in [`src/config.ts`](src/config.ts).
   exactly when a jump gets to the ball, so that no blocked shot is called late. The first time you let go counts, not the jump, since whoever is
   much too early does not jump at all. Three of the seven tries without a circle begin with a fake, and the shot comes at least 1.1 s after
   it: any sooner, and the right answer to the shot would still count as a jump at the fake.
+- Marko is the most muscular, by the owner's word, and of three builds (gymnast, sprinter, wrestler) they picked the gymnast: shoulders, arms
+  and back over a narrow waist. `shape/man.ts` builds a strong man's body from a few values. The jersey is tucked in, or it hides the back.
