@@ -149,8 +149,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   toward the spot between ball and rim; late like eyes; it falls for a crossover and the shoulder fake about as often
   as opponents do; no stronger than rebound help. Measured before and after with the slow thumb and an exact one,
   steals included. Two switches in Settings, guarding help and rebound help (look and interface).
-- **The kind of game moves out of Settings (look and interface), agreed by the owner:** chosen on the neighbor's page
-  by swiping.
+- **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
+  neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes
+  that are on or off (Sound, Guarding help); Rebound help gets the third box once gameplay gives the rule a switch.
+  Waits for the owner's verdict on the combined page. Not tried: a real thumb.
 
 ## Seen in real games and still open
 
