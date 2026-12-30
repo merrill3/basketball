@@ -1,6 +1,6 @@
 import type { Level, PersonId, Rival } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
-import { canReachFor, guardOf } from '../render/guard.ts';
+import { canReachFor } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameName } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
@@ -94,8 +94,6 @@ export class Ui {
   };
   private readonly hud = new Hud();
   private readonly pad = new PadView();
-  /** The Jump button calls for a jump. */
-  private goesUp = false;
   private reachFor = 0;
   private focusTimer = 0;
   private deafUntil = 0;
@@ -303,10 +301,9 @@ export class Ui {
   update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch, going: boolean): void {
     this.hud.update(view, events, dt);
     const hasBall = view.ball.owner === 0;
-    this.goesUp = guardOf(view, this.goesUp).goesUp;
     // It goes out at once when they are on guard, but a step back and forth does not make it flicker.
     this.reachFor = canReachFor(view) ? LIT : view.players[1].alert ? 0 : this.reachFor - dt;
-    this.pad.update(touch, view, going, this.goesUp, hasBall || this.reachFor > 0, this.switches.rebounding);
+    this.pad.update(touch, view, going, hasBall || this.reachFor > 0, this.switches.rebounding);
   }
 
   /** Pictures per second, and the share of the full resolution they were drawn at. */

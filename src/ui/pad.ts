@@ -44,7 +44,7 @@ export class PadView {
   };
 
   /** `going`: you are on your way to a loose ball. `handHelps`: the small button could do something right now. `runsForYou`: a press sends you after a loose ball. */
-  update(touch: Touch, view: GameView, going: boolean, jumpNow: boolean, handHelps: boolean, runsForYou: boolean): void {
+  update(touch: Touch, view: GameView, going: boolean, handHelps: boolean, runsForYou: boolean): void {
     const [you, them] = view.players;
     const shot = you.shotKind ?? view.shotAhead;
     const near = you.shotKind === null ? view.finishAhead : isFinish(you.shotForm) ? you.shotForm : 'layup';
@@ -62,7 +62,6 @@ export class PadView {
     // Brick red, so that you see it on the run: one tap now, and it goes down.
     this.buttons.shoot.classList.toggle('hot', big === 'dunk' && !early);
     this.buttons.shoot.classList.toggle('held', touch.held.shoot || going);
-    this.buttons.shoot.classList.toggle('now', jumpNow);
     this.buttons.shoot.classList.toggle('loose', big === 'rebound');
     this.buttons.hand.classList.toggle('held', touch.held.hand);
     this.buttons.hand.classList.toggle('idle', !handHelps || view.round !== null);
