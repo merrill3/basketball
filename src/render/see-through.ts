@@ -25,6 +25,8 @@ const MARK: Record<Team, number> = { you: 1, foe: 2 };
 /** Strength of the flat shapes: 0 invisible, 1 solid. */
 const BODY_OPACITY = 0.46;
 const BALL_OPACITY = 0.65;
+/** The covered ball and its seams, `wide` is half their width in meters. In the ball's own color they do not show: the owner has yet to pick a look. */
+export const BEHIND = { ball: PALETTE.ball, seams: PALETTE.ball, wide: 0.0085 };
 /** The ball shows only through what is this far in front of it, so the hands that hold it stay solid. In meters. */
 const BALL_CLEARANCE = 0.26;
 
@@ -78,7 +80,7 @@ export const outlineMaterial = (team: Team): MeshBasicMaterial =>
 
 export function ballOutlineMaterial(): MeshBasicMaterial {
   const material = new MeshBasicMaterial({
-    color: PALETTE.ball,
+    color: BEHIND.ball,
     transparent: true,
     opacity: BALL_OPACITY,
     depthWrite: false,
