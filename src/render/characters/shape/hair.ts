@@ -44,6 +44,10 @@ export function hair(sculpt: Sculpt, outfit: Outfit): void {
       cap(sculpt, outfit.hair, [1.88, 1.872, 1.846, 1.806, 1.788, 1.758, 1.75], 0.014, 0.004);
       tail(sculpt, outfit);
       break;
+    case 'knot':
+      cap(sculpt, outfit.hair, [1.882, 1.876, 1.852, 1.806, 1.788, 1.756, 1.748], 0.011, 0.002);
+      knot(sculpt, outfit);
+      break;
     case 'flat':
       flat(sculpt, outfit.hair);
       break;
@@ -82,6 +86,21 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
   }
   const rows = [row(0, 0.001), row(0.04, thick * 0.8), row(0.4, thick), row(0.78, thick), row(0.97, thick * 0.6)];
   sculpt.skin(rows, [paint, paint, paint, paint, paint], { end: true, relief: clumps, soft: 0.6 });
+}
+
+/** Twisted up and tied on top of the head, a little to the back. */
+function knot(sculpt: Sculpt, outfit: Outfit): void {
+  const place = new Matrix4();
+  const turn = new Quaternion();
+  const lump = (x: number, y: number, z: number, lean: number, size: readonly [number, number, number], paint: number): void => {
+    turn.setFromEuler(new Euler(-0.45, lean, 0));
+    place.compose(new Vector3(x, y, z), turn, new Vector3(...size));
+    sculpt.lump(place, sculpt.fine ? 2 : 1, paint, SKULL);
+  };
+  const [y, z] = [CROWN + 0.012, 0.055];
+  lump(0, y, z, 0, [0.026, 0.012, 0.026], outfit.trim);
+  lump(0, y + 0.03, z + 0.014, 0.3, [0.041, 0.031, 0.038], outfit.hair);
+  lump(0.012, y + 0.036, z + 0.01, 0.9, [0.034, 0.021, 0.027], darker(outfit.hair, 0.86));
 }
 
 /** Short at the sides, and level on top a good hand's width above the skull. */

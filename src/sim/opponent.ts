@@ -7,6 +7,7 @@ import {
   FINISH_MOVES,
   FLOATER,
   HAND_MOVES,
+  HANDS_UP,
   HESITATION,
   JUMP,
   OPPONENT,
@@ -122,6 +123,12 @@ export class Opponent {
   private shotOffset: number | null = null;
   private pressUntil = 0;
   private jumpSteps = 0;
+  /** Holds the hands up in front of a shooter, and whether it has made up its mind about that. */
+  private handsUp = false;
+  private weighedHands = false;
+  private handsFrom = 0;
+  /** Dice of its own: whether the hands go up changes nothing about anything else it decides. */
+  private readonly handsRng: Rng;
 
   private answeredShot = false;
   private wantsJump = false;
@@ -158,6 +165,14 @@ export class Opponent {
   private roll = 1;
   private hesitated = false;
   private hesitatesFor = 0;
+  /** Goes in reverse this time, whether it has thought about that, and until when it backs them down. 0: the back is not on them yet. */
+  private reverses = false;
+  private weighedPost = false;
+  private backsUntil = 0;
+  /** Between two pushes the legs rest until then, and how often somebody has pulled the chair away lately, 0 to 1. */
+  private rests = false;
+  private beatEnds = 0;
+  private chairHabit = 0;
   /** Has seen that the dribbler in front of it steps back or hesitates. */
   private sawMove = false;
   /** Notices when a loose ball is about to leave the court. */
@@ -176,6 +191,7 @@ export class Opponent {
     this.id = id;
     this.tuning = typeof level === 'string' ? OPPONENT[level] : level;
     this.rng = new Rng(seed ^ 0x51ed270b);
+    this.handsRng = new Rng(seed ^ 0x1f83d9ab);
     this.favors = this.tuning.strongSide * HANDLES[this.tuning.handle].shoots;
     this.delay = Math.max(1, Math.round(this.tuning.reaction / STEP));
   }
@@ -206,15 +222,18 @@ export class Opponent {
     if (!mine) {
       this.shotOffset = null;
       this.pressUntil = 0;
+      this.reverses = this.weighedPost = false;
+      this.backsUntil = 0;
     }
     if (mine) this.attack(game, me, seen);
-    else if (seen.hasBall) this.guard(me, seen);
+    else if (seen.hasBall) this.guard(me, seen, game.ball.owner === other(this.id) && !game.goesUp(game.players[other(this.id)]));
     else this.chase(me, seen);
 
+    if (mine || !seen.hasBall) this.handsUp = this.weighedHands = false;
     if (this.jumpSteps > 0) {
       this.jumpSteps--;
       out.shoot = true;
-    }
+    } else if (this.handsUp) out.shoot = true;
     const swing = Math.min(1, STEP / TACTICS.stickTime);
     this.stickX += (out.moveX - this.stickX) * swing;
     this.stickZ += (out.moveZ - this.stickZ) * swing;
@@ -234,6 +253,8 @@ export class Opponent {
         this.fakeHabit = Math.min(1, this.fakeHabit + 0.35);
       } else if (e.type === 'stumble' && e.player === this.id && e.cause === 'crossover') {
         this.crossoverHabit = Math.min(1, this.crossoverHabit + 0.4);
+      } else if (e.type === 'stumble' && e.player === this.id && e.cause === 'chair') {
+        this.chairHabit = Math.min(1, this.chairHabit + 0.5);
       } else if (e.type === 'shot' && e.shot.kind === 'dunk') {
         // Every dunk that gets away makes it bolder again. A block comes in the same moment or after this.
         this.stuffed *= TACTICS.forgetsStuff;
@@ -252,6 +273,7 @@ export class Opponent {
     this.triedCrossover = false;
     this.answeredShot = false;
     this.jumpSteps = 0;
+    this.handsUp = this.weighedHands = false;
     this.shotOffset = null;
     this.pressUntil = 0;
     this.biteUntil = 0;
@@ -266,6 +288,8 @@ export class Opponent {
     this.finish = null;
     this.weighed = this.weighedFinish = this.hesitated = this.sawMove = false;
     this.leanUntil = this.braceUntil = 0;
+    this.reverses = this.weighedPost = false;
+    this.backsUntil = 0;
     this.stickX = 0;
     this.stickZ = 0;
     if (game.phase === 'check') {
@@ -398,6 +422,7 @@ export class Opponent {
     this.sawSlip = slip;
 
     const d = hoopDistance(me.pos);
+    if (this.backDown(game, me, foe, seen, d)) return;
     const speed = speedOf(me);
     this.slowTime = this.plan === 'drive' && speed < 1.7 ? this.slowTime + STEP : 0;
 
@@ -491,7 +516,7 @@ export class Opponent {
 
     const rush = open ? 0 : this.rushing(me, foe, seen);
     const contest = this.expectedContest(me, foe, rush) * (open ? 0.35 : 1);
-    const shoot = this.shotWorth(game, me.pos.x, me.pos.z, contest);
+    const shoot = this.shotWorth(game, me.pos.x, me.pos.z, contest) + (d > TACTICS.shooterFrom ? tuning.longShots : 0);
 
     // A drive is worth more against someone too close, leaning away, or beaten.
     const side = this.driveSide(lane.off, seen, me);
@@ -519,7 +544,7 @@ export class Opponent {
 
     if (!open && rng.chance(tuning.mistakeChance)) {
       const roll = rng.next();
-      this.plan = roll < 0.4 && d < 7.8 ? 'shoot' : roll < 0.75 ? 'drive' : 'sizeUp';
+      this.plan = roll < 0.4 && d < (me.body.posts ? TACTICS.closeOnly : 7.8) ? 'shoot' : roll < 0.75 ? 'drive' : 'sizeUp';
       if (this.plan === 'drive') this.side = rng.chance(0.5 + 0.5 * this.favors) ? 1 : -1;
       return;
     }
@@ -650,6 +675,67 @@ export class Opponent {
     out.moveZ = dz / length;
     // Whoever could dunk does not lay it up at a full sprint: the last steps are measured.
     out.sprint = me.stamina > 8 && !(layup && dunks && d < TACTICS.measuredFrom);
+  }
+
+  /** In reverse: walks up to the defender, turns the back to them, pushes them to the hoop, and goes up from there or around them. */
+  private backDown(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight, d: number): boolean {
+    const { rng, tuning, out } = this;
+    if (!me.body.posts || this.move !== null) return false;
+    if (this.plan === 'drive' && !this.weighedPost) {
+      this.weighedPost = true;
+      this.reverses = rng.chance(tuning.postsUp);
+    }
+    if (!this.reverses) return false;
+    const dx = foe.x - me.pos.x;
+    const dz = foe.z - me.pos.z;
+    const gap = Math.max(0.01, Math.hypot(dx, dz));
+    if (!me.posting) {
+      if (this.backsUntil > 0) {
+        // They stepped off: now there is room for something else.
+        this.reverses = false;
+        this.nextThought = this.clock;
+        if (rng.chance(tuning.openingRead)) this.openUntil = this.clock + TACTICS.openingTime;
+        return false;
+      }
+      const lane = this.lane(me, foe);
+      if (lane.ahead < 0.3 || lane.ahead > d || Math.abs(lane.off) > 1.2 || this.clock < this.openUntil) return false;
+      const pace = gap < TACTICS.backsInto ? 0.58 : 0.9;
+      out.moveX = (dx / gap) * pace;
+      out.moveZ = (dz / gap) * pace;
+      return true;
+    }
+    if (this.backsUntil === 0) {
+      this.backsUntil = this.clock + rng.range(...TACTICS.backsFor);
+      this.beatEnds = 0;
+      this.rests = true;
+    }
+    const left = game.overtime || game.clock === null ? game.shotClock : Math.min(game.shotClock, game.clock);
+    const due = (this.clock > this.backsUntil && (d < TACTICS.hookWithin || left < 4)) || d < TACTICS.hookFrom || left < 2.5;
+    if (due && me.post > 0.95) {
+      const near = game.finishGives(this.id) === 'hook';
+      const spins = me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina && rng.chance(tuning.spinChance);
+      if (spins && d > TACTICS.spinFrom && (near || left < 5)) {
+        this.reverses = false;
+        this.nextThought = this.clock + 0.7;
+        this.begin('spin');
+        return false;
+      }
+      if (near || left < 3) {
+        this.press(me, foe, seen);
+        return true;
+      }
+      // Too far out for that: a few more bounces.
+      this.backsUntil = this.clock + 0.4;
+    }
+    if (this.clock >= this.beatEnds) {
+      // Whoever has sat down on the ground once does not put all the weight on it all the time.
+      this.rests = !this.rests && rng.chance(tuning.learning * lerp(0.35, 1, this.chairHabit) * 1.2);
+      this.beatEnds = this.clock + rng.range(...(this.rests ? TACTICS.restsFor : TACTICS.pushesFor));
+    }
+    if (this.rests) return true;
+    out.moveX = dx / gap;
+    out.moveZ = dz / gap;
+    return true;
   }
 
   /** Meets the defender on a drive: now and then it makes room with the shoulder. */
@@ -901,7 +987,7 @@ export class Opponent {
     return this.tuning.biteChance * (1 - this.tuning.learning * this.crossoverHabit);
   }
 
-  private guard(me: PlayerState, seen: Sight): void {
+  private guard(me: PlayerState, seen: Sight, canHold: boolean): void {
     const { rng, tuning, out } = this;
     if (me.action !== 'free' && me.action !== 'land') return;
 
@@ -954,7 +1040,9 @@ export class Opponent {
         }
         if (this.clock < this.settleUntil && speedOf(me) > TACTICS.settleSpeed) return;
         this.wantsJump = false;
-        this.jumpSteps = 2;
+        // With the hands up it is letting go that jumps.
+        if (this.handsUp) this.handsUp = false;
+        else this.jumpSteps = 2;
         // Jump at the shooter, not just straight up.
         this.goTo(me, foe.x + ux * 0.55, foe.z + uz * 0.55, seen.vx, seen.vz);
         return;
@@ -1005,7 +1093,9 @@ export class Opponent {
     else room = TACTICS.roomInside;
     room += tuning.sag;
     if (d > TACTICS.shooterFrom) room -= tuning.learning * this.outsideHabit * TACTICS.crowdShooter;
-    const mark = Math.min(room, d - 0.3);
+    // Somebody who guards the hoop like a goal lets you come, until you have shown that you need not.
+    const within = tuning.staysWithin + tuning.learning * Math.max(0, this.outsideHabit) * TACTICS.comesOut;
+    const mark = Math.min(Math.max(room, d - within), d - 0.3);
 
     const beaten = myD > d - 0.25 && gap > 0.5;
     if (beaten) {
@@ -1041,6 +1131,26 @@ export class Opponent {
     }
 
     this.maybeSteal(me, seen, gap);
+    this.raise(seen, gap, d, canHold);
+  }
+
+  /**
+   * Hands up against somebody who stands in front of it within range, and down again once they get going.
+   * A press at a shot is a jump, and it cannot have meant one before it has seen the shot: so it only begins
+   * while the dribbler really has the ball and is not going up.
+   */
+  private raise(seen: Sight, gap: number, d: number, canHold: boolean): void {
+    const { near, range, slow, chance } = TACTICS.handsUp;
+    const more = this.handsUp ? 1.3 : 1;
+    const right = gap < near * more && d < range && Math.hypot(seen.vx, seen.vz) < slow * more && !seen.needsClear;
+    // Taken down again too soon, it would be a tap, and that is a jump.
+    if (this.handsUp && this.clock < this.handsFrom + HANDS_UP.tap + 0.04) return;
+    if (!right) this.handsUp = this.weighedHands = false;
+    else if (!this.weighedHands && canHold && this.clock >= this.eyesBallUntil) {
+      this.weighedHands = true;
+      this.handsUp = this.handsRng.chance(chance);
+      this.handsFrom = this.clock;
+    }
   }
 
   /** Someone comes straight in with their body: a good defender stops their feet and takes it. */

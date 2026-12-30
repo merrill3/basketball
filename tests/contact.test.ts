@@ -23,7 +23,7 @@ import {
   shootWith,
 } from './support/court.ts';
 
-const NEIGHBORS: PersonId[] = ['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ostap'];
+const NEIGHBORS: PersonId[] = ['tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'];
 
 /** Inside the outline of the backboard, seen from the front. */
 const atBoard = (p: Vec3): boolean =>
@@ -99,7 +99,8 @@ describe('crossover', () => {
 
   it('fools Tymko and Marko most, and now and then even the others', () => {
     for (const eager of ['tymko', 'marko'] as const) {
-      for (const calm of ['lesia', 'zlata', 'ostap'] as const) {
+      // Ihor stays back, and nobody trips over a move three meters away.
+      for (const calm of ['lesia', 'halyna', 'zlata', 'ostap'] as const) {
         const n = fooled(calm);
         expect(fooled(eager), `${eager} and ${calm}`).toBeGreaterThan(n + 15);
         expect(n, calm).toBeGreaterThan(8);

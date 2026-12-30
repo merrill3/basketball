@@ -18,7 +18,7 @@ const asClock = (time: number): string => {
 };
 
 /** Layups with a name of their own. */
-const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse' };
+const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse', hook: 'hook' };
 const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** What to do about it next time. */
@@ -188,6 +188,9 @@ export class Hud {
         if (e.caught > 0.5) this.announce('On the beat', 'Caught them leaning', 'good');
         // Whoever practices wants to know that the press was right, even if it did not do much.
         else if (e.caught > 0 && isPractice(view.rules)) this.announce('On the beat', 'It bites more once they move', 'good');
+        break;
+      case 'stumble':
+        if (e.cause === 'chair') this.announce('Nobody there', e.player === 0 ? '' : 'Go for the ball', e.player === 0 ? 'bad' : 'good');
         break;
       case 'shoulder':
         if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '', e.player === 0 ? 'bad' : 'good');

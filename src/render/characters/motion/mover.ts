@@ -446,7 +446,7 @@ export class Mover {
 
     const [l, r] = stride.feet;
     const apart = SQUAT.least + SQUAT.perMeter * Math.hypot(l.x - r.x, l.z - r.z);
-    const squats = grounded * (me.action === 'gather' ? 0 : 1) * upright;
+    const squats = grounded * (me.action === 'gather' ? 0 : 1 - me.sits) * upright;
     pose[P.crouch] -= this.tall.update(Math.max(0, pose[P.crouch] - apart) * squats, SQUAT.rate, dt);
 
     // The hips keep falling at the speed they had, so the landing starts without a jerk. The chest folds a moment later.

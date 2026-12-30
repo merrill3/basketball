@@ -188,7 +188,7 @@ describe('celebrations', () => {
   it('turn the short way and never snap, in whole endings of games', () => {
     const bad: string[] = [];
     let turns = 0;
-    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ostap'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
+    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
     expect(turns).toBeGreaterThan(SEEDS);
     expect(bad).toEqual([]);
   });

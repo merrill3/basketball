@@ -21,6 +21,25 @@ const stand = stance({
 export const STANCES = {
   stand,
 
+  /** Both hands on a steering wheel as wide as the shoulders, and nearly flat. */
+  steer: stance({
+    crouch: 0.09,
+    shift: [0, 0.05],
+    hips: [0, 0.08, 0],
+    chest: [0, 0.1, 0],
+    feet: [0.2, 0, 0.24],
+    arms: { hand: [0.09, -0.2, 0.4], elbow: [0.8, -0.7, -0.3], twist: 0.6, bend: 0.1, curl: 0.85 },
+  }, stand),
+
+  /** Two flat hands far apart: a pair of doors that is about to close. */
+  doors: stance({
+    crouch: 0.04,
+    hips: [0, 0.03, 0],
+    chest: [0, 0.03, 0],
+    feet: [0.19, 0, 0.22],
+    arms: { hand: [0.3, 0.02, 0.36], elbow: [0.9, -0.6, 0], twist: 0, bend: -0.1, curl: 0.05 },
+  }, stand),
+
   /** After a basket: that arm is still up, with the wrist bent over, and the other hand rests on the hip. */
   held: stance({
     crouch: 0.03,
@@ -76,6 +95,30 @@ export const STANCES = {
     left: { hand: [0.12, -0.05, 0.36], elbow: [1, -0.25, 0.1], twist: 1.1, bend: 0.1, curl: 0.6 },
   }, stand),
 
+  /** The back on the defender: low and wide, the ball on the long arm on the far side, the other elbow feels for them. */
+  posted: stance({
+    crouch: 0.21,
+    shift: [-0.03, 0.08],
+    hips: [0.1, 0.3, -0.04],
+    chest: [0.16, 0.4, -0.1],
+    nod: -0.1,
+    feet: [0.29, 0.04, 0.32],
+    right: { hand: [0.2, -0.38, 0.22], elbow: [0.8, 0.1, -1], twist: 1.4, curl: 0.2 },
+    left: { hand: [0.24, -0.24, 0.02], elbow: [0.9, 0.1, -0.7], twist: 0.7, bend: 0.2, curl: 0.6 },
+  }, stand),
+
+  /** Sat down on nothing: the seat almost on the ground, the legs out in front. */
+  sit: stance({
+    crouch: 0.6,
+    shift: [0, 0.4],
+    hips: [0, -0.1, 0],
+    chest: [0.1, -0.16, -0.08],
+    nod: 0.12,
+    feet: [0.24, 0.02, 0.3],
+    right: { hand: [0.28, -0.2, 0.34], elbow: [0.9, 0, -0.6], twist: 1.3, curl: 0.2 },
+    left: { hand: [0.3, -0.42, -0.14], elbow: [0.8, 0.1, -0.8], twist: 0.9, bend: -0.4, curl: 0.1 },
+  }, stand),
+
   /** The shoulder away from the ball goes into the defender, the arm folded in front of the chest, the back leg behind it. */
   shoulder: stance({
     crouch: 0.23,
@@ -126,6 +169,16 @@ export const STANCES = {
     left: { hand: [0.4, 0.13, 0.22], elbow: [0.5, -1, -0.1], twist: 0.7, bend: -0.35, curl: 0.1 },
   }, stand),
 
+  /** In the way of everything, like in front of a goal: feet wide, chest up, both arms out to the sides with the palms ahead. */
+  goal: stance({
+    crouch: 0.17,
+    shift: [0, 0.07],
+    hips: [0, 0.2, 0],
+    chest: [0, 0.18, 0],
+    feet: [0.34, 0.03, 0.42],
+    arms: { hand: [0.4, 0.2, 0.2], elbow: [0.55, -1, -0.15], twist: 1.1, bend: -0.2, curl: 0.04 },
+  }, stand),
+
   /** The same with the ball still a few meters away: higher, and the hands not up yet. */
   wait: stance({
     crouch: 0.15,
@@ -149,17 +202,42 @@ export const STANCES = {
   }, stand),
 
   /**
-   * Hands up in front of somebody with the ball: knees loaded, both arms high and a little ahead, palms to the ball.
-   * The hand on the side of the ball is the higher one, the other one closes the way past the ear.
+   * In the way of somebody who dribbles: down low, feet wide, both arms long and out to the sides, palms to the ball handler.
+   * The hand toward the ball is lower and farther ahead, where the ball would cross over; the other one bars the way past.
+   */
+  armsWide: stance({
+    crouch: 0.27,
+    shift: [0, 0.13],
+    hips: [0, 0.32, 0],
+    chest: [0.05, 0.4, 0.02],
+    feet: [0.36, 0.08, 0.46],
+    right: { hand: [0.42, -0.2, 0.34], elbow: [0.5, -0.9, -0.35], twist: 1.4, bend: -0.28, curl: 0.06 },
+    left: { hand: [0.54, 0, 0.16], elbow: [0.35, -1, -0.2], twist: 1.1, bend: -0.25, curl: 0.05 },
+  }, stand),
+
+  /**
+   * Hands up in front of somebody with the ball: knees loaded, one arm nearly straight up in front of their eyes,
+   * the other one long and out to the side, where they would like to go or to pass.
    */
   handsUp: stance({
     crouch: 0.2,
     shift: [0, 0.08],
     hips: [0, 0.24, 0],
-    chest: [0.1, 0.18, -0.04],
+    chest: [0.14, 0.16, -0.08],
     feet: [0.27, 0.12, 0.32],
-    right: { hand: [0.03, 0.49, 0.25], elbow: [0.6, -0.3, 0.8], twist: 1.4, bend: -0.12, curl: 0.06 },
-    left: { hand: [0.2, 0.36, 0.26], elbow: [0.8, -0.5, 0.5], twist: 1.2, bend: -0.15, curl: 0.08 },
+    right: { hand: [0, 0.6, 0.17], elbow: [0.7, -0.2, 0.7], twist: 1.4, bend: -0.12, curl: 0.05 },
+    left: { hand: [0.46, 0.3, 0.24], elbow: [0.4, -1, 0.1], twist: 1.2, bend: -0.15, curl: 0.08 },
+  }, stand),
+
+  /** The same arms in the air: one all the way up, the other one stays high as well. */
+  aloft: stance({
+    right: { hand: [-0.05, 0.63, 0.13], elbow: [0.7, -0.2, 0.7], twist: 1.5, bend: -0.1, curl: 0.05 },
+    left: { hand: [0.36, 0.42, 0.2], elbow: [0.4, -1, 0.1], twist: 1.2, bend: -0.15, curl: 0.08 },
+  }, stand),
+
+  /** They come down to the sides, not through the one in front. */
+  apart: stance({
+    arms: { hand: [0.46, 0.14, 0.02], elbow: [0.3, -1, -0.3], twist: 1, curl: 0.15 },
   }, stand),
 
   /** Knees bent, hands already on their way up, about to jump. */
@@ -329,6 +407,39 @@ export const STANCES = {
     left: { hand: [0.24, -0.18, 0.24], elbow: [0.9, -0.5, -0.1], twist: 0.7, curl: 0.25 },
     rightLeg: { foot: [0.04, 0.77, 0.06], point: 0.7 },
     leftLeg: { foot: [0.03, 0.8, 0.02], point: 0.8 },
+  }, stand),
+
+  /** Side-on to the hoop: a step across, the ball out on the far hip, the near elbow up against whoever is there. */
+  hookStep: stance({
+    crouch: 0.17,
+    shift: [-0.04, 0.03],
+    hips: [0.05, 0.16, 0],
+    chest: [0.1, 0.22, 0.08],
+    feet: [0.2, 0.12, 0.2],
+    right: { hand: [0.24, -0.3, 0.26], elbow: [0.8, 0, -1], twist: 0.9, bend: 0.2, curl: 0.2 },
+    left: { hand: [0.12, 0.02, 0.3], elbow: [1, 0.25, 0.2], twist: 0.7, bend: 0.2, curl: 0.5 },
+  }, stand),
+
+  /** The arm goes out long to the side, as far from the hoop as it gets, and the knee under it comes up. */
+  hookReach: stance({
+    crouch: -0.01,
+    hips: [0.05, 0.04, 0.04],
+    chest: [0.12, 0.08, 0.16],
+    right: { hand: [0.56, 0.14, 0.04], elbow: [0.4, -1, -0.2], twist: 0.2, bend: 0.3, curl: 0.2 },
+    left: { hand: [0.16, 0.1, 0.28], elbow: [1, 0.3, 0.2], twist: 0.7, bend: 0.2, curl: 0.5 },
+    rightLeg: { foot: [0.05, 0.56, 0.16], point: 0.6 },
+    leftLeg: { foot: [0.02, 0.85, -0.06], point: 1.1 },
+  }, stand),
+
+  /** And over the head in a half circle, until it points at the hoop with the wrist bent over. */
+  hookOver: stance({
+    crouch: -0.05,
+    hips: [0.04, 0.02, -0.05],
+    chest: [0.1, 0.04, -0.2],
+    right: { hand: [0.02, 0.58, 0.02], elbow: [0.9, -0.3, 0.1], twist: 0.1, bend: 0.9, curl: 0.3 },
+    left: { hand: [0.24, -0.04, 0.22], elbow: [1, 0, 0], twist: 0.7, bend: 0.2, curl: 0.4 },
+    rightLeg: { foot: [0.04, 0.64, 0.1], point: 0.7 },
+    leftLeg: { foot: [0.02, 0.84, -0.04], point: 1.1 },
   }, stand),
 
   /** Under the ring with the ball still low, the chest already opening up to it. */
@@ -532,6 +643,27 @@ export const STANCES = {
     arms: { hand: [-0.04, 0.52, 0.2], elbow: [0.9, -0.1, 0.7], twist: 0.7, bend: -0.1, curl: 0.1 },
     rightLeg: { foot: [0.05, 0.72, -0.18], point: 0.9 },
     leftLeg: { foot: [0.05, 0.78, -0.02], point: 0.9 },
+  }, stand),
+
+  /** A goalkeeper's block: arms and legs fly apart, and one hand goes for the ball. */
+  star: stance({
+    crouch: -0.05,
+    shift: [0, -0.02],
+    hips: [0, 0, 0],
+    chest: [0.06, 0.02, -0.05],
+    right: { hand: [0.02, 0.52, 0.2], elbow: [0.6, -0.2, 0.9], twist: 1.5, bend: -0.1, curl: 0.04 },
+    left: { hand: [0.44, 0.27, 0.12], elbow: [0.4, -1, 0.1], twist: 1.2, bend: -0.2, curl: 0.04 },
+    legs: { foot: [0.36, 0.72, 0.02], point: 0.55 },
+  }, stand),
+
+  /** One arm straight out to the side, the other hand on the hip, and the eyes go along: here is the post. */
+  post: stance({
+    crouch: 0.05,
+    hips: [-0.1, 0.02, 0],
+    chest: [-0.3, 0.02, -0.08],
+    feet: [0.22, 0, 0.3],
+    right: { hand: [0.54, 0.1, 0.08], elbow: [0, -1, -0.4], twist: 1.3, bend: -0.7, curl: 0.05 },
+    left: { hand: [0.02, -0.38, 0.03], elbow: [1, 0, -0.4], twist: 0.9, bend: 0.3, curl: 0.6 },
   }, stand),
 
   /** Coming down with empty hands: arms out for balance, feet looking for the ground. */
