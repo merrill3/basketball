@@ -244,6 +244,8 @@ export class Game {
     this.phaseTime = 0;
   }
 
+  private wentUp: [boolean, boolean] = [false, false];
+
   /** Advances the game by one fixed step. */
   step(inputs: readonly [PlayerInput, PlayerInput]): void {
     this.events.length = 0;
@@ -255,6 +257,8 @@ export class Game {
       return;
     }
 
+    // Neither of the two gets to know what the other begins in this very step.
+    this.wentUp = [this.goesUp(this.players[0]), this.goesUp(this.players[1])];
     for (const p of this.players) {
       if (this.phase === 'live') this.act(p, inputs[p.id]);
       else this.act(p, this.phase === 'over' ? this.leaveCourt(p) : IDLE);
@@ -789,7 +793,7 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   /** A shot is on its way up in their hands, or it looks like one. */
-  private goesUp(p: PlayerState): boolean {
+  goesUp(p: PlayerState): boolean {
     return p.shot !== null || (p.action === 'fake' && p.actionTime < SHOT.fakeTime / 2);
   }
 
@@ -801,7 +805,7 @@ export class Game {
     const foe = this.players[other(p.id)];
     const guards = this.phase === 'live' && this.ball.owner === foe.id;
     const upright = p.action === 'free' || p.action === 'land';
-    if (shootDown && guards && !this.goesUp(foe)) {
+    if (shootDown && guards && !this.wentUp[foe.id]) {
       p.raising = true;
       p.raisedFor = 0;
     }

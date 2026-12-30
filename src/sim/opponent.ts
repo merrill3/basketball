@@ -127,6 +127,8 @@ export class Opponent {
   private handsUp = false;
   private weighedHands = false;
   private handsFrom = 0;
+  /** Dice of its own: whether the hands go up changes nothing about anything else it decides. */
+  private readonly handsRng: Rng;
 
   private answeredShot = false;
   private wantsJump = false;
@@ -181,6 +183,7 @@ export class Opponent {
     this.id = id;
     this.tuning = typeof level === 'string' ? OPPONENT[level] : level;
     this.rng = new Rng(seed ^ 0x51ed270b);
+    this.handsRng = new Rng(seed ^ 0x1f83d9ab);
     this.favors = this.tuning.strongSide * HANDLES[this.tuning.handle].shoots;
     this.delay = Math.max(1, Math.round(this.tuning.reaction / STEP));
   }
@@ -213,7 +216,7 @@ export class Opponent {
       this.pressUntil = 0;
     }
     if (mine) this.attack(game, me, seen);
-    else if (seen.hasBall) this.guard(me, seen);
+    else if (seen.hasBall) this.guard(me, seen, game.ball.owner === other(this.id) && !game.goesUp(game.players[other(this.id)]));
     else this.chase(me, seen);
 
     if (mine || !seen.hasBall) this.handsUp = this.weighedHands = false;
@@ -908,7 +911,7 @@ export class Opponent {
     return this.tuning.biteChance * (1 - this.tuning.learning * this.crossoverHabit);
   }
 
-  private guard(me: PlayerState, seen: Sight): void {
+  private guard(me: PlayerState, seen: Sight, canHold: boolean): void {
     const { rng, tuning, out } = this;
     if (me.action !== 'free' && me.action !== 'land') return;
 
@@ -1050,20 +1053,24 @@ export class Opponent {
     }
 
     this.maybeSteal(me, seen, gap);
-    this.raise(seen, gap, d);
+    this.raise(seen, gap, d, canHold);
   }
 
-  /** Hands up against somebody who stands in front of it within range, and down again once they get going. */
-  private raise(seen: Sight, gap: number, d: number): void {
+  /**
+   * Hands up against somebody who stands in front of it within range, and down again once they get going.
+   * A press at a shot is a jump, and it cannot have meant one before it has seen the shot: so it only begins
+   * while the dribbler really has the ball and is not going up.
+   */
+  private raise(seen: Sight, gap: number, d: number, canHold: boolean): void {
     const { near, range, slow, chance } = TACTICS.handsUp;
     const more = this.handsUp ? 1.3 : 1;
     const right = gap < near * more && d < range && Math.hypot(seen.vx, seen.vz) < slow * more && !seen.needsClear;
     // Taken down again too soon, it would be a tap, and that is a jump.
     if (this.handsUp && this.clock < this.handsFrom + HANDS_UP.tap + 0.04) return;
     if (!right) this.handsUp = this.weighedHands = false;
-    else if (!this.weighedHands && this.clock >= this.eyesBallUntil) {
+    else if (!this.weighedHands && canHold && this.clock >= this.eyesBallUntil) {
       this.weighedHands = true;
-      this.handsUp = this.rng.chance(chance);
+      this.handsUp = this.handsRng.chance(chance);
       this.handsFrom = this.clock;
     }
   }
