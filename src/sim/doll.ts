@@ -3,11 +3,25 @@ import { acrossAxis, acrossOf } from './first-step.ts';
 import { STEP } from './game.ts';
 import type { Asks, PlayerInput, PlayerState, Try } from './types.ts';
 import { idleInput } from './types.ts';
+import type { Vec3 } from './vec.ts';
 import { clamp01, flatDistance } from './vec.ts';
 
-const { good, late, gap, goes, sees, back, soft, touch } = ROUND.dribbling;
+type Place = Pick<Vec3, 'x' | 'z'>;
+
+const { good, late, gap, aside, goes, sees, back, soft, touch } = ROUND.dribbling;
 /** Seconds after the push at which a Cross is just right. */
 const BEST = (good[0] + good[1]) / 2;
+
+/**
+ * Where it stands when you are here, after so many tries: between you and the hoop, but not straight in front of you, where
+ * you would cover it. Right and left take turns, right first, and it leaves the way of this turn open.
+ */
+export function standsAt(at: Place, tries: number): Place {
+  const d = Math.max(0.1, Math.hypot(at.x, at.z));
+  const share = 1 - gap / d;
+  const over = (tries % 2 ? aside : -aside) / d;
+  return { x: at.x * share + at.z * over, z: at.z * share - at.x * over };
+}
 
 /**
  * Who defends in Dribbling practice, and what of your thumb counts there. It goes along with every firm push, only not at
@@ -23,11 +37,13 @@ export class Doll {
   private rested = true;
   private softFor = 0;
   private falls = false;
+  private tries = 0;
   private readonly thumb = idleInput();
   private readonly feet = idleInput();
 
   /** The ball is in play for the next try. */
-  begin(): void {
+  begin(tries: number): void {
+    this.tries = tries;
     this.since = this.push = null;
     this.falls = false;
     this.softFor = 0;
@@ -72,10 +88,9 @@ export class Doll {
     }
     // Before the push is seen, and before a Cross is, they stand.
     const waits = push !== null && (since === null ? push.time < goes : !this.falls && since < sees);
-    const d = Math.max(0.1, Math.hypot(me.pos.x, me.pos.z));
-    const share = 1 - gap / d;
-    const x = me.pos.x * share - foe.pos.x;
-    const z = me.pos.z * share - foe.pos.z;
+    const spot = standsAt(me.pos, this.tries);
+    const x = spot.x - foe.pos.x;
+    const z = spot.z - foe.pos.z;
     const left = Math.hypot(x, z);
     const pace = waits || left < 0.15 ? 0 : clamp01(left) / left;
     feet.moveX = x * pace;

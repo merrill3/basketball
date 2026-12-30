@@ -1417,8 +1417,9 @@ export const ROUND = {
   dribbling: {
     /** It falls for a Cross from so long after the push until so long after. Sooner it has not gone along yet, later it is a run like any other (FIRST_STEP.fake). */
     good: [0.2, 0.5],
-    /** Meters between the two. */
+    /** Meters between the two, and how far it stands to the left or right of straight in front of you: there you would cover it. */
     gap: 1.6,
+    aside: 0.45,
     /** It goes along with a push from so long after it on, and sees a Cross that does not fool it so long after that. */
     goes: 0.15,
     sees: 0.2,
@@ -2187,6 +2188,8 @@ export const CAMERA = {
   guarding: { height: 4.9, lookHeight: 2.4, turn: 0.3, slide: 0, side: 2.2, pan: 0.5, fade: 4, slower: 1.6 },
   /** Meters that it stands farther back in a round of practice, where the marks around the shooter count too. */
   round: 1,
+  /** In Dribbling: so much farther back, and so high, in meters. You stand between the camera and the dummy, and it is the dummy you have to see. */
+  dribbling: { back: 2, height: 5.65 },
   /** How much the camera swings and slides when the ball moves to one side. */
   followTurn: 0.8,
   followSide: 0.3,

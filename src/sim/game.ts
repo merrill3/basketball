@@ -91,7 +91,7 @@ import { acrossAxis, boughtBy, cutSide, hasStepped, stepAside, swing } from './f
 import { leanBack, turnBack } from './post.ts';
 import { Rng } from './rng.ts';
 import { comeAt, Shooter } from './shooter.ts';
-import { Doll } from './doll.ts';
+import { Doll, standsAt } from './doll.ts';
 import type { GameRules } from './rules.ts';
 import { isPractice, STREET_RULES } from './rules.ts';
 import {
@@ -362,10 +362,10 @@ export class Game {
         const [x, z] = (this.doll ? ROUND.dribbling : ROUND).ends[id];
         return { x, z };
       }
-      if (this.shooter || this.doll) {
-        // Whoever defends stands between the other one and the hoop. In Defense near enough for a hand on the ball.
-        const gap = this.doll ? ROUND.dribbling.gap : ROUND.defense.gap;
-        const share = id === (this.doll ? 0 : 1) ? 1 : 1 - gap / Math.hypot(this.place.x, this.place.z);
+      if (this.doll) return id === 0 ? this.place : standsAt(this.place, this.round.tries.length);
+      if (this.shooter) {
+        // Between the dummy and the hoop, near enough for a hand on the ball.
+        const share = id === 1 ? 1 : 1 - ROUND.defense.gap / Math.hypot(this.place.x, this.place.z);
         return { x: this.place.x * share, z: this.place.z * share };
       }
       if (id === 0) return this.place;
@@ -493,7 +493,7 @@ export class Game {
       this.phase = 'live';
       this.phaseTime = 0;
       this.shooter?.begin(this.time, this.round!.tries.length);
-      this.doll?.begin();
+      this.doll?.begin(this.round!.tries.length);
       if (this.doll) this.round!.asks = this.doll.asks;
       this.events.push({ type: 'live', offense: this.offense });
     }
