@@ -18,6 +18,7 @@ import {
   STEP_BACK,
   TACTICS,
   FLAIR,
+  HANDLES,
 } from '../config.ts';
 import type { Rival, OpponentTuning } from '../config.ts';
 import type { Body } from './body.ts';
@@ -89,6 +90,8 @@ export class Opponent {
   private readonly out = idleInput();
   private readonly memory: Sight[] = [];
   private readonly delay: number;
+  /** The side it would rather go to, with the hoop ahead: above 0 to the right, below 0 to the left. */
+  private readonly favors: number;
   /** The other player's: anybody can see how tall and wide they are. */
   private foe: Body = USUAL_BODY;
 
@@ -173,6 +176,7 @@ export class Opponent {
     this.id = id;
     this.tuning = typeof level === 'string' ? OPPONENT[level] : level;
     this.rng = new Rng(seed ^ 0x51ed270b);
+    this.favors = this.tuning.strongSide * HANDLES[this.tuning.handle].shoots;
     this.delay = Math.max(1, Math.round(this.tuning.reaction / STEP));
   }
 
@@ -265,7 +269,7 @@ export class Opponent {
     this.stickX = 0;
     this.stickZ = 0;
     if (game.phase === 'check') {
-      this.side = this.rng.chance(0.5) ? 1 : -1;
+      this.side = this.rng.chance(0.5 + 0.5 * this.favors) ? 1 : -1;
       this.seesBlocker = this.rng.chance(this.tuning.finishRead);
     }
   }
@@ -359,7 +363,7 @@ export class Opponent {
     if (me.action === 'fake') this.nextThought = this.clock;
     if (me.action === 'hesitation') {
       // The stick rests until it is time to go.
-      if (me.actionTime >= this.hesitatesFor) this.driveIn(me, this.guess(seen), hoopDistance(me.pos));
+      if (me.actionTime >= this.hesitatesFor) this.driveIn(me, this.guess(seen), seen, hoopDistance(me.pos));
       this.out.shoot = false;
       return;
     }
@@ -369,7 +373,7 @@ export class Opponent {
       const dx = me.pos.x - foe.x;
       const dz = me.pos.z - foe.z;
       const closes = (seen.vx * dx + seen.vz * dz) / Math.max(0.01, Math.hypot(dx, dz));
-      if (closes < TACTICS.closeout) this.press(me, foe);
+      if (closes < TACTICS.closeout) this.press(me, foe, seen);
       else this.plan = 'drive';
       return;
     }
@@ -407,8 +411,8 @@ export class Opponent {
     if (this.useShoulder(game, me, foe)) return;
     if (this.useMove(game, me, foe, seen, d)) return;
     if (this.useFinish(game, me, foe, seen, d)) return;
-    if (this.plan === 'shoot') this.press(me, foe);
-    else if (this.plan === 'drive') this.driveIn(me, foe, d);
+    if (this.plan === 'shoot') this.press(me, foe, seen);
+    else if (this.plan === 'drive') this.driveIn(me, foe, seen, d);
     else this.sizeUp(me, foe, seen, d);
     if (!this.out.shoot) this.stayInBounds(me);
   }
@@ -516,7 +520,7 @@ export class Opponent {
     if (!open && rng.chance(tuning.mistakeChance)) {
       const roll = rng.next();
       this.plan = roll < 0.4 && d < 7.8 ? 'shoot' : roll < 0.75 ? 'drive' : 'sizeUp';
-      if (this.plan === 'drive') this.side = rng.chance(0.5) ? 1 : -1;
+      if (this.plan === 'drive') this.side = rng.chance(0.5 + 0.5 * this.favors) ? 1 : -1;
       return;
     }
     const noise = (): number => rng.gauss() * 0.05;
@@ -546,7 +550,7 @@ export class Opponent {
   private driveSide(off: number, seen: Sight, me: PlayerState): 1 | -1 {
     const d = Math.max(0.1, hoopDistance(me.pos));
     const slide = (seen.vx * me.pos.z - seen.vz * me.pos.x) / d;
-    const room = -off - slide * 0.35 - (me.pos.x / COURT.halfWidth) * 0.5;
+    const room = -off - slide * 0.35 - (me.pos.x / COURT.halfWidth) * 0.5 + this.favors;
     if (Math.abs(room) < 0.12) return this.side;
     return room > 0 ? 1 : -1;
   }
@@ -602,7 +606,9 @@ export class Opponent {
       me.crossoverCooldown <= 0
     ) {
       this.triedCrossover = true;
-      if (rng.chance(tuning.crossoverChance)) {
+      // Seldom over to the worse side.
+      const likes = Math.min(1, 1 - this.side * this.favors);
+      if (rng.chance(tuning.crossoverChance * likes)) {
         out.crossover = true;
         this.side = -this.side as 1 | -1;
         this.plan = 'drive';
@@ -611,7 +617,7 @@ export class Opponent {
     }
   }
 
-  private driveIn(me: PlayerState, foe: { x: number; z: number }, d: number): void {
+  private driveIn(me: PlayerState, foe: { x: number; z: number }, seen: Sight, d: number): void {
     const { out } = this;
     const lane = this.lane(me, foe);
     const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
@@ -621,7 +627,7 @@ export class Opponent {
     const layup = this.laysUp || !dunks || (guarded && this.seesBlocker);
     const from = layup ? FINISH.range - 0.08 : FINISH.dunkMaxRange - 0.05;
     if (d < from && !(layup && dunks && toward >= FINISH.dunkSpeed) && (toward > FINISH.minSpeed + 0.2 || d < 1.15)) {
-      this.press(me, foe);
+      this.press(me, foe, seen);
       return;
     }
     let tx = 0;
@@ -764,15 +770,17 @@ export class Opponent {
   }
 
   /** Goes up for a shot and picks when to let go. */
-  private press(me: PlayerState, foe: { x: number; z: number }): void {
+  private press(me: PlayerState, foe: { x: number; z: number }, seen: Sight): void {
     this.out.shoot = true;
-    const near = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < TACTICS.jumpAtShot;
+    const near = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < this.tuning.fakesFrom;
     if (near && this.clock > this.openUntil && hoopDistance(me.pos) > FINISH.range && this.rng.chance(this.tuning.fakeShare)) {
       // Only for show. The button is up again as soon as the knees bend.
       this.showing = true;
       this.pressUntil = 0;
       this.plan = 'drive';
       this.openUntil = this.clock;
+      // Whoever has a better side goes past there, unless you stand in the way.
+      if (this.favors !== 0) this.side = this.driveSide(this.lane(me, foe).off, seen, me);
       return;
     }
     this.goUp();

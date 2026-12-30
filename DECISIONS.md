@@ -235,7 +235,7 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Everybody is tuned on one level of their own: Tymko on Easy, Marko, Lesia and Zlata on Medium, Ostap on Hard. The other two
+- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia and Zlata on Medium, Ostap on Hard. The other two
   levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
@@ -247,6 +247,10 @@ are in [`src/config.ts`](src/config.ts).
   more than a few points, so the simpler and more honest rule stayed.
 - So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
 - Nobody sees anything sooner than 0.17 s, about as fast as people do.
+- Vasyl is the first left-hander: every play starts with the ball in the hand somebody shoots with (this holds for everybody), and
+  `strongSide` makes them rather go past you on that side, about two times in three. It is meant to be noticed and used.
+  Fakes are the other half (`fakeShare`, `fakesFrom`): from farther away than others, because the jump is too low to shoot over a hand.
+  The scripted player of the balance check jumps at every fake, so against somebody who stays down Vasyl is easier than the table says.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.

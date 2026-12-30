@@ -241,13 +241,36 @@ const louder: Show = {
   },
 };
 
+/** The shooting hand stays up there and bends over the edge of an invisible ring. A left hand: see who does it. */
+const held: Show = {
+  length: 2.1,
+  keys: [[0, [STANCES.held[1], STANCES.held[0]]]],
+  live: (pose, t) => {
+    pose[armAt(0) + A.bend] += 0.3 * (between(t, 0.35, 0.75) + between(t, 0.95, 1.35));
+    pose[P.nod] += 0.08 * pulse(t, 0.95);
+  },
+  turns: true,
+};
+
+/** Hands on the knees, until there is enough breath to stand up again. */
+const winded: Show = {
+  length: 1.9,
+  keys: [[0, STANCES.winded]],
+  live: (pose, t) => {
+    const breath = pulse(t, 1.25);
+    pose[P.chestPitch] -= breath * 0.07;
+    pose[P.shrug] += breath * 0.035;
+  },
+  stands: true,
+};
+
 const wide: Show = { length: 3, keys: [[0, STANCES.wide]] };
 const folded: Show = { ...crossed, length: 3.2 };
 const flying: Show = { ...plane, length: 3.2, spin: { from: 0.3, to: 2.7, turns: -1 } };
 
 export const SHOWS = {
   pump, roar, roof, sky, wag, slowWag, wave, plane, flap, bow, point, easy, slap, clap, crossed, small, brush,
-  cheer, dance, ear, louder, wide, folded, flying,
+  cheer, dance, ear, louder, wide, folded, flying, held, winded,
   sigh: { length: 1.35, keys: [[0, STANCES.sigh]] },
   headache: { length: 1.35, keys: [[0, STANCES.headache]] },
 } satisfies Record<string, Show>;

@@ -292,6 +292,8 @@ export class Game {
     ball.inNet = false;
     ball.freeTime = 0;
     set(ball.spin, 0, 0, 0);
+    // Everybody starts with their better hand.
+    p.ballHand = handleOf(p).shoots;
     const gap = distance(ball.pos, p.pos);
     beginCarry(ball, p, clamp(gap * 0.13, 0.25, 1), Math.min(1.4, gap * 0.2));
     for (const each of this.players) {

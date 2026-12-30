@@ -58,7 +58,7 @@ describe('camera', () => {
     const check = ([x, y]: [number, number]): void => {
       if (Math.abs(x) > width / 2 || Math.abs(y) > height / 2) missing++;
     };
-    for (const level of ['tymko', 'marko', 'lesia', 'zlata', 'ostap'] as const) {
+    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ostap'] as const) {
       watch([width, height], level, 5, (view, onScreen) => {
         pictures++;
         for (const p of view.players) {
