@@ -51,13 +51,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   its own value; characters give the people at the sides new stances. The people stay beside the game (the owner).
   Open between gameplay and look: players keep today's limit at the sides, and what a ball does that flies toward
   the people. Advice on the order: practice Shooting, then the full court; the owner has not been asked yet.
-- **Practice plan (look and interface): the owner said yes to the idea** ("I like that idea, go for it!"). Built after
-  going live, Shooting first.  One idea for all three parts: the
-  closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
-  caterpillar. Order if the owner says yes: Shooting, Defense, Dribbling. Gameplay checked its half: medium work (a round of
-  eleven tries; a mannequin that does one thing per part); the hard part is knowing the moment for Cross a second
-  ahead, possible in practice only. Built after going live. Where it sits
-  against dribbling and going live is the owner's to say. Weak spot: on defense the filled ring already means covered.
+- **Practice (look and interface with gameplay):** Shooting is built and combined: eleven tries along a bow, the
+  closing circle stays as the mark of each try, a chalk caterpillar at the end. Open with the owner: until Dribbling
+  is built, should its box open the free game against the mannequin (today only behind "Try it" in How to play)?
+  Then Defense, then Dribbling. Small: pausing in the air lets go of the ball on resume, and in a round that counts
+  as a try.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
 - **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
