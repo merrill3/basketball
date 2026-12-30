@@ -395,12 +395,16 @@ are in [`src/config.ts`](src/config.ts).
 
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
-- Messages stand beside the shot clock, so they do not cover a flying ball.
-- The scores stand at the two blocks, on top of the highest lit floor, and climb with it: how far it is to the eleventh
-  shows without reading. A number whose block is out of the picture waits at that edge. It gives way to signs and
-  buttons. Points past the eleventh floor light a lamp on the roof each, and the number counts on.
-- The shot clock is small until its last four seconds. Your name and theirs only show until the first basket.
-- "Loose ball" is the one large sign. That you were blocked can be seen, but not always that the ball is still in play.
+- What can be drawn in the yard is drawn there: words in chalk, numbers on the scoreboard. The upper edge only keeps stamina, pause and one line that
+  says why something happened: that is too long for the court.
+- Scores and clock stand together on the backboard: an old electronic scoreboard, yours on the left, theirs on the
+  right. You look there when you shoot, and the clock never left the picture in tests. Drab metal, rust and dull lamps
+  of one color; a faded stripe of paint under each score says whose it is. Its lamps get dim but never go out, because
+  then an eight would read as a six. A new score blinks, and so does the clock in its last four seconds. The lit floors
+  show the score as well: points past the eleventh floor light a lamp on the roof each.
+- Short calls like "Stolen" lie near you, off other words.
+- "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
+  seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered
   your own lit block, far from where you look. It lies on the side with more room, off the thumbs and never behind the
   fence. It is always the worn white of the court lines, under the same light and shadows, so that it belongs to the floor

@@ -1,7 +1,7 @@
 import type { Camera, Object3D } from 'three';
 import { Color, Fog, PCFShadowMap, Scene as ThreeScene, Vector3, WebGLRenderer } from 'three';
 import type { PersonId, Rival } from '../config.ts';
-import type { GameEvent, PlayerId } from '../sim/types.ts';
+import type { GameEvent } from '../sim/types.ts';
 import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Chalk } from './court/chalk.ts';
@@ -14,7 +14,6 @@ import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Shot, Stage } from './stage.ts';
 import type { Footfall, GameView } from './view.ts';
-import { scoreSpot } from './world/tower.ts';
 import { World } from './world/world.ts';
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
@@ -65,7 +64,7 @@ export class Scene implements Stage {
       this.court.group,
       this.gallery.group,
       this.scuffs.mesh,
-      this.chalk.mesh,
+      this.chalk.group,
       this.you.group,
       this.foe.group,
     );
@@ -112,6 +111,10 @@ export class Scene implements Stage {
     if (rival !== 'bot') this.world.setOpponent(rival);
   }
 
+  say(word: string, seconds: number): void {
+    this.chalk.say(word, seconds);
+  }
+
   setShot(shot: Shot): number {
     this.world.setShot(shot);
     return this.rig.setShot(shot);
@@ -137,16 +140,6 @@ export class Scene implements Stage {
 
   showBeaten(people: readonly string[]): void {
     this.gallery.setBeaten(people);
-  }
-
-  scoreOnScreen(player: PlayerId, floors: number): { x: number; y: number } {
-    const { camera } = this.rig;
-    const side = player === 0 ? -1 : 1;
-    scoreSpot(side, floors, this.point).applyMatrix4(camera.matrixWorldInverse);
-    // Behind the camera everything would come out mirrored.
-    if (this.point.z > -1) return { x: side * 1e4, y: this.height / 4 };
-    this.point.applyMatrix4(camera.projectionMatrix);
-    return { x: ((this.point.x + 1) / 2) * this.width, y: ((1 - this.point.y) / 2) * this.height };
   }
 
   /** Where that neighbor's window is on screen, in CSS pixels. */
