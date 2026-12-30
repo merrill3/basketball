@@ -653,7 +653,8 @@ export const FLOATER = {
 };
 
 /**
- * With the back to the basket: see src/sim/post.ts. Only for those whose build says `posts`. Distances to the defender are
+ * With the back to the basket: see src/sim/post.ts. Only for those whose build says `posts`: nobody
+ * yet, how people play comes later. Distances to the defender are
  * between the two bodies, not between their middles.
  */
 export const POST = {
@@ -682,7 +683,7 @@ export const POST = {
    */
   gains: 1.15,
   between: 0.2,
-  against: 0.62,
+  against: 0.42,
   set: 0.5,
   /**
    * Pulling the chair: after leaning for this long, with nobody there for so many seconds and that one moving off at this
@@ -1477,7 +1478,7 @@ export const BUILDS: Record<Who, Build> = {
   /** Kept goal in handball before the knees grew tired of the hall floor. All reach and no hurry: hardly a jump, slow to turn, and still the highest hands around. */
   ihor: { height: 2.08, mass: 92, arms: 1.02, spring: 0.15, quick: 0.22, strength: 0.25, engine: 0.45, handling: 0.45, hands: 0.45 },
   /** Forty years of steering a trolleybus with the shoulders. Hardly leaves the ground, and nobody stays where Halyna wants to park. */
-  halyna: { height: 1.78, mass: 95, arms: 1.04, spring: 0.15, quick: 0.3, strength: 0.95, engine: 0.55, handling: 0.6, hands: 0.4, posts: true },
+  halyna: { height: 1.78, mass: 95, arms: 1.04, spring: 0.15, quick: 0.4, strength: 0.95, engine: 0.55, handling: 0.6, hands: 0.4 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
   ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7, hands: 0.5 },
 };
@@ -1789,9 +1790,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
   },
   halyna: {
     handle: 'steady',
-    reaction: 0.205,
-    anticipation: 0.65,
-    timingSpread: 0.055,
+    reaction: 0.202,
+    anticipation: 0.8,
+    timingSpread: 0.045,
     thinkTime: 0.26,
     patience: [0.4, 1.3],
     mistakeChance: 0.1,

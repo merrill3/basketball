@@ -243,7 +243,7 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia, Zlata and Ihor on Medium, Ostap on Hard. The other two
+- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia, Halyna, Zlata and Ihor on Medium, Ostap on Hard. The other two
   levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
@@ -269,6 +269,11 @@ are in [`src/config.ts`](src/config.ts).
   0.35 m on Easy and 2.5 m on Hard.
 - `longShots` stays small: at first Ihor threw from outside in two of three plays and made one in seven, and most of a game was misses.
 - With a perfect moment for every jump Ihor blocked eight shots a game, and nobody could score inside. So they jump a little late, and leap low.
+- New neighbors are looks, body and motion first. How they play, what they are good and bad at and how hard they are is one step for everybody, later.
+- Halyna drives a trolleybus: work gloves, reflective straps, glasses pushed up into the hair. After a win they turn a huge steering wheel.
+- A way of playing for Halyna is built and switched off (`posts` in `BUILDS`, `src/sim/post.ts`): back to the basket, a push with every bounce,
+  a hook over the shoulder, and a fall if you step away in the middle of a push. `tests/back-to-basket.test.ts` keeps it working. Open: how often
+  the fall may happen. A test defender who tries for it every time gets about five a game.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.
@@ -276,7 +281,7 @@ are in [`src/config.ts`](src/config.ts).
   dunkers do, so `spring` in `BUILDS` goes above 1 for them alone. The rest pays for it: short reach, not much endurance, and an
   eagerness to jump that a fake punishes. Their dunks can be blocked by somebody who waits in front of the hoop and jumps early.
   After such a block Marko, like everybody who dunks, lays the next ones up more often.
-- The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
+- The title has room for eight neighbors, and not for more: buttons like those in a lift, ordered by floor, and one card for the one
   you picked, on a line to their window. Your own size stands on the card, to compare.
 
 ## How they look

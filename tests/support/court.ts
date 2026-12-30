@@ -1,4 +1,5 @@
 import type { Who } from '../../src/config.ts';
+import type { Body } from '../../src/sim/body.ts';
 import { BODIES } from '../../src/sim/body.ts';
 import { Game, STEP } from '../../src/sim/game.ts';
 import { exposure } from '../../src/sim/hands.ts';
@@ -15,13 +16,15 @@ export interface Setup {
   me?: [number, number];
   foe?: [number, number];
   rules?: GameRules;
-  /** Who the two are. Without it both have the usual body. */
-  who?: [Who, Who];
+  /** Who the two are, or their bodies. Without it both have the usual body. */
+  who?: [Who | Body, Who | Body];
 }
+
+const bodyFor = (who: Who | Body): Body => (typeof who === 'string' ? BODIES[who] : who);
 
 /** A game that is already in play, with both players where the test needs them. */
 export function liveGame(setup: Setup = {}): Game {
-  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0, rules: setup.rules, bodies: setup.who && [BODIES[setup.who[0]], BODIES[setup.who[1]]] });
+  const game = new Game({ seed: setup.seed ?? 1, firstBall: setup.offense ?? 0, rules: setup.rules, bodies: setup.who && [bodyFor(setup.who[0]), bodyFor(setup.who[1])] });
   const idle = idleInput();
   for (let i = 0; i < 600 && game.phase !== 'live'; i++) game.step([idle, idle]);
   if (game.phase !== 'live') throw new Error('the game never went live');

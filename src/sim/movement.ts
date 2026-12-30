@@ -437,8 +437,9 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   const vz = a.vel.z - b.vel.z;
   const closing = vx * nx + vz * nz;
 
+  // Backwards the steps are short, and they are a push all the same.
   const pushes = (p: PlayerState): boolean =>
-    !p.airborne && (p.wantX * nx + p.wantZ * nz) * (p === a ? 1 : -1) > MOVE.standingSpeed;
+    !p.airborne && (p.wantX * nx + p.wantZ * nz) * (p === a ? 1 : -1) > (p.posting ? MOVE.standingSpeed * POST.speed : MOVE.standingSpeed);
   // Slow, and not because the other one stops their push.
   const stands = (p: PlayerState): boolean =>
     !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed && !pushes(p);
@@ -479,8 +480,8 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   b.vel.x += nx * change * giveB;
   b.vel.z += nz * change * giveB;
 
-  // Chest to chest, whoever is stronger gains ground slowly.
-  const gains = (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
+  // Chest to chest, whoever is stronger gains ground slowly. A back that leans on somebody has its own way, see leanBack.
+  const gains = a.posting || b.posting ? 0 : (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
   if (pushes(a) && pushes(b)) {
     // Both with all they have.
     const drift = ((a.vel.x + b.vel.x) * nx + (a.vel.z + b.vel.z) * nz) / 2;
