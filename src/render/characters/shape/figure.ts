@@ -185,7 +185,7 @@ function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: 
   const rows = [...steps.map((t) => row(t)), ...(sculpt.rough ? [] : [row(1, 0.002, 0.1), row(1, 0.0025, 0.55), row(1, 0.002, 1), row(1, -0.007, 0.8)])];
   sculpt.skin(rows.map((r) => TURNS.map(r)), rows.map((_, i) => (i < steps.length ? panel : i < rows.length - 1 ? trim : dark)), {
     across: 1, every: 1, soft: 0.7, hollows: 0.9,
-    tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - 1.3) / 0.035) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
+    tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - 1.325) / 0.035) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
   });
 }
 

@@ -513,5 +513,5 @@ are in [`src/config.ts`](src/config.ts).
   basket keeps its usual chances: practice shows whether the release was good, not that it goes in.
 - Zlata has 3 cm more leg, Lesia 4, and as much less trunk (`legs` in `STYLES`, on the body of 1.92 m), at the same height and reach: the
   picture changes, the rules do not. In a deep crouch the hips still get as low as anybody's, so a slap on the floor reaches it.
-- The women's bodies in `shape/woman.ts` follow measured people, not the eye: under a shirt the chest is fullest at 71 % of the height
-  and ends at 68 %, and a jersey hangs from there to the waistband instead of clinging.
+- The women's bodies in `shape/woman.ts` follow measured people, not the eye. The chest is fullest at 71 % of the height without a
+  sports bra; ours wear one, so it sits at about 73 %. A jersey hangs from there to the waistband instead of clinging.

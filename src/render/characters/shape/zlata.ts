@@ -41,7 +41,7 @@ export const ZLATA = {
   portrait,
   coiffure,
   figure: woman({ hips: 0.204, waist: 0.119, ribs: 0.147, seat: 1.02, bust: 2.2, thigh: 1.04, calf: 1, cut: 0.7 }, {
-    bra: { low: 1.315, neck: 1.468, side: 1.455, strap: 0.094 },
+    bra: { low: 1.33, neck: 1.482, side: 1.455, strap: 0.094 },
     shorts: { waist: 1.1, hem: 0.805, ease: 0.004, flare: 0.006, rise: 0.032 },
     soft: 0.8,
   }),
