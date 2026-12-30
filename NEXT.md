@@ -72,6 +72,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   Medium only just; left in. For difficulties: layups, floaters, reverses and hooks still have a small step at the
   edge of "perfect" (the owner said "without steps"; only jump shots were changed). For traits: euro steps nearly
   never happen (5 of 30 chosen ones came out in 150 games).
+- **Freeze, by the owner's word (30 December, before going to sleep): "Lets automatically freeze it after
+  dribbling practice ends."** When Dribbling practice is combined, the orchestrator names one commit, nothing more
+  goes into it, full tests and the installed-app check run on it. Going live still needs the owner's yes to that
+  exact version, here and in the session that moves main. Yard's pieces and the three faces go on beside it and
+  are for the release after, unless finished and judged before the freeze.
 - **The owner's plan for the sessions (30 December, no rush):** approach a freeze; after it Bodies and Yard go on,
   Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
   (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a
