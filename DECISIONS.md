@@ -537,3 +537,8 @@ are in [`src/config.ts`](src/config.ts).
   tucks the shirt in, so the three are told apart from behind too.
 - The ball seen through a body keeps its orange and shows its seams, turning as the real one does. As a flat orange disk it was taken for a
   stain on the yellow shirt. The owner picked it over a ball in chalk lines.
+- In a round of Dribbling practice the dummy goes along with every firm push, and falls for each Cross that comes 0.2 to 0.5 s after it, and
+  for no other. In a game the same moment is only a chance, 20 to 68 % by person on Medium. Practice teaches the moment, so there a dice roll
+  would only teach that it does not matter. Only a push to the side counts, from 70 % of the stick on, as in a game.
+- There it stands half a step to the side, on the side that is not asked for, and the camera stands higher and farther back. Straight in front
+  of you it was hidden behind your back at the very moment you have to watch it, and the higher camera alone changed little.

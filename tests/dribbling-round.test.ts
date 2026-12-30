@@ -9,7 +9,7 @@ import { flatDistance } from '../src/sim/vec.ts';
 import { has } from './support/court.ts';
 
 const TRIES = 11;
-const { good, late, gap, ends } = ROUND.dribbling;
+const { good, late, gap, aside, ends } = ROUND.dribbling;
 const placeFor = (done: readonly Try[]): { x: number; z: number } => ({ x: 0, z: 10.1 - 0.7 * done.length });
 const round = (seed = 1): Game =>
   new Game({ seed, rules: practiceRules('11'), bodies: [BODIES.you, BODIES.bot], round: { part: 'dribbling', tries: TRIES, placeFor } });
@@ -76,13 +76,16 @@ describe('a round of Dribbling practice', () => {
     }
   });
 
-  it('stands them between you and the hoop, near but out of reach', () => {
+  it('stands them between you and the hoop, out of reach, and a little to the side that is not asked for', () => {
     const game = round(2);
     dribble(game, (t) => {
       if (t < 0.05) {
         const [me, foe] = game.players;
         expect(Math.abs(flatDistance(me.pos, foe.pos) - gap)).toBeLessThan(0.35);
         expect(foe.pos.z).toBeLessThan(me.pos.z);
+        const across = (foe.pos.x - me.pos.x) * (game.round!.tries.length % 2 ? 1 : -1);
+        expect(across).toBeGreaterThan(aside - 0.2);
+        expect(across).toBeLessThan(aside + 0.2);
       }
       return after(0.35)(t, game.round!.tries.length);
     });
@@ -106,6 +109,21 @@ describe('a round of Dribbling practice', () => {
             expect(apart).toBeLessThan(1.25);
           }
         }
+      }
+    }
+  });
+
+  it('takes a push to either side, whichever the turn is', () => {
+    for (const side of [1, -1] as const) {
+      for (const [off, works] of [[good[0] - 0.03, false], [good[0] + 0.02, true], [good[1] - 0.02, true], [good[1] + 0.03, false]] as const) {
+        const { tries, all } = dribble(round(6), (t) => ({ ...after(off)(t, 0), moveX: side * after(off)(t, 0).moveX! }));
+        expect(tries).toHaveLength(TRIES);
+        for (const { tried, events } of tries) {
+          expect(tried!.side).toBe(side);
+          expect(tried!.good, `${off}`).toBe(works);
+          expect(has(events, 'fooled'), `${off}`).toBe(works);
+        }
+        for (const never of ['bump', 'stumble', 'steal'] as const) expect(has(all, never), never).toBe(false);
       }
     }
   });

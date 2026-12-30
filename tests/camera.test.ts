@@ -6,7 +6,9 @@ import type { GameView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { Game } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
+import { practiceRules } from '../src/sim/rules.ts';
 import type { GameEvent } from '../src/sim/types.ts';
+import { idleInput } from '../src/sim/types.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import { liveGame, put } from './support/court.ts';
 
@@ -91,6 +93,37 @@ describe('camera', () => {
     const up = ((head(0).y - head(1).y) * height) / 2;
     expect(Math.abs(across)).toBeGreaterThan(10);
     expect(Math.hypot(across, up)).toBeGreaterThan(22);
+  });
+
+  it('shows who defends beside you in every try of Dribbling practice, before you push', () => {
+    const [width, height] = SCREENS[0];
+    const placeFor = (done: readonly unknown[]): { x: number; z: number } => ({ x: 0, z: 10.1 - 0.7 * done.length });
+    const game = new Game({ seed: 3, rules: practiceRules('11'), round: { part: 'dribbling', tries: 11, placeFor } });
+    const views = new ViewBuffer(game);
+    const rig = new CameraRig();
+    rig.calm = true;
+    rig.resize(width, height);
+    const point = new Vector3();
+    let live = 0;
+    let seen = 0;
+    for (let i = 0; i < 60 * FPS && game.phase !== 'over'; i++) {
+      const push = game.phase === 'live' && game.time - live > 0.5;
+      const asked = game.round!.tries.length % 2 ? -1 : 1;
+      let begins = false;
+      for (let k = 0; k < STEPS; k++) {
+        game.step([{ ...idleInput(), moveX: push && game.round!.asks ? asked : 0 }, idleInput()]);
+        views.capture(game);
+        if (game.events.some(({ type }) => type === 'live')) live = game.time;
+        begins ||= game.events.some(({ type }) => type === 'live');
+      }
+      rig.update(views.sample(1), 1 / FPS);
+      if (!begins) continue;
+      seen++;
+      const [me, foe] = game.players.map(({ pos }) => (point.set(pos.x, 1, pos.z).project(rig.camera).x * width) / 2);
+      // A trunk is about 20 of these wide there, and the way that is asked for stays free.
+      expect((me - foe) * asked).toBeGreaterThan(9);
+    }
+    expect(seen).toBe(11);
   });
 
   it('does not start or stop with a jerk, not even when the ball changes hands', () => {
