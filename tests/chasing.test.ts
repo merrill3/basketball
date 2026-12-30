@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { PersonId } from '../src/config.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { idleInput } from '../src/sim/types.ts';
 import { liveGame, looseBall } from './support/court.ts';
 
 /** How many of 40 balls that drift off toward a sideline this opponent gets when nobody else goes for them. */
-function caught(level: 'tymko' | 'lesia' | 'ostap'): number {
+function caught(level: PersonId): number {
   let got = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const side = seed % 2 ? 1 : -1;
@@ -21,7 +22,7 @@ function caught(level: 'tymko' | 'lesia' | 'ostap'): number {
 }
 
 describe('a rebound that goes off to the side', () => {
-  it.each(['tymko', 'lesia', 'ostap'] as const)('is run down by the %s opponent', (level) => {
+  it.each(['tymko', 'lesia', 'zlata', 'ostap'] as const)('is run down by the %s opponent', (level) => {
     expect(caught(level)).toBeGreaterThan(30);
   });
 });

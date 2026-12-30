@@ -118,6 +118,27 @@ export const jerseyFolds = (bust: boolean) => (at: Readonly<Corner>): number => 
   return (bust ? CHEST(at) * 0.5 + BUST(at) : CHEST(at)) + room + 0.014 * depth * drape + 0.009 * sag + 0.006 * hang;
 };
 
+/** A sports bra: close to the body and without folds. */
+export const snug = (at: Readonly<Corner>): number => CHEST(at) * 0.45 + BUST(at) * 0.9;
+
+/** A trained stomach, not more than daylight shows: the line down the middle, two across, and the edge of the ribs. */
+const MIDRIFF = swell([
+  [0, 1.17, -0.11, -0.0045, 0.012, 0.09, 0.05],
+  [0.034, 1.235, -0.11, 0.0035, 0.024, 0.022, 0.05],
+  [0.032, 1.175, -0.11, 0.0035, 0.022, 0.02, 0.05],
+  [0.03, 1.11, -0.11, 0.003, 0.02, 0.026, 0.05],
+  [0.105, 1.09, -0.07, 0.004, 0.02, 0.045, 0.05],
+  [0.085, 1.285, -0.09, 0.004, 0.04, 0.016, 0.05],
+  // Both sides of the spine
+  [0.036, 1.14, 0.1, 0.005, 0.022, 0.08, 0.05],
+  [0, 1.15, 0.1, -0.005, 0.012, 0.1, 0.05],
+]);
+export const midriff = (strong: number) => (at: Readonly<Corner>): number => MIDRIFF(at) * strong;
+
+/** Hair pulled into one tail, in long strands. */
+export const strands = ({ x, y, z }: Readonly<Corner>): number =>
+  0.0035 * (Math.abs(Math.sin(Math.atan2(x, -z) * 4 + Math.sin(y * 30) * 0.5)) - 0.5);
+
 /** Shorts cloth: long folds that open toward the hem. `x` and `z` count from the middle of the leg. */
 export function shortsFolds(x: number, y: number, z: number): number {
   const turn = Math.atan2(x, -z);

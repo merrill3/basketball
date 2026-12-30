@@ -25,14 +25,15 @@ const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 const STOLEN = {
   idle: 'You stood still with it',
   winded: 'You were out of breath',
-  move: 'You switched hands in front of them',
+  move: 'You tried a move too close',
   fast: 'You ran it into their hands',
+  behind: 'They caught you from behind',
   fair: 'They timed your dribble',
 };
 const MISSED: Record<Missed, string> = {
   far: 'Too far away',
   hand: 'It was up in their hand',
-  body: 'Their body was in the way',
+  body: 'Behind their body',
   ready: 'They were ready for it',
 };
 /** Seconds a short message like "Steal" stays up. */
@@ -175,9 +176,11 @@ export class Hud {
         }
         break;
       case 'miss':
-        if (e.player === 0) this.announce('Missed it', MISSED[e.why], 'bad', MISS_TIME);
+        // Reaching straight back for a ball that was just taken: why it was lost matters more.
+        if (e.player === 0 && !this.stays) this.announce('Missed it', MISSED[e.why], 'bad', MISS_TIME);
         break;
       case 'touch':
+        if (e.player === 0 && this.stays) break;
         this.announce(e.player === 0 ? 'Got a hand on it' : 'You held on', e.player === 0 ? 'They kept the ball' : '', e.player === 0 ? 'bad' : 'good');
         break;
       case 'crossover':

@@ -1,16 +1,20 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import { BONE, HAIR_BONE, HAIR_BONES } from '../bones.ts';
-import { beardStrands, clumps, curls } from './anatomy.ts';
+import { beardStrands, clumps, curls, strands } from './anatomy.ts';
 import { AROUND, CROWN, darker, onHead } from './head.ts';
 import type { Outfit } from './outfits.ts';
-import type { Corner, Sculpt, Skin } from './sculpt.ts';
+import type { Corner, Ring, Sculpt, Skin } from './sculpt.ts';
+import { round } from './sculpt.ts';
 
 const SKULL: Skin = [[BONE.head, 1]];
 
 /** Where a braid is pinned, and its joints down the back. */
 const BRAID_TOP = new Vector3(0, 1.79, 0.118);
 const BRAID_STEP = 0.098;
+/** The same for a ponytail, which starts higher and ends between the shoulders. */
+const TAIL_TOP = new Vector3(0, 1.9, 0.098);
+const TAIL_STEP = 0.062;
 
 /** Resting joints of the loose hair, from the root to the tip. */
 export function hairJoints(outfit: Outfit): Vector3[] {
@@ -18,6 +22,9 @@ export function hairJoints(outfit: Outfit): Vector3[] {
     return Array.from({ length: HAIR_BONES }, (_, i) =>
       new Vector3(0, BRAID_TOP.y - i * BRAID_STEP, BRAID_TOP.z + Math.min(i, 2) * 0.012),
     );
+  }
+  if (outfit.hairstyle === 'tail') {
+    return Array.from({ length: HAIR_BONES }, (_, i) => new Vector3(0, TAIL_TOP.y - i * TAIL_STEP, TAIL_TOP.z + Math.min(i, 2) * 0.012));
   }
   return [new Vector3(0, 1.85, 0.01)];
 }
@@ -31,6 +38,10 @@ export function hair(sculpt: Sculpt, outfit: Outfit): void {
     case 'braid':
       cap(sculpt, outfit.hair, [1.884, 1.878, 1.858, 1.812, 1.786, 1.752, 1.746], 0.011, 0);
       braid(sculpt, outfit);
+      break;
+    case 'tail':
+      cap(sculpt, outfit.hair, [1.88, 1.872, 1.846, 1.806, 1.788, 1.758, 1.75], 0.014, 0.004);
+      tail(sculpt, outfit);
       break;
     case 'mop':
       mop(sculpt, outfit.hair);
@@ -107,6 +118,38 @@ function braid(sculpt: Sculpt, outfit: Outfit): void {
   const tip: Skin = [[HAIR_BONE + HAIR_BONES - 1, 1]];
   leaf(0, end.y - 0.03, end.z, 0.55, 0, outfit.trim, tip);
   leaf(0, end.y - 0.075, end.z, 0.8, 0, outfit.hair, tip);
+}
+
+/** A ponytail: tied high, full below the tie, and pointed at the end. */
+function tail(sculpt: Sculpt, outfit: Outfit): void {
+  const joints = hairJoints(outfit);
+  const { hair: paint } = outfit;
+  const at = (joint: number, y: number, z: number, size: number, own: number, shade = paint): Ring => ({
+    y,
+    z,
+    width: size,
+    front: size * 0.8,
+    skin: own < 1 ? [[HAIR_BONE + joint, own], [BONE.head, 1 - own]] : [[HAIR_BONE + joint, 1]],
+    paint: shade,
+  });
+  const [top] = joints;
+  // The tie, half in the hair of the head.
+  sculpt.loft(round(8), [
+    at(0, top.y + 0.026, top.z - 0.022, 0.012, 0.3, outfit.trim),
+    at(0, top.y + 0.02, top.z - 0.006, 0.025, 0.4, outfit.trim),
+    at(0, top.y - 0.004, top.z + 0.006, 0.027, 0.6, outfit.trim),
+    at(0, top.y - 0.016, top.z + 0.004, 0.02, 0.7, outfit.trim),
+  ], { start: true, end: true });
+  const thick = [0.03, 0.041, 0.043, 0.038, 0.029, 0.016];
+  sculpt.loft(
+    round(8),
+    [
+      at(0, top.y + 0.004, top.z + 0.006, 0.02, 0.7),
+      ...joints.map((j, i) => at(i, j.y - TAIL_STEP / 2, j.z + 0.008, thick[i], 1)),
+      at(HAIR_BONES - 1, joints[HAIR_BONES - 1].y - TAIL_STEP * 1.1, joints[HAIR_BONES - 1].z + 0.008, 0.004, 1),
+    ],
+    { start: true, end: true, across: 2, every: 0.02, relief: strands, soft: 0.6 },
+  );
 }
 
 /** A heap of curls. Each curl is a lump, big on top and small at the neck. */

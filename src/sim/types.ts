@@ -347,7 +347,7 @@ export type GameEvent =
   | { type: 'block'; player: PlayerId; x: number; y: number; z: number }
   | { type: 'reach'; player: PlayerId }
   /** `left`: what made the ball easy to take, if it was that. */
-  | { type: 'steal'; player: PlayerId; left: 'idle' | 'winded' | 'move' | 'fast' | null }
+  | { type: 'steal'; player: PlayerId; left: 'idle' | 'winded' | 'move' | 'fast' | 'behind' | null }
   /** A reach that never got to the ball. */
   | { type: 'miss'; player: PlayerId; why: Missed }
   /** Got a hand on the dribble, but the dribbler held on to it. */

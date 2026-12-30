@@ -68,6 +68,13 @@ export const STYLES: Record<Look, Style> = {
     pleased: [SHOWS.pump], thrilled: [SHOWS.point, SHOWS.easy, SHOWS.slap], stuffed: [SHOWS.slap], beaten: SHOWS.clap,
     won: [SHOWS.pump, SHOWS.ear, SHOWS.easy, SHOWS.louder],
   },
+  /** Zlata, never still: on the balls of the feet, a bounce in every step, the head always after the ball. */
+  zlata: {
+    hold: 0.22, kick: 0.09, low: 0.05, slouch: 0.08, wide: 0.035, bulk: 0.02,
+    bob: 1.35, roll: 0.8, twist: 1.15, swing: 1.15, quick: 1.28, loose: 0.8, sink: 0.85, sells: 1.4, look: 22, rest: 1.3,
+    pleased: [SHOWS.pump], thrilled: [SHOWS.sky, SHOWS.roar, SHOWS.slap], stuffed: [SHOWS.wag], beaten: SHOWS.clap,
+    won: [SHOWS.cheer, SHOWS.dance, SHOWS.louder, SHOWS.pump],
+  },
   /** Ostap, a wall: upright and wide, the shoulders roll from side to side, the arms never hang straight down. */
   ostap: {
     hold: 0.28, kick: 0, low: -0.015, slouch: -0.07, wide: 0.045, bulk: 0.06,

@@ -39,13 +39,14 @@ export interface Outfit {
 
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'shaved';
+  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'shaved';
 
   shirt: number;
   shirtDark: number;
   /** Edges of the collar, arm holes and number. */
   trim: number;
-  cut: 'jersey' | 'tee' | 'tank';
+  /** A sports bra leaves the stomach bare. The shorts get a waistband with it. */
+  cut: 'jersey' | 'tee' | 'tank' | 'bra';
   number?: string;
   /** Cloth on the arms, left then right, from this far below the shoulder to the wrist. Below 0 it covers the shoulder. */
   sleeves: [Sleeve | null, Sleeve | null];
@@ -197,6 +198,39 @@ export const OUTFITS: Record<Look, Outfit> = {
     ],
     shoes: { upper: 0xb9ad99, sole: 0x3c3633, accent: PALETTE.foe },
     kneePads: 0x2f2a2b,
+  },
+
+  // Zlata: dressed for running, in a sports bra and with the hair out of the way.
+  zlata: {
+    fine: true,
+    limbs: 1,
+    trunk: 0.97,
+    belly: 1,
+    neck: 0.9,
+    muscle: 0.85,
+    bust: true,
+    narrow: 0.008,
+    jaw: 0.87,
+    eyes: 1.2,
+    brows: 0.8,
+    lips: 1.15,
+    nose: 0.85,
+    skin: 0xb98363,
+    hair: 0xc39a58,
+    hairstyle: 'tail',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'bra',
+    sleeves: [null, null],
+    shorts: 0x2f3438,
+    shortsCut: 0.86,
+    shortsStripe: PALETTE.foe,
+    socks: [
+      { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
+      { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
+    ],
+    shoes: { upper: 0x2f3438, sole: CHALK, accent: PALETTE.foe },
   },
 
   // Ostap: a wall with a beard.

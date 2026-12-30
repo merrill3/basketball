@@ -291,12 +291,13 @@ export interface Build {
   quick: number;
   strength: number;
   engine: number;
-  /** How well they look after the ball. */
+  /** How well they look after the ball, and how quick their hands are at somebody else's. */
   handling: number;
+  hands: number;
 }
 
 /** The numbers above in MOVE, and those in JUMP, BLOCK and so on, are those of a player of this size. */
-export const USUAL: Build = { height: 1.92, mass: 88, arms: 1, spring: 0.5, quick: 0.5, strength: 0.5, engine: 0.5, handling: 0.5 };
+export const USUAL: Build = { height: 1.92, mass: 88, arms: 1, spring: 0.5, quick: 0.5, strength: 0.5, engine: 0.5, handling: 0.5, hands: 0.5 };
 
 /** How much size matters. Each is a power: 0 would be nothing at all, 1 in proportion. */
 export const BODY = {
@@ -328,6 +329,9 @@ export const BODY = {
   strength: 0.3,
   engine: 0.3,
   handling: 0.4,
+  /** For quick hands: how often a dribbler loses the ball to them, and how soon they are back after a miss. And how much nearer to the dribbler's hand they still get it. */
+  hands: 0.7,
+  snatch: 0.5,
   /** A hand counts for this much more in front of a shooter for every meter it gets above the usual, within this share. */
   overTheTop: 1,
   overTheTopMost: 0.25,
@@ -933,7 +937,7 @@ export const FLAIR = {
   forget: 24,
 };
 
-export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy';
+export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly';
 
 /**
  * How somebody plays with the ball: what follows what, how many plain bounces there are in between, and how long and how high
@@ -968,6 +972,11 @@ export const HANDLES: Record<HandleName, Handle> = {
   heavy: {
     routines: [['pound', 'pound', 'between'], ['pound', 'between'], ['between', 'pound'], ['pound', 'behind'], ['pound', 'front']],
     rest: [1, 3], pace: 1.06, height: 1.04, shoots: 1,
+  },
+  /** Fakes with the ball instead of tricks: out to the side and back, over and over. */
+  sly: {
+    routines: [['inOut', 'inOut', 'front'], ['front', 'inOut'], ['inOut', 'behind'], ['front', 'between', 'front'], ['inOut', 'between']],
+    rest: [1, 2], pace: 0.86, height: 0.88, shoots: 1,
   },
 };
 
@@ -1008,7 +1017,7 @@ export const STEAL = {
   touchKnock: 2,
   /** Seconds that the arm stays out after such a touch. */
   touchTime: 0.1,
-  /** Somebody who lost the ball while faster than this ran it into the defender, in meters per second. */
+  /** Somebody who lost the ball while coming at the defender faster than this ran it into them, and one who left faster was caught from behind. In meters per second. */
   fast: 2,
   /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
   cleanChance: 0.75,
@@ -1109,7 +1118,7 @@ export const RULES = {
 /* Opponent                                                            */
 /* ------------------------------------------------------------------ */
 
-export type PersonId = 'tymko' | 'lesia' | 'ostap';
+export type PersonId = 'tymko' | 'lesia' | 'zlata' | 'ostap';
 /** Everybody who can stand across from you: the neighbors, and the dummy you practice against. */
 export type Rival = PersonId | 'bot';
 
@@ -1297,11 +1306,13 @@ export const BUILDS: Record<Who, Build> = {
   you: USUAL,
   bot: USUAL,
   /** All arms and legs, and nothing to push with yet. */
-  tymko: { height: 1.86, mass: 68, arms: 1.02, spring: 0.45, quick: 0.5, strength: 0.2, engine: 0.45, handling: 0.6 },
+  tymko: { height: 1.86, mass: 68, arms: 1.02, spring: 0.45, quick: 0.5, strength: 0.2, engine: 0.45, handling: 0.6, hands: 0.5 },
   /** The smallest, and gone before you have turned. The ring is out of reach, even on the run. */
-  lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85 },
+  lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85, hands: 0.5 },
+  /** All engine: never tired, first to every ball, and hands that find it. Not much of a jump, and the ring is out of reach. */
+  zlata: { height: 1.76, mass: 69, arms: 1.03, spring: 0.3, quick: 0.9, strength: 0.5, engine: 1, handling: 0.75, hands: 1 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
-  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7 },
+  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7, hands: 0.5 },
 };
 
 /** How hard a neighbor plays. Everybody can be played on every level. */
@@ -1309,7 +1320,7 @@ export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
 
 /** The level on which everybody plays exactly as written in OPPONENT. */
-export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', lesia: 'medium', ostap: 'hard' };
+export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', lesia: 'medium', zlata: 'medium', ostap: 'hard' };
 
 /**
  * What a level is: the usual skill on easy, medium and hard. src/levels.ts moves everybody along these,
@@ -1343,9 +1354,9 @@ export const LADDER = {
     reboundRead: [0.5, 0.76, 0.88],
     pathRead: [0.6, 0.82, 0.9],
   },
-  /** An eye for somebody who goes up to shoot, in seconds. */
-  shotEye: [0.05, 0, 0],
-  /** How long they size you up, and take to make up their mind to jump. */
+  /** An eye for somebody who goes up to shoot, in seconds. It is what Ostap lives from, so it hardly fades when they play easier. */
+  shotEye: { tymko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
+  /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;
 
@@ -1393,15 +1404,15 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     handle: 'showy',
     reaction: 0.33,
     anticipation: 0.25,
-    timingSpread: 0.095,
+    timingSpread: 0.08,
     thinkTime: 0.34,
     patience: [0.9, 2.2],
     mistakeChance: 0.36,
     biteChance: 0.75,
     shotEye: 0.05,
-    contestChance: 0.7,
-    jumpDelay: [0, 0.06],
-    stealRate: 1,
+    contestChance: 0.6,
+    jumpDelay: [0.04, 0.17],
+    stealRate: 0.8,
     stealPatience: 0.6,
     chanceRead: 0.3,
     crossoverChance: 0.25,
@@ -1464,6 +1475,44 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     learning: 0.6,
     reboundRead: 0.86,
     pathRead: 0.9,
+  },
+  zlata: {
+    handle: 'sly',
+    reaction: 0.205,
+    anticipation: 0.62,
+    timingSpread: 0.042,
+    thinkTime: 0.26,
+    patience: [0.4, 1.2],
+    mistakeChance: 0.09,
+    biteChance: 0.42,
+    shotEye: 0,
+    contestChance: 0.82,
+    jumpDelay: [0.03, 0.16],
+    stealRate: 4.5,
+    stealPatience: 0.96,
+    chanceRead: 0.97,
+    crossoverChance: 0.6,
+    showChance: 0.4,
+    onBeat: 0.2,
+    spinChance: 0.25,
+    stepBackChance: 0.05,
+    hesitationChance: 0.5,
+    layupShare: 1,
+    tricks: { tomahawk: 0, behind: 0, around: 0 },
+    floaterChance: 0.35,
+    euroChance: 0.7,
+    reverseChance: 0.75,
+    openingRead: 0.45,
+    finishRead: 0.7,
+    fakeRead: 0.45,
+    stepRead: 0.3,
+    fakeShare: 0.1,
+    shoulderChance: 0.1,
+    braceChance: 0.2,
+    sag: 0.12,
+    learning: 0.5,
+    reboundRead: 0.85,
+    pathRead: 0.95,
   },
   ostap: {
     handle: 'heavy',

@@ -23,7 +23,7 @@ import {
   shootWith,
 } from './support/court.ts';
 
-const NEIGHBORS: PersonId[] = ['tymko', 'lesia', 'ostap'];
+const NEIGHBORS: PersonId[] = ['tymko', 'lesia', 'zlata', 'ostap'];
 
 /** Inside the outline of the backboard, seen from the front. */
 const atBoard = (p: Vec3): boolean =>

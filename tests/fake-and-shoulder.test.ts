@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { PersonId } from '../src/config.ts';
 import { OPPONENT, SHOT, SHOULDER } from '../src/config.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
@@ -91,7 +92,7 @@ describe('a fake', () => {
   });
 
   it('beats a blocker: a shot right after it is blocked less often than a plain one', () => {
-    const blocked = (level: 'tymko' | 'lesia' | 'ostap', fakes: boolean): number => {
+    const blocked = (level: PersonId, fakes: boolean): number => {
       let count = 0;
       for (let seed = 1; seed <= 80; seed++) {
         const game = liveGame({ seed, me: [0, 5], foe: [0, 3.8] });
@@ -110,7 +111,7 @@ describe('a fake', () => {
       return count;
     };
     let [plain, after] = [0, 0];
-    for (const level of ['tymko', 'lesia', 'ostap'] as const) {
+    for (const level of ['tymko', 'lesia', 'zlata', 'ostap'] as const) {
       plain += blocked(level, false);
       after += blocked(level, true);
     }

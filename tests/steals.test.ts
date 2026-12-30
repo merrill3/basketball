@@ -4,6 +4,8 @@ import { STEAL } from '../src/config.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { canReachFor } from '../src/render/guard.ts';
 import { holdsOn, looseFrom } from '../src/sim/flair.ts';
+import { BODIES } from '../src/sim/body.ts';
+import type { Body } from '../src/sim/body.ts';
 import type { Game } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import type { PlayerId } from '../src/sim/types.ts';
@@ -53,17 +55,62 @@ describe('a hand on the dribble', () => {
     }
   });
 
+  it('is harder to keep away from quick hands, and those are back sooner after a miss', () => {
+    const { zlata, lesia } = BODIES;
+    expect(zlata.hands).toBeGreaterThan(1.3);
+    const game = dribbles(0, 0.3);
+    const [me, foe] = game.players;
+    const usual = holdsOn(me, foe);
+    foe.body = zlata;
+    expect(holdsOn(me, foe)).toBeLessThan(usual * 0.8);
+    /** From the press until the hand can go out again. */
+    const pause = (body: Body): number => {
+      const far = dribbles(0, 0.3);
+      far.players[1].body = body;
+      put(far, 1, 0, 3);
+      play(far, 0.1, undefined, (_, i) => ({ steal: i === 0 }));
+      return far.players[1].stealCooldown;
+    };
+    expect(pause(zlata)).toBeLessThan(pause(lesia) - 0.2);
+  });
+
+  it('says what made the ball easy to take: running at the thief is one thing, being caught from behind another', () => {
+    /** The dribbler runs with this speed toward the hoop, and the thief stands on that side of them or on the other. */
+    const reason = (speed: number, side: 1 | -1): unknown => {
+      for (let seed = 1; seed <= 40; seed++) {
+        const game = dribbles(0, 0.3, seed);
+        (game as unknown as { keepsFromBall(): null }).keepsFromBall = () => null;
+        const [me, foe] = game.players;
+        const reach = (_: Game, i: number) => ({ steal: i === 0 });
+        const seen = play(game, 0.4, undefined, reach, (_, s) => {
+          me.vel.x = 0;
+          me.vel.z = -speed;
+          me.idle = 0;
+          put(game, 1, me.pos.x, me.pos.z - side * 0.9);
+          foe.facing = side === 1 ? Math.PI : 0;
+          return has(s, 'steal') || has(s, 'touch');
+        });
+        const steal = find(seen, 'steal');
+        if (steal) return steal.left;
+      }
+      return 'never';
+    };
+    expect(reason(4, 1)).toBe('fast');
+    expect(reason(4, -1)).toBe('behind');
+    expect(reason(0.5, 1)).toBeNull();
+  });
+
   it('makes the dribbler mind the ball for a moment, so reaching again at once is worth little', () => {
     for (const offense of [0, 1] as const) {
       const game = dribbles(offense, 0.6);
       const p = game.players[offense];
-      const before = { loose: looseFrom(p), holds: holdsOn(p) };
+      const before = { loose: looseFrom(p), holds: holdsOn(p, game.players[1 - offense]) };
       p.alert = STEAL.alert;
       p.idle = 0;
       play(game, 0.5);
       expect(p.cover).toBeGreaterThan(1.3);
       expect(looseFrom(p)).toBeGreaterThan(before.loose);
-      expect(holdsOn(p)).toBeGreaterThan(before.holds + 0.15);
+      expect(holdsOn(p, game.players[1 - offense])).toBeGreaterThan(before.holds + 0.15);
       // The button does not call for it then.
       if (offense === 1) {
         put(game, 0, p.pos.x, p.pos.z - 0.9);
@@ -154,7 +201,7 @@ describe('an opponent who sees a chance', () => {
   };
 
   it('steps up and takes the ball from somebody who only stands there with it', () => {
-    for (const level of ['lesia', 'ostap'] as const) {
+    for (const level of ['lesia', 'zlata', 'ostap'] as const) {
       const stands = gone(level, false);
       expect(stands.share, level).toBeGreaterThan(0.3);
       expect(stands.left, level).toBeGreaterThan(10);

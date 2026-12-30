@@ -1780,7 +1780,7 @@ export class Game {
     const d = Math.max(0.01, Math.hypot(dx, dz));
     p.dashX = dx / d;
     p.dashZ = dz / d;
-    p.stealCooldown = STEAL.activeTo + STEAL.missStumble + STEAL.cooldown;
+    p.stealCooldown = STEAL.activeTo + (STEAL.missStumble + STEAL.cooldown) / p.body.hands;
     spendStamina(p, STAMINA.stealCost);
     this.setAction(p, 'steal', STEAL.activeTo);
     this.events.push({ type: 'reach', player: p.id });
@@ -1795,12 +1795,12 @@ export class Game {
     const foe = this.players[other(p.id)];
     if (this.touched) {
       // The arm goes all the way to where the ball was before they pull it back.
-      if (p.actionTime >= p.actionLength) this.stumble(p, STEAL.nearStumble, 'reach');
+      if (p.actionTime >= p.actionLength) this.stumble(p, STEAL.nearStumble / p.body.hands, 'reach');
       return;
     }
     const stops = p.actionTime < STEAL.activeFrom ? 'far' : this.keepsFromBall(p);
     if (stops === null) {
-      if (!this.rng.chance(holdsOn(foe))) {
+      if (!this.rng.chance(holdsOn(foe, p))) {
         this.winSteal(p);
         return;
       }
@@ -1823,7 +1823,7 @@ export class Game {
     }
     this.events.push({ type: 'miss', player: p.id, why: this.missed === 'far' || foe.alert <= 0 ? this.missed : 'ready' });
     if (this.gotNear) foe.alert = STEAL.alert;
-    this.stumble(p, this.gotNear ? STEAL.nearStumble : STEAL.missStumble, 'reach');
+    this.stumble(p, (this.gotNear ? STEAL.nearStumble : STEAL.missStumble) / p.body.hands, 'reach');
   }
 
   /** Geometry only: null if the ball is out of the hand, in front, in reach and not behind the dribbler. Otherwise what is wrong. */
@@ -1839,14 +1839,18 @@ export class Game {
     if (d > 0.2 && angle > radians(STEAL.halfAngle)) return 'far';
     if (isShielded(p.pos, ball.pos, foe.pos, foe.cover, foe.body.radius)) return 'body';
     if (foe.action !== 'free' && foe.action !== 'shoulder' && !isHandMove(foe)) return 'hand';
-    return exposure(foe) < looseFrom(foe) ? 'hand' : null;
+    return exposure(foe) < looseFrom(foe) / p.body.snatch ? 'hand' : null;
   }
 
   private winSteal(p: PlayerState): void {
     const { ball } = this;
     const victim = this.players[other(p.id)];
     victim.noGrab = REBOUND.fumbleTime;
-    const left = victim.idle > STEAL.idle[0] ? 'idle' : victim.winded ? 'winded' : isHandMove(victim) ? 'move' : speedOf(victim) > STEAL.fast ? 'fast' : null;
+    // How fast the dribbler came at the thief, or ran away from them.
+    const gap = Math.max(0.01, flatDistance(p.pos, victim.pos));
+    const comes = (victim.vel.x * (p.pos.x - victim.pos.x) + victim.vel.z * (p.pos.z - victim.pos.z)) / gap;
+    const run = comes > STEAL.fast ? 'fast' : comes < -STEAL.fast ? 'behind' : null;
+    const left = victim.idle > STEAL.idle[0] ? 'idle' : victim.winded ? 'winded' : isHandMove(victim) ? 'move' : run;
     stopPlaying(victim);
     this.events.push({ type: 'steal', player: p.id, left });
     this.setAction(p, 'free');

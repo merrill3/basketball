@@ -45,6 +45,9 @@ export interface Body {
   readonly effort: number;
   /** How open the dribble is to a hand: a tall player bounces the ball higher. */
   readonly exposed: number;
+  /** How quick the hands are at somebody else's dribble. */
+  readonly hands: number;
+  readonly snatch: number;
   /** Reach of a hand that goes for a dribble, and of hands that go for a loose ball, on the ground and in the air. */
   readonly poke: number;
   readonly grab: number;
@@ -93,6 +96,8 @@ export function bodyOf(build: Build): Body {
     strength: heavy * talent(build.strength, BODY.strength),
     effort: heavy ** BODY.effortMass * talent(1 - build.engine, BODY.engine),
     exposed: size ** 2 * talent(1 - build.handling, BODY.handling),
+    hands: talent(build.hands, BODY.hands),
+    snatch: talent(build.hands, BODY.snatch),
     poke: STEAL.reach * lerp(1, span, BODY.poke),
     grab: REBOUND.reach * span,
     airGrab: REBOUND.airReach * span,

@@ -5,11 +5,6 @@
  * so the hoop and the block stay in sight between them.
  */
 @media (max-aspect-ratio: 5/6), (max-width: 639px) {
-  #title {
-    /* Nothing stands beside the card here, so it can grow. */
-    --l: max(0.85px, 1.45 * var(--p));
-  }
-
   #title .house {
     --u: max(1px, 100cqw / 820);
     --width: 100cqw;
@@ -94,9 +89,9 @@
 }
 
 /* No room beside the block: buttons and card stand on top of the menu. */
-@media (max-width: 739px) and (max-aspect-ratio: 5/6), (max-width: 639px) {
+@media (max-aspect-ratio: 5/6), (max-width: 639px) {
   #title {
-    --l: 1px;
+    --l: max(1px, 100cqw / 640);
   }
 
   #title .go {
@@ -108,8 +103,8 @@
   }
 
   #people {
-    --row: 46px;
-    --pick: 44px;
+    --row: calc(46 * var(--l));
+    --pick: calc(44 * var(--l));
     position: static;
     grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
@@ -130,7 +125,7 @@
   #card {
     position: static;
     grid-template: auto auto / auto 1fr;
-    gap: 3px 16px;
+    gap: 3px min(16px, 2.5cqw);
     width: 100%;
     padding: 8px var(--edge) 9px;
     transform: none;

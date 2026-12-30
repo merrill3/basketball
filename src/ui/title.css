@@ -10,6 +10,10 @@
   --l: max(0.85px, var(--u));
   /* Where the card ends: at the near edge of the block. */
   --block: calc(50cqw + 285 * var(--p));
+  /* The question, the floors, the levels: three rows in the empty sky, above the roofs. */
+  --ask: calc(26 * var(--l));
+  --row: max(44px, calc(46 * var(--l)));
+  --pick: max(40px, calc(36 * var(--l)));
 }
 
 /* As wide as the card in the picture allows. */
@@ -82,11 +86,12 @@
   }
 }
 
-/* In a free corner. It comes up late, and must not move anything under a thumb on its way to Play. */
+/* In the free end of the row with the levels. It comes up late, and must not move anything under a thumb on its way to Play. */
 #install {
   position: absolute;
-  bottom: var(--safe-bottom);
+  top: calc(var(--safe-top) + var(--ask) + var(--row) + 2 * var(--gap));
   right: var(--safe-right);
+  height: var(--pick);
 }
 
 .controls {
@@ -193,10 +198,6 @@ body:not([data-ready]) #start {
 }
 
 #people {
-  /* The question, the floors, the levels: three rows in the empty sky, above the roofs. */
-  --ask: calc(26 * var(--l));
-  --row: max(44px, calc(46 * var(--l)));
-  --pick: max(40px, calc(36 * var(--l)));
   /* Room for seven neighbors side by side. */
   --key: min(78 * var(--l), (100cqw - var(--width) - var(--safe-right) - 8 * var(--gap)) / 7);
   position: absolute;

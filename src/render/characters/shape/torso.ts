@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { clamp01 } from '../../../sim/vec.ts';
 import { BONE, JOINT, SIDES, limbBone, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
-import { jerseyFolds, shortsFolds, sleeveFolds } from './anatomy.ts';
+import { flushed, jerseyFolds, midriff, shortsFolds, sleeveFolds, snug } from './anatomy.ts';
 import { lay } from './fine.ts';
 import { skinOf } from './limbs.ts';
 import type { Outfit } from './outfits.ts';
@@ -67,6 +67,10 @@ const OVER_LEGS = 0.035;
 /** The shirt, from the hem up to the collar. */
 export function shirt(sculpt: Sculpt, outfit: Outfit): void {
   const { trunk: k, shirt: cloth, shirtDark: dark, trim, cut } = outfit;
+  if (cut === 'bra') {
+    sportsBra(sculpt, outfit);
+    return;
+  }
   const tee = cut === 'tee';
   // A panel down each side makes the waist look narrower.
   const panel = (column: number): number => (column === 2 || column === 7 ? dark : cloth);
@@ -105,6 +109,44 @@ export function shirt(sculpt: Sculpt, outfit: Outfit): void {
   if (sculpt.fine && !tee) for (const side of SIDES) armpit(sculpt, side, outfit);
   if (outfit.number) number(sculpt, outfit.number, trim, sculpt.fine ? surface : rings.map((r) => sculpt.ring(TRUNK, r)));
   if (!tee) for (const side of SIDES) if (!outfit.sleeves[side]) armHole(sculpt, side, outfit);
+}
+
+/** A sports bra with a broad band, and the bare stomach under it down into the shorts. */
+function sportsBra(sculpt: Sculpt, outfit: Outfit): void {
+  const { trunk: k, shirt: cloth, shirtDark: dark, trim, skin } = outfit;
+  const ring = (y: number, width: number, front: number, back: number, own: Ring['skin'], paint: Ring['paint'], lift?: Ring['lift']): Ring =>
+    ({ y, z: 0.004, width: width * k, front: front * k, back: back * k, skin: own, paint, lift });
+  const chest: Skin = [[BONE.chest, 1]];
+  sculpt.loft(TRUNK, [
+    ring(0.95, 0.142, 0.094, 0.108, [[BONE.hips, 1]], skin),
+    ring(1.02, 0.14, 0.098, 0.108, [[BONE.hips, 0.9], [BONE.waist, 0.1]], skin),
+    ring(1.095, 0.123, 0.097, 0.099, [[BONE.hips, 0.45], [BONE.waist, 0.55]], skin),
+    ring(1.19, 0.125, 0.102, 0.101, [[BONE.waist, 0.7], [BONE.chest, 0.3]], skin),
+    ring(1.28, 0.145, 0.114, 0.111, [[BONE.waist, 0.25], [BONE.chest, 0.75]], skin),
+    ring(1.38, 0.16, 0.12, 0.12, chest, skin),
+  ], { across: 4, every: 0.02, relief: midriff(outfit.muscle), flush: flushed });
+  // Cut out around the neck, in front and behind, so that two straps are left.
+  const straps = (inner: number, side = cloth) => (column: number): number => (column % 5 === 0 || column % 5 === 4 ? inner : column === 2 || column === 7 ? side : cloth);
+  const round = scoop(0.022);
+  sculpt.loft(TRUNK, [
+    // Turned under at the lower edge, so the cloth has a thickness.
+    ring(1.35, 0.152, 0.116, 0.116, chest, dark),
+    ring(1.325, 0.155, 0.119, 0.117, chest, dark),
+    ring(1.321, 0.162, 0.127, 0.123, chest, trim),
+    ring(1.327, 0.164, 0.129, 0.125, chest, dark),
+    ring(1.357, 0.169, 0.132, 0.129, chest, cloth),
+    ring(1.43, 0.178, 0.137, 0.135, chest, cloth),
+    ring(1.512, 0.179, 0.125, 0.132, withShoulder(0.3), straps(trim, skin), round),
+    ring(1.519, 0.179, 0.121, 0.131, withShoulder(0.35), straps(skin, skin), round),
+    ring(1.592, 0.161, 0.088, 0.109, withShoulder(0.8), straps(skin)),
+    ring(1.618, 0.13, 0.072, 0.097, withShoulder(0.55), skin),
+    ring(1.64, 0.092, 0.06, 0.081, withShoulder(0.25), skin),
+    ring(1.655, 0.07, 0.056, 0.068, withShoulder(0.1), skin),
+    ring(1.64, 0.05, 0.045, 0.05, chest, skin),
+  ], { across: 4, every: 0.02, relief: snug, hollows: 0.9 });
+  if (sculpt.rough) return;
+  if (sculpt.fine) for (const side of SIDES) armpit(sculpt, side, outfit);
+  for (const side of SIDES) armHole(sculpt, side, outfit);
 }
 
 /** A tank top is cut deep at the sides, down to the ribs. */
@@ -184,7 +226,7 @@ function armpit(sculpt: Sculpt, side: Side, outfit: Outfit): void {
 /** A band around the shoulder where a sleeveless shirt ends. */
 function armHole(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const s = signOf(side);
-  const deep = outfit.cut === 'tank' ? 0.05 : 0;
+  const deep = outfit.cut === 'tank' ? 0.05 : outfit.cut === 'bra' ? 0.03 : 0;
   const skin: Skin = [[BONE.chest, 0.4], [limbBone(side, 'girdle'), 0.6]];
   const at = (out: number, size: number): Corner[] =>
     round(8).map(([u, v]) => ({
@@ -239,8 +281,12 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
   const seatPaint = (column: number): number => (column === 2 || column === 7 ? stripe : cloth);
   const seat = (y: number, width: number, front: number, back: number): Ring =>
     ({ y, width: width * k, front: front * k, back: back * k, skin: hips, paint: seatPaint });
+  // Without a shirt over it the waistband shows, and closes around the body.
+  const band = (y: number, width: number, front: number, back: number): Ring => ({ ...seat(y, width, front, back), paint: stripe });
   sculpt.loft(TRUNK, [
-    seat(1.08, 0.13, 0.095, 0.1),
+    ...(outfit.cut === 'bra'
+      ? [band(1.0, 0.142, 0.097, 0.108), band(1.043, 0.144, 0.102, 0.111), band(1.045, 0.15, 0.108, 0.117), seat(1.008, 0.156, 0.11, 0.122)]
+      : [seat(1.08, 0.13, 0.095, 0.1)]),
     seat(0.98, 0.158, 0.108, 0.124),
     seat(0.9, 0.166, 0.112, 0.13),
     seat(0.855, 0.12, 0.095, 0.105),

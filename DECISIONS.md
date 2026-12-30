@@ -109,9 +109,10 @@ are in [`src/config.ts`](src/config.ts).
   They never go past you for it, and not while you are on your way in: a steal that fails must not leave the hoop open.
 - How well somebody minds the ball decides whether they hold on to it, not how close the defender stands. Before, a reach right after
   the check met a ball that nobody was minding yet, and pressing in the rhythm of the button still paid.
+- Nobody reaches in the first third of a second after the check.
+- "You ran it into their hands" is only said when you really ran at them. Caught while running away it says so.
 - Every try that fails says why: too far away, still up in their hand, their body in the way, or they were ready for it. The reason for
   a ball you lost stays for 2.2 s, and the word about their shot right after it does not push it out.
-  Nobody reaches in the first third of a second after the check.
 - A fancy dribble is only a little easier to steal than a plain one, and players begin one only with the defender out of reach.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
   ball. A ball in both hands cannot be stolen, and reaching for it does nothing.
@@ -232,15 +233,21 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Tymko on Easy, Lesia on Medium and Ostap on Hard are exactly who they were before there was a choice. Whoever
-  already played keeps the level of the person they played last.
+- Everybody is tuned on one level of their own: Tymko on Easy, Lesia and Zlata on Medium, Ostap on Hard. The other two
+  levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
   by the same factor on another one: Lesia shoots better than others on every level, Ostap worse.
+- What somebody is known for has to be true on every level. At first Tymko blocked more shots than Ostap on Easy and Medium,
+  because a slower eye costs a blocker most. Now Ostap keeps most of their eye for a shot on every level, and Tymko makes up
+  their mind later. `tests/levels.test.ts` checks that Ostap blocks the most and Zlata steals the most.
 - The body, the moves and the favorites do not change. I tried a fitter body on Hard as well: it moved the win rate by no
   more than a few points, so the simpler and more honest rule stayed.
 - So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
 - Nobody sees anything sooner than 0.17 s, about as fast as people do.
+- Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
+  reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so standing
+  around with the ball costs you it about half the time within five seconds.
 - The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
   you picked, on a line to their window. Your own size stands on the card, to compare.
 

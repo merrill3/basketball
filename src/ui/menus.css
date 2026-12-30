@@ -244,6 +244,11 @@
   font-weight: 600;
 }
 
+/* The level, between the two names. */
+#results #stat-level {
+  text-align: center;
+}
+
 #results tbody :is(th, td) {
   border-top: 1px solid var(--seam);
 }

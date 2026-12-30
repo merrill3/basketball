@@ -1077,7 +1077,7 @@ export class Opponent {
     if (this.clock < this.eyesBallUntil) {
       // Wait until the ball will be low, near and not behind the dribbler when the hand arrives.
       const phase = (seen.dribblePhase + Math.max(0, tuning.reaction + 0.09 + this.eyesOff) / seen.period) % 1;
-      if (exposureAt(phase) < seen.loose) return;
+      if (exposureAt(phase) < seen.loose / me.body.snatch) return;
       if (far > me.body.poke - TACTICS.sureOf) return;
       if (isShielded(me.pos, ball, this.guess(seen), seen.cover, this.foe.radius)) return;
       this.eyesBallUntil = 0;

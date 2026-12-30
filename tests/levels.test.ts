@@ -7,13 +7,29 @@ import { scriptedMatch } from '../tools/match.ts';
 
 const GAMES = 40;
 
-/** Share of games the scripted player wins. */
-const wins = (person: PersonId, level: Level): number => {
-  let won = 0;
+interface Season {
+  /** Share of games the scripted player wins. */
+  wins: number;
+  /** The opponent's blocks and steals in a game. */
+  blocks: number;
+  steals: number;
+}
+
+const played = new Map<string, Season>();
+
+const record = (person: PersonId, level: Level): Season => {
+  const key = `${person} ${level}`;
+  const known = played.get(key);
+  if (known) return known;
+  const sum = { wins: 0, blocks: 0, steals: 0 };
   for (let seed = 1; seed <= GAMES; seed++) {
-    if (scriptedMatch(seed, tuningOf(person, level), undefined, BUILDS[person]).winner === 0) won++;
+    const { winner, stats } = scriptedMatch(seed, tuningOf(person, level), undefined, BUILDS[person]);
+    if (winner === 0) sum.wins += 1 / GAMES;
+    sum.blocks += stats[1].blocks / GAMES;
+    sum.steals += stats[1].steals / GAMES;
   }
-  return won / GAMES;
+  played.set(key, sum);
+  return sum;
 };
 
 describe('levels', () => {
@@ -63,10 +79,18 @@ describe('levels', () => {
   });
 
   it.each(NEIGHBORS)('show in the score against %s', (person) => {
-    const [easy, hard] = [wins(person, 'easy'), wins(person, 'hard')];
+    const [easy, hard] = [record(person, 'easy').wins, record(person, 'hard').wins];
     expect(easy).toBeGreaterThan(0.75);
     expect(hard).toBeLessThan(0.6);
     expect(easy - hard).toBeGreaterThan(0.25);
+  });
+
+  it.each(['easy', 'hard'] as const)('leave the strengths on the cards true: %s', (level) => {
+    for (const person of NEIGHBORS) {
+      const { blocks, steals } = record(person, level);
+      if (person !== 'ostap') expect(record('ostap', level).blocks, person).toBeGreaterThan(blocks);
+      if (person !== 'zlata') expect(record('zlata', level).steals, person).toBeGreaterThan(steals);
+    }
   });
 
   it('fit on the buttons and the card', () => {
