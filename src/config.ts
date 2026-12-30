@@ -692,8 +692,14 @@ export const POST = {
   notices: 0.07,
   forgets: 0.3,
   pulled: 1,
-  falls: 0.85,
+  falls: 0.9,
   fallSpeed: 1.7,
+  /** Down there by this share of the time, and on the way up again from this one on. The ball bounces low and beside the legs. */
+  downBy: 0.28,
+  upFrom: 0.6,
+  sitHeight: 0.5,
+  sitForward: 0.16,
+  sitSide: 0.54,
 };
 
 /** Over the shoulder, side-on, with the arm that is farther from the defender. Only out of a back to the basket. */

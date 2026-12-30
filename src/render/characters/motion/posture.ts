@@ -36,14 +36,13 @@ const CATCH = { most: 0.75 };
 /** Someone who stands right in front of the one who falls holds them up: this much of the lean is left, and the knees take over, in meters. */
 const HELD_UP = { near: 0.8, far: 1.5, lean: 0.22, knees: 0.1 };
 
-/** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. It is over this many seconds before the end. */
 /**
  * With the back to somebody: every push goes through the back while the ball goes down. The hips go toward them by this
  * many meters, the chest by so many radians, and the knees stretch by so many meters, once they have leaned this long.
  */
 const LEAN = { hips: 0.1, chest: 0.2, knees: 0.06, after: 0.12 };
-/** Sitting down where nobody is any more: down by this share of the time, and back up from this one on. */
-const SIT = { down: 0.3, up: 0.6 };
+
+/** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. It is over this many seconds before the end. */
 const FALL = { lean: 0.8, shift: 0.17, drop: 0.1, over: 0.12 };
 
 /** A guard gets into the deep stance over these last meters to the ball handler: all of it at `deep`, none at `loose`. */
@@ -365,7 +364,7 @@ export class Posture {
       aim[P.crouch] += LOW_BALL.crouch * low;
       aim[P.hipPitch] += LOW_BALL.bend * low;
       rate = RATE.quick;
-    } else if (me.sits) {
+    } else if (me.sits > 0) {
       this.sitDown(m, hand);
       rate = RATE.quick;
     } else if (me.action === 'stumble') {
@@ -516,10 +515,8 @@ export class Posture {
 
   /** The chair is gone: down backwards, a hand on the ground behind, and up again with the ball still going. */
   private sitDown(m: Moment, hand: Side): void {
-    const { me } = m;
-    const t = me.actionTime / me.actionLength;
     this.aim.set(STANCES.posted[hand]);
-    blend(this.aim, STANCES.sit[hand], smooth(t / SIT.down) * (1 - smooth((t - SIT.up) / (1 - SIT.up))));
+    blend(this.aim, STANCES.sit[hand], m.me.sits);
   }
 
   /** Both arms in the way of the ball handler, out wide or up, whatever the game counts. The hands lead, the body follows them. */

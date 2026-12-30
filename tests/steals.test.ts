@@ -208,7 +208,7 @@ describe('an opponent who sees a chance', () => {
 
   it('steps up and takes the ball from somebody who only stands there with it', () => {
     // Ihor does not come out for it.
-    for (const level of ['lesia', 'zlata', 'ostap'] as const) {
+    for (const level of ['lesia', 'halyna', 'zlata', 'ostap'] as const) {
       const stands = gone(level, false);
       expect(stands.share, level).toBeGreaterThan(0.3);
       expect(stands.left, level).toBeGreaterThan(10);
@@ -219,7 +219,7 @@ describe('an opponent who sees a chance', () => {
   });
 
   it('does not get worse at that on a higher level', () => {
-    for (const person of ['lesia', 'zlata'] as const) {
+    for (const person of ['lesia', 'halyna', 'zlata'] as const) {
       const [easy, hard] = [gone(person, false, 'easy').share, gone(person, false, 'hard').share];
       expect(hard, person).toBeGreaterThan(easy - 0.12);
     }

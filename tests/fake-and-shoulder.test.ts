@@ -113,7 +113,7 @@ describe('a fake', () => {
       return count;
     };
     let [plain, after] = [0, 0];
-    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ihor', 'ostap'] as const) {
+    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const) {
       plain += blocked(level, false);
       after += blocked(level, true);
     }

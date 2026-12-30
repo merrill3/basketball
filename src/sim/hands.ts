@@ -75,6 +75,12 @@ function riseTo(p: PlayerState): number {
   return clamp(Math.sqrt((flourishHeight(p, p.coming) - BALL.radius) / (freeTop(p) - BALL.radius)), 0.75, 1.3);
 }
 
+/** 0..1: how far down on the ground somebody is who has lost what they leaned on. */
+export const sitting = (p: PlayerState): number => {
+  const t = p.actionTime / p.actionLength;
+  return p.sits ? smooth(t / POST.downBy) * (1 - smooth((t - POST.upFrom) / (1 - POST.upFrom))) : 0;
+};
+
 /** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
 function dribbleTop(p: PlayerState): number {
   if (p.action === 'crossover') return onLegs(p, DRIBBLE.lowHeight);
@@ -90,7 +96,8 @@ function dribbleTop(p: PlayerState): number {
 function freeTop(p: PlayerState): number {
   const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / p.body.sprint));
   const top = lerp(free, DRIBBLE.heightGuarded, p.guarded);
-  return onLegs(p, Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2));
+  const high = Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2);
+  return onLegs(p, p.sits ? lerp(high, POST.sitHeight, sitting(p)) : high);
 }
 
 /**
@@ -432,6 +439,11 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       const turned = smooth(p.post);
       forward = lerp(forward, Math.max(forward, POST.forward), turned);
       side = lerp(side, POST.side * p.handSide, turned);
+    }
+    if (p.sits) {
+      const down = sitting(p);
+      forward = lerp(forward, POST.sitForward, down);
+      side = lerp(side, POST.sitSide * p.handSide, down);
     }
     if (p.action === 'spin') {
       const t = p.actionTime / SPIN.time;

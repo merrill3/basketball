@@ -198,8 +198,8 @@ body:not([data-ready]) #start {
 }
 
 #people {
-  /* Room for seven neighbors side by side. */
-  --key: min(78 * var(--l), (100cqw - var(--width) - var(--safe-right) - 8 * var(--gap)) / 7);
+  /* Room for eight neighbors side by side. */
+  --key: min(78 * var(--l), (100cqw - var(--width) - var(--safe-right) - 9 * var(--gap)) / 8);
   position: absolute;
   top: var(--safe-top);
   left: calc(var(--width) + var(--gap));
