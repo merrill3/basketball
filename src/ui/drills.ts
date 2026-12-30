@@ -2,10 +2,9 @@ import type { ChalkPen, Figure } from '../render/court/chalk-pen.ts';
 import type { ChalkSheet } from '../render/court/chalk-sheet.ts';
 import { CHALK, YELLOW } from '../render/court/chalk-sheet.ts';
 import type { Part as Drill, Round } from '../sim/types.ts';
-import { byId, setText } from './dom.ts';
 import type { Rect, TitlePlan } from './hopscotch.ts';
 import { BLOCKS, GUARDS, TOP } from './lessons.ts';
-import { drawArrow, drawSlab, measure, pieceOf } from './page.ts';
+import { drawArrow, drawSlab, HEAVY, measure, pieceOf, PLAIN } from './page.ts';
 
 /** The parts of practice that have rounds of their own. */
 export type { Drill };
@@ -118,17 +117,30 @@ export class DrillsPage {
   ball = ballByHook;
 }
 
-/** The end of a practice: the row lies on the court, and here is only what comes next. */
+/** What the size of a circle says. */
+const MEANS = 'Big is early, small is late.';
+
+/** The end of a practice: the row lies on the court, and here is what it adds up to and what comes next. */
 export class DrilledPage {
   private readonly back = pieceOf('drilled-back');
   private readonly again = pieceOf('again');
+  private readonly count = pieceOf('drilled-count');
+  private words = '';
 
   fill({ tries, total }: Round): void {
-    setText(byId('drilled-count'), `${tries.filter(({ good }) => good).length} of ${total} in time`);
+    this.words = `${tries.filter(({ good }) => good).length} of ${total} in time`;
+    this.count.say(`${this.words}. ${MEANS}`);
   }
 
   draw(plan: TitlePlan): void {
     drawArrow(this.back, plan, plan.back, 60, false, true);
     drawSlab(this.again, plan, 'Again');
+    // Below it, where the row of the other pages is: nothing of the caterpillar comes there.
+    const at = plan.row;
+    const most = at.w - 4;
+    this.count.draw(plan, at, 23, this.words, (s) => {
+      s.word(this.words, 2, 19, 21, { ...HEAVY, most });
+      s.word(MEANS, 2, 41, 14.5, { ...PLAIN, most });
+    });
   }
 }

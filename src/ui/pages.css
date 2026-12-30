@@ -11,7 +11,7 @@
   touch-action: manipulation;
 }
 
-.chalked :is(h1, button, .box, .level, #lesson-art, #lesson-dots, #tally, #numbers-court, #numbers-key) {
+.chalked :is(h1, button, .box, .level, #lesson-art, #lesson-dots, #tally, #numbers-court, #numbers-key, #drilled-count) {
   position: absolute;
   min-height: 0;
   margin: 0;

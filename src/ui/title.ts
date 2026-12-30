@@ -25,6 +25,9 @@ export interface TitleActions {
 
 const inPixels = ({ x, y, w, h }: Rect, unit: number): Rect => ({ x: x * unit, y: y * unit, w: w * unit, h: h * unit });
 
+/** Their drawings reach into the corner where the number is, so they are smaller and keep away from it. */
+const REACHES: ReadonlySet<PersonId> = new Set(['halyna', 'ihor', 'ostap']);
+
 const livesOn = (floor: number): PersonId | undefined => NEIGHBORS.find((each) => PEOPLE[each].floor === floor);
 
 /** The title and the page of one neighbor: what stands where, and everything written in chalk. */
@@ -220,8 +223,11 @@ export class TitlePage {
       } else {
         const two = floor > 9;
         const digits = Math.min(20, w * 0.21);
-        const size = Math.min(w, h) * (two ? 0.7 : 0.74);
-        s.picture(person, w / 2 + (two ? 9 : 7), h / 2 + 6, size, color);
+        const near = REACHES.has(person);
+        const size = Math.min(w, h) * (near ? (two ? 0.57 : 0.61) : 0.74);
+        // Off to the lower right, or in the middle.
+        const [x, y] = near ? [Math.max(w / 2 + 7, w - 8 - size / 2), h - 7 - size / 2] : [w / 2 + 7, h / 2 + 6];
+        s.picture(person, x, y, size, color);
         s.word(number, 9, 12 + digits * 0.7, digits, { color, weight: 900 });
       }
     });
