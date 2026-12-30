@@ -72,6 +72,15 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   the storm, the wet court mirrors the sky and dries; twice the cost. A town comes into each. It leads the full
   court. **The owner picked a mix: Leftover Paint for the court, Last Sun for everything around, and the blank
   sides between court and town filled.** Next: its plan in pieces with pictures, before anything is built.
+  **Its plan (30 December, page "Yard plan" with the owner), seven pieces in order:** 1 light (sun from behind the
+  player, lamp takes over; mends the dots on skin), 2 your hour (the game starts at the phone's time), 3 town,
+  4 full court, 5 Leftover Paint, 6 sides (one thing per neighbor), 7 court choice in Settings (Leftover Paint, new
+  green rubber, worn green, after the rain). Cost of the whole against today: draw calls 46 -> 46, triangles 174,000
+  -> 221,000, drawing time a fifth more; after the rain about twice and only if it runs on the owner's phone.
+  Open with the owner: does the light stand still at the real hour, or start there and move on with the score.
+  It needs: a fence value (gameplay), stances at the sides and lighter clothes for the crowd (characters), a place
+  for the court choice (look). Finds: the left house has a blank end wall; the moon sits close to the red tower; old
+  chalk and a chipped backboard look odd on a new rubber court.
   Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
   clothes, three stances at the sides): those are asked of their owners when the pick is made.
 - **Finds by the yard session's fresh readers.** Look, mended and combined (42e8d29): the end of a practice now says how

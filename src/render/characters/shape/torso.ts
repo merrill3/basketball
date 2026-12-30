@@ -174,7 +174,7 @@ const DIGITS: Record<string, { bars: readonly Bar[]; slants: readonly (readonly 
 };
 
 /** The number on the back, as strokes that lie on the cloth. */
-function number(sculpt: Sculpt, text: string, paint: number, surface: readonly Corner[][]): void {
+export function number(sculpt: Sculpt, text: string, paint: number, surface: readonly Corner[][]): void {
   const [top, bottom, gap] = [1.5, 1.27, 0.108];
   const toward = new Vector3(0, 0, 1);
   const heights = sculpt.fine ? [1.285, 1.3, 1.315, 1.33, 1.345, 1.36, 1.375, 1.39, 1.405, 1.42, 1.435, 1.45, 1.465, 1.485] : surface.map((r) => r[BACK].y);
