@@ -119,8 +119,8 @@ const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
   behind: { middle: -0.36, bend: 4, floorAt: 0.6 },
 };
 
-/** Dribbling for show the feet keep stepping, and the ball goes this much farther ahead of them, in meters. */
-const CLEAR = 0.08;
+/** Played with in front of a stepping foot, the ball passes the middle this much farther ahead, in meters. */
+const CLEAR_OF_FEET = 0.08;
 
 /**
  * Through the legs the ball comes from in front and goes on under the front thigh: this far behind the middle of the body on the
@@ -502,7 +502,7 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     const tucked = lerp(ahead, DRIBBLE.forwardGuarded, p.guarded);
     // On its way to the other hand the ball passes the body, never through it.
     const { bend } = WAYS[p.cross];
-    const middle = WAYS[p.cross].middle + (p.flourish === 'front' ? CLEAR : 0);
+    const middle = WAYS[p.cross].middle + (p.flourish === 'front' ? CLEAR_OF_FEET : 0);
     const between = lerp(middle, tucked, Math.abs(p.handSide) ** bend);
     const there = p.handSide * p.ballHand;
     const plays = p.flourish === 'between' || comesBack(p);
@@ -534,9 +534,9 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       const holds = smooth((t - from) / 0.2) * (1 - smooth((t - pulls) / (1 - pulls)));
       forward = lerp(forward, SPIN.hip.forward, holds);
       side = lerp(side, SPIN.hip.side * p.handSide, holds);
-      // A bounce lands ahead of the feet, not on them.
+      // A bounce lands ahead of the feet, not on them, and is out there before it gets down to the knees.
       const crosses = p.spinCross && t < SPIN.crossUntil ? 1 - Math.abs(p.handSide) ** 4 : 0;
-      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), back ? 0 : Math.max(s, crosses));
+      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), back ? 0 : Math.max(smooth(s / 0.65), crosses));
     }
     // The height of a bounce is that of the hand already.
     up = (BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s)) / size;
