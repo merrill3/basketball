@@ -4,6 +4,20 @@ Written 30 December, on the combined version f6255fb. For whoever goes on with h
 moving `main`. What the owner decided stands in `CLAUDE.md`; this page only says how it is built, what breaks easily and what is
 half done.
 
+## Who gets what
+
+It holds from the day the owner says that the characters session rests. The rules page has the split; this is where to read.
+
+| Part | Goes to | Read here |
+| --- | --- | --- |
+| Motion and skeleton: `src/render/characters/` outside `shape/` | Bodies | How the motion is built; Size, skeleton and looks; Fragile; Measuring |
+| The crowd: `src/render/crowd/`, one mesh with the people at the sides in it | Bodies | The people at the sides |
+| Where the people at the sides stand: `cast.ts`, `places.ts`, for the full court | Yard, telling Bodies first | The people at the sides |
+| The figures in the tower windows: `neighbors.ts`, `lookouts.ts` | Yard | Half done or waiting, last point |
+| Who the people are: `src/people.ts`, their values in `src/config.ts`, the win table in the README | The new session for traits and difficulties | `BUILDS` and `OPPONENT` in `src/config.ts`; measure with `npm run sim -- 500` |
+| Moving `main` | Bodies | Moving `main` |
+| The fake stop, the third step of the dribbling | Bodies for the motion, the new session for what it does | Half done or waiting |
+
 ## How the motion is built
 
 Nothing is a recorded animation. The simulation says where a player is and what they do; the drawn body is worked out anew for
@@ -46,8 +60,8 @@ order (`Mover.update`):
 - **`isCut` in `mover.ts`** has to notice when a player is put somewhere else, or feet and braid fly across the court.
 - **`left` and `right`:** stances are written for the ball in the right hand and mirrored for the left. Vasyl is left-handed.
 - **The leg test does not cover Zlata:** `tests/figure.test.ts`, "keep the leg on the side of the ball out of its way".
-- **Being fooled has no picture.** A crossover on the beat (`caught`) and a first step that was believed (`fooled`) only make legs
-  slower. Only a stumble is drawn, and at the size of play it is a small wobble.
+- **Being fooled has no picture in a game.** A crossover on the beat (`caught`) and a first step that was believed (`fooled`) only
+  make legs slower. The mannequin in Dribbling practice shows it (`doll.ts`), the people do not. Only a stumble is drawn, and at the size of play it is a small wobble.
 - **Known and left:** in some spins the palm is over 20 cm from the ball for a few pictures; the player's hand on the hip in `sky`
   is partly under the shirt.
 
@@ -122,7 +136,8 @@ If something is broken after a release: the way back is a new commit that undoes
 - The people at the sides of the full court: see above.
 - A dribble that fakes a stop (step 3 of the dribbling): only after the owner has played the shoulder fake and says yes.
 - The mannequin swings like a doll on loose strings when it is fooled: `motion/doll.ts`, only with `strings` in its style, only in the
-  round 'dribbling', begun by the event `fooled`. Built before that round was in the rules: look at it again in the finished one.
+  round 'dribbling', begun by the event `fooled`. Tried with the rules of the round (32620a2), as stills: look at it again in
+  the finished one.
 - How everybody plays, then difficulties: not begun, on the owner's word.
 - Ihor's new face is with the bodies session; look at the celebrations again afterward.
 - The window figures of the old title (`src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title part of
