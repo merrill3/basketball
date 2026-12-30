@@ -71,6 +71,10 @@ One step at a time, with a version to play after each.
 - An idea for the owner some day, from look and interface: stamina as the ring under your feet, which would empty
   that corner of the glass. It goes against a decision on the rules page, so it is only an idea.
 
+- With a defender 1.3 m away, the ball passes through the dribbler's own leg in about one case in seven during
+  dribbles on the spot (worst Halyna, Ostap, Vasyl, Marko). The leg test only has the defender at 2.8 m, so it never
+  saw it. Looks only. To be mended in the tight-dribble step, with the close defender added to the test.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
