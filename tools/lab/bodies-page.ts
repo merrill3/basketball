@@ -5,6 +5,7 @@ import { BODIES } from '../../src/sim/body.ts';
 import { idleInput } from '../../src/sim/types.ts';
 import { BONE } from '../../src/render/characters/bones.ts';
 import { Character } from '../../src/render/characters/character.ts';
+import { SHOWS } from '../../src/render/characters/motion/shows.ts';
 import { OUTFITS } from '../../src/render/characters/shape/outfits.ts';
 import { bodyOf } from '../../src/render/characters/shape/body.ts';
 import { DRAFTS } from './drafts.ts';
@@ -45,6 +46,8 @@ const MOMENTS = {
   dunk: { offense: 'actor', gap: 9, seconds: 0.3, from: 6.5, actor: (g, t, id) => ({ moveZ: -1, sprint: true, shoot: t > 0.35 }), then: (p) => p.shotKind !== null && p.shotProgress > 0.8 && p.y > 0.2 },
   // What they do with the ball after a win, this long after they have it.
   prize: { offense: 'actor', seconds: 2.5, prize: true },
+  // Any celebration by its name in shows.ts, `show:slap`, this long after it began.
+  show: { offense: 'other', seconds: 1, dead: true },
   // Right in front of the people at the fence, so that the two ways of drawing can be compared.
   crowd: { offense: 'other', gap: 9, seconds: 1.5, dead: true, from: -1.2 },
 };
@@ -87,7 +90,8 @@ function prized(who, id) {
 /** Puts somebody into a moment. `seconds` plays on longer or shorter than usual. */
 export function pose(person, name, seconds) {
   person = dressed(person);
-  const moment = MOMENTS[name];
+  const [kind, show] = name.split(':');
+  const moment = MOMENTS[kind];
   const id = person === 'you' ? 0 : 1;
   stage.setOpponent(id === 0 ? 'tymko' : person);
   stage.setShot('play');
@@ -110,6 +114,10 @@ export function pose(person, name, seconds) {
   at = { game, moment, id, views: new ViewBuffer(game), view: null };
   at.views.capture(game);
   if (moment.prize) for (let i = 0; i < 1200 && at.game.prize?.stage !== 'show'; i++) step(0);
+  if (show) {
+    for (let i = 0; i < 70; i++) step(0);
+    character().mover.mood.begin(SHOWS[show]);
+  }
   let t = 0;
   const end = seconds ?? moment.seconds;
   for (; t < end - 1e-6; t += DT) step(t);
