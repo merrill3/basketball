@@ -358,6 +358,7 @@ export const LESSONS: readonly Lesson[] = [
     chapter: 1,
     name: 'Rebound',
     say: { touch: 'A shot missed? One tap on Rebound sends you after the ball.', keys: 'A shot missed? One tap on Space sends you after the ball.' },
+    also: 'That is Rebound help. Settings turn it off.',
     draw(b) {
       b.them((p) => {
         ground(238)(p);
