@@ -76,6 +76,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   (player friendly, Marko with a grin and a small chin beard, Ihor with a full red beard); new hair comes with the
   heads. Ihor is at 21,828 triangles of 22,000. In before the freeze. The owner has seen the drafts, not yet the
   finished faces in the game. Next question from bodies: finer eyes for Halyna, Vasyl, Tymko and Ostap.
+- **Yard piece 1, the light, built but NOT combined (2b77f39 on its branch): for the release after.** The sun
+  sinks from 17:00 to 22:00 with the score or the clock, then the lamp. Not judged by the owner. Beyond the
+  sentence and for the owner to see: bluer green on today's court with whiter lines, a moon, thinner wire, fresher
+  colors on walls and garages, darker pages. Cost: 175,878 triangles (170,419), 45 calls. When combined: line 23 of
+  the rules page (light.ts is src/render/daylight/ then), and its finds: glowing towers and the moon pull the eye
+  at night; the ball is hard to find in front of post and crowd. Not tested: whether moving light stutters on a
+  phone.
 - **Freeze, by the owner's word (30 December, before going to sleep): "Lets automatically freeze it after
   dribbling practice ends."** When Dribbling practice is combined, the orchestrator names one commit, nothing more
   goes into it, full tests and the installed-app check run on it. Going live still needs the owner's yes to that
