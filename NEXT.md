@@ -27,8 +27,9 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title and the five improvements (How to play, Settings, pause, results, the
-  corners during play) are built and combined. The owner has not judged them yet.
+- **Look and interface:** the hopscotch title and the first five improvements are combined; the owner kept the pause
+  from above and has not judged the rest. Now: the stamina bar goes, since the ring under the player shows it, and
+  a second round of five improvements, with the same limits.
 
 ## To come back to
 
@@ -68,8 +69,6 @@ One step at a time, with a version to play after each.
   part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
 
 - At the start of a game on 780 x 360 the opponent is cut off at the top edge while the camera comes down (gameplay).
-- An idea for the owner some day, from look and interface: stamina as the ring under your feet, which would empty
-  that corner of the glass. It goes against a decision on the rules page, so it is only an idea.
 
 - With a defender 1.3 m away, the ball passes through the dribbler's own leg in about one case in seven during
   dribbles on the spot (worst Halyna, Ostap, Vasyl, Marko). The leg test only has the defender at 2.8 m, so it never

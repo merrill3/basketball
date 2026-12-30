@@ -93,7 +93,9 @@ of the game, and nobody notices.
   practiced in practice modes.
 - Guard (hold the big button on defense) stays.
 - During a game the display belongs to the yard: scores and clock on one old electronic scoreboard on the
-  backboard, words in worn chalk on the court. On the glass only stamina, Pause, the buttons and one short line.
+  backboard, words in worn chalk on the court. On the glass only Pause, the buttons and one short line.
+  Stamina is the ring under your player; there is no bar.
+- The pause shows the frozen game from straight above.
 - Zlata stays strong for now.
 - The title is a chalk hopscotch seen from above. What it explains or lets you set lives in one place each:
   How to play, or Settings. No brown boxes, nothing flashy. No names in the boxes: the name shows once one is picked.
