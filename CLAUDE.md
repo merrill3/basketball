@@ -1,6 +1,6 @@
 # How we work on Eleven Floors
 
-DRAFT, not yet approved by the owner. Until it is, nothing here binds anybody.
+First version, in force since 30 December. The owner asked for it and may change any line.
 
 Every session reads this page before each step. If something here is wrong or in the way,
 say so to the orchestrator instead of working around it.
@@ -28,7 +28,8 @@ The owner may ask for it another way.
 ## Staying in sync
 
 1. **One version with everything.** The orchestrator combines all three branches into
-   `claude/audit` and makes one test page from it. The owner judges only that page and the live game.
+   `claude/audit` and makes one test page from it, "Eleven Floors: everything so far". The owner
+   judges a finished step there. A session's own test page is for trying something before it is finished.
 2. **Before a step:** bring `claude/audit` into your branch. Never start a step on a base that lacks
    somebody's finished step.
 3. **After a step:** tests and typecheck pass, push, and send the orchestrator one message: the commit,
@@ -37,7 +38,8 @@ The owner may ask for it another way.
 5. **When two changes clash,** the two sessions settle it by message, and the orchestrator decides if
    they cannot. A clash about taste goes to the owner as one question.
 6. **Live:** `main` changes only from the combined version, only when the owner says yes, and only
-   when every test passes.
+   when every test passes there. The characters session moves `main` forward to the commit the
+   orchestrator names, and changes nothing else on the way.
 7. `NEXT.md` and this page are changed by the orchestrator alone. Send it what should go in.
    `README.md` and `DECISIONS.md`: add your own lines; do not rewrite others'.
 
