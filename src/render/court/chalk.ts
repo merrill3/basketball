@@ -9,6 +9,7 @@ import { LooseBall } from '../loose.ts';
 import type { Call } from '../stage.ts';
 import { crossHint, crossWord, floorWord, guardHint, tryWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
+import { groundOf } from './bends.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
 import { floorPaint } from './floor-paint.ts';
 import { FREE_THROW_CIRCLE } from './ground-shader.ts';
@@ -38,6 +39,8 @@ const WARNING = 1.1;
 const LOW = 80;
 /** And so far from the sides on an upright phone, where a turn takes it out sooner, as a share of the width. */
 const TURNS = 0.2;
+/** In Dribbling practice the camera comes after you to the side: so much farther from the sides of the picture and from the thumbs, in pixels. */
+const SWINGS = 45;
 /** Free space between the feet and the word, in meters. */
 const BESIDE = 0.75;
 /** What it costs to lie on a line along the whole word, in pixels, and at how many places that is looked at. */
@@ -70,6 +73,31 @@ const around =
     x: x + Math.cos(yaw) * right - Math.sin(yaw) * away,
     z: z - Math.sin(yaw) * right - Math.cos(yaw) * away,
   });
+
+/** A round piece of a drawing on the court, in meters. */
+type Round = Place & { r: number };
+
+/** Steps outward to get past a drawing, or back in over it, where an upright phone has no room beside it. In meters. */
+const OUTWARD = [0, 0.25, 0.5, 0.75, 1, 1.25, -0.25, -0.5, -0.75, -1, -1.25, -1.5, -1.75, -2, -2.25] as const;
+/** So much ground stays free between a word and a drawing, in meters, and what a meter over it costs. */
+const APART = 0.12;
+const OVER = 900;
+
+/** So much of a line's height is paper without chalk, above and below the letters. */
+const BLANK = 0.4;
+
+/** What it costs a word there that it lies on a drawing. */
+function covers(spot: Place, yaw: number, wide: number, tall: number, drawn: readonly Round[]): number {
+  let deepest = 0;
+  for (const { x, z, r } of drawn) {
+    const [dx, dz] = [x - spot.x, z - spot.z];
+    const right = Math.abs(dx * Math.cos(yaw) - dz * Math.sin(yaw)) - wide / 2;
+    const away = Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw)) - tall / 2;
+    const gap = Math.hypot(Math.max(0, right), Math.max(0, away)) + Math.min(0, Math.max(right, away));
+    deepest = Math.max(deepest, r + APART - gap);
+  }
+  return OVER * deepest;
+}
 
 /** How wide a word is on the screen, in pixels. */
 const widthIn = ({ width, height }: Picture): number => Math.min(clamp(height * SHARE, ...SIZE), width * NARROW);
@@ -137,6 +165,8 @@ class FloorWord {
   private readonly point = new Vector3();
   /** The picture is about to change: the ball is on its way, or changes hands. */
   private moves = false;
+  /** So many pixels the picture may still move to the side. */
+  private swings = 0;
   /** What a pixel under the thumbs costs. */
   private clear = 1;
   /** What the best spot so far costs. */
@@ -171,20 +201,24 @@ class FloorWord {
     return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
   }
 
-  /** Beside the feet, where there is most room for it: off the others, off the thumbs and inside the picture. Or only on one side, 1 for the right. */
-  placeBeside(feet: Place, others: readonly Place[], picture: Picture, only?: 1 | -1): void {
+  /** Beside the feet, where there is most room for it: off the others, off the thumbs and inside the picture. Or only on one side, 1 for the right. Farther out if a drawing lies there. */
+  placeBeside(feet: Place, others: readonly Place[], picture: Picture, only?: 1 | -1, drawn: readonly Round[] = []): void {
     const at = around(feet, picture.yaw);
     const scale = this.scaleAt(feet, picture);
     this.least = Infinity;
     this.moves = false;
-    this.clear = 1;
+    this.swings = drawn.length ? SWINGS : 0;
+    this.clear = drawn.length ? 2 * CLEAR : 1;
     for (const size of [1, 0.82]) {
       const full = widthIn(picture) * size;
       const { wide, tall } = this.sized(full, scale);
       for (const side of only ? [only] : [-1, 1]) {
         for (const up of [-0.6, -0.3, 0, 0.35, 0.8, 1.2]) {
-          const cost = (1 - size) * 150 + Math.abs(up) * 70;
-          this.consider(at(side * (BESIDE + wide / 2), up * tall), wide, tall, full, cost, others, [], picture);
+          for (const out of drawn.length ? OUTWARD : [0]) {
+            const spot = at(side * (BESIDE + out + wide / 2), up * tall);
+            const cost = (1 - size) * 150 + Math.abs(up) * 70 + Math.abs(out) * 40 + covers(spot, picture.yaw, wide, tall - (tall / this.lines) * BLANK, drawn);
+            this.consider(spot, wide, tall, full, cost, others, [], picture);
+          }
         }
       }
     }
@@ -197,6 +231,7 @@ class FloorWord {
     // A single short word would be as tall as two at the same width.
     const full = widthIn(picture) * WARNING * (this.lines > 1 ? 1 : clamp(this.letters * EACH, ...SIDE_BY_SIDE));
     this.moves = true;
+    this.swings = 0;
     this.clear = clear;
     this.least = Infinity;
     for (const sideways of [-3.5, -2.5, -1.2, 0, 1.2, 2.5, 3.5]) {
@@ -244,10 +279,10 @@ class FloorWord {
     const x0 = near.x - full / 2;
     const x1 = near.x + full / 2;
     // The camera still turns and comes down after the ball.
-    const aside = !this.moves ? 8 : width < height ? width * TURNS : 30;
+    const aside = !this.moves ? 8 + this.swings : width < height ? width * TURNS : 30;
     const low = this.moves ? LOW : 14;
     cost += 3 * (Math.max(0, aside - x0) + Math.max(0, x1 - width + aside) + Math.max(0, near.y - height + low));
-    if (near.y > height - THUMBS.up) cost += this.clear * (Math.max(0, THUMBS.left - x0) + Math.max(0, x1 - width + THUMBS.right));
+    if (near.y > height - THUMBS.up) cost += this.clear * (Math.max(0, THUMBS.left + this.swings - x0) + Math.max(0, x1 - width + THUMBS.right + this.swings));
     // Behind the mesh of the fence, or under the people beside the court, nobody can read it.
     for (const end of [-1, 1]) {
       const edge = at((end * wide) / 2, tall / 2);
@@ -360,6 +395,7 @@ export class Chalk {
     this.left = Math.max(0, this.left - dt);
     // The other two parts are about what the bot does, so their words lie at its feet.
     const part = view.round?.part;
+    const snake = part === 'dribbling' ? groundOf(view.round!.tries) : [];
     const byBot = part === 'defense' || part === 'dribbling';
     for (const e of events) {
       if (byBot && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
@@ -368,10 +404,10 @@ export class Chalk {
         if (part === 'dribbling') {
           this.note.write(crossWord(e.try));
           // You come back from the side you pushed to, so the word lies there. Without a Cross you are still out there, near
-          // the thumb, and it lies toward the middle.
+          // the thumb, and it lies past the middle.
           const back = events.some((each) => each.type === 'crossover' && each.player === 0);
-          if (back) this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, e.try.side);
-          else this.note.placeBeside(you, [bot], picture, e.try.side === 1 ? -1 : 1);
+          const side = back ? e.try.side : e.try.side === 1 ? -1 : 1;
+          this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, side, snake);
         } else {
           this.note.write(tryWord(e.try));
           this.note.placeBeside(bot, [you], picture);
@@ -397,7 +433,7 @@ export class Chalk {
       const asked = view.round!.tries.length % 2 ? -1 : 1;
       const side = part !== 'dribbling' ? undefined : hint === 'Cross' ? (you.wantX > 0 ? -1 : 1) : asked;
       // The bot of Dribbling stands a little aside, and the word would lie on your shoes.
-      this.hint.placeBeside(side ? { x: you.x, z: bot.z } : bot, [you], picture, side);
+      this.hint.placeBeside(side ? { x: you.x, z: bot.z } : bot, [you], picture, side, snake);
     }
     this.hinted = hint;
     // It is gone at once when you did it, so that the word for the try has the place to itself.
