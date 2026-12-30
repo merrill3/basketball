@@ -18,12 +18,14 @@ export interface Figure {
   bust: readonly Hill[];
   /** How dark the shade under it is on the cloth, 0 to 1. */
   shade: number;
+  /** At which height, if it is not under a woman's chest. */
+  under?: number;
   arm?: readonly Slice[];
   leg?: readonly Slice[];
   /** Lower edge, the dip of the neckline in front, the height under the arm, and how far out the straps sit. */
   bra: { low: number; neck: number; side: number; strap: number };
   /** A sleeveless jersey instead, with a V at the neck and tucked into the shorts: how loose it is, and the color of its collar. */
-  jersey?: { loose: number; trim: number };
+  jersey?: { loose: number; trim: number; /** The armholes have an edge of that color too, for bare arms. */ armholes?: boolean };
   /** Upper edge of the waistband, the hem, how loose the legs are at the hip and at the hem, and the thigh in them. */
   shorts: { waist: number; hem: number; ease: number; flare: number; /** How much higher the hem is on the outer side. */ rise?: number };
   /** A short pleated skirt over them: its hem, and how far it stands off there. */
@@ -148,7 +150,7 @@ function bridge(body: Form, turn: number, waist: number): (y: number) => number 
 }
 
 /** Falls from the chest to the waistband instead of clinging to every hollow, and bunches up a little above it. */
-function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: Figure, { loose, trim }: NonNullable<Figure['jersey']>, body: Form): void {
+function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: Figure, { loose, trim, armholes }: NonNullable<Figure['jersey']>, body: Form): void {
   const TURNS = turnsOf(sculpt, own);
   const { low, neck } = own.bra;
   /** The collar: a V in front, straight as seen from there, and close to the neck at the sides and behind. */
@@ -185,8 +187,17 @@ function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: 
   const rows = [...steps.map((t) => row(t)), ...(sculpt.rough ? [] : [row(1, 0.002, 0.1), row(1, 0.0025, 0.55), row(1, 0.002, 1), row(1, -0.007, 0.8)])];
   sculpt.skin(rows.map((r) => TURNS.map(r)), rows.map((_, i) => (i < steps.length ? panel : i < rows.length - 1 ? trim : dark)), {
     across: 1, every: 1, soft: 0.7, hollows: 0.9,
-    tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - 1.325) / 0.035) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
+    tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - (own.under ?? 1.325)) / 0.035) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
   });
+  if (!armholes || sculpt.rough) return;
+  // A band around each armhole, a little wider than the arm that comes out of it.
+  for (const s of [-1, 1]) {
+    const ring = (size: number, off: number): Corner[] => Array.from({ length: 22 }, (_, i) => {
+      const a = (i / 22) * Math.PI * 2;
+      return { ...body.at(s * (94 + 44 * size * Math.sin(a)) * DEGREE, 1.502 + 0.108 * size * Math.cos(a), off), over: OVER.bra * 1.3 };
+    });
+    sculpt.skin([ring(1.05, 0.004), ring(1.04, loose + 0.009), ring(0.9, loose + 0.009), ring(0.88, 0)], [trim, trim, trim, trim], { across: 1, every: 1, soft: 0.7, hollows: 0 });
+  }
 }
 
 /** Close to the body, cut round in front and to a racer back, with two straps over the shoulders. */
