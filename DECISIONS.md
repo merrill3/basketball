@@ -511,3 +511,5 @@ are in [`src/config.ts`](src/config.ts).
 - In a round of shooting practice only Shoot is awake, and you are walked from place to place. Moving would change the kind of
   shot and with it the right moment, and a resting thumb drifts. The game itself sees to that, so no key gets around it. The
   basket keeps its usual chances: practice shows whether the release was good, not that it goes in.
+- Zlata has 3 cm more leg and as much less trunk (`legs` in `STYLES`, on the body of 1.92 m), at the same height and reach: the
+  picture changes, the rules do not. In a deep crouch the hips still get as low as anybody's, so a slap on the floor reaches it.
