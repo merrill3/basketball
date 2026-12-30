@@ -10,7 +10,7 @@ import { fenceMetal } from './fence.ts';
 import { groundMarks } from './ground-marks.ts';
 import { Ground } from './ground.ts';
 import { Hoop, pole } from './hoop.ts';
-import { Slate } from './slate.ts';
+import { Scoreboard } from './scoreboard.ts';
 import { LampLight, lampPost } from './lamp.ts';
 import { Net } from './net.ts';
 import { Trail } from './trail.ts';
@@ -30,7 +30,7 @@ export class Court {
   private readonly chainLink = new ChainLink();
   private readonly hoop = new Hoop();
   /** Hung on the board, so it shakes with it. */
-  private readonly slate = new Slate();
+  private readonly scoreboard = new Scoreboard();
   private readonly net = new Net(this.hoop.ring.matrixWorld);
   private readonly ball = new Ball();
   private readonly trail = new Trail();
@@ -44,7 +44,7 @@ export class Court {
     // Low things and the lamp's own pole throw no shadow anyone would miss.
     const low = new Mesh(merge([...curb(), ...weeds(), ...manhole(), ...lampPost()]), solid);
     low.receiveShadow = true;
-    this.hoop.group.add(this.slate.group);
+    this.hoop.group.add(this.scoreboard.group);
     this.group.add(this.ground.mesh, metal, low, this.hoop.group, this.net.mesh, this.ball.mesh, this.lamp.group);
     // Half see-through things are drawn after everything else in the yard, the farther ones first.
     [this.marks, this.chainLink.mesh, this.trail.mesh, this.dust.mesh].forEach((mesh, i) => {
@@ -62,7 +62,7 @@ export class Court {
   update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, gameDt: number): void {
     this.ground.update(view, events, gameDt);
     this.hoop.update(events, gameDt);
-    this.slate.update(view, gameDt);
+    this.scoreboard.update(view, gameDt);
     this.net.update(view.ball, events, this.hoop.ring.matrixWorld, this.hoop.moving, gameDt);
     this.ball.update(view, gameDt);
     this.trail.update(view, gameDt);

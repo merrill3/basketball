@@ -108,8 +108,6 @@ interface Picture {
  */
 class FloorWord {
   readonly mesh: Mesh;
-  /** Where it lies on the screen when it is written. */
-  readonly box: Box = { left: 0, right: 0, top: 0, bottom: 0 };
   private readonly ink: CanvasRenderingContext2D;
   private readonly texture: CanvasTexture;
   private readonly material: MeshLambertMaterial;
@@ -234,12 +232,21 @@ class FloorWord {
       const them = this.onScreen(other, picture);
       if (them.x > x0 - 15 && them.x < x1 + 15 && them.y > top.y - 10) cost += 60;
     }
-    for (const box of taken) if (x0 < box.right && x1 > box.left && top.y < box.bottom && near.y > box.top) cost += 400;
+    for (const box of taken) if (x0 < box.right && x1 > box.left && top.y < box.bottom && near.y > box.top) cost += 2000;
     if (cost >= this.least) return;
     this.least = cost;
     this.mesh.position.set(spot.x, LIFT, spot.z);
     this.mesh.scale.set(wide, 1, tall);
-    Object.assign(this.box, { left: x0, right: x1, top: top.y, bottom: near.y });
+  }
+
+  /** Where it lies on the screen now. The camera may have turned since it was written. */
+  boxIn(picture: Picture): Box {
+    const { position, scale, rotation } = this.mesh;
+    const at = around(position, rotation.y);
+    const corners = [-0.5, 0.5].flatMap((x) => [-0.5, 0.5].map((z) => this.onScreen(at(x * scale.x, z * scale.z), picture)));
+    const xs = corners.map((corner) => corner.x);
+    const ys = corners.map((corner) => corner.y);
+    return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
   }
 
   /** How much of the word lies on a court line, from 0 to 1. `at` takes shares of its width and height. */
@@ -315,27 +322,29 @@ export class Chalk {
     for (const e of events) {
       // A block says enough by itself.
       if (e.type !== 'shot' || e.player !== 0 || e.shot.blocked) continue;
+      this.callLeft = this.loose = 0;
       this.note.write(floorWord(e.shot));
       this.note.placeBeside(e.shot.kind === 'dunk' ? LANDING : view.players[0], [view.players[1]], picture);
       this.left = FEEL.feedbackTime;
     }
     this.note.show(clamp01(this.left / FADES) * clamp01((FEEL.feedbackTime - this.left) / COMES));
 
-    this.callLeft = Math.max(0, this.callLeft - dt);
-    if (this.called !== '') {
+    // One word at a time beside the note: a ball that is loose matters more than any call.
+    const loose = this.ball.watch(view, dt) && view.ball.owner === null;
+    this.callLeft = loose ? 0 : Math.max(0, this.callLeft - dt);
+    const taken = this.note.mesh.visible ? [this.note.boxIn(picture)] : [];
+    if (this.called !== '' && !loose) {
+      this.loose = 0;
       this.call.write(inTwo(this.called));
-      this.called = '';
-      const taken = [this.left > 0 ? this.note.box : null, this.loose > 0 ? this.warning.box : null].filter((box) => box !== null);
       this.call.placeNear(view.players[0], view.players, taken, picture);
       this.callLeft = this.callTime;
     }
+    this.called = '';
     this.call.show(clamp01(this.callLeft / FADES) * clamp01((this.callTime - this.callLeft) / COMES));
 
-    const loose = this.ball.watch(view, dt);
     if (loose && !this.wasLoose) {
       const { x, z } = view.ball;
       const inside = { x: clamp(x, -COURT.halfWidth, COURT.halfWidth), z: clamp(z, COURT.baselineZ, COURT.topZ) };
-      const taken = [this.left > 0 ? this.note.box : null, this.callLeft > 0 ? this.call.box : null].filter((box) => box !== null);
       this.warning.placeNear(inside, view.players, taken, picture);
       this.loose = 0;
     }

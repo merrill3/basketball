@@ -395,13 +395,13 @@ are in [`src/config.ts`](src/config.ts).
 
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
-- What can be drawn in the yard is drawn there, in one chalk. The upper edge only keeps stamina, pause and one line that
+- What can be drawn in the yard is drawn there: words in chalk, numbers on the scoreboard. The upper edge only keeps stamina, pause and one line that
   says why something happened: that is too long for the court.
-- Scores and clock stand together on the backboard, on three boards: yours on yellow, the seconds on dark, theirs on
-  red. On one board the three numbers ran together. You look there when you shoot, and the clock never left the picture
-  in tests. For a while the scores lay inside the arc, where players stood on them and thumbs covered them. A score that
-  changes trades its colors for a moment, and so does the clock in its last four seconds. The lit floors show the score
-  as well: points past the eleventh floor light a lamp on the roof each.
+- Scores and clock stand together on the backboard: an old electronic scoreboard, yours on the left, theirs on the
+  right. You look there when you shoot, and the clock never left the picture in tests. Drab metal, rust and dull lamps
+  of one color; a faded stripe of paint under each score says whose it is. Its lamps get dim but never go out, because
+  then an eight would read as a six. A new score blinks, and so does the clock in its last four seconds. The lit floors
+  show the score as well: points past the eleventh floor light a lamp on the roof each.
 - Short calls like "Stolen" lie near you, off other words.
 - "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
   seen, but not always that the ball is still in play.
