@@ -34,7 +34,7 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - **Dribbling (gameplay with characters), three steps:** (1) lower and quicker with a defender close: built and
   combined. Leftovers, looks only: in some spins the palm is over 20 cm from the ball for a few frames, and one
   spin direction has the ball near a leg. On Easy, Zlata takes the ball a little more often from somebody who stands
-  still (60 -> 66 %). (2) in work by the owner's word ("go on with the next step"), not part of the release unless they say so. First step, shoulder fake by Cross, crossover out of it; a fake
+  still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Full court lying across (look and interface leads), decided by the owner, after the release:** our half court is
