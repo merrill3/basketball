@@ -80,7 +80,7 @@ export const STANCES = {
     chest: [-0.28, 0.4, 0.04],
     feet: [0.225, 0.19, 0.24],
     right: { hand: [0.14, -0.36, 0.28], elbow: [0.7, 0.1, -1], twist: 1.4, curl: 0.2 },
-    left: { hand: [0.12, -0.28, 0.3], elbow: [0.9, -0.5, -0.3], twist: 0.9, curl: 0.35 },
+    left: { hand: [0.05, -0.1, 0.36], elbow: [0.8, -1, -0.1], twist: 0.8, bend: 0.05, curl: 0.4 },
   }, stand),
 
   /** A defender within reach: deep, wide, bent over the ball by the back foot, the off forearm out as a bar. */
@@ -92,7 +92,7 @@ export const STANCES = {
     nod: -0.08,
     feet: [0.3, 0.3, 0.3],
     right: { hand: [0.16, -0.4, 0.14], elbow: [0.8, 0.1, -1], twist: 1.4, curl: 0.2 },
-    left: { hand: [0.12, -0.05, 0.36], elbow: [1, -0.25, 0.1], twist: 1.1, bend: 0.1, curl: 0.6 },
+    left: { hand: [0.12, 0, 0.37], elbow: [0.8, -1, 0.1], twist: 0.7, bend: 0, curl: 0.6 },
   }, stand),
 
   /** The back on the defender: low and wide, the ball on the long arm on the far side, the other elbow feels for them. */
