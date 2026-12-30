@@ -4,7 +4,7 @@ import { BONE, HAIR_BONE, HAIR_BONES } from '../bones.ts';
 import type { Face } from './face.ts';
 import { darker as darkened, headOf } from './face.ts';
 import type { Form } from './form.ts';
-import { hairJoints } from './hair.ts';
+import { braid, hairJoints } from './hair.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Sculpt, Skin } from './sculpt.ts';
 import { round } from './sculpt.ts';
@@ -28,12 +28,16 @@ export interface Coiffure {
   /** Hair the sun has bleached: how much lighter the strands around the face are. */
   sun?: number;
   band?: number;
+  /** Drawn back low and braided, instead of tied up high. */
+  braid?: boolean;
   /** Worn open instead of tied: how low it hangs at the sides and at the back. */
   open?: { side: number; back: number };
 }
 
 /** Hair drawn back runs together here. */
 const TIE = new Vector3(0, 1.892, 0.1);
+/** And here for a braid. */
+const LOW_TIE = new Vector3(0, 1.8, 0.115);
 const MIDDLE = new Vector3(0, 1.8, 0.01);
 
 export function coiffure(sculpt: Sculpt, outfit: Outfit, face: Face, own: Coiffure): void {
@@ -44,7 +48,7 @@ export function coiffure(sculpt: Sculpt, outfit: Outfit, face: Face, own: Coiffu
   const turns = Array.from({ length: n }, (_, i) => ((i / n) * 360 + 180) % 360 - 180);
   // Nobody's hairline is drawn with a ruler.
   const edge = turns.map((d) => heightAt(own.line, Math.abs(d)) + (sculpt.fine ? 0.0022 * Math.sin(d * 0.31) + 0.0018 * Math.sin(d * 0.83 + 1) : 0));
-  const axis = TIE.clone().sub(MIDDLE).normalize();
+  const axis = (own.braid ? LOW_TIE : TIE).clone().sub(MIDDLE).normalize();
   const right = new Vector3(1, 0, 0);
   const up = new Vector3().crossVectors(axis, right);
   const p = new Vector3();
@@ -88,7 +92,8 @@ export function coiffure(sculpt: Sculpt, outfit: Outfit, face: Face, own: Coiffu
     });
   }
   if (!sculpt.rough) for (const lock of own.locks) for (const s of [-1, 1]) if (lock.path[0][0] * s > 0 || lock.path[0][0] === 0) strandOf(sculpt, head, lock, paint);
-  if (own.open) open(sculpt, outfit, own, head);
+  if (own.braid) braid(sculpt, outfit);
+  else if (own.open) open(sculpt, outfit, own, head);
   else tail(sculpt, outfit, own);
 }
 

@@ -206,7 +206,7 @@ const KNEE_PAD: Slice[] = [
 
 function kneePad(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const color = outfit.kneePads ?? outfit.skin;
-  const pad = rings(KNEE_PAD, side, JOINT.hip, { amount: 1, off: sculpt.fine ? 0.006 : 0, paint: () => color });
+  const pad = rings(KNEE_PAD, side, JOINT.hip, { amount: outfit.figure ? 0.93 : 1, off: sculpt.fine ? 0.006 : 0, paint: () => color });
   // Drawn a little in front, or the skin pokes through where the knee bends.
   sculpt.loft(LEG_SHAPE, pad.map((ring) => ({ ...ring, over: 0.02 })));
 }

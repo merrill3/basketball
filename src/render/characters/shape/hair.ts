@@ -164,7 +164,7 @@ function headband(sculpt: Sculpt, paint: number): void {
 }
 
 /** Two strands that cross over and over, thinner toward the end, tied off with a loose tuft. */
-function braid(sculpt: Sculpt, outfit: Outfit): void {
+export function braid(sculpt: Sculpt, outfit: Outfit): void {
   const joints = hairJoints(outfit);
   const place = new Matrix4();
   const turn = new Quaternion();

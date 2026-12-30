@@ -3,6 +3,7 @@ import { PALETTE } from '../../palette.ts';
 import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
+import { LESIA } from './lesia.ts';
 import { ZLATA } from './zlata.ts';
 
 /** You, or whoever stands across from you. */
@@ -263,13 +264,11 @@ export const OUTFITS: Record<Look, Outfit> = {
   // Lesia: ready for anything, down to the knee pads.
   lesia: {
     fine: true,
-    limbs: 0.95,
     trunk: 0.97,
     belly: 1,
     neck: 0.88,
     muscle: 0.5,
     bust: true,
-    narrow: 0.011,
     jaw: 0.83,
     eyes: 1.3,
     brows: 0.65,
@@ -289,12 +288,8 @@ export const OUTFITS: Record<Look, Outfit> = {
     shorts: 0x37302e,
     shortsCut: 0.84,
     shortsStripe: PALETTE.foe,
-    socks: [
-      { color: 0xc9bda6, top: 0.24 },
-      { color: 0xc9bda6, top: 0.24 },
-    ],
-    shoes: { upper: 0xb9ad99, sole: 0x3c3633, accent: PALETTE.foe },
     kneePads: 0x2f2a2b,
+    ...LESIA,
   },
 
   // Zlata: dressed for running, in a sports bra and with the hair out of the way.
