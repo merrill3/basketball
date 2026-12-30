@@ -13,7 +13,7 @@ One step at a time, with a version to play after each.
 
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
-- **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
+- **Parked by the owner:** a calmer camera when the ball changes hands; building practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
 - **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
   at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Games run a little longer (to 11: 2.5
@@ -22,6 +22,8 @@ One step at a time, with a version to play after each.
   dribble is lower and quicker, and the ball does not go through a leg (the owner said yes; in work); (2) first step,
   shoulder fake by Cross right after it, crossover out of it; (3) a fake stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Look and interface, by the owner's word:** draw one plan in pictures of how practice splits into Shooting,
+  Dribbling and Defense. Only the drawing; nothing is built before the owner has seen it.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
 - **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
@@ -30,7 +32,7 @@ One step at a time, with a version to play after each.
   on screen: look and interface, as part of the new settings.
 - **Look and interface:** the hopscotch title and the first round are accepted by the owner ("the screens all stay").
   Combined and waiting for their verdict: no stamina bar (the ring empties toward both sides, red when out of
-  breath), a new app icon and loading picture, "All numbers" as a court with a mark per shot, the level under Rematch.
+  breath), a new app icon and loading picture, the level under Rematch. Kept by the owner: "All numbers" as a court with a mark per shot.
 - **Characters:** the practice bot is a pale mannequin now; combined, waits for the owner's verdict.
 
 ## To come back to
