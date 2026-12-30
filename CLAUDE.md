@@ -96,7 +96,8 @@ of the game, and nobody notices.
   backboard, words in worn chalk on the court. On the glass only stamina, Pause, the buttons and one short line.
 - Zlata stays strong for now.
 - The title is a chalk hopscotch seen from above. What it explains or lets you set lives in one place each:
-  How to play, or Settings. No brown boxes, nothing flashy.
+  How to play, or Settings. No brown boxes, nothing flashy. No names in the boxes: the name shows once one is picked.
+- No single page that is too full. Against a generic look: the second or third idea, in the game's own style.
 - Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
 - Shots: realism before comfort. A perfect release shows that you shot well; it does not promise a basket.
   Chances change smoothly with timing, without steps. The exact curve is still being worked out.
@@ -112,4 +113,5 @@ A session that hears a new decision from the owner sends it to the orchestrator,
 - Never weaken a test to make it pass. If a rule changes on purpose, say so in the commit.
 - A change that moves win, score, block or steal rates comes with measurements, 200 games or more per number.
 - Push only to your own branch. No force-push, no rebase of pushed work, no pull request unless the
-  owner asks. No personal details of the owner and no model names in anything pushed.
+  owner asks. No personal details of the owner and no model names in code, files or the text of a commit.
+  The co-author line at the end of a commit is as each session's own tool asks for it.

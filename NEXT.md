@@ -25,9 +25,10 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the title becomes a chalk hopscotch of eleven boxes seen from above (the owner chose it).
-  A tap on a box brings that neighbor's page. Three parts, each with a version to play: (1) title and neighbor's
-  page, (2) How to play, (3) Settings, drawn from the list of games. The title's camera is on gameplay's ground.
+- **Look and interface:** the hopscotch title, part 1, is built and waits for the owner's verdict. Next, by the owner's
+  word: go through every page and moment as a player would and fix the five things that look most generic or too
+  full. That includes How to play, Settings, the pause and the results. Not part of it: rules, characters, the camera
+  during play, the buttons, practice itself, the title's boxes.
 
 ## To come back to
 
@@ -63,6 +64,9 @@ One step at a time, with a version to play after each.
 - Once the owner has played the hopscotch title and kept it, the lit windows are no longer seen. Then unused, for the
   characters session to remove: the figures in `src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title
   part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
+
+- The phone still remembers the old "scoring" value, which nobody reads any more (look and interface, with the
+  settings). On a neighbor's page Ihor's raised hands may touch the top edge.
 
 ## Seen in real games and still open
 

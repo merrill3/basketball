@@ -59,8 +59,14 @@ const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.0
  * and chest tilted. While the legs push, the hips sink, by this much per radian, and come back up with a spring.
  */
 const LEAN = { carry: 0.42, hips: 0.38, chest: 0.88, sink: 0.3 };
-/** A dribbler who stands rocks from foot to foot: hips to the side in meters, and tilted. More with nobody near. */
-const ROCK = { shift: 0.034, roll: 0.045, chest: 0.05, loose: 0.7 };
+/**
+ * A dribbler who stands carries the weight from foot to foot: hips to the side in meters, and tilted. More with nobody near.
+ * The heel of the foot without weight comes up by this share. While they play with the ball the legs stay out of its way:
+ * then only this share is left.
+ */
+const ROCK = { shift: 0.078, roll: 0.07, chest: 0.09, loose: 0.35, heel: 0.5, plays: 0.4 };
+/** The same for a guard, who has no ball to go along with. */
+const SWAY = { shift: 0.034, roll: 0.045, chest: 0.05 };
 /** All the weight on one leg: hips to that side in meters, tilted, and the chest against it, in radians. */
 const REST = { shift: 0.05, hips: 0.085, chest: 0.06 };
 /**
@@ -141,6 +147,8 @@ export class Mover {
   private lastPhase = 0;
   /** Which foot a standing dribbler rocks on, -1 to 1. */
   private rock = 0;
+  /** 0..1: they rock with a ball of their own, not in front of somebody else's. */
+  private carries = 0;
   private readonly joltX = new Spring();
   private readonly joltZ = new Spring();
   private readonly headYaw = new Spring();
@@ -356,7 +364,7 @@ export class Mover {
   private countBounces(me: PlayerView): void {
     const gone = me.dribblePhase - this.lastPhase;
     this.lastPhase = me.dribblePhase;
-    if (me.dribbling) this.bounces = (this.bounces + gone - Math.floor(gone)) % 2;
+    if (me.dribbling) this.bounces = (this.bounces + gone - Math.floor(gone)) % 4;
   }
 
   /** After a jump shot the arm stays up for a moment, unless the ball is there sooner or the player moves on. */
@@ -428,16 +436,18 @@ export class Mover {
     // So does whoever guards them, in no fixed rhythm: weight that is already moving starts faster.
     const guards = this.posture.guard > 0.3 ? idle * this.posture.guard : 0;
     const beat = view.time * BOUNCE.rate + BOUNCE.uneven * Math.sin(view.time * 1.9 + me.id);
-    const rocks = me.dribbling && me.action === 'free' ? Math.sin(this.bounces * Math.PI) * idle : Math.sin(beat) * guards;
+    const rocks = me.dribbling && me.action === 'free' ? Math.sin((this.bounces * Math.PI) / style.every) * style.sway * (me.flourish || me.coming ? ROCK.plays : 1) * idle : Math.sin(beat) * guards;
     this.rock += (rocks - this.rock) * (1 - Math.exp(-dt * 14));
+    this.carries += ((me.dribbling ? 1 : 0) - this.carries) * (1 - Math.exp(-dt * 9));
+    const { carries } = this;
     pose[P.crouch] += BOUNCE.dip * (0.5 - 0.5 * Math.cos(beat * 2)) * guards;
     pose[P.shiftZ] -= stride.jab * JAB.ahead;
     pose[P.crouch] += stride.jab * JAB.down;
     pose[P.chestPitch] += stride.jab * JAB.chest;
     const easy = me.dribbling ? 1 + ROCK.loose * (1 - this.posture.alert) : 1;
-    pose[P.shiftX] += this.rock * ROCK.shift * lerp(1, BOUNCE.shift, guards) * easy;
-    pose[P.hipRoll] += this.rock * ROCK.roll * easy * style.roll;
-    pose[P.chestRoll] -= this.rock * ROCK.chest * easy * style.roll;
+    pose[P.shiftX] += this.rock * lerp(SWAY.shift * lerp(1, BOUNCE.shift, guards), ROCK.shift, carries) * easy;
+    pose[P.hipRoll] += this.rock * lerp(SWAY.roll, ROCK.roll, carries) * easy * style.roll;
+    pose[P.chestRoll] -= this.rock * lerp(SWAY.chest, ROCK.chest, carries) * easy * style.roll;
     if (me.dribbling && me.action === 'free') {
       pose[P.crouch] += me.ballDown * DIP.crouch;
       pose[P.chestPitch] += me.ballDown * DIP.pitch;
@@ -614,7 +624,7 @@ export class Mover {
     const s = signOf(side);
     m.toMe(f.x, f.y, f.z, goal);
     let yaw = wrapAngle(f.yaw - m.yaw);
-    let pitch = lerp(f.pitch, TIPTOE, this.tiptoe(m)) + mood.hop * 4;
+    let pitch = lerp(f.pitch, TIPTOE, Math.max(this.tiptoe(m), -s * this.rock * ROCK.heel * this.carries)) + mood.hop * 4;
     let flat = f.planted ? 1 : 1 - smooth(f.swing / 0.25);
     if (mood.hop > 0.005) flat = 0;
 
