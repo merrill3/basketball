@@ -524,3 +524,5 @@ are in [`src/config.ts`](src/config.ts).
   exactly when a jump gets to the ball, so that no blocked shot is called late. The first time you let go counts, not the jump, since whoever is
   much too early does not jump at all. Three of the seven tries without a circle begin with a fake, and the shot comes at least 1.1 s after
   it: any sooner, and the right answer to the shot would still count as a jump at the fake.
+- Marko is the most muscular, by the owner's word, and of three builds (gymnast, sprinter, wrestler) they picked the gymnast: shoulders, arms
+  and back over a narrow waist. `shape/man.ts` builds a strong man's body from a few values. The jersey is tucked in, or it hides the back.

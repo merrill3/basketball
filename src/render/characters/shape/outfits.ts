@@ -4,6 +4,7 @@ import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
 import { LESIA } from './lesia.ts';
+import { MARKO } from './marko.ts';
 import { ZLATA } from './zlata.ts';
 
 /** You, or whoever stands across from you. */
@@ -259,6 +260,7 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: 0x2a2526, top: 0.62 },
     ],
     shoes: { upper: CHALK, sole: 0x2a2526, accent: PALETTE.foe },
+    ...MARKO,
   },
 
   // Lesia: ready for anything, down to the knee pads.

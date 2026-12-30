@@ -72,7 +72,7 @@ const levels = (from: number, to: number, every: number): number[] => {
 /** Skin from the hips to the chin, in one piece. */
 function trunk(sculpt: Sculpt, { skin }: Outfit, own: Figure, body: Form): void {
   const TURNS = turnsOf(sculpt, own);
-  const k = own.wide ? 1.5 : 1;
+  const k = sculpt.rough ? 4 : own.wide ? 1.5 : 1;
   // A jersey hides everything up to the collar.
   const rows = [...(own.jersey ? [] : [...levels(own.shorts.waist - 0.06, 1.3, 0.021 * k), ...levels(1.33, 1.53, 0.04)]), ...levels(own.jersey ? 1.52 : 1.55, 1.78, 0.0165 * k)];
   const light = hills(own.tone ?? []);
@@ -272,7 +272,7 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
   const seat = [
     row(waist - 0.012, -0.002), row(waist, 0.004, OVER.band), row(waist - 0.003, 0.009, OVER.band), row(waist - 0.028, 0.0095, OVER.band), row(waist - 0.031, 0.006),
     // A high waistband has the curve of the hip below it.
-    ...(waist > 1.07 ? levels(waist - 0.055, 1.0, -0.027).map((y) => row(y, 0.006)) : []),
+    ...(waist > 1.07 && !sculpt.rough ? levels(waist - 0.055, 1.0, -0.027).map((y) => row(y, 0.006)) : []),
     row(0.975, 0.006), row(0.945, 0.007), row(0.915, 0.007), row(0.885, 0.004), row(0.862, -0.012),
   ];
   sculpt.skin(seat, [dark, band, band, band, ...seat.slice(4).map(() => lined)], { end: true, across: 1, every: 1, soft: own.soft });
@@ -302,7 +302,7 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
     };
     const top = 0.955;
     const rows: Corner[][] = [];
-    for (const y of levels(top, hem, -0.031 * Math.sign(top - hem))) {
+    for (const y of levels(top, hem, (sculpt.rough ? -0.09 : -0.031) * Math.sign(top - hem))) {
       const t = clamp01((top - y) / (top - hem));
       const thigh = smooth((0.985 - y) / 0.11);
       const loose = ease + (flare - ease) * t ** 1.5;
