@@ -97,6 +97,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
+- A wish by the owner: celebrations with the ball, for a winner who holds it when a game on the clock ends. Throwing
+  it up stays. Proposed by characters as a small step after going live, one for each person, looks only.
+
 ## Seen in real games and still open
 
 - The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
