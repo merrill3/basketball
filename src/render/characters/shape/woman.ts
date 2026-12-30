@@ -18,11 +18,13 @@ export interface Woman {
   bust: number;
   thigh: number;
   calf: number;
+  /** How wide and strong the shoulders are, 1 is a trained runner's. */
+  shoulders?: number;
   /** How much the muscles of belly and back show. */
   cut: number;
 }
 
-const trunk = ({ hips, waist, ribs, seat }: Woman): Girth[] => [
+const trunk = ({ hips, waist, ribs, seat, shoulders: top = 1 }: Woman): Girth[] => [
   { y: 0.85, width: hips * 0.93, front: 0.088, back: 0.104 },
   { y: 0.89, width: hips * 0.985, front: 0.097, back: 0.122 * seat },
   { y: 0.925, width: hips, front: 0.102, back: 0.133 * seat },
@@ -34,10 +36,10 @@ const trunk = ({ hips, waist, ribs, seat }: Woman): Girth[] => [
   { y: 1.235, width: waist * 0.6 + ribs * 0.41, front: 0.093, back: 0.085 },
   { y: 1.3, width: ribs * 0.95, front: 0.101, back: 0.101 },
   { y: 1.38, width: ribs, front: 0.104, back: 0.117 },
-  { y: 1.46, width: ribs * 1.025, front: 0.1, back: 0.124 },
-  { y: 1.53, width: 0.168, front: 0.086, back: 0.12 },
-  { y: 1.58, width: 0.161, front: 0.067, back: 0.106 },
-  { y: 1.605, width: 0.127, front: 0.053, back: 0.096 },
+  { y: 1.46, width: ribs * 1.025 * (0.4 + 0.6 * top), front: 0.1, back: 0.124 },
+  { y: 1.53, width: 0.168 * top, front: 0.086, back: 0.12 },
+  { y: 1.58, width: 0.161 * top, front: 0.067, back: 0.106 },
+  { y: 1.605, width: 0.127 * top, front: 0.053, back: 0.096 },
   { y: 1.63, width: 0.08, front: 0.0445, back: 0.086 },
   { y: 1.655, width: 0.0585, front: 0.0405, back: 0.078 },
   { y: 1.685, width: 0.0515, front: 0.039, back: 0.074 },
@@ -70,18 +72,23 @@ const shape = ({ cut, seat }: Woman): Hill[] => [
   [0, 0.925, 0.13, -0.006, 0.02, 0.06, 0.06],
 ];
 
-const bust = ({ bust: size }: Woman): Hill[] => {
-  // From here on a fuller one gets rounder and wider rather than standing out further.
-  const more = Math.max(0, size - 2.2);
-  const k = size - more * 0.5;
-  return [
-    // Two low hills over each other: round from the side, where a single one comes to a point.
-    [0.06 + more * 0.004, 1.424, -0.11, 0.0125 * k, 0.066, 0.052 + more * 0.006, 0.09],
-    [0.06 + more * 0.004, 1.374 - more * 0.004, -0.11, 0.0125 * k, 0.066, 0.045 + more * 0.002, 0.09],
-    [0, 1.394, -0.11, 0.0135 * k, 0.036, 0.05, 0.05],
-    [0.112, 1.392, -0.075, 0.012 * more, 0.036, 0.05, 0.055],
-  ];
-};
+/** In a sports bra: held up and together. Two low hills over each other, round from the side, where a single one comes to a point. */
+const held = (k: number): Hill[] => [
+  [0.06, 1.424, -0.11, 0.0125 * k, 0.066, 0.052, 0.09],
+  [0.06, 1.374, -0.11, 0.0125 * k, 0.066, 0.045, 0.09],
+  [0, 1.394, -0.11, 0.0135 * k, 0.036, 0.05, 0.05],
+];
+/**
+ * Under a shirt: fullest at 71 % of the height and ending at 68 %, as on real women, and as far apart as there. Above that a long, nearly
+ * straight slope up to the collarbones, below it short and round.
+ */
+const loose = (k: number): Hill[] => [
+  [0.082, 1.36, -0.1, 0.0115 * k, 0.05, 0.04, 0.08],
+  [0.08, 1.4, -0.1, 0.0105 * k, 0.054, 0.046, 0.08],
+  [0.072, 1.455, -0.1, 0.0045 * k, 0.055, 0.045, 0.08],
+  // Cloth is stretched from one to the other.
+  [0, 1.375, -0.1, 0.0125 * k, 0.045, 0.048, 0.06],
+];
 
 const arm: readonly Slice[] = [
   { down: -0.034, size: [0.02, 0.024, 0.026, -0.018, 0], slope: 0.004, bones: { girdle: 0.1, upperArm: 0.9 } },
@@ -98,6 +105,14 @@ const arm: readonly Slice[] = [
   { down: 0.575, size: [0.0215, 0.028, 0.0265, 0, 0], bones: { wrist: 1 } },
   { down: 0.6, size: [0.021, 0.028, 0.0265, 0, 0], bones: { hand: 1 } },
 ];
+
+/** Softer around the shoulder and down to the elbow. */
+const slim = (k: number): Slice[] =>
+  arm.map((slice) => {
+    const share = 1 - (1 - k) * Math.min(1, Math.max(0, (0.3 - slice.down) / 0.15));
+    const [width, front, back, x, z] = slice.size;
+    return { ...slice, size: [width * share, front * share, back * share, x, z] };
+  });
 
 const leg = ({ thigh: t, calf: c, seat }: Woman): Slice[] => {
   const on = (down: number, k: number, size: Slice['size'], bones: Slice['bones']): Slice =>
@@ -124,4 +139,4 @@ const leg = ({ thigh: t, calf: c, seat }: Woman): Slice[] => {
 };
 
 export const woman = (own: Woman, clothes: Pick<Figure, 'bra' | 'shorts' | 'soft'> & Partial<Figure>): Figure =>
-  ({ trunk: trunk(own), shape: shape(own), bust: bust(own), shade: Math.min(0.34, 0.13 * own.bust), crotch: 0.036, arm, leg: leg(own), ...clothes });
+  ({ trunk: trunk(own), shape: shape(own), bust: (clothes.jersey ? loose : held)(own.bust), shade: Math.min(0.34, 0.13 * own.bust), crotch: 0.036, arm: slim(own.shoulders ?? 1), leg: leg(own), ...clothes });

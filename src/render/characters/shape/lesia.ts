@@ -44,13 +44,13 @@ export const LESIA = {
   limbs: 1,
   portrait,
   coiffure,
-  figure: woman({ hips: 0.197, waist: 0.115, ribs: 0.146, seat: 0.94, bust: 3.4, thigh: 1, calf: 1, cut: 0.6 }, {
-    bra: { low: 1.068, neck: 1.548, side: 1.455, strap: 0.094 },
+  figure: woman({ hips: 0.2, waist: 0.113, ribs: 0.143, seat: 0.98, bust: 3.4, shoulders: 0.948, thigh: 1.02, calf: 1, cut: 0.6 }, {
+    bra: { low: 1.083, neck: 1.548, side: 1.455, strap: 0.094 },
     jersey: { loose: 0.003, trim: PALETTE.lines },
-    shorts: { waist: 1.09, hem: 0.745, ease: 0.006, flare: 0.015, rise: 0.018 },
+    shorts: { waist: 1.105, hem: 0.775, ease: 0.006, flare: 0.015, rise: 0.018 },
     soft: 0.8,
   }),
-  narrow: 0.004,
+  narrow: 0.007,
   socks: [sock, sock],
   shoes: { upper: 0xb9ad99, sole: 0x3c3633, accent: PALETTE.foe, low: true },
 } satisfies Partial<Outfit>;

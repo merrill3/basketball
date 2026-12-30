@@ -6,6 +6,7 @@ import { idleInput } from '../../src/sim/types.ts';
 import { BONE } from '../../src/render/characters/bones.ts';
 import { Character } from '../../src/render/characters/character.ts';
 import { SHOWS } from '../../src/render/characters/motion/shows.ts';
+import { STYLES } from '../../src/render/characters/motion/style.ts';
 import { OUTFITS } from '../../src/render/characters/shape/outfits.ts';
 import { bodyOf } from '../../src/render/characters/shape/body.ts';
 import { DRAFTS } from './drafts.ts';
@@ -16,10 +17,13 @@ import { liveGame, shootWith } from '../../tests/support/court.ts';
 
 const DT = 1 / 60;
 const today = { ...OUTFITS };
+const moves = { ...STYLES };
 /** `lesia/new` is Lesia in one of the drafts that are not in the game. Gives back the plain name. */
 function dressed(name) {
   const [person, version] = name.split('/');
   if (!version && OUTFITS[person] === today[person]) return person;
+  // A draft may move differently too, or have longer legs: `style` in it.
+  STYLES[person] = { ...moves[person], ...(version && DRAFTS[person][version].style) };
   OUTFITS[person] = version ? { ...today[person], ...DRAFTS[person][version] } : today[person];
   stage.neighbors.delete(person);
   return person;

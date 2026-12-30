@@ -143,7 +143,7 @@ export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const covered = stretch(own, [cloth, 0.572]);
   sculpt.loft(
     ARM_SHAPE,
-    rings(covered, side, JOINT.shoulder, { amount, off: 0.005, narrow: outfit.narrow, paint: () => sleeve.color }),
+    rings(covered, side, JOINT.shoulder, { amount, off: outfit.figure ? 0.003 : 0.005, narrow: outfit.narrow, paint: () => sleeve.color }),
     {
       start: true,
       end: true,
