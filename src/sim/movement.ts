@@ -187,8 +187,9 @@ export function steer(p: PlayerState, input: PlayerInput, hasBall: boolean, dt: 
     const sideStep = push(side, lerp(MOVE.turn, MOVE.sprintTurn, sprintShare) * grip, dt);
     p.vel.x += ux * alongStep + (side > 1e-6 ? (sx / side) * sideStep : 0);
     p.vel.z += uz * alongStep + (side > 1e-6 ? (sz / side) * sideStep : 0);
-    // A curve adds no speed.
-    const over = speedOf(p) / Math.max(speed, top, 0.01);
+    // A curve adds no speed, and nobody slides off balance faster than they can run, whatever pushed them.
+    const most = Math.max(p.action === 'stumble' ? Math.min(speed, p.body.sprint) : speed, top, 0.01);
+    const over = speedOf(p) / most;
     if (over > 1) {
       p.vel.x /= over;
       p.vel.z /= over;
