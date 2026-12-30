@@ -16,9 +16,13 @@ combined version goes live, and edits come afterward. No rush: a clean combinati
 the day. **Live since 30 December:** main is at 61e7868 (frozen game code 8505d9c), published with all tests green. Nobody
 has seen the live address itself yet; the owner looks on their phone.
 
-**Next release, in this order unless the owner says otherwise:** dribbling step 2, the shoulder fake (built, a4b1682
-on claude/gameplay, to be combined and checked first); practice, Shooting first; the full court lying across;
-celebrations with the ball; ball and leg in crossovers. Also now due: the audit on the owner's real phone.
+**The owner's plan after the release (30 December), being worked out with them:** (1) small: every word during a
+game is chalk on the floor, and the worded warning to take the ball out after a rebound goes; (2) bigger: the
+background, since the court floor is plain and sky and buildings are drab; a session at high effort, with planning
+first; (3) then character traits and difficulties, and the empty boxes of the hopscotch filled. Side by side only
+where it costs nothing but usage. Already agreed before and to be fitted in: practice (Shooting first), the full
+court lying across, the leg that makes way for the ball, celebrations with the ball. The shoulder fake is combined.
+Also due: the audit on the owner's real phone.
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
 by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
