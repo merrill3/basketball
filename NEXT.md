@@ -9,6 +9,23 @@ One step at a time, with a version to play after each.
 3. **Difficulties**, after that. Ihor and Ostap are the hardest on Hard so far, and nobody has to be the hardest.
 4. **Sound**, later. Perhaps other kinds of games than one on one.
 
+## Open steps of the sessions
+
+- **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
+  verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
+- **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
+- **Dropped by the owner:** a way back into the play after being beaten on defense. Being beaten is part of the game.
+  Come back to it only if they feel helpless there after the guarding help.
+- **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
+  the split and sees one plan with a picture before anyone builds.
+- **Look and interface:** floor lettering more like chalk, and the score in that style; then the title and menus.
+
+## To come back to
+
+- The season test on Medium lets Zlata win more than the others (`tests/support/season.ts`), because the owner said a
+  strong Zlata is fine for now. Take the exception out again in the step about difficulties.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
