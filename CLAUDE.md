@@ -10,15 +10,21 @@ say so to the orchestrator instead of working around it.
 | Session | Branch | Builds |
 | --- | --- | --- |
 | Orchestrator (was: audit) | `claude/audit` | Nothing in the game. Combines the branches, keeps this page and `NEXT.md`, checks, pushes back |
-| Characters | `claude/amazing-planck-ozkul1` | The neighbors: looks, bodies, motion |
+| Characters | `claude/amazing-planck-ozkul1` | The neighbors: who they are, motion, the crowd |
+| Bodies | `claude/brave-franklin-srm6fq` | How the people look: faces, bodies, skin, clothes |
 | Gameplay | `claude/gameplay` | Rules, movement, defense, opponent, camera, controls |
 | Look and interface | `claude/look-and-interface` | Screens, display during play, court paint, menus |
+| Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, buildings, what stands around; the full court lying across |
 
 Home ground, so everybody knows whom to tell:
 
 - Gameplay: `src/sim/`, `src/input/`, `src/render/camera.ts`, `src/render/guard.ts`, rules and tactics in `src/config.ts`.
 - Look and interface: `src/ui/`, `index.html`, `public/`, `src/render/court/`, the interface parts of `src/app.ts`.
-- Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/`,
+- Yard: `src/render/world/` (without `neighbors.ts` and `lookouts.ts`), `src/render/light.ts`, `src/render/palette.ts`.
+  It shares `src/render/court/` (floor, fence, wear, dust) with look and interface: each tells the other before a push.
+- Bodies: `src/render/characters/shape/` and the bodies' paint and outline in `src/render/see-through.ts`. The skeleton
+  stays where it is, a body keeps the size its person has in the rules, and hands and limbs are checked with the ball.
+- Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/` without `shape/`,
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
 
 You may change a file on somebody else's ground when your step needs it. Then:
@@ -27,7 +33,7 @@ The owner may ask for it another way.
 
 ## Staying in sync
 
-1. **One version with everything.** The orchestrator combines all three branches into
+1. **One version with everything.** The orchestrator combines all the branches into
    `claude/audit` and makes one test page from it, "Eleven Floors: everything so far". The owner
    judges a finished step there. A session's own test page is for trying something before it is finished.
 2. **Before a step:** bring `claude/audit` into your branch. Never start a step on a base that lacks
@@ -84,6 +90,7 @@ of the game, and nobody notices.
 
 ## What the owner has decided
 
+- The people should look more like real people: faces, bodies, skin, clothes, inside the game's own painted style.
 - Characters are looks, body and motion for now. Habits, specialties and weaknesses come later, for
   all of them in one step. Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
