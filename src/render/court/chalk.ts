@@ -171,8 +171,8 @@ class FloorWord {
     return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
   }
 
-  /** Beside the feet, where there is most room for it: off the others, off the thumbs and inside the picture. */
-  placeBeside(feet: Place, others: readonly Place[], picture: Picture): void {
+  /** Beside the feet, where there is most room for it: off the others, off the thumbs and inside the picture. Or only on one side, 1 for the right. */
+  placeBeside(feet: Place, others: readonly Place[], picture: Picture, only?: 1 | -1): void {
     const at = around(feet, picture.yaw);
     const scale = this.scaleAt(feet, picture);
     this.least = Infinity;
@@ -181,7 +181,7 @@ class FloorWord {
     for (const size of [1, 0.82]) {
       const full = widthIn(picture) * size;
       const { wide, tall } = this.sized(full, scale);
-      for (const side of [-1, 1]) {
+      for (const side of only ? [only] : [-1, 1]) {
         for (const up of [-0.6, -0.3, 0, 0.35, 0.8, 1.2]) {
           const cost = (1 - size) * 150 + Math.abs(up) * 70;
           this.consider(at(side * (BESIDE + wide / 2), up * tall), wide, tall, full, cost, others, [], picture);
@@ -317,7 +317,7 @@ export class Chalk {
   private readonly note = new FloorWord();
   private readonly warning = new FloorWord();
   private readonly call = new FloorWord();
-  /** What to do next, only in Defense practice. */
+  /** What to do next, only in Defense and Dribbling practice. */
   private readonly hint = new FloorWord();
   private hinted: string | null = null;
   private hints = 0;
@@ -362,10 +362,21 @@ export class Chalk {
     const part = view.round?.part;
     const byBot = part === 'defense' || part === 'dribbling';
     for (const e of events) {
-      if (byBot && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
+      // In Dribbling the bot falls for it a moment after your press, and the word waits until it does.
+      const about = part === 'dribbling' && e.type === 'fooled' ? view.round!.tries.at(-1) : e.type === 'tried' && !(part === 'dribbling' && e.try.good) ? e.try : null;
+      if (byBot && about && view.round!.tries.length <= EXPLAINED) {
         this.callLeft = this.loose = 0;
-        this.note.write(part === 'dribbling' ? crossWord(e.try) : tryWord(e.try));
-        this.note.placeBeside(view.players[1], [view.players[0]], picture);
+        const [you, bot] = view.players;
+        if (part === 'dribbling') {
+          this.note.write(crossWord(about));
+          // You come back from the side you pushed to, so the word lies there. Without a Cross you are still out there.
+          const back = e.type === 'fooled' || events.some((each) => each.type === 'crossover' && each.player === 0);
+if (back) this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, about.side);
+          else this.note.placeBeside(you, [bot], picture);
+        } else {
+          this.note.write(tryWord(about));
+          this.note.placeBeside(bot, [you], picture);
+        }
         this.left = FEEL.feedbackTime;
       }
       // A block says enough by itself.
@@ -382,7 +393,10 @@ export class Chalk {
     if (hint && hint !== this.hinted) {
       this.left = this.hints = 0;
       this.hint.write(hint);
-      this.hint.placeBeside(view.players[1], [view.players[0]], picture);
+      const [you, bot] = view.players;
+      // "Go right" lies on the right, and "Cross" on the side that it takes you to.
+      const side = hint === 'Go\nright' ? 1 : hint === 'Go\nleft' ? -1 : hint === 'Cross' ? (you.wantX > 0 ? -1 : 1) : undefined;
+      this.hint.placeBeside(bot, [you], picture, side);
     }
     this.hinted = hint;
     // It is gone at once when you did it, so that the word for the try has the place to itself.

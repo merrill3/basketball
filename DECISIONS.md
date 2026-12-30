@@ -492,6 +492,9 @@ are in [`src/config.ts`](src/config.ts).
   scoreboard is dark, because nothing is counted.
 - The row bends a little, and the next place is dotted, so that nobody takes the circles for lines of the court. The dots
   come once the ball is gone: before that, nobody knows how large the mark in between will be.
+- In Dribbling practice the tries are a snake and not a third row of circles: what counts there is how long you go one way before you cut
+  back, and a bend shows exactly that. It lies where you ran. An early press is not called wrong ("Wait longer"), because against a
+  neighbor it sometimes works. The end says how often the bot really went the wrong way, and that neighbors do so less often.
 - In Defense practice the circle closes in on the shooter's feet and not on the ring under you. From the middle of the court they
   hide you and your ring, and their feet are what you have to watch in a game. It helps with the first four tries only, or
   you would learn the circle. A circle that springs open again would give every fake away.

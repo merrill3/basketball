@@ -222,7 +222,7 @@ export const LESSONS: readonly Lesson[] = [
     name: 'Cross',
     drill: 'dribbling',
     say: { touch: 'Tap Cross to change hands. The stick turns it into another move.', keys: 'Press Q to change hands. The way you push turns it into another move.' },
-    also: 'Push one way, then tap it, and now and then they run on.',
+    also: 'Push one way, then tap it: sometimes they fall for it.',
     draw(b) {
       const cells: [string, string, number, number][] = [['Spin', 'push at them', 0, 0], ['Step back', 'pull away', 184, 0], ['Fake stop', 'let go on the run', 0, 134], ['Shoulder', 'body to body', 184, 134]];
       for (const [name, how, x, y] of cells) {

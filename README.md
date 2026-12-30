@@ -216,7 +216,12 @@ In **Defense** the practice bot takes the eleven shots, and you stand in front o
 the ground. On the first four a circle closes in around its feet. After that there is none, and some shots begin with a fake.
 The marks mean the same, a fake that fooled you is a large one, and never letting go is a small one.
 
-**Dribbling**, and **Try it** in How to play, start an open game against a bot that is far easier than anybody from the block.
+In **Dribbling** you send the practice bot the wrong way, eleven times: push firmly to one side, wait until it goes along, and
+press Cross. It falls for every Cross from 0.2 to 0.5 seconds after the push. Neighbors fall for the same thing less often. Every
+try is one bend of a chalk snake that grows toward the hoop, out to the side you pushed to: short was too early, long was too
+late, and one that fooled the bot has yellow stripes. After the last one the snake gets its head.
+
+**Try it** in How to play, on the pages without a round of their own, starts an open game against a bot that is far easier than anybody from the block.
 There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the
 beat: a ring closes in on it while the ball is on its way down between the legs, and it lights up when a crossover would be on
 the beat. With a keyboard a small Q does the same.
