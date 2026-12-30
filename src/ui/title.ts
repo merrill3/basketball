@@ -3,8 +3,11 @@ import { LEVELS } from '../config.ts';
 import { LEVEL_NAMES, NEIGHBORS, PEOPLE, sizeOf } from '../people.ts';
 import { CHALK, grainMask, YELLOW } from '../render/court/chalk-sheet.ts';
 import type { TitleFrame } from '../render/stage.ts';
-import { FLOORS } from '../sim/rules.ts';
+import { rowOnScreen } from '../render/title-yard.ts';
+import type { GameName } from '../sim/rules.ts';
+import { FLOORS, rulesOf } from '../sim/rules.ts';
 import { byId, make, setText } from './dom.ts';
+import { GameChoice, howItEnds } from './game-choice.ts';
 import type { Rect, TitlePlan } from './hopscotch.ts';
 import { drawArrow, drawRow, drawSlab, fitWords, lettersReady, measurePlan, nameSize, Piece } from './page.ts';
 
@@ -15,6 +18,9 @@ export interface TitleActions {
   open(): void;
   start(person: PersonId): void;
   chooseLevel(level: Level): void;
+  chooseGame(name: GameName): void;
+  /** The row of games on the ground goes there. */
+  slideGames(to: number, held: boolean): void;
 }
 
 const inPixels = ({ x, y, w, h }: Rect, unit: number): Rect => ({ x: x * unit, y: y * unit, w: w * unit, h: h * unit });
@@ -35,16 +41,24 @@ export class TitlePage {
   private ready = false;
   private person: PersonId;
   private level: Level;
-  private game = '';
+  /** What it is played for, in a few words. */
+  private goal: string;
+  private readonly games: GameChoice;
   private lit = 0;
   /** Called when the page has a new shape, or somebody else is chosen. */
   onFrame: (frame: TitleFrame) => void = () => {};
 
-  constructor(actions: TitleActions, person: PersonId, level: Level) {
+  constructor(actions: TitleActions, person: PersonId, level: Level, game: GameName) {
     this.actions = actions;
     this.person = person;
     this.level = level;
+    this.goal = howItEnds(rulesOf(game));
     this.plan = measurePlan();
+    this.games = new GameChoice(game, (name) => {
+      this.goal = howItEnds(rulesOf(name));
+      actions.chooseGame(name);
+      this.draw();
+    }, actions.slideGames);
     for (let floor = 1; floor <= FLOORS; floor++) this.addBox(floor);
     this.levels = LEVELS.map((each) => this.addLevel(each));
     setText(byId('my-size'), sizeOf('you'));
@@ -70,12 +84,6 @@ export class TitlePage {
   choose(person: PersonId): void {
     this.person = person;
     this.fillCard();
-    this.draw();
-  }
-
-  /** What a game is played for, in a few words. */
-  setGame(game: string): void {
-    this.game = game;
     this.draw();
   }
 
@@ -140,14 +148,14 @@ export class TitlePage {
     this.actions.choose(NEIGHBORS[next % NEIGHBORS.length]);
   }
 
-  /** The arrow keys go from door to door: up and right for a higher floor. Between the levels they choose a level. */
+  /** The arrow keys go from door to door: up and right for a higher floor. On the levels and the games they choose one of those. */
   private hearKey(e: KeyboardEvent): void {
     const { screen } = document.body.dataset;
     if (screen !== 'title' && screen !== 'pick') return;
-    const onLevels = e.target instanceof HTMLInputElement;
-    if (onLevels && e.key === 'Enter' && !e.repeat) this.actions.start(this.person);
+    const onChoice = e.target instanceof HTMLInputElement;
+    if (onChoice && e.key === 'Enter' && !e.repeat) this.actions.start(this.person);
     const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
-    if (onLevels || by === undefined) return;
+    if (onChoice || by === undefined) return;
     e.preventDefault();
     this.step(by);
   }
@@ -172,13 +180,22 @@ export class TitlePage {
     this.name.draw(plan, { x: name.x, y: name.y - above, w: wide, h: above + foot }, 5, String(this.lit), (s) => s.name(0, above, name.size, this.lit));
     this.boxes.forEach((_, i) => this.drawBox(i + 1));
     const start = `Play ${PEOPLE[this.person].name}`;
-    drawSlab(this.play[0], plan, start, `${LEVEL_NAMES[this.level]}, ${this.game}`);
+    drawSlab(this.play[0], plan, start, `${LEVEL_NAMES[this.level]}, ${this.goal[0].toLowerCase()}${this.goal.slice(1)}`);
     // Here the levels stand right below, with a ring around the one that is on.
-    drawSlab(this.play[1], plan, start, this.game[0].toUpperCase() + this.game.slice(1));
+    drawSlab(this.play[1], plan, start, this.goal);
     drawRow(this.row, ['Practice', 'How to play', 'Settings'], plan, row, 40);
     drawRow(this.levels, LEVELS.map((each) => LEVEL_NAMES[each]), plan, row, 50, { chosen: LEVELS.indexOf(this.level) });
     [plan.back, plan.before, plan.after].forEach((at, i) => drawArrow(this.arrows[i], plan, at, 60 + i, i === 2, i === 0));
     this.placeCard();
+    this.placeGames();
+  }
+
+  /** Down to the edge of the screen, or to the words below it, and as far as Play. */
+  private placeGames(): void {
+    const { unit, upright, play, words } = this.plan;
+    const { innerWidth, innerHeight } = window;
+    const row = rowOnScreen(this.frame, innerWidth, innerHeight);
+    this.games.place(row, upright ? innerWidth : (play.x - 6) * unit, upright ? words.y * unit : innerHeight);
   }
 
   private drawBox(floor: number): void {

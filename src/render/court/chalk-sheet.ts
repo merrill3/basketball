@@ -25,6 +25,8 @@ interface Written extends Letters {
   align?: 'left' | 'center';
   /** It gets smaller where it would be wider than this. */
   most?: number;
+  /** How much longer than usual the letters are, from their foot up. */
+  tall?: number;
 }
 
 /** Side of the square of grain, in pixels, and in units on the page. */
@@ -107,10 +109,13 @@ export class ChalkSheet {
     const layer = this.layer();
     layer.fillStyle = color;
     const from = how.align === 'center' ? x - this.measure(text, px, how) / 2 : x;
+    const tall = how.tall ?? 1;
+    layer.setTransform(1, 0, 0, tall, 0, this.y(y) * (1 - tall));
     this.letters(layer, text, from, y, px, how);
     // A second go over it, a hair beside the first.
     layer.globalAlpha = 0.5;
     this.letters(layer, text, from + 0.4, y - 0.3, px, { ...how, wild: 0 });
+    layer.resetTransform();
     this.rub(layer, px < 20 ? 0.16 : px < 30 ? 0.24 : 0.4);
     this.lay(layer, how.alpha ?? 1);
   }

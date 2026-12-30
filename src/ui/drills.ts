@@ -24,20 +24,22 @@ const NAME = 25;
 const HOW = { weight: 900, wild: 0.5 } as const;
 /** A part that is not there yet is as faint as a floor where nobody lives. */
 const FAINT = 0.3;
+/** Something that is off, still easy to see. */
+const OFF = 0.6;
 
 /** The ring under you, and the circle that closes in on it. */
 const ring = (p: ChalkPen, x: number): void => p.ring(x, 230, 46, 14, 6);
 const closing = (p: ChalkPen, x: number): void => p.ring(x, 230, 74, 22, 4);
 
-interface Part {
+/** A box with a drawing and a name. */
+export interface Part {
   name: string;
-  there: boolean;
   /** Everything white, then you on top of it. */
   white(p: ChalkPen): void;
   you(p: ChalkPen): void;
 }
 
-const PARTS: readonly Part[] = [
+const PARTS: readonly (Part & { there: boolean })[] = [
   {
     name: 'Shooting',
     there: true,
@@ -79,23 +81,40 @@ const PARTS: readonly Part[] = [
   },
 ];
 
-/** One box: the drawing with its name below, or beside it where the box is wide. */
-function drawPart(s: ChalkSheet, { w, h }: Rect, { name, there, white, you }: Part): void {
-  const beside = w > h * 1.25;
+interface PartLook {
+  there?: boolean;
+  /** It is a switch, with a box to tick. */
+  on?: boolean;
+}
+
+/** One box: the drawing with its name below, or beside it where the box is wide. `all` are those that lie next to each other. */
+export function drawPart(s: ChalkSheet, { w, h }: Rect, { name, white, you }: Part, all: readonly Part[], { there = true, on }: PartLook): void {
+  const beside = w > h * 1.4;
   const size = beside ? (h - 20) / HIGH : Math.min((w - 8) / WIDE, (h - 62) / HIGH);
   const left = beside ? 8 : (w - WIDE * size) / 2;
   const top = beside ? 6 : (h - 50 - HIGH * size) / 2;
   const alpha = there ? 0.95 : FAINT;
   s.box(2, 2, w - 4, h - 4, 3.4, { alpha });
-  s.sketch(left, top, size, CHALK, white, alpha);
-  s.sketch(left, top, size, there ? YELLOW : CHALK, you, alpha);
+  s.sketch(left, top, size, CHALK, white, on === false ? OFF : alpha);
+  s.sketch(left, top, size, there && on !== false ? YELLOW : CHALK, you, on === false ? OFF : alpha);
   const from = beside ? left + WIDE * size + 8 : 0;
   const most = w - from - (beside ? 18 : 28);
+  // Beside the drawing there is less room, so every word gets a line.
+  const lines = (text: string): string[] => (beside ? text.toUpperCase().split(' ') : [text.toUpperCase()]);
   // The longest name decides, so that all are the same size.
-  const longest = Math.max(...PARTS.map((each) => measure(each.name.toUpperCase(), NAME, HOW)));
+  const longest = Math.max(...all.flatMap((each) => lines(each.name)).map((line) => measure(line, NAME, HOW)));
+  const letters = NAME * Math.min(1, most / longest);
   if (!there) s.word('Later', w - 13 - measure('Later', 14, SMALL), 25, 14, { ...SMALL, alpha: 0.55 });
-  s.word(name.toUpperCase(), beside ? from + most / 2 : w / 2, beside ? h / 2 + 9 : h - 22, NAME * Math.min(1, most / longest), { ...HOW, align: 'center', alpha });
+  if (on !== undefined) s.tick(w - 24, 26, 24, on);
+  lines(name).forEach((line, i, { length }) => {
+    const y = beside ? h / 2 + 9 + (i - (length - 1) / 2) * letters * 1.15 : h - 22;
+    s.word(line, beside ? from + most / 2 : w / 2, y, letters, { ...HOW, align: 'center', alpha });
+  });
 }
+
+/** Where the ball of the yard lies on a page of boxes: below the hook, or beside it. */
+export const ballByHook = ({ back, upright, width, height }: TitlePlan): { x: number; y: number } =>
+  upright ? { x: width - back.x - 30, y: back.y + 30 } : { x: back.x + 26, y: height - 40 };
 
 /** Practice: which part of the game. */
 export class DrillsPage {
@@ -104,13 +123,10 @@ export class DrillsPage {
 
   draw(plan: TitlePlan): void {
     drawArrow(this.back, plan, plan.back, 60, false, true);
-    this.parts.forEach((piece, i) => piece.draw(plan, plan.parts[i], 150 + i, '', (s) => drawPart(s, plan.parts[i], PARTS[i])));
+    this.parts.forEach((piece, i) => piece.draw(plan, plan.parts[i], 150 + i, '', (s) => drawPart(s, plan.parts[i], PARTS[i], PARTS, PARTS[i])));
   }
 
-  /** The ball of the yard, below the hook. */
-  ball({ back, upright, width, height }: TitlePlan): { x: number; y: number } {
-    return upright ? { x: width - back.x - 30, y: back.y + 30 } : { x: back.x + 26, y: height - 40 };
-  }
+  ball = ballByHook;
 }
 
 /** The end of a practice: the row lies on the court, and here is only what comes next. */
