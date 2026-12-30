@@ -468,7 +468,7 @@ export const SHOT = {
    * What perfect is worth. Outside the window a shot is at once off by this many seconds more, and
    * inside it only this share of the pressure of a defender gets through.
    */
-  offStep: 0.04,
+  offStep: 0.03,
   perfectNerve: 0.5,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
   closeWindow: 0.1,
@@ -499,11 +499,11 @@ export const SHOT = {
    * Early shots go long and late shots fall short, by this much per second of
    * mistiming. The second number makes big mistakes grow faster than small ones.
    */
-  timingDrift: 2.4,
-  timingDriftGrowth: 13,
+  timingDrift: 1.4,
+  timingDriftGrowth: 10,
   timingDriftMax: 1.5,
   /** Mistiming also scatters the aim. Without it a guarded shot from far out hardly cares about the timing. */
-  timingScatter: 2.2,
+  timingScatter: 1.6,
   /** Added at full contest. */
   contestError: 0.19,
 
