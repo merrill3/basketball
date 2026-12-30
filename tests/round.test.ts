@@ -14,7 +14,7 @@ const placeFor = (done: readonly Try[]): { x: number; z: number } => {
   const angle = -1 + (2 * done.length) / (TRIES - 1);
   return { x: Math.sin(angle) * 5.2, z: Math.cos(angle) * 5.2 };
 };
-const round = (seed = 1, tries = TRIES): Game => new Game({ seed, rules: practiceRules('11'), round: { tries, placeFor } });
+const round = (seed = 1, tries = TRIES): Game => new Game({ seed, rules: practiceRules('11'), round: { part: 'shooting', tries, placeFor } });
 
 /** Plays until the round is over, and says at what time each event came. */
 function shootAll(game: Game, off: (done: number) => number, extra: () => Partial<PlayerInput> = () => ({}), each: () => void = () => {}) {

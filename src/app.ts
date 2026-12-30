@@ -15,7 +15,7 @@ import { Game, STEP } from './sim/game.ts';
 import { Opponent } from './sim/opponent.ts';
 import type { GameName } from './sim/rules.ts';
 import { gameFrom, practiceRules, rulesOf } from './sim/rules.ts';
-import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
+import type { GameEvent, PlayerId, PlayerInput, Try } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { hasTiming, noteOf } from './render/shot-note.ts';
 import { byId } from './ui/dom.ts';
@@ -260,6 +260,7 @@ export class App {
 
   private newGame(waitForStart: boolean): Game {
     this.shots = new ShotBook();
+    const { drill } = this;
     return new Game({
       seed: Math.floor(Math.random() * 2 ** 31),
       firstBall: this.firstBall,
@@ -268,7 +269,7 @@ export class App {
       bodies: [BODIES.you, BODIES[this.rival]],
       rules: this.rival === 'bot' ? practiceRules(this.chosen) : rulesOf(this.chosen),
       waitForStart,
-      ...(this.drill && { round: { tries: PRACTICE.tries, placeFor } }),
+      ...(drill && { round: { part: drill, tries: PRACTICE.tries, placeFor: (done: readonly Try[]) => placeFor(done, drill) } }),
     });
   }
 
@@ -498,7 +499,7 @@ export class App {
     this.touch.advanceTo(time, this.game.ball.owner === 0);
     this.keyboard.read(cameraYaw, this.mine);
     this.touch.addTo(cameraYaw, this.mine);
-    // Only Shoot counts there, and nobody has to be guarded.
+    // Only one button counts there, and you are walked to your place.
     if (this.drill) return this.mine;
     this.guarding.help(this.game, this.mine);
     this.rebounding.help(this.game, this.mine);

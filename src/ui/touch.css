@@ -89,11 +89,6 @@ body[data-controls='touch'] {
   color: var(--chalk);
 }
 
-/* Now it counts: they go up for a shot. */
-#pad-shoot.now {
-  background: var(--chalk);
-}
-
 /* Nobody has the ball. The button fills once you are on your way to it, so that you see that a press counted. */
 #pad-shoot.loose {
   border: calc(5 * var(--t)) solid var(--chalk);
@@ -141,8 +136,8 @@ body[data-drill] :is(#pad-stick, #pad-hand) {
   transform: scale(0.92);
 }
 
-/* Holding it on defense: the button stays ochre, because white says "now". */
-#pad #pad-shoot.held:is([data-move='guard'], [data-move='jump']):not(.now) {
+/* Holding it on defense: the button stays ochre, through their shot as well. When to jump is for you to see. */
+#pad #pad-shoot.held:is([data-move='guard'], [data-move='jump']) {
   background: var(--you);
 }
 

@@ -8,27 +8,30 @@ import type { TitleFrame } from '../src/render/stage.ts';
 import { framedRow } from '../src/render/title-yard.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { Game } from '../src/sim/game.ts';
-import type { Try } from '../src/sim/types.ts';
+import type { Part, Try } from '../src/sim/types.ts';
 import { FLOORS } from '../src/sim/rules.ts';
 import { planTitle } from '../src/ui/hopscotch.ts';
 
 const at = (off: number, good = Math.abs(off) <= 0.05): Try => ({ x: 0, z: 5, off, good, progress: 1 + off / 0.55 });
 const many = (off: (i: number) => number, count: number = PRACTICE.tries): Try[] => Array.from({ length: count }, (_, i) => at(off(i)));
 /** A whole practice of somebody who hits it every time, who is always much too early or too late, and of everybody else. */
-const ROWS: [string, Try[]][] = [
+const ROWS: [string, Try[], Part?][] = [
   ['always good', many(() => 0)],
   ['always far too early', many(() => -0.4)],
   ['always far too late', many(() => 0.4)],
   ['a bit of everything', many((i) => [-0.3, 0, 0.2, -0.07, 0.03, 0.06][i % 6])],
+  ['Defense, fooled by every fake', many((i) => (i % 2 ? -1.6 : 0)).map((each) => ({ ...each, good: each.off === 0 })), 'defense'],
+  ['Defense, never let go', many(() => 1), 'defense'],
+  ['Defense, a bit of everything', many((i) => [-0.9, 0, 0.2, -0.22, 0.1, -0.3][i % 6]).map((each) => ({ ...each, good: each.off > -0.2 && each.off < 0.15 })), 'defense'],
 ];
 
-describe('the row of a Shooting practice', () => {
+describe('the row of a practice', () => {
   it('has as many tries as there are floors', () => {
     expect(PRACTICE.tries).toBe(FLOORS);
   });
 
-  it.each(ROWS)('lies on the court with every circle next to the last one: %s', (_, tries) => {
-    const { links, head } = rowOf(tries);
+  it.each(ROWS)('lies on the court with every circle next to the last one: %s', (_, tries, part) => {
+    const { links, head } = rowOf(tries, part);
     expect(links).toHaveLength(tries.length);
     [...links, head].forEach((link, i, all) => {
       if (i === 0) return;
@@ -44,9 +47,9 @@ describe('the row of a Shooting practice', () => {
     }
   });
 
-  it.each(ROWS)('has you shoot from open places at about the same distance, never from behind the board: %s', (_, tries) => {
+  it.each(ROWS)('has you shoot from open places at about the same distance, never from behind the board: %s', (_, tries, part) => {
     for (let done = 0; done < tries.length; done++) {
-      const { x, z } = placeFor(tries.slice(0, done));
+      const { x, z } = placeFor(tries.slice(0, done), part);
       expect(Math.abs(Math.hypot(x, z) - PRACTICE.shotsFrom)).toBeLessThan(0.25);
       expect(z).toBeGreaterThan(0.3);
     }
@@ -69,6 +72,16 @@ describe('the row of a Shooting practice', () => {
     expect(closingAt(1)).toBeCloseTo(RING);
     expect(closingAt(1.1)).toBeLessThan(RING);
   });
+
+  it('shows the same in Defense, where a fake comes long before the shot', () => {
+    expect(sizeOf(at(-0.19, true), 'defense')).toBe(RING);
+    const early = [-0.21, -0.35, -0.6, -1.7].map((off) => sizeOf(at(off, false), 'defense'));
+    const late = [0.16, 0.25, 0.34, 1].map((off) => sizeOf(at(off, false), 'defense'));
+    early.forEach((size, i) => expect(size).toBeGreaterThan(i === 0 ? RING * 1.15 : early[i - 1]));
+    late.forEach((size, i) => expect(size).toBeLessThan(i === 0 ? RING * 0.85 : late[i - 1]));
+    // However long before: the circle does not start off as large as the court.
+    expect(closingAt(-1.5)).toBe(closingAt(0));
+  });
 });
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -79,8 +92,8 @@ describe('the end of a practice', () => {
     const { unit, upright, play, row, back } = planTitle(width, height, NONE);
     const covered = [{ ...play, h: row.y + row.h - play.y }, back].map(({ x, y, w, h }) => ({ x: x * unit, y: y * unit, w: w * unit, h: h * unit }));
     const frame = { unit, upright, covered } as unknown as TitleFrame;
-    for (const [name, tries] of ROWS) {
-      const { links, head } = rowOf(tries);
+    for (const [name, tries, part] of ROWS) {
+      const { links, head } = rowOf(tries, part);
       const rig = new CameraRig();
       rig.calm = true;
       rig.resize(width, height);
