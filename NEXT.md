@@ -110,6 +110,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   For the difficulties step.
 - The pause shows the frames per second in a corner: useful for the phone audit, odd for a player afterwards.
 
+- An idea by the owner, tried by look and interface in pictures only: a full court as the background, with the
+  game still on half of it; rules, counting lines and bounds unchanged. It would touch the yard (`src/render/world/`),
+  the camera and where the crowd stands, so gameplay and characters hear of it before anything is built.
+
 ## Seen in real games and still open
 
 - The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
