@@ -346,7 +346,7 @@ export class Hands {
       if (contest) return side === m.near && up && this.sinceSwat < 0.2 && !outOfReach(m) ? 'swat' : 'free';
       return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
     }
-    if (this.guard > 0.6 && side === m.near && me.action === 'free' && foe.dribbling && foe.shotKind === null) {
+    if (this.guard > 0.6 && me.hands < 0.3 && side === m.near && me.action === 'free' && foe.dribbling && foe.shotKind === null) {
       const { x, z } = m.ball;
       if (Math.hypot(x, z) < TRACE.near && z < -0.2) return 'trace';
     }

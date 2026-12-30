@@ -51,6 +51,8 @@ const OPEN = { from: 3.5, stay: 2.7, after: 0.24, rate: 11, trunk: 0.62, arms: 0
 const LOW_BALL = { from: 1, over: 0.7, crouch: 0.12, bend: 0.4 };
 /** A slide leans into the way it goes, in radians at full pace, and the hand on that side reaches ahead, in meters. */
 const INTO = { hips: 0.05, chest: 0.08, hand: 0.12, pace: 2.6 };
+/** Hands that were up before a jump go over into its own way of reaching during these first seconds in the air. */
+const KEPT = 0.16;
 /** One arm goes up in front of a shooter this close, this fast, and stays up this long after the ball has left. Meters, 1/seconds, seconds. */
 const RAISE = { from: 2.3, to: 3, rate: 13, after: 0.4 };
 /** This close to a shooter the arm goes up beside the own head, seen from the shoulder in meters, and this share of the chest's lean is gone. */
@@ -336,7 +338,7 @@ export class Posture {
       aim[P.crouch] += style.low * clamp01(aim[P.crouch] / 0.1);
       aim[P.chestPitch] += style.slouch;
       aim[P.feetWidth] += style.wide;
-      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) || me.flourish || me.coming ? RATE.snap : RATE.move;
+      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) || me.flourish || me.coming || me.hands > 0 ? RATE.snap : RATE.move;
       if (mood.apply(aim, m)) rate = RATE.calm;
     }
     const deep = this.pose[P.crouch];
@@ -438,9 +440,12 @@ export class Posture {
       const runs = i < armAt(0) ? OPEN.trunk : i < legAt(0) ? OPEN.arms : 0;
       aim[i] = lerp(aim[i], low[i], guard * (1 - this.open * runs));
     }
-    blend(aim, STANCES.contest[m.near], this.raised * (1 - rush));
+    blend(aim, STANCES.handsUp[m.near], me.hands);
+    // Hands that are up already do not change over for a shot.
+    const up = Math.max(this.raised * (1 - rush), me.hands);
+    blend(aim, STANCES.contest[m.near], this.raised * (1 - rush) * (1 - me.hands));
     // Right in front of a chest there is only room for a trunk and an arm that go straight up.
-    const close = this.raised * (1 - rush) * (1 - smooth((Seen.flat(m.foeAt) - CLOSE.from) / (CLOSE.to - CLOSE.from)));
+    const close = up * (1 - smooth((Seen.flat(m.foeAt) - CLOSE.from) / (CLOSE.to - CLOSE.from)));
     const arm = armAt(m.near);
     aim[arm + A.forward] = lerp(aim[arm + A.forward], CLOSE.forward, close);
     aim[arm + A.up] = lerp(aim[arm + A.up], CLOSE.up, close);
@@ -552,6 +557,9 @@ export class Posture {
     const time = (me.action === 'gather' ? me.actionTime - me.actionLength : m.inAir) + JUMP_LEAD;
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
     this.finish(contest ? BLOCK : REBOUND, time, m.near, knee);
+    // A jump out of raised hands does not take them down for a swing.
+    const kept = me.hands * (1 - smooth(m.inAir / KEPT));
+    if (kept > 0) for (let i = armAt(0); i < legAt(0); i++) aim[i] = lerp(aim[i], STANCES.handsUp[m.near][i], kept);
   }
 
   /** One foot throws the body up and the other knee goes with it, whichever hand has the ball. Off both feet the legs stay together. */
