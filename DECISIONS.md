@@ -459,3 +459,7 @@ are in [`src/config.ts`](src/config.ts).
 - The pause shows, very small, how many pictures per second the last stretch of play had,
   and how far the sharpness was lowered to get there.
 - If your system asks for less motion, the camera does not kick or drift.
+- With a defender close the ball bounces lower and quicker (0.65 m and 0.45 s instead of 0.70 m and 0.47 s). Quicker still
+  would have made it easier to take the ball from somebody who stands there: the hand meets it more often.
+- A spin, a step back or a hesitation that begins in the middle of a bounce lets that bounce come back to the hand first,
+  instead of pulling the ball up from wherever it is. The button answers as fast as before.

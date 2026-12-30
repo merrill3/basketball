@@ -153,28 +153,31 @@ describe('the opponent plays basketball', () => {
   });
 
   it('stays between the ball and the hoop', () => {
-    const game = liveGame({ me: [0, 7.4], foe: [2, 7] });
-    const foe = new Opponent(1, 'lesia', 3);
     let inFront = 0;
     let total = 0;
-    play(
-      game,
-      5,
-      (g, i) => {
-        const x = g.players[0].pos.x;
-        return { moveX: Math.sin(i / 70) * 0.8, moveZ: x > 4 ? -0.1 : 0 };
-      },
-      (g, i) => {
-        const [me, def] = g.players;
-        if (i > 120) {
-          total++;
-          const d = Math.hypot(me.pos.x, me.pos.z);
-          const along = -((def.pos.x - me.pos.x) * me.pos.x + (def.pos.z - me.pos.z) * me.pos.z) / d;
-          if (along > 0.3 && along < d) inFront++;
-        }
-        return { ...foe.update(g) };
-      },
-    );
+    // One play can go either way.
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = liveGame({ seed, me: [0, 7.4], foe: [2, 7] });
+      const foe = new Opponent(1, 'lesia', seed);
+      play(
+        game,
+        5,
+        (g, i) => {
+          const x = g.players[0].pos.x;
+          return { moveX: Math.sin(i / 70) * 0.8, moveZ: x > 4 ? -0.1 : 0 };
+        },
+        (g, i) => {
+          const [me, def] = g.players;
+          if (i > 120) {
+            total++;
+            const d = Math.hypot(me.pos.x, me.pos.z);
+            const along = -((def.pos.x - me.pos.x) * me.pos.x + (def.pos.z - me.pos.z) * me.pos.z) / d;
+            if (along > 0.3 && along < d) inFront++;
+          }
+          return { ...foe.update(g) };
+        },
+      );
+    }
     expect(inFront / total).toBeGreaterThan(0.85);
   });
 

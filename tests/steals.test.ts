@@ -182,11 +182,14 @@ describe('a reach that fails', () => {
 });
 
 describe('an opponent who sees a chance', () => {
+  /** So many plays each: with fewer, luck alone moves a share by more than the differences below. */
+  const PLAYS = 360;
+
   /** Share of plays in which the ball is gone within five seconds. */
   const gone = (person: PersonId, moves: boolean, level = OWN_LEVEL[person]): { share: number; left: number } => {
     let lost = 0;
     let left = 0;
-    for (let seed = 1; seed <= 90; seed++) {
+    for (let seed = 1; seed <= PLAYS; seed++) {
       // At the top, on both wings and close in: the way around the dribbler is another one everywhere.
       const [x, z] = [[0, 7.9], [5.5, 5], [-5.5, 5], [1, 5]][seed % 4];
       const near = 1 - 1.5 / Math.hypot(x, z);
@@ -203,22 +206,22 @@ describe('an opponent who sees a chance', () => {
       if (steal) lost++;
       if (steal?.left === 'idle') left++;
     }
-    return { share: lost / 90, left };
+    return { share: lost / PLAYS, left: left / PLAYS };
   };
 
-  it('steps up and takes the ball from somebody who only stands there with it', () => {
+  it('steps up and takes the ball from somebody who only stands there with it', { timeout: 60_000 }, () => {
     // Ihor does not come out for it.
     for (const level of ['lesia', 'halyna', 'zlata', 'ostap'] as const) {
       const stands = gone(level, false);
       expect(stands.share, level).toBeGreaterThan(0.3);
-      expect(stands.left, level).toBeGreaterThan(10);
+      expect(stands.left, level).toBeGreaterThan(10 / 90);
       expect(gone(level, true).share, level).toBeLessThan(stands.share - 0.15);
     }
     // Tymko sees it, too, but seldom.
     expect(gone('tymko', false).share).toBeGreaterThan(0.08);
   });
 
-  it('does not get worse at that on a higher level', () => {
+  it('does not get worse at that on a higher level', { timeout: 60_000 }, () => {
     for (const person of ['lesia', 'halyna', 'zlata'] as const) {
       const [easy, hard] = [gone(person, false, 'easy').share, gone(person, false, 'hard').share];
       expect(hard, person).toBeGreaterThan(easy - 0.12);
