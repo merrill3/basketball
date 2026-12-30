@@ -35,7 +35,7 @@ const WIDEST = 1.862;
 export function crop(sculpt: Sculpt, outfit: Outfit, face: Face, own: Crop): void {
   const head = headOf(face);
   const crown = face.head[face.head.length - 1].y;
-  const n = sculpt.rough ? 12 : 48;
+  const n = sculpt.rough ? 12 : own.knot ? 42 : 48;
   const turns = Array.from({ length: n }, (_, i) => ((i / n) * 360 + 180) % 360 - 180);
   const edge = turns.map((d) => heightAt(own.line, Math.abs(d)) + (sculpt.fine ? 0.0016 * Math.sin(d * 0.31) + 0.0012 * Math.sin(d * 0.83 + 1) : 0));
   const strand = (x: number, z: number): number => x + (own.lean ?? 0) * z;
