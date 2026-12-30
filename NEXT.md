@@ -13,12 +13,12 @@ One step at a time, with a version to play after each.
 
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
-the day. In hand: the tight dribble (gameplay with characters; the owner lets Ihor on Medium wait as a named exception,
-like Zlata, until the difficulties step) and Zlata's celebration (characters, if it is still
-there). Not waited for: dribbling steps 2 and 3, building practice, Blender.
+the day. The work in hand is finished and combined (tight dribble, the ball thrown up at the end, Ihor on Medium waiting as
+a named exception). Now: the release check on one named commit, then the owner's yes. Not waited for: dribbling steps 2 and 3, building practice, Blender.
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
-by hand at a computer. Their wish behind it stands: more realistic characters, at a higher resolution. Ideas for
+by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
+not the motion this time), at a higher resolution. Ideas for
 that, none decided: a pose sheet (a tool that shows any moment of the real game from four sides, so that sessions
 see what they change); a look at how sharp the game is drawn on the owner's phone, in the phone audit.
 
@@ -29,9 +29,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
   at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Games run a little longer (to 11: 2.5
   minutes in the middle, to 50: 6.0), Easy is unchanged at 90 % won. Still to measure: the README's win table.
-- **Dribbling (gameplay with characters), three steps, each with a version to play:** (1) with a defender close the
-  dribble is lower and quicker, and the ball does not go through a leg (the owner said yes; in work); (2) first step,
-  shoulder fake by Cross right after it, crossover out of it; (3) a fake stop, and a second Cross that may come sooner.
+- **Dribbling (gameplay with characters), three steps:** (1) lower and quicker with a defender close: built and
+  combined. Leftovers, looks only: in some spins the palm is over 20 cm from the ball for a few frames, and one
+  spin direction has the ball near a leg. On Easy, Zlata takes the ball a little more often from somebody who stands
+  still (60 -> 66 %). (2) and (3) after going live: first step, shoulder fake by Cross, crossover out of it; a fake
+  stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Practice plan (look and interface): drawn and with the owner, nothing built.** One idea for all three parts: the
   closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
