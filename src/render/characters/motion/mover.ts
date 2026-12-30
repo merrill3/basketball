@@ -61,9 +61,10 @@ const RUN = { bob: 0.042, sway: 0.028, surge: 0.016, hipTurn: 0.25, hipDrop: 0.0
 const LEAN = { carry: 0.42, hips: 0.38, chest: 0.88, sink: 0.3 };
 /**
  * A dribbler who stands carries the weight from foot to foot: hips to the side in meters, and tilted. More with nobody near.
- * The heel of the foot without weight comes up by this share.
+ * The heel of the foot without weight comes up by this share. While they play with the ball the legs stay out of its way:
+ * then only this share is left.
  */
-const ROCK = { shift: 0.078, roll: 0.07, chest: 0.09, loose: 0.35, heel: 0.5 };
+const ROCK = { shift: 0.078, roll: 0.07, chest: 0.09, loose: 0.35, heel: 0.5, plays: 0.4 };
 /** The same for a guard, who has no ball to go along with. */
 const SWAY = { shift: 0.034, roll: 0.045, chest: 0.05 };
 /** All the weight on one leg: hips to that side in meters, tilted, and the chest against it, in radians. */
@@ -435,7 +436,7 @@ export class Mover {
     // So does whoever guards them, in no fixed rhythm: weight that is already moving starts faster.
     const guards = this.posture.guard > 0.3 ? idle * this.posture.guard : 0;
     const beat = view.time * BOUNCE.rate + BOUNCE.uneven * Math.sin(view.time * 1.9 + me.id);
-    const rocks = me.dribbling && me.action === 'free' ? Math.sin((this.bounces * Math.PI) / style.every) * style.sway * idle : Math.sin(beat) * guards;
+    const rocks = me.dribbling && me.action === 'free' ? Math.sin((this.bounces * Math.PI) / style.every) * style.sway * (me.flourish || me.coming ? ROCK.plays : 1) * idle : Math.sin(beat) * guards;
     this.rock += (rocks - this.rock) * (1 - Math.exp(-dt * 14));
     this.carries += ((me.dribbling ? 1 : 0) - this.carries) * (1 - Math.exp(-dt * 9));
     const { carries } = this;
