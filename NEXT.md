@@ -125,10 +125,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
-- Celebrations with the ball, decided by the owner: after a win, half the time they celebrate without the ball as
-  now, half the time they go and get it and celebrate with it. A small step by characters after going live, one for
-  each person, looks only. Ideas shown, none picked: Zlata hugs it, Marko stands on it, Ihor punts it over the fence,
-  Halyna steers it like a wheel, Ostap holds it out in one hand, Vasyl sits on it.
+- **Celebrations with the ball: built and combined (characters feb387c).** After a win, half the time without the
+  ball as before, half the time the winner fetches it: Zlata hugs it and turns away, Marko puts a foot on it, Vasyl
+  sits on it, Halyna drives a lap with it as a wheel, Ihor kicks it over the fence, Ostap lifts it in one hand, the
+  player, Tymko and Lesia throw it up. The owner agreed to all seven and has not judged them yet; some may go.
 
 - README win table measured on the release candidate (500 games a number): every level is harder than the one before
   for everybody. Ihor is clearly harder than the old table said: 35 % on Medium, 14 % on Hard. Ostap on Hard 18 %.
