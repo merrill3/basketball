@@ -86,7 +86,7 @@ export class Cloth {
     x.copy(hips.x).lerp(chest.x, 0.35).addScaledVector(y, -hips.x.dot(y)).normalize();
     z.crossVectors(x, y);
     const air = this.billow.update(m.me.airborne ? clamp(-m.me.vy / 3.5, -0.25, 1) : 0, 14, m.dt);
-    hips.point(0, JOINT.hem.y - JOINT.hips.y, JOINT.hem.z, at).addScaledVector(up, air * BILLOW.rise);
+    hips.point(0, (JOINT.hem.y - JOINT.hips.y) * body.trunk, JOINT.hem.z, at).addScaledVector(up, air * BILLOW.rise);
     const wide = 1 + Math.max(0, air) * BILLOW.widen;
     rig.place(BONE.hem, at, x.multiplyScalar(wide), y, z.multiplyScalar(wide));
 

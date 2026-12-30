@@ -12,6 +12,8 @@ export interface Style {
   low: number;
   slouch: number;
   wide: number;
+  /** How much longer the legs are than the usual ones, in meters. The trunk is that much shorter: height and reach stay. */
+  legs?: number;
   /** Elbows away from the body, in meters. */
   bulk: number;
   /** Times the usual: up and down in a run, rolling shoulders, turning chest, swinging arms. */
@@ -89,7 +91,7 @@ export const STYLES: Record<Look, Style> = {
   },
   /** Zlata, never still: on the balls of the feet, a bounce in every step, the head always after the ball. */
   zlata: {
-    hold: 0.22, kick: 0.09, low: 0.05, slouch: 0.08, wide: 0.035, bulk: 0.02,
+    hold: 0.22, kick: 0.09, low: 0.05, slouch: 0.08, wide: 0.035, legs: 0.03, bulk: 0.02,
     bob: 1.35, roll: 0.8, twist: 1.15, swing: 1.15, quick: 1.28, loose: 0.8, sink: 0.85, sells: 1.4, sway: 1.1, every: 1, look: 22, rest: 1.3,
     pleased: [SHOWS.pump], thrilled: [SHOWS.sky, SHOWS.roar, SHOWS.slap], stuffed: [SHOWS.wag], beaten: SHOWS.clap,
     won: [SHOWS.cheer, SHOWS.dance, SHOWS.louder, SHOWS.pump],
