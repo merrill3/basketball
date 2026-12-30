@@ -34,6 +34,15 @@ One step at a time, with a version to play after each.
 - The season tests against Tymko can run past their 60 s limit when many tests run at once on few cores. Those are
   timeouts, not wrong results. Worth a look in the audit: slow tests that fail by the clock.
 
+- For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
+  bots that lose their dribbles".
+- When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
+  layup right under the edge of the board the ball is held down and then pops up about 25 cm in one step (rare).
+- The buttons change their word often: the small one about twice a second, the big one almost once, and many words
+  last under 0.3 s (measured with the scripted player, not a thumb). Gameplay brings the owner a plan.
+- The season tests sit on a knife's edge: three times in one day a small change moved a win rate just over a limit
+  (Zlata, Lesia, Ostap). They need more games or bands from a large measurement. One decision for all of them.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
