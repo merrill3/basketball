@@ -11,6 +11,11 @@ One step at a time, with a version to play after each.
 
 ## Open steps of the sessions
 
+**Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
+combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
+the day. In hand: the tight dribble (gameplay with characters) and Zlata's celebration (characters, if it is still
+there). Not waited for: dribbling steps 2 and 3, building practice.
+
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; building practice in three parts (below).
