@@ -134,10 +134,10 @@ export interface GameView {
   /** The next basket wins. */
   overtime: boolean;
   rules: GameRules;
+  /** The row of shots that is on, in practice only. */
+  round: Round | null;
   score: [number, number];
   winner: PlayerId | null;
-  /** A practice in rounds: the tries so far. Null in every other game. */
-  round: Round | null;
 }
 
 /** A foot of a moving player that has just come down. Seen by the figures, heard by the shoes. */

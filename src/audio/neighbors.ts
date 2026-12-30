@@ -99,8 +99,8 @@ export class Neighbors {
         this.letGo();
         break;
       case 'over':
-        // The whistle sets off a second wave.
-        this.shout('cheer', LEVEL.cheer + (e.winner === 0 ? 3 : -2), 0.5, e.winner);
+        // The whistle sets off a second wave. After a round of practice there is none.
+        if (e.winner !== null) this.shout('cheer', LEVEL.cheer + (e.winner === 0 ? 3 : -2), 0.5, e.winner);
         break;
       default:
         break;

@@ -485,3 +485,6 @@ are in [`src/config.ts`](src/config.ts).
   would have made it easier to take the ball from somebody who stands there: the hand meets it more often.
 - A spin, a step back or a hesitation that begins in the middle of a bounce lets that bounce come back to the hand first,
   instead of pulling the ball up from wherever it is. The button answers as fast as before.
+- In a round of shooting practice only Shoot is awake, and you are walked from place to place. Moving would change the kind of
+  shot and with it the right moment, and a resting thumb drifts. The game itself sees to that, so no key gets around it. The
+  basket keeps its usual chances: practice shows whether the release was good, not that it goes in.

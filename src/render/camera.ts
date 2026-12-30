@@ -190,7 +190,7 @@ export class CameraRig {
       -CAMERA.maxTurn,
       CAMERA.maxTurn,
     );
-    const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind);
+    const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind) + (view.round ? CAMERA.round : 0);
     const nearHoop = clamp01(1 - reach / 7);
     const share = lerp(CAMERA.lookAhead, CAMERA.lookAheadNear, nearHoop);
     if (view.offense !== this.leader) this.sinceSwap = 0;

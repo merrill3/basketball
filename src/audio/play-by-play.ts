@@ -105,6 +105,7 @@ export class PlayByPlay {
         deck.play('horn', LEVEL.horn, { x: SIGNALS.hornX, dull: SIGNALS.hornTreble, bus: 'yard' });
         break;
       case 'over':
+        if (e.winner === null) break;
         deck.play(e.winner === 0 ? 'lastWhistleWon' : 'lastWhistleLost', LEVEL.lastWhistle, {
           x: SIGNALS.whistleX,
           dull: SIGNALS.whistleTreble,
