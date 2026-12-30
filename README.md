@@ -193,7 +193,8 @@ says what was missing.
 **Guarding help:** near the ball handler your push works from where they are, so you
 run along with them instead of past them. A light push is enough to keep up, a run at them
 ends at arm's length, and your direction bends by at most 35 degrees. With no push it does
-nothing, and a hard push against their run switches it off for as long as you keep at it.
+nothing, except on guard: while you hold Guard and they come at you, your feet go straight back with them. To the side you
+always steer yourself. A hard push against their run switches it off for as long as you keep at it.
 The opponent has nothing like it. The pause menu turns it off.
 
 **Practice:** the button next to Play starts a game against a bot that is far easier than anybody from the block.

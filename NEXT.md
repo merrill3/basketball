@@ -5,9 +5,26 @@ One step at a time, with a version to play after each.
 1. **More neighbors**: their looks, body and motion. Zlata, Marko, Vasyl, Ihor and Halyna are there: eight people, and the title screen is full. An idea that would make a strong side matter:
    the ball is easier to reach in the other hand, so that it pays to send somebody there.
    Playing as any of them comes later.
-2. **How everybody plays**: habits, specialties, weaknesses, for all of them in one step. Halyna's back-down and hook are built and wait for it.
+2. **How everybody plays**: habits, specialties, weaknesses, for all of them in one step. Halyna's back-down and hook are built, tested (`tests/back-to-basket.test.ts`) and switched off (`posts` in `BUILDS`). When the hook comes back, it needs its name in `src/render/shot-note.ts`.
 3. **Difficulties**, after that. Ihor and Ostap are the hardest on Hard so far, and nobody has to be the hardest.
 4. **Sound**, later. Perhaps other kinds of games than one on one.
+
+## Open steps of the sessions
+
+- **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
+  verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
+- **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
+- **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
+- **In progress with the owner:** softer shot timing (gameplay).
+- **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
+  the split and sees one plan with a picture before anyone builds.
+- **Look and interface:** floor lettering more like chalk, and the score in that style; then the title and menus.
+
+## To come back to
+
+- The season test on Medium lets Zlata win more than the others (`tests/support/season.ts`), because the owner said a
+  strong Zlata is fine for now. Take the exception out again in the step about difficulties.
 
 ## Seen in real games and still open
 
