@@ -159,17 +159,28 @@ export const STANCES = {
   }, stand),
 
   /**
-   * Hands up in front of somebody with the ball: knees loaded, both arms high and a little ahead, palms to the ball.
-   * The hand on the side of the ball is the higher one, the other one closes the way past the ear.
+   * Hands up in front of somebody with the ball: knees loaded, one arm nearly straight up in front of their eyes,
+   * the other one long and out to the side, where they would like to go or to pass.
    */
   handsUp: stance({
     crouch: 0.2,
     shift: [0, 0.08],
     hips: [0, 0.24, 0],
-    chest: [0.1, 0.18, -0.04],
+    chest: [0.14, 0.16, -0.08],
     feet: [0.27, 0.12, 0.32],
-    right: { hand: [0.03, 0.49, 0.25], elbow: [0.6, -0.3, 0.8], twist: 1.4, bend: -0.12, curl: 0.06 },
-    left: { hand: [0.2, 0.36, 0.26], elbow: [0.8, -0.5, 0.5], twist: 1.2, bend: -0.15, curl: 0.08 },
+    right: { hand: [0, 0.6, 0.17], elbow: [0.7, -0.2, 0.7], twist: 1.4, bend: -0.12, curl: 0.05 },
+    left: { hand: [0.46, 0.3, 0.24], elbow: [0.4, -1, 0.1], twist: 1.2, bend: -0.15, curl: 0.08 },
+  }, stand),
+
+  /** The same arms in the air: one all the way up, the other one stays high as well. */
+  aloft: stance({
+    right: { hand: [-0.05, 0.63, 0.13], elbow: [0.7, -0.2, 0.7], twist: 1.5, bend: -0.1, curl: 0.05 },
+    left: { hand: [0.36, 0.42, 0.2], elbow: [0.4, -1, 0.1], twist: 1.2, bend: -0.15, curl: 0.08 },
+  }, stand),
+
+  /** They come down to the sides, not through the one in front. */
+  apart: stance({
+    arms: { hand: [0.46, 0.14, 0.02], elbow: [0.3, -1, -0.3], twist: 1, curl: 0.15 },
   }, stand),
 
   /** Knees bent, hands already on their way up, about to jump. */

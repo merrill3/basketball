@@ -257,7 +257,9 @@ are in [`src/config.ts`](src/config.ts).
   dull. So Ihor does what a goalkeeper does: stays within about 3.5 m of the hoop (`staysWithin`), jumps with arms and legs spread, and throws
   from far out (`longShots`), because their goal is empty anyway. That leaves the shot from outside open, and it is the way to beat them:
   the scripted player wins clearly more often when it mostly shoots from outside than in its usual way.
-  After a few of your shots from out there Ihor comes out by up to 1.4 m more (`comesOut` times `learning`), so it does not work forever without a hand in the way.
+  After a few of your shots from out there Ihor comes out by up to 1.4 m more on Medium (`comesOut` times `learning`),
+  0.35 m on Easy and 2.5 m on Hard.
+- `longShots` stays small: at first Ihor threw from outside in two of three plays and made one in seven, and most of a game was misses.
 - With a perfect moment for every jump Ihor blocked eight shots a game, and nobody could score inside. So they jump a little late, and leap low.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody

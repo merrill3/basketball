@@ -95,7 +95,7 @@ export const STYLES: Record<Look, Style> = {
   ihor: {
     hold: 0.3, kick: 0.04, low: 0, slouch: 0.07, wide: 0.05, bulk: 0.02,
     bob: 0.8, roll: 0.75, twist: 0.8, swing: 1.1, quick: 0.95, loose: 1.2, sink: 0.45, sells: 0.7, look: 17, rest: 2.4, keeps: true,
-    pleased: [SHOWS.point], thrilled: [SHOWS.sky, SHOWS.cheer], stuffed: [SHOWS.posts], beaten: SHOWS.headache,
+    pleased: [SHOWS.point], thrilled: [SHOWS.sky, SHOWS.cheer], stuffed: [SHOWS.posts], beaten: SHOWS.sigh,
     won: [SHOWS.posts, SHOWS.cheer, SHOWS.sky, SHOWS.wave],
   },
   /** Ostap, a wall: upright and wide, the shoulders roll from side to side, the arms never hang straight down. */

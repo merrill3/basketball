@@ -332,33 +332,43 @@ describe.each([
     }
   });
 
-  it('hold both hands above their head while Jump is held, and go up from there', () => {
+  it('put one hand high and one in the way while Jump is held, and go up from there', () => {
     let lowest = Infinity;
+    let highest = Infinity;
+    let rising = Infinity;
     let nearest = Infinity;
     let blocks = 0;
     for (const gap of [0.9, 1.2, 1.5])
-      for (const way of [-1, 0, 1]) {
+      for (const [way, until] of [[-1, 1.02], [0, 1.02], [1, 1.02], [0, 0.84]]) {
         const game = liveGame({ seed: 3, offense: 1, me: [0, 6.1 - gap], foe: [0, 6.1] });
         let since = 0;
         film(
           game,
           1.8,
-          [(t) => ({ shoot: t > 0.2 && t < 1.02, moveX: t < 0.7 ? way : 0 }), (t) => ({ shoot: t > 0.8 && t < 1.3 })],
+          [(t) => ({ shoot: t > 0.2 && t < until, moveX: t < 0.7 ? way : 0 }), (t) => ({ shoot: t > 0.8 && t < 1.3 })],
           ([me, foe], view, _, events) => {
             const v = view.players[0];
             since = v.hands === 1 && v.action === 'free' ? since + 1 / FPS : 0;
             const palms = SIDES.map((side) => me.palm(side));
             const head = me.at(BONE.head, -0.1);
-            if (since > 0.25) lowest = Math.min(lowest, ...palms.map((palm) => palm.y - head.y));
+            const over = palms.map((palm) => palm.y - head.y);
+            // Up a moment after the game counts them as up.
+            if (since > 0.05) highest = Math.min(highest, Math.max(...over));
+            if (since > 0.25) lowest = Math.min(lowest, ...over);
+            // Not down again for a swing, as long as the other one still has the ball low.
+            if (v.action === 'jump' && view.ball.owner === 1 && view.ball.y < 1.6) rising = Math.min(rising, Math.max(...over));
             if (v.hands > 0) for (const palm of palms) nearest = Math.min(nearest, palm.distanceTo(head), palm.distanceTo(foe.at(BONE.head, -0.1)));
             if (!events.some((e) => e.type === 'block')) return;
             blocks++;
             const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
-            expect(Math.min(...palms.map((palm) => palm.distanceTo(ball))), `${gap} m`).toBeLessThan(0.24);
+            // Right on top of somebody much shorter the hand has a long way down, and gets there a frame late.
+            expect(Math.min(...palms.map((palm) => palm.distanceTo(ball))), `${gap} m`).toBeLessThan(until < 1 ? 0.3 : 0.24);
           },
         );
       }
-    expect(lowest).toBeGreaterThan(0.1);
+    expect(highest).toBeGreaterThan(0.25);
+    expect(rising).toBeGreaterThan(0.25);
+    expect(lowest).toBeGreaterThan(-0.2);
     expect(nearest).toBeGreaterThan(0.16);
     expect(blocks).toBeGreaterThan(first === SHORT ? -1 : 2);
   });

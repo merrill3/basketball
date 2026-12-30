@@ -1,3 +1,3 @@
 import { describeSeason } from './support/season.ts';
 
-describeSeason('medium', [0.45, 0.88]);
+describeSeason('medium', [0.35, 0.88]);

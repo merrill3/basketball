@@ -77,6 +77,11 @@ const ROLLS = { from: 0.2, over: 0.3 };
  */
 const TRACE = { near: 1.9, far: 0.64, low: 0.72, high: 0.9, rate: 11 };
 
+/** A blocking hand that is up already starts for the ball when it is this far below where it can be reached, in meters. */
+const SOON = 0.4;
+/** And it does not follow a ball that is already this close to going past, in meters. */
+const BESIDE = 0.1;
+
 const shoulder = new Vector3();
 const free = new Vector3();
 const goal = new Vector3();
@@ -209,7 +214,7 @@ export class Hands {
     const job = this.jobOf(side, m);
     const changed = job !== h.job;
     h.sinks = changed ? (h.job === 'swat' && job === 'free' ? SINK.time : 0) : Math.max(0, h.sinks - dt);
-    const react = h.sinks > 0 ? SINK.rate : job === 'ball' || job === 'swat' ? lerp(REACT, GRAB, h.busy.value) : REACT;
+    const react = h.sinks > 0 ? SINK.rate : job === 'ball' || job === 'swat' ? lerp(REACT, GRAB, m.me.hands > 0 ? 1 : h.busy.value) : REACT;
     h.job = job;
     goal.copy(free);
     if (job !== 'free') {
@@ -343,10 +348,12 @@ export class Hands {
     if (me.action === 'jump' || (me.action === 'gather' && contest)) {
       // Up as long as the arm counts: see armOut in src/sim/hands.ts.
       const up = me.action === 'gather' || m.inAir < BLOCK.armUp[1] + BLOCK.armDown / 2;
-      if (contest) return side === m.near && up && this.sinceSwat < 0.2 && !outOfReach(m) ? 'swat' : 'free';
+      // A hand that is up already waits there for the ball, it does not come down for it.
+      const waits = me.hands > 0.3 && !hasBlocked(m) && (m.ball.z > -BESIDE || (view.ball.owner !== null && view.ball.y < BLOCK.fromHeight - SOON));
+      if (contest) return side === m.near && up && !waits && this.sinceSwat < 0.2 && !outOfReach(m) ? 'swat' : 'free';
       return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
     }
-    if (this.guard > 0.6 && me.hands < 0.3 && side === m.near && me.action === 'free' && foe.dribbling && foe.shotKind === null) {
+    if (this.guard > 0.6 && me.hands === 0 && side === m.near && me.action === 'free' && foe.dribbling && foe.shotKind === null) {
       const { x, z } = m.ball;
       if (Math.hypot(x, z) < TRACE.near && z < -0.2) return 'trace';
     }

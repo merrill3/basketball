@@ -169,7 +169,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Marko | 5 | High flyer | Dunks at 1.70 m, in many ways | Bites on fakes, short arms, and whoever waits at the hoop and jumps early blocks the dunk |
 | Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
-| Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all, and throws from far out | Stays near the hoop, so shots from outside are open. After a few of those in a row Ihor comes out a step or two |
+| Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all | Stays near the hoop, so shots from outside are open. After a few of those in a row Ihor comes out a step or two, but hardly on Easy. Likes to throw from far out as well, and misses many |
 | Ostap | 11 | The wall | Blocks, rebounds, spins | Turns slowly, tires soon |
 
 Easy, Medium and Hard change how fast they see things, how well they judge them and how steady
