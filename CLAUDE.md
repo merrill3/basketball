@@ -13,11 +13,14 @@ say so to the orchestrator instead of working around it.
 | Characters | `claude/amazing-planck-ozkul1` | The neighbors: looks, bodies, motion |
 | Gameplay | `claude/gameplay` | Rules, movement, defense, opponent, camera, controls |
 | Look and interface | `claude/look-and-interface` | Screens, display during play, court paint, menus |
+| Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, buildings, what stands around; the full court lying across |
 
 Home ground, so everybody knows whom to tell:
 
 - Gameplay: `src/sim/`, `src/input/`, `src/render/camera.ts`, `src/render/guard.ts`, rules and tactics in `src/config.ts`.
 - Look and interface: `src/ui/`, `index.html`, `public/`, `src/render/court/`, the interface parts of `src/app.ts`.
+- Yard: `src/render/world/` (without `neighbors.ts` and `lookouts.ts`), `src/render/light.ts`, `src/render/palette.ts`.
+  It shares `src/render/court/` (floor, fence, wear, dust) with look and interface: each tells the other before a push.
 - Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/`,
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
 
@@ -27,7 +30,7 @@ The owner may ask for it another way.
 
 ## Staying in sync
 
-1. **One version with everything.** The orchestrator combines all three branches into
+1. **One version with everything.** The orchestrator combines all the branches into
    `claude/audit` and makes one test page from it, "Eleven Floors: everything so far". The owner
    judges a finished step there. A session's own test page is for trying something before it is finished.
 2. **Before a step:** bring `claude/audit` into your branch. Never start a step on a base that lacks

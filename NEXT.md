@@ -43,7 +43,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
-- **Full court lying across (look and interface leads), decided by the owner, after the release:** our half court is
+- **Yard (its own session since 30 December):** the owner finds the court floor plain and sky and buildings drab.
+  Order: look, then three directions as pictures for the owner, then a plan in pieces, then one piece at a time.
+  It leads the full court from now on.
+- **Full court lying across (the yard session leads), decided by the owner, after the release:** our half court is
   its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther
   out. Lines that count, bounds, rules and camera stay. It touches gameplay (the fence is also the wall for ball and
   players: measured before and after, 200 games a number) and characters (crowd, benches, lamp, the neighbors' spots).
