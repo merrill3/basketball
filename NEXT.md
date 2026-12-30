@@ -19,8 +19,8 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
-- **Look and interface:** the display during play, with the clock and the score as one old electronic scoreboard on
-  top of the backboard (waits for the owner's verdict); then the title page and the settings, done over.
+- **Look and interface:** the title page and the settings, done over. Three directions as pictures first; the owner
+  chooses before anything is built.
 
 ## To come back to
 
@@ -43,11 +43,13 @@ One step at a time, with a version to play after each.
 - The season tests sit on a knife's edge: three times in one day a small change moved a win rate just over a limit
   (Zlata, Lesia, Ostap). They need more games or bands from a large measurement. One decision for all of them.
 
+- The scoreboard on the backboard: a ball just over the board passes through it. On an upright phone close to the
+  hoop your score can be cut off at the edge, and a timing word and "Loose ball" can touch.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
 - The ball comes back by itself for the next play, and both players stand around for a moment after a basket.
-- A new score rolls over the name below it.
 - Up to 3.6 s pass between two plays without anything to do.
 - The camera swings far out on the right wing.
 - After a basket the ball can come down on a player's head.
