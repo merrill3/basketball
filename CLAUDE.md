@@ -95,6 +95,9 @@ of the game, and nobody notices.
 - During a game the display belongs to the yard: scores and clock on one old electronic scoreboard on the
   backboard, words in worn chalk on the court. On the glass only stamina, Pause, the buttons and one short line.
 - Zlata stays strong for now.
+- The title is a chalk hopscotch seen from above. What it explains or lets you set lives in one place each:
+  How to play, or Settings. No brown boxes, nothing flashy.
+- Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
 - Strong stealing does not come back by accident.
 
 A session that hears a new decision from the owner sends it to the orchestrator, who writes it here.
