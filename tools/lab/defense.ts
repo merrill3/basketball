@@ -29,6 +29,9 @@ function lab(name: string, id: string, level: string, skill: any, opt: any) {
       },
       event(e: any, game: any, t: number) {
         if (e.type === 'live' && e.offense === 1) S.poss++; if (e.type === 'shot' && e.player === 1) { const k = e.shot.pressure; S.pres ??= {}; S.pres[k] = (S.pres[k] ?? 0) + 1; const kk = 'kind ' + e.shot.kind; S.pres[kk] = (S.pres[kk] ?? 0) + 1; }
+        if (e.type === 'crossover' && e.player === 1 && Math.hypot(game.players[0].pos.x - game.players[1].pos.x, game.players[0].pos.z - game.players[1].pos.z) < 2.5) { S.crosses = (S.crosses ?? 0) + 1; if (e.fake) S.fakes = (S.fakes ?? 0) + 1; }
+        if (e.type === 'fooled' && e.player === 0) S.fooled = (S.fooled ?? 0) + 1;
+        if (e.type === 'stumble' && e.player === 0 && e.cause === 'crossover') S.trips = (S.trips ?? 0) + 1;
         if (e.type === 'stumble' && e.player === 0) lastStum = [e.cause, t];
         if (e.type === 'shot' && e.player === 1) { S.foeShots++; if (b) b.shot = e.shot.kind + (e.shot.pressure === 'open' ? ' open' : ' bothered'); }
         if (e.type === 'block' && e.player === 0) { S.blocks++; close('I block it'); }
@@ -51,10 +54,13 @@ function lab(name: string, id: string, level: string, skill: any, opt: any) {
   }
   const pc = (a: number, b: number) => Math.round((100 * a) / Math.max(1, b)) + '%';
   S.beatT.sort((a: number, b: number) => a - b);
-  console.log(JSON.stringify({ name, id, level, win: pc(S.wins, N), inFront: pc(S.front, S.live), frontAndNear: pc(S.near, S.live), beatenPerPoss: pc(S.beaten, S.poss), how: S.how, blocksPerGame: +(S.blocks / N).toFixed(2), blockedShots: pc(S.blocks, S.foeShots), steals: +(S.stolen / N).toFixed(2), offBalance: pc(S.stumbleT, S.live), after: Object.fromEntries(Object.entries(S.after).map(([k, v]: any) => [k, pc(v, S.afterN)])), shots: S.pres, beatenPerMinLMR: ['L','M','R'].map((k) => +(60*S.side[k][0]/S.side[k][1]).toFixed(1)), foePts: +(S.foePts/N).toFixed(1), ptsPerPoss: +(S.foePts/S.poss).toFixed(2), possPerGame: +(S.poss/N).toFixed(1), medianSecs: S.beatT[S.beatT.length >> 1]?.toFixed(2), press: S.press }));
+  console.log(JSON.stringify({ name, id, level, fakes: S.fakes, fooled: S.fooled, trips: S.trips, crosses: S.crosses, win: pc(S.wins, N), inFront: pc(S.front, S.live), frontAndNear: pc(S.near, S.live), beatenPerPoss: pc(S.beaten, S.poss), how: S.how, blocksPerGame: +(S.blocks / N).toFixed(2), blockedShots: pc(S.blocks, S.foeShots), steals: +(S.stolen / N).toFixed(2), offBalance: pc(S.stumbleT, S.live), after: Object.fromEntries(Object.entries(S.after).map(([k, v]: any) => [k, pc(v, S.afterN)])), shots: S.pres, beatenPerMinLMR: ['L','M','R'].map((k) => +(60*S.side[k][0]/S.side[k][1]).toFixed(1)), foePts: +(S.foePts/N).toFixed(1), ptsPerPoss: +(S.foePts/S.poss).toFixed(2), possPerGame: +(S.poss/N).toFixed(1), medianSecs: S.beatT[S.beatT.length >> 1]?.toFixed(2), press: S.press }));
 }
 if (process.env.GAP) GUARD_HELP.back.room = +process.env.GAP;
 if (process.env.KEEP) GUARD_HELP.back.share = +process.env.KEEP;
+if (process.env.SIDE) GUARD_HELP.side.share = +process.env.SIDE;
+if (process.env.BELIEVES) GUARD_HELP.side.believes = +process.env.BELIEVES;
+if (process.env.OWN) GUARD_HELP.side.own = +process.env.OWN;
 if (process.env.FOE) TACTICS.handsUp.chance = +process.env.FOE;
 if (process.env.STAND) HANDS_UP.standing = +process.env.STAND;
 if (process.env.REACH) (HANDS_UP.lane as any).reach = +process.env.REACH;
@@ -62,6 +68,6 @@ if (process.env.LANE) (HANDS_UP.lane as any).slow = +process.env.LANE;
 if (process.env.WIDE) (HANDS_UP as any).speedWide = +process.env.WIDE;
 if (process.env.SPEED) HANDS_UP.speed = +process.env.SPEED;
 const cases: any = {
-  slow: [SLOW, {}], good: [GOOD, {}], slowNoHelp: [SLOW, { help: false }], hold: [SLOW, { hold: 0.72 }], chase: [SLOW, { chase: true }], both: [SLOW, { hold: 0.72, chase: true }], slowBack: [{ ...SLOW, room: 0.6 }, {}], slowFar: [{ ...SLOW, room: 1.2 }, {}], sees: [{ ...SLOW, eyes: 0.1 }, {}], seesBack: [{ ...SLOW, eyes: 0.1, room: 0.6 }, {}], holdBack: [{ ...SLOW, room: 0.6 }, { hold: 0.72 }], goodHold: [GOOD, { hold: 0.72 }], guard: [SLOW, { hold: 0.72, guard: true }], goodGuard: [GOOD, { hold: 0.72, guard: true }], slowAimed: [{ ...SLOW, aim: 0 }, {}], quickUnaimed: [{ ...SLOW, eyes: 0.22, swing: 0.06, look: 0.1 }, {}], slowBlindYaw: [SLOW, { fixedYaw: true }],
+  rest: [SLOW, { hold: 0.72, guard: true, rest: true }], slow: [SLOW, {}], good: [GOOD, {}], slowNoHelp: [SLOW, { help: false }], hold: [SLOW, { hold: 0.72 }], chase: [SLOW, { chase: true }], both: [SLOW, { hold: 0.72, chase: true }], slowBack: [{ ...SLOW, room: 0.6 }, {}], slowFar: [{ ...SLOW, room: 1.2 }, {}], sees: [{ ...SLOW, eyes: 0.1 }, {}], seesBack: [{ ...SLOW, eyes: 0.1, room: 0.6 }, {}], holdBack: [{ ...SLOW, room: 0.6 }, { hold: 0.72 }], goodHold: [GOOD, { hold: 0.72 }], guard: [SLOW, { hold: 0.72, guard: true }], goodGuard: [GOOD, { hold: 0.72, guard: true }], slowAimed: [{ ...SLOW, aim: 0 }, {}], quickUnaimed: [{ ...SLOW, eyes: 0.22, swing: 0.06, look: 0.1 }, {}], slowBlindYaw: [SLOW, { fixedYaw: true }],
 };
 for (const c of (only ?? 'slow,good,slowNoHelp').split(',')) for (const [id, lv] of [['tymko', 'easy'], ['lesia', 'medium'], ['ostap', 'hard']].filter((x) => !process.argv[4] || x[0] === process.argv[4]) as any) lab(c, id, lv, ...(cases[c] as [any, any]));

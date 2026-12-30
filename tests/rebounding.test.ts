@@ -35,6 +35,34 @@ describe('the rebound button', () => {
     }
   });
 
+  it('switched off, runs nowhere: neither for a tap, nor after your own block', () => {
+    const ran = (on: boolean, mine: boolean): number => {
+      const game = liveGame({ offense: 1, me: [0, 4.5], foe: [-6, 10] });
+      offTheRing(game, 1.5, 3, 2);
+      if (mine) {
+        game.ball.lastTouch = 0;
+        game.ball.shot = flight(1, { blocked: true });
+      }
+      const help = new Rebounding(0);
+      help.on = on;
+      let far = 0;
+      play(game, 0.9, (g, i) => {
+        const input = { ...idleInput(), shoot: !mine && i >= 12 && i < 20 };
+        help.help(g, input);
+        expect(on || !help.active).toBe(true);
+        return input;
+      }, undefined, (g) => {
+        far = Math.max(far, Math.hypot(g.players[0].pos.x, g.players[0].pos.z - 4.5));
+        return false;
+      });
+      return far;
+    };
+    for (const mine of [false, true]) {
+      expect(ran(true, mine)).toBeGreaterThan(0.5);
+      expect(ran(false, mine)).toBeLessThan(0.1);
+    }
+  });
+
   it('goes up for a high ball by itself, and in time', () => {
     const game = liveGame({ offense: 1, me: [0.6, 1.9], foe: [-6, 10] });
     offTheRing(game, 0.6, 3.6, 1.2);

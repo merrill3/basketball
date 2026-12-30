@@ -104,7 +104,62 @@ describe('the guarding help', () => {
     expect(Math.abs(past(true))).toBeLessThan(0.45);
   });
 
-  it('gives ground on guard when they come on, straight back and only then', () => {
+  /** You hold Guard beside the line to the hoop, and they do as told. How far you are off that line at the end, to the right. */
+  const beside = (on: boolean, start: number, seconds: number, thumb: Partial<PlayerInput> = { shoot: true }, drive: Partial<PlayerInput> = {}): number => {
+    const game = guarding();
+    // Arms take a moment to go up.
+    defend(game, on, 0.35, { shoot: thumb.shoot }, {});
+    put(game, 0, start, 5.4);
+    put(game, 1, 0, 7);
+    defend(game, on, seconds, thumb, drive);
+    const [me, foe] = game.players;
+    const d = Math.hypot(foe.pos.x, foe.pos.z);
+    return ((me.pos.x - foe.pos.x) * foe.pos.z - (me.pos.z - foe.pos.z) * foe.pos.x) / d;
+  };
+
+  it('brings you back between them and the hoop on guard, from either side, and only on guard', () => {
+    for (const side of [1, -1]) {
+      expect(Math.abs(beside(true, side, 1))).toBeLessThan(0.3);
+      expect(Math.abs(beside(false, side, 1))).toBeGreaterThan(0.8);
+      expect(Math.abs(beside(true, side, 1, { shoot: false }))).toBeGreaterThan(0.8);
+      // They go to one side: you go along, a little behind.
+      const along = side * beside(true, 0, 0.8, { shoot: true }, { moveX: side * 0.6 });
+      expect(along).toBeLessThan(0);
+      expect(along).toBeGreaterThan(-0.9);
+      expect(side * beside(false, 0, 0.8, { shoot: true }, { moveX: side * 0.6 })).toBeLessThan(-1.3);
+    }
+  });
+
+  it('leaves the side to a thumb that pushes the other way', () => {
+    expect(beside(true, 0.6, 0.5, { shoot: true, moveX: 0.8 })).toBeGreaterThan(1);
+    expect(beside(true, -0.6, 0.5, { shoot: true, moveX: -0.8 })).toBeLessThan(-1);
+  });
+
+  it('is late like eyes, and believes the old way for a moment when they cross over', () => {
+    const game = guarding();
+    const help = new Guarding(0);
+    const across: number[] = [];
+    let crossed = Infinity;
+    play(game, 1.8, (g) => {
+      const input = { ...idleInput(), shoot: true };
+      help.help(g, input);
+      across.push(input.moveX);
+      return input;
+    }, (g) => {
+      const cross = g.time > 0 && across.length > 100;
+      if (cross && crossed === Infinity) crossed = across.length;
+      return { moveX: across.length < 45 ? 0 : cross ? -0.8 : 0.8, crossover: cross };
+    });
+    const at = (seconds: number): number => across[Math.round(seconds / STEP)];
+    // They set off at step 45, and the feet know nothing of it for the time that eyes take.
+    expect(Math.abs(at(45 * STEP + GUARD_HELP.side.late - 0.03))).toBeLessThan(0.15);
+    const cut = crossed * STEP;
+    expect(at(cut - 0.02)).toBeGreaterThan(0.2);
+    expect(at(cut + GUARD_HELP.side.believes - 0.05)).toBeGreaterThan(0.2);
+    expect(at(cut + GUARD_HELP.side.believes + 0.3)).toBeLessThan(-0.1);
+  });
+
+  it('gives ground on guard when they come on, and only then', () => {
     /** How far you are ahead of them, nearer to the hoop, and how far aside you went. */
     const after = (on: boolean, shoot: boolean, drive: Partial<PlayerInput>, thumb: Partial<PlayerInput> = {}): { ahead: number; aside: number } => {
       const game = guarding();
@@ -118,12 +173,14 @@ describe('the guarding help', () => {
     const drive = { moveZ: -1 };
     const helped = after(true, true, drive);
     expect(helped.ahead).toBeGreaterThan(after(false, true, drive).ahead + 0.4);
-    // Toward the hoop only, and that is hardly to the side.
-    expect(Math.abs(helped.aside)).toBeLessThan(0.3);
-    // Without guard, or against somebody who goes across or stands, the feet wait for the thumb.
-    for (const [shoot, way] of [[false, drive], [true, { moveX: -0.8 }], [true, {}]] as const) {
+    // To the side they go back in front of them, and not past that.
+    expect(helped.aside).toBeLessThan(-0.3);
+    expect(helped.aside).toBeGreaterThan(-1);
+    // Without guard, or against somebody who goes across or stands, nobody backs up.
+    for (const [shoot, way, within] of [[false, drive, 0.05], [true, { moveX: -0.8 }, 0.25], [true, {}, 0.05]] as const) {
       const still = after(true, shoot, way);
-      expect(still.ahead).toBeCloseTo(after(false, shoot, way).ahead, 1);
+      // Going along to the side follows the line to the hoop, which turns a little.
+      expect(Math.abs(still.ahead - after(false, shoot, way).ahead)).toBeLessThan(within);
     }
   });
 

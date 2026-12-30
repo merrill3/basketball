@@ -26,6 +26,8 @@ const isMyKnock = ({ lastTouch, shot }: BallState, me: PlayerId): boolean =>
  * thumb that points roughly the right way still runs to the right place, but does not jump.
  */
 export class Rebounding {
+  /** Switched off, the button only jumps, and nobody runs anywhere without the thumb. */
+  on = true;
   private readonly me: PlayerId;
   private going = false;
   /** The press was meant for the ball, so it is no shot and no jump once somebody has it. */
@@ -53,6 +55,11 @@ export class Rebounding {
 
   /** Turns the press into a run to the ball and a jump. */
   help(game: Scene, input: PlayerInput): void {
+    if (!this.on) {
+      this.going = this.spent = this.asked = false;
+      this.was = input.shoot;
+      return;
+    }
     const { ball } = game;
     const pressed = input.shoot && !this.was;
     // With the hands up, letting go is what sends you up at their shot.

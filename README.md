@@ -199,8 +199,9 @@ says what was missing.
 **Guarding help:** near the ball handler your push works from where they are, so you
 run along with them instead of past them. A light push is enough to keep up, a run at them
 ends at arm's length, and your direction bends by at most 35 degrees. With no push it does
-nothing, except on guard: while you hold Guard and they come at you, your feet go straight back with them. To the side you
-always steer yourself. A hard push against their run switches it off for as long as you keep at it.
+nothing, except on guard: while you hold Guard your feet go back with them, and to the side, back between them and the hoop.
+They are a moment late, like eyes, and believe a fake and the old way of a crossover, so whoever steers well still guards
+far better. A push the other way wins. A hard push against their run switches it off for as long as you keep at it.
 The opponent has nothing like it. **Settings** turn it off, also in the middle of a game.
 
 **Practice:** the button below Play opens the parts of practice. So far there is **Shooting**; Dribbling and Defense come later.

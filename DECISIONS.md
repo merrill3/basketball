@@ -104,10 +104,17 @@ are in [`src/config.ts`](src/config.ts).
 - Guarding help is on at the start. It does nothing while your thumb rests, once you
   are beaten, or for a loose ball, and it leaves reading a crossover to you. Push hard
   against their run for a moment and it lets go.
-- On guard you give ground by yourself, straight back only. In half of the drives past a slow, simulated thumb it was at rest
+- On guard you give ground by yourself. In half of the drives past a slow, simulated thumb it was at rest
   half a second before, because it stood right. With it the thumb was beaten in 36% of the attacks instead of 58, over 300
   games. Its wins stayed the same within chance (53 instead of 54%): they shoot from in front of you instead. A larger distance alone changed almost
-  nothing. The side is up to the thumb, or the help would play the defense.
+  nothing.
+- On guard your feet also go sideways, back between them and the hoop. The owner asked for it: a thumb is not exact enough. Limits:
+  only while Guard is held, 0.28 s late like the rebound help, at most 80% of a run, and a push the other way wins. For 0.42 s after
+  a crossover the feet go on the old way unless the thumb has read it, because without that you tripped over crossovers half as
+  often. Now a slow, simulated thumb is fooled 5 to 21% less often per crossover (the owner allows 20). Over 600 games on Easy,
+  Medium and Hard it stands in front 77, 72 and 72% of the time instead of 73, 68 and 69, and is passed as often as before: mostly
+  they are simply faster. A thumb that only holds Guard gains most: 69 to 76% instead of 54 to 57 (200 games). An exact one gains nothing.
+  Running back by itself once you are passed was tried and changed nothing.
 - Zlata is harder than their level since fast layups go in, and that is accepted until the levels get a step of their own.
 - One press on Rebound is enough. It cannot see where a ball goes until 0.28 s after it
   came off the ring, leaves a ball alone that goes out off the neighbor, and ends when you
