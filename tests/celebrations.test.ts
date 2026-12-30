@@ -178,12 +178,24 @@ describe('celebrations', () => {
     expect(bad).toEqual([]);
   });
 
-  it("slap the floor with Lesia's hands and not above it", () => {
-    const stage = new Stage('lesia', { ...STYLES.lesia, thrilled: [SHOWS.slap] });
+  it.each(['lesia', 'zlata'] as const)("slap the floor with the hands and not above it: %s", (look) => {
+    const stage = new Stage(look, { ...STYLES[look], thrilled: [SHOWS.slap] });
     const heights: number[] = [];
     stage.run(1.4, [score('dunk')], () => heights.push(stage.palm(1).y));
     expect(Math.min(...heights)).toBeGreaterThan(0.01);
     expect(Math.min(...heights)).toBeLessThan(0.1);
+  });
+
+  it('are done on longer legs under the same shoulders', () => {
+    const { legs, ...usual } = STYLES.zlata;
+    const [long, short] = [STYLES.zlata, usual].map((style) => new Stage('zlata', style));
+    const thigh = (stage: Stage): number => stage.at(limbBone(1, 'thigh')).distanceTo(stage.at(limbBone(1, 'shin')));
+    const shin = (stage: Stage): number => stage.at(limbBone(1, 'shin')).distanceTo(stage.at(limbBone(1, 'foot')));
+    expect(thigh(long) + shin(long) - thigh(short) - shin(short)).toBeCloseTo(legs!, 3);
+    for (const bone of [BONE.head, limbBone(0, 'girdle'), limbBone(1, 'girdle')]) {
+      expect(Math.abs(long.at(bone).y - short.at(bone).y)).toBeLessThan(0.01);
+    }
+    expect(long.at(BONE.hips).y - short.at(BONE.hips).y).toBeGreaterThan(legs! - 0.01);
   });
 
   it('turn the short way and never snap, in whole endings of games', () => {
