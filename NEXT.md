@@ -22,8 +22,11 @@ One step at a time, with a version to play after each.
   dribble is lower and quicker, and the ball does not go through a leg (the owner said yes; in work); (2) first step,
   shoulder fake by Cross right after it, crossover out of it; (3) a fake stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
-- **Look and interface, by the owner's word:** draw one plan in pictures of how practice splits into Shooting,
-  Dribbling and Defense. Only the drawing; nothing is built before the owner has seen it.
+- **Practice plan (look and interface): drawn and with the owner, nothing built.** One idea for all three parts: the
+  closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
+  caterpillar. Order if the owner says yes: Shooting, Defense, Dribbling. Needs large work on gameplay's ground (a
+  round of eleven tries; a mannequin that does one thing per part), which gameplay has not confirmed. Where it sits
+  against dribbling and going live is the owner's to say. Weak spot: on defense the filled ring already means covered.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
 - **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
