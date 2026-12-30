@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BALL, BUILDS, COURT, HANDLES, OPPONENT, SPIN } from '../src/config.ts';
 import type { Side } from '../src/render/characters/bones.ts';
-import { BONE, HAIR_BONE, HAIR_BONES, JOINT, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
+import { BONE, HAIR_BONE, HAIR_BONES, JOINT, LENGTH, Rig, SIDES, limbBone, signOf } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
 import type { Style } from '../src/render/characters/motion/style.ts';
 import { STYLES } from '../src/render/characters/motion/style.ts';
@@ -44,6 +44,14 @@ class Figure {
   /** Where the middle of a palm is on the court. */
   palm(side: Side): Vector3 {
     return this.at(limbBone(side, 'hand'), LENGTH.palm);
+  }
+
+  /** How far a wrist is bent back, away from the palm, in degrees. Below 0 it is bent over. */
+  bentBack(side: Side): number {
+    const axis = (part: 'forearm' | 'hand', column: number, sign: number): Vector3 =>
+      new Vector3().setFromMatrixColumn(this.rig.skeleton.bones[limbBone(side, part)].matrixWorld, column).multiplyScalar(sign);
+    const arm = axis('forearm', 1, -1);
+    return (Math.atan2(arm.dot(axis('hand', 0, -signOf(side))), arm.dot(axis('hand', 1, -1))) * 180) / Math.PI;
   }
 
   /** Where a joint is on the court, or a point this far along its bone. */
@@ -424,6 +432,43 @@ describe.each([
     expect(nearest).toBeLessThan(1);
     // The radius of the ball, and of a head from the front.
     expect(nearest).toBeGreaterThan(0.2);
+  });
+
+  it('push a dribble with a wrist that can: never bent back flat, and bent over once the ball is gone', () => {
+    const drives: [string, Keys, Keys, [number, number]][] = [
+      ['standing', nothing, nothing, [0, 4]],
+      ['guarded', nothing, nothing, [0, 6.9]],
+      ['jogging', (t) => ({ moveX: Math.sin(t * 1.6) > 0 ? 0.5 : -0.5 }), nothing, [0, 3]],
+      ['running', (t) => ({ moveX: Math.cos(t * 1.8), moveZ: Math.sin(t * 1.8) }), nothing, [-6, 1]],
+      ['sprinting', (t) => ({ moveX: Math.cos(t * 1.4), moveZ: Math.sin(t * 1.4), sprint: true }), nothing, [-6, 1]],
+    ];
+    for (const look of ['you', 'tymko', 'lesia', 'ihor', 'ostap'] as const) {
+      for (const [how, keys, foe, at] of drives) {
+        const pushing: number[] = [];
+        const all: number[] = [];
+        let over = 90;
+        const game = liveGame({ me: [0, 8], foe: at });
+        film(game, 5, [keys, foe], ([me], view) => {
+          const v = view.players[0];
+          if (!v.dribbling || v.action !== 'free' || view.time < 1) return;
+          const side = v.ballHand > 0 ? 1 : 0;
+          const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+          const bend = me.bentBack(side);
+          all.push(bend);
+          if (me.palm(side).distanceTo(ball) < 0.17) pushing.push(bend);
+          if (v.dribblePhase > 0.2 && v.dribblePhase < 0.45) over = Math.min(over, bend);
+        }, STYLES[look]);
+        const part = (list: number[], share: number): number => [...list].sort((a, b) => a - b)[Math.floor(share * (list.length - 1))];
+        const what = `${look} ${how}`;
+        // A wrist that is bent back all the way gets to about 70 degrees, and nobody can push with one like that.
+        expect(pushing.length, what).toBeGreaterThan(5);
+        expect(part(pushing, 0.5), what).toBeLessThan(55);
+        expect(part(pushing, 0.95), what).toBeLessThan(70);
+        expect(part(pushing, 1), what).toBeLessThan(80);
+        expect(part(all, 0.5), what).toBeLessThan(45);
+        expect(over, what).toBeLessThan(-10);
+      }
+    }
   });
 
   it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
