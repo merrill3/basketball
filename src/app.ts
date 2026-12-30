@@ -16,7 +16,9 @@ import type { GameLength, Scoring } from './sim/rules.ts';
 import { practiceRules, rulesOf } from './sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
+import { hasTiming, noteOf } from './render/shot-note.ts';
 import { byId } from './ui/dom.ts';
+import { TimingHelp } from './ui/timing-help.ts';
 import { tuningOf } from './levels.ts';
 import { LEVEL_NAMES, levelFrom, PEOPLE, personFrom } from './people.ts';
 import type { Screen } from './ui/ui.ts';
@@ -68,6 +70,7 @@ export class App {
   private readonly guarding = new Guarding(0);
   private readonly rebounding = new Rebounding(0);
   private readonly ui: Ui;
+  private readonly timingHelp = new TimingHelp(stored.read('timing-help'));
   private readonly backButton = new BackButton(() => this.back());
 
   /** Called whenever the title comes up again: the one moment when nothing of a game can be lost. */
@@ -288,7 +291,8 @@ export class App {
     this.overFor = 0;
     this.owed = 0;
     this.pace = 1 / 60;
-    this.ui.newGame(rival);
+    this.ui.newGame(rival, this.timingHelp.strength > 0);
+    this.stage.showTimingHelp(rival === 'bot' ? this.timingHelp.strength : 0);
     this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
     if (this.startIn === 0) this.game.begin();
   }
@@ -361,6 +365,7 @@ export class App {
 
     const view = this.views.sample(this.owed / STEP);
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
+    this.learnTiming();
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
     if (this.screen === 'title') this.ui.pinCard(this.stage.windowOnScreen(this.person));
@@ -369,6 +374,17 @@ export class App {
     if (this.screen === 'playing' && this.game.phase === 'over') {
       this.overFor += dt;
       if (this.overFor >= FEEL.resultsDelay) this.finish();
+    }
+  }
+
+  /** In practice every shot of yours makes the circle for the timing fainter or clearer. */
+  private learnTiming(): void {
+    if (this.rival !== 'bot') return;
+    for (const e of this.events) {
+      if (e.type !== 'shot' || e.player !== 0 || !hasTiming(e.shot)) continue;
+      this.timingHelp.saw(noteOf(e.shot));
+      stored.write('timing-help', String(this.timingHelp.strength));
+      this.stage.showTimingHelp(this.timingHelp.strength);
     }
   }
 

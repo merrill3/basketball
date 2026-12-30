@@ -38,36 +38,19 @@
         </div>
         <div id="take-back" hidden>Take it back past the arc</div>
 
-        <!-- One message at a time: a short call, or how your shot went -->
+        <!-- One message at a time: a short call, or that your shot was blocked -->
         <div id="call" role="status" hidden>
           <strong id="call-what" class="big"></strong>
           <span id="call-then"></span>
         </div>
-        <div id="feedback" hidden>
-          <div class="timing">
-            <!-- "A touch" is small, so the word that matters is read first -->
-            <strong id="feedback-timing">
-              <span id="feedback-slight"></span>
-              <span id="feedback-word" class="big"></span>
-            </strong>
-            <div class="scale" aria-hidden="true">
-              <span>early</span>
-              <div class="track">
-                <i id="feedback-zone"></i>
-                <i id="feedback-mark"></i>
-              </div>
-              <span>late</span>
-            </div>
-          </div>
-          <span id="feedback-pressure"></span>
-        </div>
+        <strong id="blocked" class="big" hidden>Blocked</strong>
       </div>
 
       <!-- Thumbs, on phones and tablets: src/input/touch.ts -->
       <div id="pad" aria-hidden="true">
         <div id="pad-stick"><i></i></div>
         <div id="pad-hand">Steal</div>
-        <div id="pad-shoot" class="big">Jump</div>
+        <div id="pad-shoot" class="big">Guard</div>
       </div>
       <!-- The same light for the keyboard, only in practice -->
       <div id="beat-key" class="for-keys" aria-hidden="true"><kbd>Q</kbd> Cross</div>
@@ -122,7 +105,7 @@
           <div class="other-keys">
             <ul class="thumbs for-touch">
               <li><b>Left thumb</b> moves. Pull it far to sprint. That costs stamina.</li>
-              <li>The big button shows what it does: <b>Shoot, Lay up, Dunk, Jump</b> or <b>Rebound</b>.</li>
+              <li>The big button shows what it does: <b>Shoot, Lay up, Dunk, Guard, Jump</b> or <b>Rebound</b>.</li>
             </ul>
             <dl class="keys for-keys" aria-label="Controls">
               <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
@@ -175,15 +158,16 @@
           <li><b>Rebound</b> One tap sends you after the ball.</li>
           <li><b>Left thumb</b> Move. Pull far to sprint, while stamina lasts.</li>
           <li><b>Cross</b> Push at a defender to <b>Spin</b>, pull away to <b>Step back</b>, let go on the run for a <b>Fake stop</b>. Body to body it is a <b>Shoulder</b>.</li>
-          <li class="in-practice"><b>The light on Cross</b> The ball comes out from between your legs. Cross now, and you catch them, best while they are moving.</li>
+          <li class="in-practice"><b>The circle</b> Let go of Shoot when it meets your ring. <b>The light on Cross</b> Cross now, and you catch them.</li>
           <li><b>Steal</b> A miss leaves you off balance. Stand still until your ring gets thick, and a shoulder cannot move you.</li>
-          <li><b>Jump</b> Block a shot when the circle under you turns white.</li>
+          <li><b>Guard</b> Hold: guard. Let go when they shoot: jump.</li>
         </ul>
         <dl class="keys for-keys" aria-label="Controls">
-          <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top. A quick tap fakes. Block when the circle turns white. A loose ball: go get it.</dd></div>
+          <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top. A quick tap fakes. On defense, hold: guard. Let go when they shoot: jump. A loose ball: go get it.</dd></div>
           <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
           <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
           <div><dt><kbd>Q</kbd></dt><dd>Crossover. Toward them: spin, or shoulder when you touch. Away: step back. No key on the run: fake stop</dd></div>
+          <div class="in-practice"><dt>Circle</dt><dd>Let go when it meets your ring</dd></div>
           <div class="in-practice"><dt>Light</dt><dd>Q now is on the beat. It bites more once they move</dd></div>
           <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
         </dl>

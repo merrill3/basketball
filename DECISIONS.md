@@ -71,14 +71,24 @@ are in [`src/config.ts`](src/config.ts).
 - A hand in the face counts more the closer it is, and less with your feet on the
   ground. Chasing from behind bothers a layup a little, a jump shot and a dunk hardly.
   Before, one dunk in four with somebody jumping behind it hit the ring.
-- Jump held against somebody who has the ball is "Hands up": the arms rise, the feet do .7 of the run, and
-  the shot is bothered a little more even without a jump. Let go as they go up, or at a fake, and you jump at once with your
-  knees already bent. Let go with nothing in the air and the hands only come down. A tap, or a press once they are going up,
-  is a jump as before. It is a trial: a thumb of .38 s went from 68/32/17% wins to 81/45/33% (Tymko on Easy,
-  Lesia on Medium, Ostap on Hard, 200 games each); a quick one from 93/76/45% to 96/70/57%.
-- Opponents press the same button by the same rule, half of the times you stand in front of them in range. They only begin
-  while you really have the ball and are not going up, because that press would be a jump they had not decided on.
-  Win rates of the scripted player stayed within 6 points either way (200 games per person and level).
+- The big button held against somebody who has the ball is "Guard". The arms do the rest, and take a quarter of a second to
+  change over. Wide while they dribble or drive: whoever goes past or across within 1.6 m loses up to 35% of their speed, and
+  your feet keep a normal run. High once they stop, hold the ball or seem to shoot: the shot is bothered a little more even
+  without a jump, and the feet do .7 of a run. Let go as they go up, or at a fake, and you jump, sooner from high arms because
+  the knees are loaded. Let go with nothing in the air and the arms only come down. A tap, or a press once they are going up,
+  is a jump as before.
+- What beats wide arms: going back, a spin, a shoulder, a stop with a quick shot, and a crossover on the beat, which makes them
+  miss for .6 s. A crossover off the beat is slowed like a run. Wide arms never steal: strong stealing was taken out on purpose.
+- With a thumb of .38 s that always holds it, 120 games each, people got past in 56/73/65% of the possessions instead of
+  67/75/72% (Tymko on Easy, Lesia on Medium, Ostap on Hard), and wins went from 50/33/15% to 76/53/27%. A thumb of .26 s gains
+  far more, 95 of 100 against Lesia: mostly from the jump, hardly from the arms. Open until difficulties are set.
+- Opponents press the same button by the same rule, a quarter of the times you come near them in range. With half, beginners
+  would have paid for it: up to 16 points of wins. They only begin while you really have the ball and are not going up, because
+  that press would be a jump they had not decided on.
+- A layup at full speed that is let go a little late no longer comes up under the ring: the body is held back .6 m in front
+  of it. Let go nearer than .55 m, 1 of 120 perfect ones went in, from farther out about 93%. It hit those hardest who live
+  off layups: the scripted player's wins against Zlata on Medium went from 65 to 47% (200 games).
+- A blocked ball looks for a way past both bodies. It went through the blocker's own head in about one block in a hundred.
 - The ring under you is filled where a jump would smother a shot. It and the Jump button
   turn white when they go up and a jump would still reach the ball, also when you are
   running at them, and go dark once it is too late. They say nothing about steals, which
@@ -350,7 +360,8 @@ are in [`src/config.ts`](src/config.ts).
   tiny and stay above the thumbs. The stamina is a strip at the foot
   of your score, where neither thumb nor stick gets.
 - The buttons stay plain and round, with a word and no picture.
-- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot.
+- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. It stays ochre while you hold it on defense, so that this moment still shows.
+- On defense the big one says Guard, and Jump once they go up. A fake gets the same word as a shot, or the button would give it away.
   While the ball is loose it only gets a light edge, and turns white once you are on your way to the ball.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.
@@ -380,10 +391,14 @@ are in [`src/config.ts`](src/config.ts).
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
+- One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered
+  your own lit block, far from where you look. It lies on the side with more room, off the thumbs and never behind the
+  fence. It is always the worn white of the court lines, under the same light and shadows, so that it belongs to the floor
+  and does not call for attention. How closely a shot was guarded can be seen, and practice is where the timing is learned.
+- The circle for the timing is only there in practice, and it fades. On Easy it would teach the circle, which is gone on Medium.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.
-- A jump before they even begin to shoot is named as what it is, also when they dunk.
-- "Smothered" is written large: it is why a perfect shot misses.
+- Only a dunk of theirs says what your defense was missing. After every shot it was too much to read.
 - After the game the winner walks to the middle, in front of their lit block.
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On

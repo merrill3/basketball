@@ -267,6 +267,10 @@ export class Game {
     }
 
     // Neither of the two gets to know what the other begins in this very step.
+    for (const p of this.players) {
+      p.armsMiss = Math.max(0, p.armsMiss - STEP);
+      p.hindered = this.armInWay(p);
+    }
     this.wentUp = [this.goesUp(this.players[0]), this.goesUp(this.players[1])];
     for (const p of this.players) {
       if (this.phase === 'live') this.act(p, inputs[p.id]);
@@ -873,6 +877,21 @@ export class Game {
     return p.raising;
   }
 
+  /** How much a wide arm is in the way of a dribbler: near enough, in front of the defender, and not on the way back. */
+  private armInWay(p: PlayerState): number {
+    const foe = this.players[other(p.id)];
+    if (this.phase !== 'live' || this.ball.owner !== p.id || foe.airborne || foe.armsMiss > 0 || p.action === 'shoulder' || p.airborne) return 0;
+    if (foe.action !== 'free' && foe.action !== 'land') return 0;
+    const dx = p.pos.x - foe.pos.x;
+    const dz = p.pos.z - foe.pos.z;
+    const gap = Math.max(0.01, Math.hypot(dx, dz));
+    const near = clamp01((HANDS_UP.lane.reach + HANDS_UP.lane.fade - gap) / HANDS_UP.lane.fade);
+    const front = clamp01(1 + 2 * ((dx * forwardX(foe.facing) + dz * forwardZ(foe.facing)) / gap));
+    const speed = Math.max(0.5, speedOf(p));
+    const away = (p.vel.x * dx + p.vel.z * dz) / (gap * speed);
+    return foe.hands * (1 - foe.high) * near * front * clamp01(2 - 2.5 * away);
+  }
+
   /** Low and wide while they dribble or drive, high once they stop, pick the ball up or seem to shoot. */
   private placeArms(p: PlayerState, foe: PlayerState): void {
     if (this.ball.owner !== foe.id) return;
@@ -882,8 +901,8 @@ export class Game {
   }
 
   private startGather(p: PlayerState): void {
-    // With the hands up the knees are bent already.
-    this.setAction(p, 'gather', JUMP.gather * lerp(1, HANDS_UP.bend, p.hands));
+    // With the hands high the knees are loaded for a jump already. Low and wide they are set for a slide.
+    this.setAction(p, 'gather', JUMP.gather * lerp(1, HANDS_UP.bend, p.hands * p.high));
     p.shot = null;
     const foe = this.players[other(p.id)];
     const since = foe.action === 'shoot' && foe.shot ? foe.shot.steps + foe.shot.bend + foe.actionTime : foe.actionTime;
@@ -1364,6 +1383,17 @@ export class Game {
     p.vel.z += ((z - p.vel.z) * STEP) / left;
   }
 
+  /** Let go a little late, a layup at full speed would come up under the ring: the arm goes up and holds the body back. */
+  private stayInFront(p: PlayerState): void {
+    const { gap, ease } = FINISH.layupLeast;
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    const inward = -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / d;
+    const over = Math.min(FINISH.ringGrip * STEP, inward - Math.max(0, d - gap) / ease);
+    if (over <= 0 || inward <= 0) return;
+    p.vel.x += (p.pos.x / d) * over;
+    p.vel.z += (p.pos.z / d) * over;
+  }
+
   /** On the way to a dunk: the reach for the ring slows the flight, so that the body hangs there at the top. */
   private brakeAtRing(p: PlayerState, left: number): void {
     const speed = speedOf(p);
@@ -1405,6 +1435,7 @@ export class Game {
       if (t >= shot.apexTime) this.release(p, 0);
       return;
     }
+    if (shot.kind === 'layup' && shot.form !== 'reverse' && shot.form !== 'floater') this.stayInFront(p);
 
     // Holding on for too long lets the ball go just before landing.
     const last = shot.broken ? shot.apexTime + FINISH.brokenOff : airTimeOf(shot.jumpSpeed) - 0.05;
@@ -1490,7 +1521,11 @@ export class Game {
 
     const toHoop = { x: axis.z, z: -axis.x };
     const onward = Math.max(0, p.vel.x * toHoop.x + p.vel.z * toHoop.z) * CROSSOVER.keepForward;
-    const speed = CROSSOVER.speed * p.body.dash;
+    const foe = this.players[other(p.id)];
+    const gap = flatDistance(p.pos, foe.pos);
+    const caught = p.sinceOut < FLAIR.beat && this.phase === 'live' ? caughtBy(foe, gap) : 0;
+    if (caught > 0) foe.armsMiss = HANDS_UP.lane.missed;
+    const speed = CROSSOVER.speed * p.body.dash * (caught > 0 ? 1 : 1 - HANDS_UP.lane.slow * p.hindered);
     p.dashX = axis.x * side * speed + toHoop.x * onward;
     p.dashZ = axis.z * side * speed + toHoop.z * onward;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
@@ -1501,9 +1536,6 @@ export class Game {
     spendStamina(p, STAMINA.crossoverCost);
     this.setAction(p, 'crossover', CROSSOVER.time);
     beginCarry(this.ball, p, 0.07);
-    const foe = this.players[other(p.id)];
-    const gap = flatDistance(p.pos, foe.pos);
-    const caught = p.sinceOut < FLAIR.beat && this.phase === 'live' ? caughtBy(foe, gap) : 0;
     p.sinceOut = Infinity;
     this.events.push({ type: 'crossover', player: p.id, side, caught });
     if (gap > CROSSOVER.range) return;

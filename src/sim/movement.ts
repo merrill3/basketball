@@ -101,6 +101,8 @@ export function createPlayer(id: PlayerId): PlayerState {
     held: { shoot: false, steal: false, crossover: false },
     hands: 0,
     high: 0,
+    hindered: 0,
+    armsMiss: 0,
     raising: false,
     raisedFor: 0,
     posting: false,
@@ -122,9 +124,10 @@ export const speedOf = (p: PlayerState): number => Math.hypot(p.vel.x, p.vel.z);
 /** Top speed right now. The same for two bodies of the same kind in the same situation. */
 export function topSpeed(p: PlayerState, hasBall: boolean): number {
   let speed = p.sprinting ? p.body.sprint : p.body.run;
-  if (p.hands > 0 && !hasBall) speed = lerp(speed, p.body.run * HANDS_UP.speed, p.hands);
+  if (p.hands > 0 && !hasBall) speed = lerp(speed, p.body.run * lerp(HANDS_UP.speedWide, HANDS_UP.speed, p.high), p.hands);
   if (hasBall && p.post > 0) speed = lerp(speed, p.body.run * POST.speed, p.post);
   if (hasBall) speed *= p.burst > 0 ? HESITATION.withBall : MOVE.withBallFactor;
+  if (hasBall) speed *= 1 - HANDS_UP.lane.slow * p.hindered;
   if (p.action === 'stumble') speed = p.body.run * STUMBLE.speedFactor;
   else if (p.action === 'land') speed *= p.actionLength > JUMP.landTime ? JUMP.followSpeed : JUMP.landSpeed;
   return speed;

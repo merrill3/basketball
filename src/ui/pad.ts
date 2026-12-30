@@ -13,6 +13,7 @@ const WORDS = {
   reverse: 'Reverse',
   hook: 'Hook',
   dunk: 'Dunk',
+  guard: 'Guard',
   jump: 'Jump',
   rebound: 'Rebound',
   cross: 'Cross',
@@ -44,10 +45,13 @@ export class PadView {
 
   /** `going`: you are on your way to a loose ball. `handHelps`: the small button could do something right now. */
   update(touch: Touch, view: GameView, going: boolean, jumpNow: boolean, handHelps: boolean): void {
-    const you = view.players[0];
+    const [you, them] = view.players;
     const shot = you.shotKind ?? view.shotAhead;
     const near = you.shotKind === null ? view.finishAhead : isFinish(you.shotForm) ? you.shotForm : 'layup';
-    const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : view.upForGrabs ? 'rebound' : 'jump';
+    // The same word for a fake as for a shot, or the button would give the fake away.
+    const goingUp = them.shotKind !== null || them.action === 'fake';
+    const defense = view.upForGrabs ? 'rebound' : goingUp ? 'jump' : 'guard';
+    const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
     this.show('shoot', big);
     this.show('hand', !you.hasBall ? 'steal' : view.handMove);
     // Nothing counts before the ball has been back past the arc, so the button waits as well.

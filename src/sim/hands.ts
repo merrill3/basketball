@@ -532,7 +532,7 @@ export function slamPoint(p: PlayerState, errorX: number, errorZ: number): Vec3 
 /** How far the arm of a jumping defender is out: up with the jump, and down again well before the landing. */
 function armOut(p: PlayerState): number {
   const [from, to] = BLOCK.armUp;
-  return Math.min(Math.max(p.hands, smooth(p.actionTime / from)), 1 - smooth((p.actionTime - to) / BLOCK.armDown));
+  return Math.min(Math.max(p.hands * p.high, smooth(p.actionTime / from)), 1 - smooth((p.actionTime - to) / BLOCK.armDown));
 }
 
 /** The middle of a jumping defender's hand. It goes for the ball, as far as the arm gets and in front of the body. */

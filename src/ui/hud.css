@@ -143,7 +143,7 @@
 }
 
 #call,
-#feedback {
+#blocked {
   grid-area: 1 / 1;
   display: grid;
   justify-self: end;
@@ -185,64 +185,18 @@
   text-wrap: balance;
 }
 
-:is(#call-then, #feedback-slight):empty {
+#call-then:empty {
   display: none;
 }
 
-/* Shot feedback */
-#feedback {
-  --fit: 1;
-  width: 100%;
-}
-
-/* Long names of dunks still have to fit beside the clock. */
-#feedback[data-long] {
-  --fit: 0.7;
-}
-
 /* As tall as the clock beside it. */
-.timing {
-  display: grid;
-  align-content: center;
+#blocked {
+  place-items: center;
+  width: 100%;
   min-height: var(--tall);
   padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(9 * var(--u));
-  background: var(--umber);
-}
-
-#feedback-timing {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.6em;
-  font-weight: 600;
-  line-height: 1;
-}
-
-#feedback-word {
-  font-size: calc(34 * var(--u));
-}
-
-[data-timing='perfect'] .timing,
-[data-timing='dunk'] .timing {
-  background: var(--you-light);
-  color: var(--umber);
-}
-
-[data-timing='blocked'] .timing {
   background: var(--foe);
-}
-
-:is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-  font-size: calc(var(--fit) * 40 * var(--u));
-}
-
-.scale {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: calc(10 * var(--u));
-  margin-top: calc(13 * var(--u));
-  font-size: max(13px, calc(14 * var(--u)));
+  font-size: calc(34 * var(--u));
   line-height: 1;
 }
 
@@ -250,53 +204,6 @@
   position: relative;
   height: calc(10 * var(--u));
   background: var(--seam);
-}
-
-.scale i {
-  position: absolute;
-}
-
-#feedback-zone {
-  inset: 0;
-  margin: 0 calc((1 - var(--zone)) * 50%);
-  background: var(--you-light);
-}
-
-#feedback-mark {
-  inset: calc(-5 * var(--u)) auto calc(-5 * var(--u)) calc((1 + var(--at)) * 50%);
-  width: calc(5 * var(--u));
-  margin-left: calc(-2.5 * var(--u));
-  background: var(--chalk);
-}
-
-[data-timing='perfect'] .track {
-  background: var(--you);
-}
-
-[data-timing='perfect'] #feedback-zone {
-  background: var(--umber);
-}
-
-:is([data-timing='dunk'], [data-timing='blocked']) .scale {
-  display: none;
-}
-
-#feedback-pressure {
-  padding: calc(4 * var(--u)) 0;
-  background: var(--umber);
-  font-size: max(14px, calc(17 * var(--u)));
-  font-weight: 600;
-}
-
-[data-pressure='contested'] #feedback-pressure {
-  background: var(--foe-dark);
-}
-
-/* Even perfect timing often misses from here, so this has to be seen. */
-[data-pressure='smothered'] #feedback-pressure {
-  background: var(--foe);
-  font-size: max(15px, calc(21 * var(--u)));
-  white-space: nowrap;
 }
 
 /* Practice with a keyboard: the key for a crossover, with a light for the beat. */
@@ -352,7 +259,7 @@
 /* Low windows with little room between score and clock: the same messages, smaller. */
 @media (max-width: 739px) and (min-aspect-ratio: 1) {
   #call,
-  #feedback {
+  #blocked {
     max-width: calc(50cqw - 74 * var(--u) - 126px - var(--gap));
   }
 
@@ -360,21 +267,9 @@
     font-stretch: 100%;
   }
 
-  .timing {
+  #blocked {
     padding-inline: 8px;
-  }
-
-  #feedback-word,
-  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-    font-size: calc(var(--fit) * 17px);
-  }
-
-  .scale {
-    font-size: 11px;
-  }
-
-  #feedback-pressure {
-    font-size: 12px;
+    font-size: 17px;
   }
 }
 
@@ -393,14 +288,9 @@
     font-stretch: 90%;
   }
 
-  #feedback-word,
-  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-    font-size: calc(var(--fit) * 15px);
+  #blocked {
+    font-size: 15px;
     font-stretch: 100%;
-  }
-
-  #feedback-timing {
-    gap: 0.35em;
   }
 }
 

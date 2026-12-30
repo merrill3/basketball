@@ -21,7 +21,7 @@ type Skill = typeof SLOW;
 const J = STEP;
 
 /** Defends like a person: sees late, steers with a direction on the SCREEN that is off by some degrees, goes through the real help. */
-export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; chase?: boolean } , sink: any) {
+export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; chase?: boolean } , sink: any) {
   const game = new Game({ seed, firstBall: (seed % 2) as any, handles: ['calm', (OPPONENT as any)[who.id ?? who].handle], bodies: [BODIES.you, (BODIES as any)[who.id ?? who]] });
   const tuning = who.tuning ?? who;
   const foeCtl = new Opponent(1, tuning, seed * 13 + 5);
@@ -88,9 +88,9 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
       const since = foe.shot ? foe.actionTime + (foe.action === 'shoot' ? foe.shot.steps + foe.shot.bend : 0) : -1;
       if (opt.hold && s.own === 1) {
         const sg = Math.hypot(s.fx - s.mx, s.fz - s.mz), sd = Math.hypot(s.fx, s.fz), quick = Math.hypot(s.vx, s.vz) > 3.2;
-        if (!holding && !s.going && al > 0 && sg < 1.9 + ((skill as any).room ?? 0) && sd < 7.4 && !quick && t > holdFrom) { holding = true; jumpAt = -1; }
+        if (!holding && !s.going && al > 0 && sg < 1.9 + ((skill as any).room ?? 0) && sd < 7.4 && (opt.guard || !quick) && t > holdFrom) { holding = true; jumpAt = -1; }
         else if (holding && letAt < 0 && s.going) letAt = t + Math.max(0, rng.gauss() * skill.jumpSpread);
-        else if (holding && letAt < 0 && (quick || sg > 2.6)) letAt = t;
+        else if (holding && letAt < 0 && ((quick && !opt.guard) || al < 0 || sg > 2.6)) letAt = t;
         if (letAt >= 0 && t >= letAt) { holding = false; letAt = -1; holdFrom = t + 0.3; }
         if (holding) { out.shoot = true; jumpAt = -1; jumpHold = 0; }
       } else { holding = false; letAt = -1; }

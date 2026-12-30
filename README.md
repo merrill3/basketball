@@ -42,7 +42,7 @@ for playing without a connection (`tools/offline.ts`). `npm run dev` does withou
 | --- | --- | --- |
 | W A S D | Move | Move |
 | Shift | Sprint, drains stamina | Sprint, drains stamina |
-| Space | Hold to jump, let go to shoot. A quick tap fakes | Tap to jump. Hold before they go up: hands up, let go to jump. With a loose ball: go and get it |
+| Space | Hold to jump, let go to shoot. A quick tap fakes | Hold to guard, let go when they shoot to jump. With a loose ball: go and get it |
 | Q | A dribble move. The direction you hold picks it, see below | |
 | E | | Reach for the ball. A miss leaves you off balance |
 | Esc | Pause | Pause |
@@ -54,7 +54,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | Thumb | On offense | On defense |
 | --- | --- | --- |
 | Left, anywhere on the left half | Move. Past the ring you sprint | The same |
-| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot. A quick tap on Shoot fakes | **Jump** to block. Hold it before they go up: your hands rise and your feet slow down. Let go when they go up, and you jump |
+| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot. A quick tap on Shoot fakes | **Guard:** hold to guard. Your arms go wide against a drive and high against a shot. Let go when they shoot, and you **jump** to block |
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
@@ -64,8 +64,10 @@ many pictures per second the game reaches on your device.
 ### On both
 
 **Shooting:** let go at the very top of the jump. Perfect is a clear
-step better than almost, and a hand in your face bothers a perfect shot less. After a jump shot or a layup the
-game shows whether you were early, perfect or late, and how closely you were guarded.
+step better than almost, and a hand in your face bothers a perfect shot less. After a jump shot or a layup,
+early, perfect or late lies on the court beside you for a moment. After a dunk its name lies there.
+In practice a chalk circle closes in on the ring under you while you go up: let go when they meet. It fades with
+every perfect shot and comes back after a run of bad ones, so that you learn the jump and not the circle.
 
 **Fake:** let go of Shoot before your feet leave the ground and it was only a fake. A defender
 who jumps at it cannot block the shot after it. Opponents fall for it now and then, and
@@ -180,7 +182,7 @@ still Tymko. Nobody gets faster, taller or luckier.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
-does the Jump button: that is the moment to jump. After a jump shot or a layup the game
+does the Jump button: that is the moment to jump. After a dunk of theirs the game
 says what was missing.
 
 **Guarding help:** near the ball handler your push works from where they are, so you

@@ -306,9 +306,9 @@ export class Ui {
   }
 
   /** Clears everything a finished game left on the display. */
-  newGame(rival: Rival): void {
+  newGame(rival: Rival, circle: boolean): void {
     document.body.toggleAttribute('data-practice', rival === 'bot');
-    this.hud.newGame(nameOf(rival), rival === 'bot');
+    this.hud.newGame(nameOf(rival), rival === 'bot', circle);
   }
 
   /** The middle of a touch button on the page. */
