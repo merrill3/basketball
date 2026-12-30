@@ -27,7 +27,6 @@ export interface Crop {
   /** Twisted up into a knot. */
   knot?: boolean;
   locks?: Coiffure['locks'];
-  band?: number;
 }
 
 /** Height of the widest place of the skull, from which level hair goes straight up. */
@@ -71,9 +70,9 @@ export function crop(sculpt: Sculpt, outfit: Outfit, face: Face, own: Crop): voi
       const r = ridge(at, 1);
       return pushed(at, r * share, r * 0.4);
     });
-  const steps = [0, 0.06, 0.15, 0.27, 0.4, 0.54, 0.68, 0.8, 0.9, 0.96, 0.99];
+  const steps = sculpt.rough ? [0, 0.15, 0.4, 0.68, 0.9, 0.99] : [0, 0.06, 0.15, 0.27, 0.4, 0.54, 0.68, 0.8, 0.9, 0.96, 0.99];
   const rows = own.level
-    ? [...[0, 0.1, 0.25, 0.42, 0.6, 0.8, 1].map(side), box(0.3, 1), box(0.62, 1), box(0.92, 1), box(1, 0.93), box(1, 0.62), box(1, 0.25)]
+    ? [...(sculpt.rough ? [0, 0.42, 1] : [0, 0.1, 0.25, 0.42, 0.6, 0.8, 1]).map(side), box(0.3, 1), box(0.62, 1), box(0.92, 1), box(1, 0.93), box(1, 0.62), box(1, 0.25)]
     : steps.map(round);
   sculpt.skin(rows, rows.map(() => outfit.hair), {
     end: true, across: 1, every: 1, soft: own.level ? 0.4 : 0.55, hollows: 0.8,
@@ -86,8 +85,8 @@ export function crop(sculpt: Sculpt, outfit: Outfit, face: Face, own: Crop): voi
     },
     tone: (c) => (own.level ? 0.9 + 14 * curls(c) : 0.76 + 0.4 * Math.abs(Math.sin(strand(c.x, c.z) * 105 + Math.sin(c.z * 40) * 0.4))),
   });
-  if (own.band !== undefined) {
-    band(sculpt, own.band, (turn, y, off) => head.at(turn, y, own.side + 0.003 + off), 1.848);
+  if (outfit.headband !== undefined && !sculpt.rough) {
+    band(sculpt, outfit.headband, (turn, y, off) => head.at(turn, y, own.side + 0.003 + off), 1.848);
   }
   if (sculpt.rough) return;
   for (const lock of own.locks ?? []) strandOf(sculpt, head, lock, outfit.hair);

@@ -534,3 +534,6 @@ are in [`src/config.ts`](src/config.ts).
   tucks the shirt in, so the three are told apart from behind too.
 - The ball seen through a body keeps its orange and shows its seams, turning as the real one does. As a flat orange disk it was taken for a
   stain on the yellow shirt. The owner picked it over a ball in chalk lines.
+- The player got a friendly face, Marko a grin with a small beard on the chin, Ihor a full red beard: three men who are handsome in three ways.
+  The owner picked each from three. Marko's flat top and Ihor's knot stayed, they are how one knows them from far away.
+- Marko's face is painted lighter in the middle than the rest of the skin. At dusk it was one dark tone, and nobody could read it.
