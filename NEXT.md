@@ -19,8 +19,8 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
-- **Look and interface:** the display during play, with the clock and the score as one old electronic scoreboard on
-  top of the backboard (waits for the owner's verdict); then the title page and the settings, done over.
+- **Look and interface:** the title page and the settings, done over. Three directions as pictures first; the owner
+  chooses before anything is built.
 
 ## To come back to
 
@@ -34,11 +34,24 @@ One step at a time, with a version to play after each.
 - The season tests against Tymko can run past their 60 s limit when many tests run at once on few cores. Those are
   timeouts, not wrong results. Worth a look in the audit: slow tests that fail by the clock.
 
+- For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
+  bots that lose their dribbles".
+- When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
+  layup right under the edge of the board the ball is held down and then pops up about 25 cm in one step (rare).
+- The buttons change their word often: the small one about twice a second, the big one almost once, and many words
+  last under 0.3 s (measured with the scripted player, not a thumb). Gameplay brings the owner a plan.
+- Season tests: when a result is outside its band, the test plays on to 600 games and judges those (the owner said
+  yes; gameplay builds it). Measured on 600 games each, the speed cap changes nobody's win rate by more than 1.5 points.
+- For the audit: `games-lesia`, `games-ostap` and `games-tymko` replay opponents that the season files already cover.
+- Only if softer shot timing stays: Lesia's floor would go from 48 to 45, a real loosening that needs the owner's yes.
+
+- The scoreboard on the backboard: a ball just over the board passes through it. On an upright phone close to the
+  hoop your score can be cut off at the edge, and a timing word and "Loose ball" can touch.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
 - The ball comes back by itself for the next play, and both players stand around for a moment after a basket.
-- A new score rolls over the name below it.
 - Up to 3.6 s pass between two plays without anything to do.
 - The camera swings far out on the right wing.
 - After a basket the ball can come down on a player's head.

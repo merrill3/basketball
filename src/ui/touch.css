@@ -248,8 +248,9 @@ body[data-screen='paused'] :is(#pad, #pause) {
     gap: 6px;
   }
 
+  /* Below stamina and pause */
   body[data-controls='touch'] .sky {
-    row-gap: 8px;
+    top: calc(var(--safe-top) + 54px);
   }
 }
 

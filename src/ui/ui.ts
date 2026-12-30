@@ -2,12 +2,12 @@ import type { Level, PersonId, Rival } from '../config.ts';
 import { GAME_LENGTHS, LEVELS, SCORING } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
-import type { Stage } from '../render/stage.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameLength, GameRules, Scoring } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
+import type { Call } from './hud.ts';
 import { Hud } from './hud.ts';
 import { LEVEL_NAMES, NEIGHBORS, nameOf, PEOPLE, sizeOf } from '../people.ts';
 import { PadView } from './pad.ts';
@@ -265,11 +265,6 @@ export class Ui {
     document.body.dataset.ready = '';
   }
 
-  /** After the picture is drawn, so that the numbers stay with their blocks. */
-  pinScores(view: GameView, stage: Pick<Stage, 'scoreOnScreen'>, dt: number): void {
-    this.hud.pinScores(view, stage, dt);
-  }
-
   showGuarding(on: boolean): void {
     for (const button of this.guardingButtons) {
       setText(button, on ? 'Guarding help on' : 'Guarding help off');
@@ -330,6 +325,11 @@ export class Ui {
   /** Shows help and controls for whatever was used last. */
   showControls(kind: 'keys' | 'touch'): void {
     document.body.dataset.controls = kind;
+  }
+
+  /** A new call for the court to show, once. */
+  takeCall(): Call | null {
+    return this.hud.takeCall();
   }
 
   update(view: GameView, events: readonly GameEvent[], dt: number, touch: Touch, going: boolean): void {
