@@ -127,14 +127,14 @@ export const GUARD_HELP = {
    * push: toward so much room, with this share of what it would take, and between these speeds of theirs it sets in. It ends
    * in front of the hoop, between these distances from it.
    */
-  back: { room: 1.6, share: 0.7, from: [1.4, 3] as [number, number], hoop: [1, 2] as [number, number] },
+  back: { room: 1.6, share: 0.47, from: [1.4, 3] as [number, number], hoop: [1, 2] as [number, number] },
   /**
    * On guard the feet also go sideways, back to the line between the ball handler and the hoop, with this share of what it
    * would take. They go by what eyes saw so many seconds ago, as long as the rebound help needs to see a ball. After a
    * crossover, a spin or a hesitation they go on the way they were going for so long: whoever believes the first step is
    * wrong. A thumb that pushes the other way across, at least this far, decides alone.
    */
-  side: { share: 0.8, late: 0.28, believes: 0.42, own: 0.35 },
+  side: { share: 0.4, late: 0.28, believes: 0.42, own: 0.35 },
   /** A push against their run loses this share, and no push is turned by more than this many degrees. */
   against: 0.2,
   mostTurn: 35,
@@ -1044,7 +1044,7 @@ export const HANDS_UP = {
   highFor: [1.4, 2.2],
 };
 
-/** The ring under you and the Jump button turn white when a jump at their shot would get there. */
+/** The ring under you turns white when a jump at their shot would get there. */
 export const CALL = {
   /** Seconds that a quick thumb needs. The bend of the knees comes on top of it: see JUMP.gather. */
   thumb: 0.16,
