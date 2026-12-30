@@ -1,6 +1,7 @@
 import { Color, IcosahedronGeometry, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { BALL } from '../../config.ts';
 import { rightX, rightZ } from '../../sim/vec.ts';
+import { wheelAt } from '../../sim/prize.ts';
 import { PALETTE } from '../palette.ts';
 import { DRAW_ORDER, ballOutlineMaterial } from '../see-through.ts';
 import type { GameView, PlayerView } from '../view.ts';
@@ -23,6 +24,7 @@ const COCK = 0.7;
 
 const ACROSS = new Vector3(1, 0, 0);
 const UP = new Vector3(0, 1, 0);
+const BACK = new Vector3(0, 0, 1);
 
 /** The ball and how it turns: by its own spin while it is free, by the hands while someone has it. */
 export class Ball {
@@ -47,7 +49,7 @@ export class Ball {
     this.mesh.position.set(ball.x, ball.y, ball.z);
     this.outline.visible = view.phase !== 'over';
     if (ball.owner === null) this.spin.set(ball.spinX, ball.spinY, ball.spinZ);
-    else this.handle(view.players[ball.owner], dt);
+    else this.handle(view.players[ball.owner], dt, view.prize?.stage === 'show' && view.prize.kind === 'wheel' ? wheelAt(view.prize.time) : 0);
 
     const speed = this.spin.length();
     if (speed * dt < 1e-5) return;
@@ -55,7 +57,7 @@ export class Ball {
     this.mesh.quaternion.premultiply(this.turn.setFromAxisAngle(this.axis, speed * dt)).normalize();
   }
 
-  private handle(p: PlayerView, dt: number): void {
+  private handle(p: PlayerView, dt: number, steers: number): void {
     if (p.dribbling) {
       // It rolls forward, away from the hand and along with the run.
       const roll = DRIBBLE_ROLL[0] + (DRIBBLE_ROLL[1] - DRIBBLE_ROLL[0]) * p.ballDown;
@@ -67,6 +69,7 @@ export class Ball {
     // Two hands turn the seams level, so the backspin of a shot can be seen.
     this.spin.set(0, 0, 0);
     this.grip.setFromAxisAngle(UP, p.yaw);
+    if (steers !== 0) this.grip.multiply(this.turn.setFromAxisAngle(BACK, steers));
     if (p.shotKind !== null) this.grip.multiply(this.turn.setFromAxisAngle(ACROSS, COCK * Math.min(1, p.shotProgress)));
     this.mesh.quaternion.slerp(this.grip, 1 - Math.exp(-dt / GRIP_TIME));
   }

@@ -1,5 +1,5 @@
 import type { Level, PersonId, Rival } from './config.ts';
-import { FEEL, OPPONENT, PRACTICE, RULES } from './config.ts';
+import { FEEL, OPPONENT, PRACTICE, PRIZES, RULES } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
@@ -264,6 +264,7 @@ export class App {
       seed: Math.floor(Math.random() * 2 ** 31),
       firstBall: this.firstBall,
       handles: ['calm', OPPONENT[this.rival].handle],
+      prizes: [PRIZES.you, PRIZES[this.rival]],
       bodies: [BODIES.you, BODIES[this.rival]],
       rules: this.rival === 'bot' ? practiceRules(this.chosen) : rulesOf(this.chosen),
       waitForStart,
@@ -281,6 +282,7 @@ export class App {
   private dress(): void {
     const p = this.game.players[1];
     p.handle = OPPONENT[this.rival].handle;
+    p.prize = PRIZES[this.rival];
     p.body = BODIES[this.rival];
   }
 
