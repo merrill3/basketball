@@ -111,7 +111,7 @@ import type {
   HandleName,
   HandMove,
   Missed,
-  Phase,
+  Part, Phase,
   PlayerId,
   PlayerInput,
   PlayerState,
@@ -191,7 +191,7 @@ export interface GameOptions {
    * A round of practice: so many shots without a defender, each from the place that `placeFor` names,
    * given the tries so far. It must be inside the lines and at least 4 m from the hoop.
    */
-  round?: { tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
+  round?: { part: Part; tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
   /** What each does with the ball after a win, in some of the games. Without it they leave it where it is. */
   prizes?: readonly [PrizeKind, PrizeKind];
   /** Hold both players on their marks until `begin` is called, for a title screen. */
@@ -264,7 +264,7 @@ export class Game {
     this.waiting = options.waitForStart ?? false;
     const rules = options.rules ?? STREET_RULES;
     this.rules = options.round ? { ...rules, target: null, seconds: null } : rules;
-    this.round = options.round ? { tries: [], total: options.round.tries } : null;
+    this.round = options.round ? { part: options.round.part, closing: null, tries: [], total: options.round.tries } : null;
     this.placeFor = options.round?.placeFor ?? null;
     if (this.placeFor) this.place = this.placeFor([]);
     this.clock = this.rules.seconds;

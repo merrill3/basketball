@@ -150,14 +150,22 @@ export class Ground {
   /** It meets the ring under you at the top of the jump. Once the ball is gone it holds still: outside the ring was early, inside was late. */
   private showTiming(view: GameView, dt: number): void {
     const circle = this.uniforms.circles.value[1];
-    const you = view.players[0];
+    const [you, them] = view.players;
+    const closing = view.round?.closing ?? null;
     const goesUp = this.timingHelp > 0 && you.hasBall && you.shotKind !== null && you.shotKind !== 'dunk' && !you.released && you.shotProgress > 0;
     if (goesUp) {
       circle.x = you.x;
       circle.y = you.z;
       circle.z = closingAt(you.shotProgress);
     }
-    circle.w = ease(circle.w, goesUp ? this.timingHelp : 0, goesUp ? 0.03 : 0.25, dt);
+    // In Defense practice it closes in on their feet: they stand between you and the camera, and their feet say when to go up.
+    if (closing !== null) {
+      circle.x = them.x;
+      circle.y = them.z;
+      circle.z = closingAt(closing);
+    }
+    const shows = goesUp || closing !== null;
+    circle.w = ease(circle.w, shows ? this.timingHelp : 0, shows ? 0.03 : 0.25, dt);
     if (circle.w < 0.01) circle.w = 0;
   }
 

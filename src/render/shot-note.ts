@@ -1,6 +1,6 @@
 import { SHOT } from '../config.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
-import type { Form, ShotFlight } from '../sim/types.ts';
+import type { Form, ShotFlight, Try } from '../sim/types.ts';
 
 /** How well your jump shot or layup was timed. */
 export interface ShotNote {
@@ -25,3 +25,6 @@ const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Toma
 
 /** The word that lies on the court after your shot. */
 export const floorWord = (shot: ShotFlight): string => (shot.kind === 'dunk' ? (DUNKS[shot.form] ?? 'Dunk') : noteOf(shot).word);
+
+/** The same words for letting go of Guard in practice. */
+export const tryWord = ({ off, good }: Pick<Try, 'off' | 'good'>): ShotNote['word'] => (good ? 'Perfect' : off < 0 ? 'Early' : 'Late');

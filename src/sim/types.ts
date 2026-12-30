@@ -348,16 +348,22 @@ export interface Try {
   /** Where the shooter stood, in meters. */
   x: number;
   z: number;
-  /** Seconds from the top of the jump at which the ball left the hand. Negative is early. */
+  /** Seconds from the right moment: the top of your jump, or in Defense their feet leaving the ground. Negative is early. */
   off: number;
-  /** It was a perfect release. Whether the ball went in is another matter. */
+  /** You let go in time. Whether the ball went in is another matter. */
   good: boolean;
-  /** How far the shot had come at that moment: 0 when the knees bend, 1 at the top of the jump. */
+  /** How far the shot had come at that moment, 1 at the right one. */
   progress: number;
 }
 
+/** What a round of practice is about: your own shots, or theirs. */
+export type Part = 'shooting' | 'defense';
+
 /** A row of shots in practice: so many tries, and the ones that are done. */
 export interface Round {
+  part: Part;
+  /** How far their shot has come while a circle helps you to go up in time, 1 as their feet leave the ground. Null without a circle. */
+  closing: number | null;
   tries: Try[];
   total: number;
 }

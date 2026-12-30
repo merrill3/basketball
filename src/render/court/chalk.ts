@@ -7,7 +7,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp, clamp01 } from '../../sim/vec.ts';
 import { LooseBall } from '../loose.ts';
 import type { Call } from '../stage.ts';
-import { floorWord } from '../shot-note.ts';
+import { floorWord, tryWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
 import { floorPaint } from './floor-paint.ts';
@@ -350,7 +350,14 @@ export class Chalk {
     }
     this.time = view.time;
     this.left = Math.max(0, this.left - dt);
+    const guards = view.round?.part === 'defense';
     for (const e of events) {
+      if (guards && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
+        this.callLeft = this.loose = 0;
+        this.note.write(tryWord(e.try));
+        this.note.placeBeside(view.players[1], [view.players[0]], picture);
+        this.left = FEEL.feedbackTime;
+      }
       // A block says enough by itself.
       if (e.type !== 'shot' || e.player !== 0 || e.shot.blocked) continue;
       // In a round of practice the marks say it, once you have seen what they mean.

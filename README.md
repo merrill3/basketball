@@ -206,11 +206,15 @@ They are a moment late, like eyes, and believe a fake and the old way of a cross
 far better. A push the other way wins. A hard push against their run switches it off for as long as you keep at it.
 The opponent has nothing like it. **Settings** turn it off, also in the middle of a game.
 
-**Practice:** the button below Play opens the parts of practice. So far there is **Shooting**; Defense comes later, and
+**Practice:** the button below Play opens the parts of practice. **Shooting** and **Defense** are rounds of eleven tries;
 **Dribbling** opens the open game with the practice bot below until it has rounds of its own. In Shooting you shoot eleven times, one place after the other, and only have to press and let go. The circle that closes in on you stays on
 the court as the mark of that try: larger than your ring was too early, smaller was too late, and one in time has the size of the
 ring and is filled in yellow. It is the moment that counts there, not whether the ball goes in. After the last one you see from
 above what they add up to.
+
+In **Defense** the practice bot takes the eleven shots, and you stand in front of it: hold Guard and let go as its feet leave
+the ground. On the first four a circle closes in around its feet. After that there is none, and some shots begin with a fake.
+The marks mean the same, a fake that fooled you is a large one, and never letting go is a small one.
 
 **Dribbling**, and **Try it** in How to play, start an open game against a bot that is far easier than anybody from the block.
 There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the

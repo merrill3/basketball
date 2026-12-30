@@ -18,7 +18,7 @@ const M = 100;
 const AROUND = 0.5;
 /** Width of a chalk line, in meters. */
 const LINE = 0.12;
-/** A mark lies where you shot for so long, in seconds. Then it moves up to the row, in so many. */
+/** A mark lies where the shot came from for so long, in seconds. Then it moves up to the row, in so many. */
 const LIES = 0.5;
 const JOINS = 0.4;
 /** The place for the next try is gone once you are this near to it, in meters. */
@@ -72,7 +72,7 @@ class Segment {
   private readonly sheet = document.createElement('canvas');
   private readonly texture;
   private readonly seed: number;
-  /** Where the shot was let go, and how large the circle was then, as a share of its size in the row. */
+  /** Where the shooter stood, and how large the circle was then, as a share of its size in the row. */
   private from = { x: 0, z: 0, size: 1 };
   private age = 0;
 
@@ -123,14 +123,14 @@ class Segment {
 }
 
 /**
- * The tries of a Shooting practice: the circle that closed in on you stays on the court and joins a row. After the
+ * The tries of a practice: the circle that closed in stays on the court and joins a row. After the
  * last one the row gets feet and a face.
  */
 export class Caterpillar {
   readonly group = new Group();
   private readonly segments: Segment[] = [];
   private readonly head = new Segment(90);
-  /** The place where you shoot from next: dotted, so that nobody takes it for a try. */
+  /** The place for the next shot: dotted, so that nobody takes it for a try. In Defense the circle closes in on it. */
   private readonly next = new Segment(91);
   private tries = 0;
   private walks = 0;
@@ -159,7 +159,7 @@ export class Caterpillar {
       return;
     }
     if (round.tries.length < this.tries) this.clear();
-    const { links, next, head } = rowOf(round.tries);
+    const { links, next, head } = rowOf(round.tries, round.part);
     for (; this.tries < links.length; this.tries++) {
       const link = links[this.tries];
       const { x, z, progress } = round.tries[this.tries];
@@ -169,10 +169,11 @@ export class Caterpillar {
     }
     for (const segment of this.segments) segment.move(dt);
 
-    const you = players[0];
-    const waits = this.tries > 0 && this.tries < round.total;
+    const defends = round.part === 'defense';
+    const shooter = players[defends ? 1 : 0];
+    const waits = (this.tries > 0 || defends) && this.tries < round.total;
     if (waits) this.next.lay(next, { ...next, size: 1 });
-    const far = Math.hypot(you.x - next.x, you.z - next.z) > THERE;
+    const far = defends || Math.hypot(shooter.x - next.x, shooter.z - next.z) > THERE;
     this.walks = clamp01(this.walks + (waits && far ? dt : -dt) / 0.2);
     this.next.mesh.material.opacity = 0.9 * this.walks;
     this.next.mesh.visible = this.walks > 0;
