@@ -1,9 +1,9 @@
 import type { Level, PersonId, Rival } from '../config.ts';
-import { GAME_LENGTHS, LEVELS, SCORING } from '../config.ts';
+import { GAMES, LEVELS } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
-import type { GameLength, GameRules, Scoring } from '../sim/rules.ts';
+import type { GameName, GameRules } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
@@ -20,8 +20,7 @@ export type Screen = 'title' | 'settings' | 'playing' | 'paused' | 'results';
 export interface Choices {
   person: PersonId;
   level: Level;
-  length: GameLength;
-  scoring: Scoring;
+  game: GameName;
 }
 
 export interface UiActions {
@@ -35,8 +34,7 @@ export interface UiActions {
   choose(person: PersonId): void;
   chooseLevel(level: Level): void;
   settings(): void;
-  chooseLength(length: GameLength): void;
-  chooseScoring(scoring: Scoring): void;
+  chooseGame(name: GameName): void;
   toggleSound(): boolean;
   toggleGuarding(): boolean;
 }
@@ -86,19 +84,14 @@ function option<T extends string>(group: string, value: T, [big, small]: [string
   return label;
 }
 
-const minutesOf = (seconds: number): number => Math.round(seconds / 60);
+const inMinutes = (seconds: number): [string, string] => [String(seconds / 60), seconds === 60 ? 'minute' : 'minutes'];
 
 const howItEnds = ({ target, seconds }: GameRules): string =>
-  seconds === null ? `First to ${target} points` : `${minutesOf(seconds)} minutes on the clock`;
+  seconds === null ? `First to ${target} points` : `${inMinutes(seconds).join(' ')} on the clock`;
 
-const nameLength = (length: GameLength): [string, string] => {
-  const { target, seconds } = rulesOf(length, SCORING[0]);
-  return seconds === null ? [String(target), 'points'] : [String(minutesOf(seconds)), 'minutes'];
-};
-
-const nameScoring = (scoring: Scoring): [string, string] => {
-  const { inside, outside } = rulesOf(GAME_LENGTHS[0], scoring);
-  return [`${inside} & ${outside}`, 'inside & outside'];
+const nameGame = (name: GameName): [string, string] => {
+  const { target, seconds } = rulesOf(name);
+  return seconds === null ? [String(target), 'points'] : inMinutes(seconds);
 };
 
 /** Inside another page, the keyboard may only be taken after a first click or key press. */
@@ -130,14 +123,12 @@ export class Ui {
   private focusTimer = 0;
   private deafUntil = 0;
   private person: PersonId = 'lesia';
-  private length: GameLength;
-  private scoring: Scoring;
+  private game: GameName;
   private readonly actions: UiActions;
 
   constructor(actions: UiActions, chosen: Choices) {
     this.actions = actions;
-    this.length = chosen.length;
-    this.scoring = chosen.scoring;
+    this.game = chosen.game;
     byId('start').addEventListener('click', () => actions.start(this.person));
     // While the other thumb steers, a phone reports the touch but no click.
     byId('pause').addEventListener('pointerdown', () => actions.pause());
@@ -152,18 +143,12 @@ export class Ui {
     byId('settings').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.repeat && e.target instanceof HTMLInputElement) actions.quit();
     });
-    const pickLength = (length: GameLength): void => {
-      this.length = length;
-      actions.chooseLength(length);
+    const pickGame = (name: GameName): void => {
+      this.game = name;
+      actions.chooseGame(name);
       this.describeGame();
     };
-    byId('lengths').append(...GAME_LENGTHS.map((each) => option('length', each, nameLength(each), each === chosen.length, pickLength)));
-    const pickScoring = (scoring: Scoring): void => {
-      this.scoring = scoring;
-      actions.chooseScoring(scoring);
-      this.describeGame();
-    };
-    byId('scoring').append(...SCORING.map((each) => option('scoring', each, nameScoring(each), each === chosen.scoring, pickScoring)));
+    byId('games').append(...GAMES.map(({ name }) => option('game', name, nameGame(name), name === chosen.game, pickGame)));
     this.describeGame();
 
     for (const each of NEIGHBORS) {
@@ -248,13 +233,12 @@ export class Ui {
 
   /** Says on the title and in the settings what the game is played for. */
   private describeGame(): void {
-    const rules = rulesOf(this.length, this.scoring);
+    const rules = rulesOf(this.game);
     setText(byId('game-rules'), `${howItEnds(rules)}. Inside the arc counts ${rules.inside}, outside ${rules.outside}.`);
     setText(
       byId('settings-note'),
-      rules.seconds === null
-        ? `The first to ${rules.target} wins, even by a single point.`
-        : 'The clock stops when the ball is out of play. After a tie, the next basket wins.',
+      `Inside counts ${rules.inside}, outside ${rules.outside}. ` +
+        (rules.seconds === null ? `First to ${rules.target} wins, even by one point.` : 'After a tie, the next basket wins.'),
     );
   }
 

@@ -205,8 +205,8 @@ the beat. With a keyboard a small Q does the same.
 ## Rules
 
 - A basket from inside the arc is worth 1, from outside 2. The first to 11 wins, even by one point.
-- **Settings** on the title offers other games: first to 15 or 21, or 2, 3 or 5 minutes on the clock,
-  and baskets that count 2 and 3. The clock runs only while the ball is in play. A shot in the air
+- **Settings** on the title offers other games: first to 5, first to 20, 30 or 50 with baskets that count
+  2 and 3, or 1, 2.5 or 4 minutes on the clock. The clock runs only while the ball is in play. A shot in the air
   when it runs out still counts, and after a tie the next basket wins.
 - After a basket the other player gets the ball at the top.
 - After a defensive rebound or a steal, take the ball back past the arc before you

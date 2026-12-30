@@ -1,7 +1,6 @@
-import { GAME_LENGTHS, SCORING } from '../config.ts';
+import { GAMES, USUAL_GAME } from '../config.ts';
 
-export type GameLength = (typeof GAME_LENGTHS)[number];
-export type Scoring = (typeof SCORING)[number];
+export type GameName = (typeof GAMES)[number]['name'];
 
 /** What one game is played for. Another mode is another set of these. */
 export interface GameRules {
@@ -14,25 +13,30 @@ export interface GameRules {
   seconds: number | null;
 }
 
-/** "11" is a number of points to win, "3:00" a time on the clock. */
-export function rulesOf(length: GameLength, scoring: Scoring): GameRules {
-  const [inside, outside] = scoring.split('-').map(Number);
-  const [minutes, seconds] = length.split(':').map(Number);
-  return seconds === undefined
-    ? { inside, outside, target: minutes, seconds: null }
-    : { inside, outside, target: null, seconds: minutes * 60 + seconds };
+/** The rules of a game from the list in src/config.ts. */
+export function rulesOf(name: GameName): GameRules {
+  const game = GAMES.find((each) => each.name === name)!;
+  return {
+    inside: game.inside,
+    outside: game.outside,
+    target: 'points' in game ? game.points : null,
+    seconds: 'seconds' in game ? game.seconds : null,
+  };
 }
 
-/** Nobody wins and nothing runs out: play for as long as you like. */
-export const practiceRules = (scoring: Scoring): GameRules => ({ ...rulesOf(GAME_LENGTHS[0], scoring), target: null, seconds: null });
+/** What was chosen last time, or the usual game if this version does not have it any more. */
+export const gameFrom = (stored: string | null): GameName => GAMES.find(({ name }) => name === stored)?.name ?? USUAL_GAME;
+
+/** Nobody wins and nothing runs out: play for as long as you like. Baskets count as in the game you chose. */
+export const practiceRules = (name: GameName): GameRules => ({ ...rulesOf(name), target: null, seconds: null });
 
 export const isPractice = ({ target, seconds }: GameRules): boolean => target === null && seconds === null;
 
 /** The game everybody starts with. */
-export const STREET_RULES: GameRules = rulesOf(GAME_LENGTHS[0], SCORING[0]);
+export const STREET_RULES: GameRules = rulesOf(USUAL_GAME);
 
 /** A game with more seconds than this on the clock is a long one. */
-const LONG_GAME = 200;
+const LONG_GAME = 120;
 
 /** The blocks that keep score have this many floors. */
 export const FLOORS = 11;

@@ -66,10 +66,6 @@
   cursor: pointer;
 }
 
-#scoring .option {
-  grid-column: span 3;
-}
-
 .option span {
   display: grid;
   gap: 0.5em;
@@ -78,8 +74,7 @@
   padding: 0.6em 0.4em 0.5em calc(14 * var(--u));
 }
 
-.option:nth-child(3n + 1) span,
-#scoring .option:first-child span {
+.option:nth-child(3n + 1) span {
   padding-left: var(--edge);
 }
 

@@ -1230,10 +1230,22 @@ export const REBOUND = {
 /* Rules                                                               */
 /* ------------------------------------------------------------------ */
 
-/** What the settings offer: points to win, or minutes on the clock. The first one is the usual game. See src/sim/rules.ts. */
-export const GAME_LENGTHS = ['11', '15', '21', '2:00', '3:00', '5:00'] as const;
-/** Points for a basket from inside and from outside the arc. */
-export const SCORING = ['1-2', '2-3'] as const;
+/**
+ * The games the settings offer, one line each and in this order: points to win, or seconds on the clock,
+ * and what a basket from inside and from outside the arc counts. The name is what the browser remembers.
+ */
+export const GAMES = [
+  { name: '5', points: 5, inside: 1, outside: 2 },
+  { name: '11', points: 11, inside: 1, outside: 2 },
+  { name: '20', points: 20, inside: 2, outside: 3 },
+  { name: '30', points: 30, inside: 2, outside: 3 },
+  { name: '50', points: 50, inside: 2, outside: 3 },
+  { name: '1:00', seconds: 60, inside: 1, outside: 2 },
+  { name: '2:30', seconds: 150, inside: 1, outside: 2 },
+  { name: '4:00', seconds: 240, inside: 1, outside: 2 },
+] as const;
+/** The game a new player gets, and whoever had chosen one that is gone. */
+export const USUAL_GAME: (typeof GAMES)[number]['name'] = '11';
 
 /** The same in every game. */
 export const RULES = {
