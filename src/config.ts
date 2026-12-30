@@ -840,6 +840,37 @@ export const HAND_MOVES = {
   gives: 0.15,
 };
 
+/**
+ * A firm push to the side out of a slow dribble, with a defender near: shoulders and weight go that way at once. If the stick
+ * stays there it was the start of a drive. Cross after it cuts back the other way, and then it was a fake.
+ */
+export const FIRST_STEP = {
+  /** A defender no farther away than this, in meters, and a dribbler no faster than this, in m/s, */
+  near: 3,
+  from: 1.5,
+  /** pushes the stick at least this far (1 is all the way), with at least this share of it across the way to the hoop. */
+  firm: 0.7,
+  aside: 0.55,
+  /** The push has to be new, and the dribbler slow until just now: no longer ago than this, in seconds. */
+  fresh: 0.12,
+  /** Seconds until the body is all the way into it, and out of it again. Quick people take less, heavy ones more. */
+  rise: 0.15,
+  fall: 0.28,
+  /** After this long it is a run like any other, and Cross this long after it began still cuts back against it. In seconds. */
+  lasts: 0.35,
+  fake: 0.5,
+  /** Seconds from one of them until the next. */
+  rest: 0.6,
+  /** In the crossover out of it the weight stays for the first number of seconds, then goes over to the other side in about the second, this far. */
+  stays: 0.04,
+  turns: 0.1,
+  over: 0.6,
+  /** A defender who went along with the step at the first speed was not fooled at all, at the second one all the way. In m/s. */
+  bought: [0.8, 2.6] as [number, number],
+  /** From this much on it counts as fallen for. */
+  fell: 0.5,
+};
+
 /** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
 export const SPIN = {
   /** A spin goes all the way around. Out of a stance with the back to the basket (see POST) it is only the rest of the way, if that is more than this many degrees. */
@@ -1187,6 +1218,8 @@ export const STEAL = {
 };
 
 export const CROSSOVER = {
+  /** Toward the side that has the ball already it stays in that hand, and comes in this far on the way: 1 is the middle of the body. */
+  keepsIn: 0.6,
   /** Length of the move, which ignores the stick, and its sideways speed. */
   time: 0.22,
   speed: 6.1,
@@ -1306,6 +1339,10 @@ export interface OpponentTuning {
   biteChance: number;
   /** It sees a shooter go up this many seconds sooner than anything else. */
   shotEye: number;
+  /** Chance that it goes along with a first step to the side as if a drive had begun. It gets smaller the more of them were fakes. */
+  stepTrust: number;
+  /** Chance that a drive of its own begins with a shoulder fake: a step to the wrong side. */
+  stepFake: number;
   /** Chance that it jumps to contest a shot it could reach. */
   contestChance: number;
   /** Shortest and longest time it needs to make up its mind and jump, after it has seen the shot. */
@@ -1404,6 +1441,13 @@ export const TACTICS = {
   /** Longest pause to get a run under control before it jumps at a shot, and the speed that is slow enough. */
   settleTime: 0.1,
   settleSpeed: 2.4,
+  /**
+   * First steps to the side. It reads yours within the first distance, in meters. One that turned out to be a fake makes it this
+   * much more careful, one that was meant leaves this share of that. Careful means that for so many seconds only this share of its push goes
+   * to the side. Its own fakes begin between `near` and `far`, last this long, and have to have worked after `most` seconds.
+   * Once slow enough it pushes for `pushes` seconds to get one, and it needs this much `time` on the clock.
+   */
+  step: { within: 3, minds: 0.35, forgets: 0.8, waits: 0.34, share: 0.2, near: 1, far: 2.6, lasts: [0.16, 0.32] as [number, number], most: 0.8, pushes: 0.16, time: 3 },
   /** How far ahead it looks for a line that will stop you. */
   lineLook: 0.35,
   /**
@@ -1549,6 +1593,8 @@ export const LADDER = {
     anticipation: [0.25, 0.52, 0.62],
     mistakeChance: [0.36, 0.17, 0.06],
     biteChance: [0.75, 0.45, 0.25],
+    stepTrust: [0.95, 0.88, 0.8],
+    stepFake: [0.05, 0.14, 0.24],
     contestChance: [0.62, 0.8, 0.92],
     stealPatience: [0.6, 0.88, 0.94],
     chanceRead: [0.3, 0.7, 0.9],
@@ -1581,6 +1627,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [2, 4],
     mistakeChance: 0.6,
     biteChance: 0.9,
+    stepTrust: 1,
+    stepFake: 0,
     shotEye: 0,
     contestChance: 0.15,
     jumpDelay: [0.05, 0.2],
@@ -1624,6 +1672,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.7, 1.9],
     mistakeChance: 0.36,
     biteChance: 0.75,
+    stepTrust: 0.95,
+    stepFake: 0.05,
     shotEye: 0.05,
     contestChance: 0.6,
     jumpDelay: [0.06, 0.19],
@@ -1667,6 +1717,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [1, 2.4],
     mistakeChance: 0.13,
     biteChance: 0.3,
+    stepTrust: 0.88,
+    stepFake: 0.14,
     shotEye: 0,
     contestChance: 0.78,
     jumpDelay: [0.02, 0.13],
@@ -1710,6 +1762,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.7, 2],
     mistakeChance: 0.13,
     biteChance: 0.6,
+    stepTrust: 0.88,
+    stepFake: 0.14,
     shotEye: 0,
     contestChance: 0.86,
     jumpDelay: [0.02, 0.13],
@@ -1753,6 +1807,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.6, 1.7],
     mistakeChance: 0.08,
     biteChance: 0.42,
+    stepTrust: 0.88,
+    stepFake: 0.14,
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.02, 0.15],
@@ -1796,6 +1852,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.4, 1.2],
     mistakeChance: 0.09,
     biteChance: 0.42,
+    stepTrust: 0.88,
+    stepFake: 0.14,
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.03, 0.16],
@@ -1839,6 +1897,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.4, 1.3],
     mistakeChance: 0.1,
     biteChance: 0.4,
+    stepTrust: 0.88,
+    stepFake: 0.14,
     shotEye: 0,
     contestChance: 0.85,
     jumpDelay: [0.14, 0.28],
@@ -1882,6 +1942,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.8, 2.1],
     mistakeChance: 0.26,
     biteChance: 0.35,
+    stepTrust: 0.88,
+    stepFake: 0.14,
     shotEye: 0.02,
     contestChance: 0.5,
     jumpDelay: [0.17, 0.32],
@@ -1925,6 +1987,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.4, 1.3],
     mistakeChance: 0.25,
     biteChance: 0.32,
+    stepTrust: 0.8,
+    stepFake: 0.24,
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],

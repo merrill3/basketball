@@ -184,6 +184,17 @@ are in [`src/config.ts`](src/config.ts).
   on the beat. Until the time to read a crossover is over, the defender's legs push up to 55% less hard the right way:
   about 0.2 s for somebody who slides along, 0.07 s from a stand, next to nothing with set feet. Every time makes the
   next one weaker for a while. A fancy dribble without a crossover does nothing at all, and a short message says when it worked.
+- A firm push to the side out of a slow dribble, with a defender within 3 m, is a first step: shoulders and weight go that way at once.
+  Nothing in it knows whether it is meant, so nobody can see it either. Cross within half a second cuts back the other way,
+  also when the thumb has let go by then (no fake stop then), but no longer once they really run the other way.
+- Cross cuts away from the push also when both come in the same moment. It used to go by speed, and there was none yet, so about
+  one in four went toward the push. It does not wait for the step: a press never waits.
+- A shoulder fake only costs a defender something if they go along with the step, by how fast they go. Whoever stays loses nothing, and
+  a little drift does not count. Eyes and legs are late, so it counts until the time to read the crossover is over.
+  That is the same for both players, and it works like a crossover on the beat: heavy legs until the time to read it is over.
+- Opponents believe a first step in 80 to 95 % of cases, by level. Every fake makes them more careful, every step that was meant less so.
+  A careful one goes that way with only a fifth of its push for 0.34 s: little to make up for after a fake, but late for a real drive.
+- A crossover toward the side that has the ball already keeps it in the same hand, in and out. It used to jump to the other hand for a moment.
 - The light for the beat exists only in practice. Against the neighbors it would play the game for you. There the defender also
   never gets wary of it, so that you can try it again and again.
 - The ring under you gets thick once your feet are set, after 0.16 s without moving, but only while the other one has the ball.

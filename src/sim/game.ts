@@ -7,6 +7,7 @@ import {
   DRIBBLE,
   EURO,
   FINISH,
+  FIRST_STEP,
   FLAIR,
   FINISH_MOVES,
   FLOATER,
@@ -56,6 +57,7 @@ import {
   isShielded,
   putInHands,
   slamPoint,
+  keepsHand,
 } from './hands.ts';
 import {
   CONTACT_TIME,
@@ -79,6 +81,7 @@ import {
   topSpeed,
 } from './movement.ts';
 import { beatAhead, careOf, caughtBy, comesOut, handleOf, holdsOn, looseFrom, planBounce, stopPlaying } from './flair.ts';
+import { acrossAxis, boughtBy, cutSide, hasStepped, stepAside, swing } from './first-step.ts';
 import { leanBack, turnBack } from './post.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
@@ -402,6 +405,7 @@ export class Game {
       p.sprinting = false;
       p.stealCooldown = 0;
       p.crossoverCooldown = p.shoulderCooldown = 0;
+      swing(p, 0, FIRST_STEP.fall, STEP);
       p.leans = false;
     }
     separate(this.players[0], this.players[1], this.offense, STEP);
@@ -479,6 +483,7 @@ export class Game {
   private setAction(p: PlayerState, action: Action, length = 0): void {
     p.action = action;
     p.sits = false;
+    p.stepBack = false;
     p.bounceLeft = null;
     p.actionTime = 0;
     p.actionLength = length;
@@ -508,6 +513,8 @@ export class Game {
       p.heldX = input.moveX;
       p.heldZ = input.moveZ;
     }
+    const inPlay = hasBall && this.phase === 'live';
+    stepAside(p, input, acrossAxis(p), inPlay ? flatDistance(p.pos, this.players[other(p.id)].pos) : Infinity, STEP);
     p.shoulderCooldown = Math.max(0, p.shoulderCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
     if (!p.airborne) p.comesAround = Math.max(0, p.comesAround - STEP);
@@ -547,6 +554,7 @@ export class Game {
     }
     p.catchPause = Math.max(0, p.catchPause - STEP);
     if (!p.airborne) p.catchCare = Math.max(0, p.catchCare - STEP);
+    if (p.cutTime > 0 && p.bought !== null && !hasBall) this.goesAlong(p, p.bought);
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
     if (hasBall && p.action === 'free' && (p.forDunk || (p.jumpBuffer > 0 && p.forFinish && this.shotAhead(p.id) === 'dunk'))) {
       // It is going to be a dunk: the run goes on by itself, and the thumb is free to pick which one.
@@ -813,14 +821,6 @@ export class Game {
     }
   }
 
-  /** The direction across the court from this player, as seen facing the hoop. +1 is to the right. */
-  private acrossAxis(p: PlayerState): { x: number; z: number } {
-    const d = Math.max(0.01, hoopDistance(p.pos));
-    const fx = -p.pos.x / d;
-    const fz = -p.pos.z / d;
-    return { x: -fz, z: fx };
-  }
-
   /**
    * Picks the dribbling hand: the one farther from a close defender, then the
    * outside hand while moving across, otherwise the hand away from the baseline.
@@ -828,7 +828,7 @@ export class Game {
   private switchHandNaturally(p: PlayerState): void {
     // Busy with it already.
     if (p.flourish || (p.routine.length > 0 && p.guarded <= 0.4)) return;
-    const axis = this.acrossAxis(p);
+    const axis = acrossAxis(p);
     const across = p.vel.x * axis.x + p.vel.z * axis.z;
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z;
     const threatened = p.guarded > 0.4;
@@ -1127,7 +1127,7 @@ export class Game {
     let sideX = 0;
     let sideZ = 0;
     if (finish === 'euro') {
-      const axis = this.acrossAxis(p);
+      const axis = acrossAxis(p);
       // Not the stick of this very moment: the thumb may be on its way up.
       const side = p.finishSide;
       sideX = axis.x * side;
@@ -1536,13 +1536,11 @@ export class Game {
   /* Crossover and steal                                               */
   /* ---------------------------------------------------------------- */
 
-  private startCrossover(p: PlayerState): void {
-    const axis = this.acrossAxis(p);
-    const across = p.vel.x * axis.x + p.vel.z * axis.z;
+  private startCrossover(p: PlayerState, input: PlayerInput): void {
+    const axis = acrossAxis(p);
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z >= 0 ? 1 : -1;
-    // Cut back against the current direction, or from a standstill toward the free hand. A ball on its way across is not in the other one yet.
-    const holds = p.handSide * p.ballHand < 0 ? -p.ballHand : p.ballHand;
-    const side: 1 | -1 = Math.abs(across) > 1.5 ? (across > 0 ? -1 : 1) : holds * bodyRight > 0 ? -1 : 1;
+    const stepped = hasStepped(p, axis);
+    const side = cutSide(p, input, axis);
 
     const toHoop = { x: axis.z, z: -axis.x };
     const onward = Math.max(0, p.vel.x * toHoop.x + p.vel.z * toHoop.z) * CROSSOVER.keepForward;
@@ -1559,16 +1557,20 @@ export class Game {
     p.dashZ *= most;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
     p.holding = false;
-    p.cross = this.wayAcross(p);
+    p.crossFrom = p.handSide;
+    p.cross = keepsHand(p) ? 'front' : this.wayAcross(p);
     p.crosses++;
     p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
     spendStamina(p, STAMINA.crossoverCost);
     this.setAction(p, 'crossover', CROSSOVER.time);
+    p.stepBack = stepped;
+    if (stepped) p.stepRest = FIRST_STEP.rest;
     beginCarry(this.ball, p, 0.07);
     p.sinceOut = Infinity;
-    this.events.push({ type: 'crossover', player: p.id, side, caught });
+    this.events.push({ type: 'crossover', player: p.id, side, caught, fake: stepped });
     if (gap > CROSSOVER.range) return;
     foe.caught = caught;
+    foe.bought = stepped ? 0 : null;
     // In practice nobody gets wise to it, so that you can try it again and again.
     if (caught > 0 && !isPractice(this.rules)) foe.wary = Math.min(1, foe.wary + FLAIR.wary);
     foe.cutTime = CROSSOVER.readTime;
@@ -1622,7 +1624,7 @@ export class Game {
     const spins = said === 'spin' && straight > SPIN.keepAim;
     const promised = spins && p.handMoveFor < SPIN.promise;
     if (p.leans && !promised) return 'shoulder';
-    if (pushed < 0.2) return p.sinceRun < HESITATION.within ? 'hesitation' : 'cross';
+    if (pushed < 0.2) return p.sinceRun < HESITATION.within && !hasStepped(p) ? 'hesitation' : 'cross';
     if (ahead.gap < SPIN.range + (spins ? SPIN.keep : 0) && (spins || straight > SPIN.aim) && !this.players[other(p.id)].airborne) return 'spin';
     if (backs && p.pulls < STEP_BACK.within && !p.backTurned) return 'stepBack';
     return 'cross';
@@ -1670,7 +1672,7 @@ export class Game {
   private startMove(p: PlayerState, input: PlayerInput): void {
     const move = this.pressGives(p.id);
     if (move === 'shoulder') this.startShoulder(p);
-    else if (move === 'cross') this.startCrossover(p);
+    else if (move === 'cross') this.startCrossover(p, input);
     else {
       // On the way to the other hand, but not out of this one yet: then it stays here.
       if (canSwitch(p) && p.handSide * p.ballHand < 0) p.ballHand = p.ballHand > 0 ? -1 : 1;
@@ -1692,6 +1694,7 @@ export class Game {
     const foe = this.players[other(p.id)];
     if (flatDistance(p.pos, foe.pos) > CROSSOVER.range) return;
     foe.caught = 0;
+    foe.bought = null;
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = x;
     foe.cutZ = z;
@@ -1812,6 +1815,20 @@ export class Game {
       return closeWay(p);
     }
     return WAYS_ACROSS[p.crosses % WAYS_ACROSS.length];
+  }
+
+  /** The step was a fake. Whoever goes along with it now has heavy legs on the way back, until the time to read it is over. */
+  private goesAlong(p: PlayerState, before: number): void {
+    const now = boughtBy(p, flatDistance(p.pos, this.players[other(p.id)].pos));
+    if (now <= before) return;
+    p.bought = now;
+    p.caught = Math.max(p.caught, now);
+    // In practice nobody gets wise to it, as with a crossover on the beat.
+    if (!isPractice(this.rules)) p.wary = Math.min(1, p.wary + FLAIR.wary * (now - before));
+    if (now < FIRST_STEP.fell) return;
+    // Their arms are on the wrong side as well.
+    p.armsMiss = Math.max(p.armsMiss, p.cutTime);
+    if (before < FIRST_STEP.fell) this.events.push({ type: 'fooled', player: p.id });
   }
 
   /** A moment after the dribbler cut back: a defender who still runs the old way trips over their own feet. */

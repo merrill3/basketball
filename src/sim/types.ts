@@ -175,6 +175,22 @@ export interface PlayerState {
   /** 0..1: how much a crossover on the beat has caught this defender on the wrong foot, and how much they expect the next one. */
   caught: number;
   wary: number;
+  /** 0..1: how much they have gone along with a shoulder fake in the time they have to read it, or null if there was none. */
+  bought: number | null;
+  /**
+   * -1..1: how far shoulders and weight have gone into a first step, 1 to the right as seen facing the hoop. It moves through 0,
+   * it never jumps, and it does not say whether the step is meant.
+   */
+  firstStep: number;
+  /** The side of the last one (0: there was none), seconds since it began, how many there were, and seconds until there can be another. */
+  stepSide: 1 | -1 | 0;
+  stepFor: number;
+  steps: number;
+  stepRest: number;
+  /** This crossover comes out of one. */
+  stepBack: boolean;
+  /** Seconds since they were slow. */
+  sinceSlow: number;
   /** Seconds spent moving away from the dribbling hand, for the natural hand switch. */
   awayTime: number;
   /** Has the ball in both hands and has not started to dribble. Nobody can reach it. */
@@ -244,6 +260,11 @@ export interface PlayerState {
   heldX: number;
   heldZ: number;
   heldFor: number;
+  /** Seconds since the push became firm to this side, seen facing the hoop: 1 right, -1 left, 0 no such push. */
+  firmFor: number;
+  firmSide: number;
+  /** Where the ball was, as `handSide`, when a crossover began. */
+  crossFrom: number;
   /** Seconds that the stick has pulled away from the defender. */
   pulls: number;
   /** Seconds since they last ran because the stick said so. */
@@ -390,8 +411,10 @@ export type GameEvent =
   /** Got a hand on the dribble, but the dribbler held on to it. */
   | { type: 'touch'; player: PlayerId }
   | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder' | 'chair'; length: number }
-  /** `caught`: 0..1, how much the other one was on the wrong foot, because it came on the beat. */
-  | { type: 'crossover'; player: PlayerId; side: 1 | -1; caught: number }
+  /** `caught`: 0..1, how much the other one was on the wrong foot, because it came on the beat. `fake`: it came right after a first step. */
+  | { type: 'crossover'; player: PlayerId; side: 1 | -1; caught: number; fake: boolean }
+  /** This defender went along with a first step that was a fake. */
+  | { type: 'fooled'; player: PlayerId }
   /** A spin, a step back or a hesitation has begun. */
   | { type: 'move'; player: PlayerId; move: 'spin' | 'stepBack' | 'hesitation' }
   | { type: 'fake'; player: PlayerId }

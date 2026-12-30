@@ -4,6 +4,7 @@ import {
   CROSSOVER,
   EURO,
   FINISH,
+  FIRST_STEP,
   FINISH_MOVES,
   FLOATER,
   HAND_MOVES,
@@ -26,6 +27,7 @@ import type { Body } from './body.ts';
 import { girth, overTheTop, USUAL_BODY } from './body.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import { looseFrom } from './flair.ts';
+import { cutSide } from './first-step.ts';
 import type { Game } from './game.ts';
 import { STEP } from './game.ts';
 import { dribblePeriod, exposure, exposureAt, isDribbling, isShielded } from './hands.ts';
@@ -50,6 +52,9 @@ interface Sight {
   faking: boolean;
   /** On the two steps of a euro step. */
   stepping: boolean;
+  /** How many first steps to the side there were, and where the last one went. */
+  steps: number;
+  stepSide: number;
   hasBall: boolean;
   ballDown: number;
   /** It is within reach of a hand from here on. */
@@ -180,6 +185,22 @@ export class Opponent {
 
   /** What the other player has been doing lately: 1 only outside shots, -1 only drives. */
   private outsideHabit = 0;
+  /** First steps of the other player: how many it has seen, until when it waits instead of going along, and when it knows whether one was meant. */
+  private sawSteps = 0;
+  private waitsUntil = 0;
+  private judgesAt = Infinity;
+  /** The last step that turned out to be a fake. */
+  private judged = 0;
+  /** How often a first step was a fake lately, 0 to 1. */
+  private stepHabit = 0;
+  /** A shoulder fake of its own: the side it goes to first, for how long, until when it has to have worked, and whether this drive has been weighed for one. */
+  private sells: 1 | -1 | 0 = 0;
+  private sellsFor = 0;
+  private sellsUntil = 0;
+  /** Once it is slow enough for a step, the push to the side goes on until then. */
+  private pushesUntil = 0;
+  /** Has a sequence of its own, so that these chances do not change what it decides elsewhere. */
+  private readonly stepRng: Rng;
   /** How often crossovers have fooled it lately, 0 to 1. */
   private crossoverHabit = 0;
   /** 0..1: how often the other player has only faked lately. */
@@ -192,6 +213,7 @@ export class Opponent {
     this.tuning = typeof level === 'string' ? OPPONENT[level] : level;
     this.rng = new Rng(seed ^ 0x51ed270b);
     this.handsRng = new Rng(seed ^ 0x1f83d9ab);
+    this.stepRng = new Rng(seed ^ 0x3c6ef372);
     this.favors = this.tuning.strongSide * HANDLES[this.tuning.handle].shoots;
     this.delay = Math.max(1, Math.round(this.tuning.reaction / STEP));
   }
@@ -249,6 +271,11 @@ export class Opponent {
         this.outsideHabit += ((e.shot.outside ? 1 : -1) - this.outsideHabit) * 0.35;
         this.crossoverHabit *= 0.8;
         this.fakeHabit *= 0.75;
+      } else if (e.type === 'crossover' && e.player !== this.id && e.fake) {
+        this.stepHabit += (1 - this.stepHabit) * TACTICS.step.minds;
+        this.judgesAt = Infinity;
+        // This may come before the eyes have even seen the step.
+        this.judged = game.players[e.player].steps;
       } else if (e.type === 'fake' && e.player !== this.id) {
         this.fakeHabit = Math.min(1, this.fakeHabit + 0.35);
       } else if (e.type === 'stumble' && e.player === this.id && e.cause === 'crossover') {
@@ -290,6 +317,8 @@ export class Opponent {
     this.leanUntil = this.braceUntil = 0;
     this.reverses = this.weighedPost = false;
     this.backsUntil = 0;
+    this.waitsUntil = 0;
+    this.sells = 0;
     this.stickX = 0;
     this.stickZ = 0;
     if (game.phase === 'check') {
@@ -317,6 +346,8 @@ export class Opponent {
     now.faking = foe.action === 'fake';
     now.stepping = foe.shot?.form === 'euro' && foe.action === 'gather' && foe.actionTime < foe.shot.steps;
     now.shotKind = foe.shot?.kind ?? (now.faking && foe.actionTime < SHOT.fakeTime / 2 ? 'jumper' : null);
+    now.steps = foe.steps;
+    now.stepSide = foe.stepSide;
     now.hasBall = ball.owner === foe.id;
     now.ballDown = exposure(foe);
     now.loose = looseFrom(foe);
@@ -433,6 +464,10 @@ export class Opponent {
       this.slowTime = 0;
     }
 
+    if (this.useStep(game, me, foe)) {
+      this.stayInBounds(me);
+      return;
+    }
     if (this.useShoulder(game, me, foe)) return;
     if (this.useMove(game, me, foe, seen, d)) return;
     if (this.useFinish(game, me, foe, seen, d)) return;
@@ -554,8 +589,10 @@ export class Opponent {
     const w = wait + noise();
     if (s >= v && s >= w) this.plan = 'shoot';
     else if (v >= w || (this.plan === 'drive' && !needsLong)) {
-      if (this.plan !== 'drive' || this.slowTime > 0) this.side = side;
+      const starts = this.plan !== 'drive';
+      if (starts || this.slowTime > 0) this.side = side;
       this.plan = 'drive';
+      if (starts && !open && lane.ahead > 0.7 * gap) this.maySell(me, gap, left);
     } else {
       this.plan = 'sizeUp';
     }
@@ -610,11 +647,8 @@ export class Opponent {
       this.sawOut = true;
       const near = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < FLAIR.full;
       if (near && me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina && rng.chance(tuning.onBeat)) {
-        const across = me.vel.x * rightX + me.vel.z * rightZ;
         out.crossover = true;
-        // It goes back against its own way, or to the empty hand.
-        if (Math.abs(across) > 1.5) this.side = across > 0 ? -1 : 1;
-        else this.side = me.ballHand > 0 ? -1 : 1;
+        this.side = cutSide(me, { moveX: this.stickX, moveZ: this.stickZ });
         this.plan = 'drive';
         this.nextThought = this.clock + 0.35;
         return;
@@ -989,6 +1023,7 @@ export class Opponent {
 
   private guard(me: PlayerState, seen: Sight, canHold: boolean): void {
     const { rng, tuning, out } = this;
+    this.readSteps(me, seen);
     if (me.action !== 'free' && me.action !== 'land') return;
 
     const shooting = seen.shotKind !== null;
@@ -1117,7 +1152,7 @@ export class Opponent {
       const short = Math.max(0, side - (x - foe.x) * ux - (z - foe.z) * uz);
       this.goTo(me, x + ux * short, z + uz * short, run.x * 0.5, run.z * 0.5);
     } else {
-      const extra = this.overplay * Math.sign(across);
+      const extra = this.clock < this.waitsUntil ? 0 : this.overplay * Math.sign(across);
       const lead = 0.5 + 0.45 * Math.min(TACTICS.mostTrust, tuning.anticipation);
       this.goTo(
         me,
@@ -1129,9 +1164,70 @@ export class Opponent {
         (Math.hypot(seen.vx, seen.vz) > me.body.run * 0.95 || gap > room + 0.8) && me.stamina > 12,
       );
     }
+    if (this.clock < this.waitsUntil && this.clock >= this.biteUntil) {
+      // Not sure whether that step is meant: only as far to that side as costs nothing if it was not. The other way there is nothing to wait for.
+      const along = (out.moveX * -uz + out.moveZ * ux) * seen.stepSide;
+      const less = Math.max(0, along) * seen.stepSide * (1 - TACTICS.step.share);
+      out.moveX -= -uz * less;
+      out.moveZ -= ux * less;
+    }
 
     this.maybeSteal(me, seen, gap);
     this.raise(me, seen, gap, d, canHold);
+  }
+
+  /** The start of a drive, or a fake? Nobody can see it. Whoever has been had a few times waits a moment, and is late if it was meant. */
+  private readSteps(me: PlayerState, seen: Sight): void {
+    if (this.clock >= this.judgesAt) {
+      this.stepHabit *= TACTICS.step.forgets;
+      this.judgesAt = Infinity;
+    }
+    if (seen.steps === this.sawSteps) return;
+    this.sawSteps = seen.steps;
+    if (Math.hypot(seen.x - me.pos.x, seen.z - me.pos.z) > TACTICS.step.within) return;
+    if (seen.steps !== this.judged) this.judgesAt = this.clock + FIRST_STEP.fake;
+    const trust = this.tuning.stepTrust * (1 - this.tuning.learning * this.stepHabit);
+    if (!this.stepRng.chance(trust)) this.waitsUntil = this.clock + TACTICS.step.waits;
+  }
+
+  /** A shoulder fake: stops, goes hard to one side like a drive, and crosses over to the other. */
+  private useStep(game: Game, me: PlayerState, foe: { x: number; z: number }): boolean {
+    if (this.sells === 0) return false;
+    const { out } = this;
+    const { ux, uz, ahead } = this.lane(me, foe);
+    const gap = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
+    const steps = me.stepSide === this.sells && me.stepFor < FIRST_STEP.fake;
+    const pushes = this.pushesUntil > 0;
+    const off = !steps && (this.plan !== 'drive' || (pushes && this.clock > this.pushesUntil));
+    if (off || this.clock > this.sellsUntil || ahead < 0.3 || gap > FIRST_STEP.near) {
+      this.sells = 0;
+      return false;
+    }
+    if (!steps && !pushes) {
+      if (speedOf(me) > FIRST_STEP.from - 0.2) return true;
+      this.pushesUntil = this.clock + TACTICS.step.pushes;
+    }
+    out.moveX = -uz * this.sells;
+    out.moveZ = ux * this.sells;
+    if (steps && me.stepFor >= this.sellsFor && game.pressGives(this.id) === 'cross') {
+      out.crossover = true;
+      this.side = -this.sells as 1 | -1;
+      this.sells = 0;
+      this.plan = 'drive';
+      this.nextThought = this.clock + 0.4;
+    }
+    return true;
+  }
+
+  /** Decides to go: now and then it looks first as if it went the other way. */
+  private maySell(me: PlayerState, gap: number, left: number): void {
+    const { near, far, lasts, most } = TACTICS.step;
+    const ready = me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina && gap > near && gap < far && me.post === 0 && me.stepRest <= 0 && left > TACTICS.step.time;
+    if (!ready || !this.stepRng.chance(this.tuning.stepFake)) return;
+    this.sells = -this.side as 1 | -1;
+    this.sellsFor = this.stepRng.range(...lasts);
+    this.sellsUntil = this.clock + most;
+    this.pushesUntil = 0;
   }
 
   /**
