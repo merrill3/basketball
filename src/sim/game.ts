@@ -92,6 +92,7 @@ import type {
   GameEvent,
   HandleName,
   HandMove,
+  Missed,
   Phase,
   PlayerId,
   PlayerInput,
@@ -202,6 +203,10 @@ export class Game {
   private deadLength = 0;
   /** The hand of whoever is reaching got as far as the ball. */
   private gotNear = false;
+  /** They got a hand on the ball with this reach, but the dribbler held on. */
+  private touched = false;
+  /** What kept the reach from the ball, as of the last moment that the hand was out. */
+  private missed: Missed = 'far';
   /** The play ended with a basket: both stay where they are for a moment and take it in. */
   private scored = false;
   private readonly hand = vec();
@@ -1768,7 +1773,8 @@ export class Game {
 
   private startSteal(p: PlayerState): void {
     const { ball } = this;
-    this.gotNear = false;
+    this.gotNear = this.touched = false;
+    this.missed = 'far';
     const dx = ball.pos.x - p.pos.x;
     const dz = ball.pos.z - p.pos.z;
     const d = Math.max(0.01, Math.hypot(dx, dz));
@@ -1787,7 +1793,13 @@ export class Game {
     turnToward(p, yawOf(p.dashX, p.dashZ), STEP);
 
     const foe = this.players[other(p.id)];
-    if (p.actionTime >= STEAL.activeFrom && this.canReachBall(p)) {
+    if (this.touched) {
+      // The arm goes all the way to where the ball was before they pull it back.
+      if (p.actionTime >= p.actionLength) this.stumble(p, STEAL.nearStumble, 'reach');
+      return;
+    }
+    const stops = p.actionTime < STEAL.activeFrom ? 'far' : this.keepsFromBall(p);
+    if (stops === null) {
       if (!this.rng.chance(holdsOn(foe))) {
         this.winSteal(p);
         return;
@@ -1798,40 +1810,43 @@ export class Game {
       ball.strayVel.x -= p.dashX * STEAL.touchKnock;
       ball.strayVel.z -= p.dashZ * STEAL.touchKnock;
       foe.alert = STEAL.alert;
-      this.stumble(p, STEAL.nearStumble, 'reach');
+      this.touched = true;
+      p.actionLength = p.actionTime + STEAL.touchTime;
       return;
     }
+    if (stops !== 'far') this.missed = stops;
     if (flatDistance(p.pos, ball.pos) < p.body.poke) this.gotNear = true;
     if (p.actionTime < STEAL.activeTo) return;
     if (ball.owner !== foe.id) {
       this.setAction(p, 'free');
       return;
     }
+    this.events.push({ type: 'miss', player: p.id, why: this.missed === 'far' || foe.alert <= 0 ? this.missed : 'ready' });
     if (this.gotNear) foe.alert = STEAL.alert;
     this.stumble(p, this.gotNear ? STEAL.nearStumble : STEAL.missStumble, 'reach');
   }
 
-  /** Geometry only: the ball must be out of the hand, in front, in reach and not behind the dribbler. */
-  private canReachBall(p: PlayerState): boolean {
+  /** Geometry only: null if the ball is out of the hand, in front, in reach and not behind the dribbler. Otherwise what is wrong. */
+  private keepsFromBall(p: PlayerState): Missed | null {
     const { ball } = this;
     const foe = this.players[other(p.id)];
-    if (ball.owner !== foe.id) return false;
-    if (foe.action !== 'free' && foe.action !== 'shoulder' && !isHandMove(foe)) return false;
-    if (exposure(foe) < looseFrom(foe)) return false;
+    if (ball.owner !== foe.id) return 'hand';
     const dx = ball.pos.x - p.pos.x;
     const dz = ball.pos.z - p.pos.z;
     const d = Math.hypot(dx, dz);
-    if (d > p.body.poke) return false;
+    if (d > p.body.poke) return 'far';
     const angle = Math.abs(wrapAngle(yawOf(dx, dz) - p.facing));
-    if (d > 0.2 && angle > radians(STEAL.halfAngle)) return false;
-    return !isShielded(p.pos, ball.pos, foe.pos, foe.cover, foe.body.radius);
+    if (d > 0.2 && angle > radians(STEAL.halfAngle)) return 'far';
+    if (isShielded(p.pos, ball.pos, foe.pos, foe.cover, foe.body.radius)) return 'body';
+    if (foe.action !== 'free' && foe.action !== 'shoulder' && !isHandMove(foe)) return 'hand';
+    return exposure(foe) < looseFrom(foe) ? 'hand' : null;
   }
 
   private winSteal(p: PlayerState): void {
     const { ball } = this;
     const victim = this.players[other(p.id)];
     victim.noGrab = REBOUND.fumbleTime;
-    const left = victim.idle > STEAL.idle[0] ? 'idle' : victim.winded ? 'winded' : null;
+    const left = victim.idle > STEAL.idle[0] ? 'idle' : victim.winded ? 'winded' : isHandMove(victim) ? 'move' : speedOf(victim) > STEAL.fast ? 'fast' : null;
     stopPlaying(victim);
     this.events.push({ type: 'steal', player: p.id, left });
     this.setAction(p, 'free');

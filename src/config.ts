@@ -986,7 +986,7 @@ export const STEAL = {
   /** The same while the dribbler plays with the ball: a little easier. */
   playingAt: 0.72,
   /** Share of all that care that is left in the middle of a crossover, a spin or a step back, and how near the floor the ball has to be then. */
-  moving: 0.6,
+  moving: 0.8,
   crossingAt: 0.9,
   /** The ball is protected when the dribbler's body is within this distance of your reach. With you close, the other arm is out as well. */
   shield: 0.27,
@@ -1002,10 +1002,14 @@ export const STEAL = {
   idleCare: 0.3,
   windedCare: 0.4,
   /** Chance that a dribbler who minds the ball as usual holds on to it although a hand gets there, and the highest it can get. */
-  held: 0.62,
+  held: 0.45,
   mostHeld: 0.9,
   /** Speed that such a touch gives the bounce. */
   touchKnock: 2,
+  /** Seconds that the arm stays out after such a touch. */
+  touchTime: 0.1,
+  /** Somebody who lost the ball while faster than this ran it into the defender, in meters per second. */
+  fast: 2,
   /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
   cleanChance: 0.75,
   /** The knock sends it up and past the thief, slow enough to run down: speed along the ground and upward. */
@@ -1227,24 +1231,27 @@ export const TACTICS = {
   /** Once it has its eyes on the ball it waits for a good moment to reach for this long, in seconds. */
   eyesBall: [0.6, 1.4] as [number, number],
   /** They judge that moment wrong by so many seconds (standard deviation), and let the first moments of a play pass. */
-  eyesOff: 0.05,
+  eyesOff: 0.03,
   /** Still looking for a way in, it backs off from a defender who is closer than this, over so many meters, but no farther out than that. */
   outOfReach: 1.5,
   backsOff: 0.5,
   backsUntil: 9.6,
   /** So little care for the ball is a chance, and after noticing one or not it looks again this much later. */
-  careless: 0.66,
+  careless: 0.85,
   looksAgain: 0.9,
   /**
    * Beyond the reach of its hand: how near you have to be for it to go for the ball at all, and to step up to an open
-   * one, unless you are faster than this. It steps up on the side of the ball, but leans this much toward staying
+   * one, unless you are faster than this, or come at the hoop faster than that. It steps up on the side of the ball, but leans this much toward staying
    * in front, until the ball is within this share of its reach. It reaches when the ball seems to be this far inside it.
    */
   triesWithin: 0.45,
   chanceWithin: 0.9,
   chanceBelow: 3,
+  chanceComing: 0.8,
   stepsUp: 0.75,
   staysInFront: 0.6,
+  /** But it keeps at least this much closer to the hoop than you, in meters. */
+  goalSide: 0.38,
   sureOf: 0.15,
   settles: 0.35,
   /** How long it goes at an opening after you miss a steal or lose your balance. */
@@ -1294,8 +1301,53 @@ export const BUILDS: Record<Who, Build> = {
   /** The smallest, and gone before you have turned. The ring is out of reach, even on the run. */
   lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
-  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.55 },
+  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7 },
 };
+
+/** How hard a neighbor plays. Everybody can be played on every level. */
+export type Level = 'easy' | 'medium' | 'hard';
+export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
+
+/** The level on which everybody plays exactly as written in OPPONENT. */
+export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', lesia: 'medium', ostap: 'hard' };
+
+/**
+ * What a level is: the usual skill on easy, medium and hard. src/levels.ts moves everybody along these,
+ * and keeps what they are better or worse at than others.
+ */
+export const LADDER = {
+  /** Seconds, and what counts like seconds: less is better. */
+  times: {
+    reaction: [0.33, 0.225, 0.19],
+    timingSpread: [0.095, 0.07, 0.047],
+    thinkTime: [0.34, 0.2, 0.12],
+    sag: [0.6, 0.18, 0.09],
+    stealRate: [1.4, 2.8, 4],
+  },
+  chances: {
+    anticipation: [0.25, 0.52, 0.62],
+    mistakeChance: [0.36, 0.17, 0.06],
+    biteChance: [0.75, 0.45, 0.25],
+    contestChance: [0.62, 0.8, 0.92],
+    stealPatience: [0.6, 0.88, 0.94],
+    chanceRead: [0.3, 0.7, 0.9],
+    crossoverChance: [0.25, 0.5, 0.62],
+    onBeat: [0.05, 0.12, 0.25],
+    openingRead: [0.35, 0.75, 0.95],
+    finishRead: [0.2, 0.7, 0.92],
+    fakeRead: [0.2, 0.55, 0.74],
+    stepRead: [0.06, 0.3, 0.6],
+    fakeShare: [0.05, 0.13, 0.2],
+    braceChance: [0.12, 0.28, 0.4],
+    learning: [0.15, 0.5, 0.75],
+    reboundRead: [0.5, 0.76, 0.88],
+    pathRead: [0.6, 0.82, 0.9],
+  },
+  /** An eye for somebody who goes up to shoot, in seconds. */
+  shotEye: [0.05, 0, 0],
+  /** How long they size you up, and take to make up their mind to jump. */
+  pause: [1.45, 1.15, 1],
+} as const;
 
 export const OPPONENT: Record<Rival, OpponentTuning> = {
   /** Something to try things out on. It gets in the way, but it never reaches, pushes or learns, and it is slow to see anything. */

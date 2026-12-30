@@ -155,7 +155,7 @@ describe('protecting the ball', () => {
     expect(steals / reaches).toBeLessThan(0.09);
   });
 
-  it('seldom saves a low ball from a hand on the same side, and never by itself', () => {
+  it('saves a low ball from a hand on the same side about half of the time, never by itself', () => {
     let touches = 0;
     let steals = 0;
     for (let seed = 1; seed <= 40; seed++) {
@@ -164,8 +164,8 @@ describe('protecting the ball', () => {
       touches += has(seen, 'touch') ? 1 : 0;
     }
     expect(steals + touches).toBeGreaterThanOrEqual(36);
-    expect(steals).toBeGreaterThan(touches);
-    expect(touches).toBeGreaterThan(3);
+    expect(steals).toBeGreaterThan(10);
+    expect(touches).toBeGreaterThan(10);
   });
 
   it('costs less balance to reach the ball at the wrong moment than to reach at nothing', () => {

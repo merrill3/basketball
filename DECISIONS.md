@@ -104,8 +104,13 @@ are in [`src/config.ts`](src/config.ts).
   The same presses get about half a steal a game now, from anybody.
 - Between moves the opponents back off instead of dribbling right in front of your hands.
 - The opponents see these chances, too. When the ball is open and near they step up on the side where it is, leave
-  the straight line to the hoop for it, and take it: about one steal a game from somebody who keeps moving, two from somebody who
-  often stops to think. Whoever only stands there in front of Lesia or Ostap loses it within five seconds about every second time.
+  the straight line to the hoop for it, and take it: a little less than one steal a game from somebody who keeps moving, two from somebody who
+  often stops to think. Whoever only stands there in front of Lesia or Ostap loses it within five seconds in two of five cases.
+  They never go past you for it, and not while you are on your way in: a steal that fails must not leave the hoop open.
+- How well somebody minds the ball decides whether they hold on to it, not how close the defender stands. Before, a reach right after
+  the check met a ball that nobody was minding yet, and pressing in the rhythm of the button still paid.
+- Every try that fails says why: too far away, still up in their hand, their body in the way, or they were ready for it. The reason for
+  a ball you lost stays for 2.2 s, and the word about their shot right after it does not push it out.
   Nobody reaches in the first third of a second after the check.
 - A fancy dribble is only a little easier to steal than a plain one, and players begin one only with the defender out of reach.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
@@ -224,6 +229,21 @@ are in [`src/config.ts`](src/config.ts).
 - A figure is drawn by scaling the whole body. The mover then sees the world in lengths of that body,
   so hands, feet and ball still meet at any height. Longer arms are drawn longer.
 
+## Who you play, and how hard
+
+- The person and the level are two choices. The level stays when you pick somebody else.
+- Tymko on Easy, Lesia on Medium and Ostap on Hard are exactly who they were before there was a choice. Whoever
+  already played keeps the level of the person they played last.
+- A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
+  steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
+  by the same factor on another one: Lesia shoots better than others on every level, Ostap worse.
+- The body, the moves and the favorites do not change. I tried a fitter body on Hard as well: it moved the win rate by no
+  more than a few points, so the simpler and more honest rule stayed.
+- So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
+- Nobody sees anything sooner than 0.17 s, about as fast as people do.
+- The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
+  you picked, on a line to their window. Your own size stands on the card, to compare.
+
 ## How they look
 
 - All four players are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
@@ -309,8 +329,8 @@ are in [`src/config.ts`](src/config.ts).
 - A version is stored whole or not at all. Checksums turn down a mix of two.
 - It fills the whole screen on Android. iPhones keep the bar with the clock.
 - It turns with the phone and does not insist on sideways.
-- "Install the game" shows only where the browser can do it, and not in the app itself. It hangs
-  in the sky, so nothing moves when it comes up. The smallest windows have no room for it.
+- "Install the game" shows only where the browser can do it, and not in the app itself. It sits
+  in a free corner, so nothing moves when it comes up. The smallest windows have no room for it.
 - Back pauses a running game instead of closing it, because a thumb near the edge of the
   screen makes that swipe by accident. From the pause it goes to the title, and from the
   title it leaves.
@@ -318,7 +338,7 @@ are in [`src/config.ts`](src/config.ts).
 ## Screens
 
 - The game pauses itself when its window loses focus.
-- Difficulty, the kind of game, sound and Guarding help are remembered.
+- Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.

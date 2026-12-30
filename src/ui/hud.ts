@@ -1,7 +1,7 @@
 import { FEEL, SHOT, STAMINA } from '../config.ts';
 import { isPractice } from '../sim/rules.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
-import type { Form, GameEvent, ShotFlight } from '../sim/types.ts';
+import type { Form, GameEvent, Missed, ShotFlight } from '../sim/types.ts';
 import { clamp } from '../sim/vec.ts';
 import { BEHIND, LastJump, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
@@ -22,9 +22,24 @@ const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro s
 const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** What to do about it next time. */
-const STOLEN = { idle: 'You stood still with it', winded: 'You were out of breath', fair: '' };
+const STOLEN = {
+  idle: 'You stood still with it',
+  winded: 'You were out of breath',
+  move: 'You switched hands in front of them',
+  fast: 'You ran it into their hands',
+  fair: 'They timed your dribble',
+};
+const MISSED: Record<Missed, string> = {
+  far: 'Too far away',
+  hand: 'It was up in their hand',
+  body: 'Their body was in the way',
+  ready: 'They were ready for it',
+};
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
+/** The reason why you lost the ball stays longer, and what your defense then did to their shot does not push it out. */
+const LOST_TIME = 2.2;
+const MISS_TIME = 1;
 /** And the one that greets you in practice. */
 const HINT_TIME = 5;
 /** Seconds from the middle of the timing scale to either end. */
@@ -80,6 +95,7 @@ export class Hud {
   /** What was missing when they went for a dunk. Said once it is in. */
   private dunkedBecause = '';
   private messageLeft = 0;
+  private stays = false;
 
   constructor() {
     this.stamina.style.setProperty('--again', `${(100 * STAMINA.sprintAgainAt) / STAMINA.max}%`);
@@ -153,7 +169,13 @@ export class Hud {
         break;
       case 'steal':
         if (e.player === 0) this.announce('Steal', '', 'good');
-        else this.announce('Stolen', STOLEN[e.left ?? 'fair'], 'bad');
+        else {
+          this.announce('Stolen', STOLEN[e.left ?? 'fair'], 'bad', LOST_TIME);
+          this.stays = true;
+        }
+        break;
+      case 'miss':
+        if (e.player === 0) this.announce('Missed it', MISSED[e.why], 'bad', MISS_TIME);
         break;
       case 'touch':
         this.announce(e.player === 0 ? 'Got a hand on it' : 'You held on', e.player === 0 ? 'They kept the ball' : '', e.player === 0 ? 'bad' : 'good');
@@ -211,6 +233,7 @@ export class Hud {
     // From behind you hardly bother them.
     const open = shot.pressure === 'open' || why === BEHIND;
     this.dunkedBecause = why;
+    if (this.stays) return;
     if (good || shot.kind !== 'dunk') this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
   }
 
@@ -259,6 +282,7 @@ export class Hud {
 
   private clearMessage(): void {
     this.messageLeft = 0;
+    this.stays = false;
     this.call.hidden = true;
     this.feedback.hidden = true;
   }

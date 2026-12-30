@@ -6,7 +6,7 @@
  */
 @media (max-aspect-ratio: 5/6), (max-width: 639px) {
   #title {
-    /* Nothing stands beside the labels here, so they can grow. */
+    /* Nothing stands beside the card here, so it can grow. */
     --l: max(0.85px, 1.45 * var(--p));
   }
 
@@ -38,6 +38,7 @@
   #install {
     top: calc(100% + var(--gap));
     right: auto;
+    bottom: auto;
     left: 0;
     padding-left: var(--edge);
   }
@@ -84,7 +85,7 @@
   }
 }
 
-/* The least room for menu and labels side by side. */
+/* The least room for menu and card side by side. */
 @media (max-width: 679px) and (min-aspect-ratio: 5/6) {
   #title .keys {
     column-gap: 0.6em;
@@ -92,7 +93,7 @@
   }
 }
 
-/* No room beside the block: the labels leave it and become a plain list. */
+/* No room beside the block: buttons and card stand on top of the menu. */
 @media (max-width: 739px) and (max-aspect-ratio: 5/6), (max-width: 639px) {
   #title {
     --l: 1px;
@@ -107,56 +108,64 @@
   }
 
   #people {
-    --row: 44px;
+    --row: 46px;
+    --pick: 44px;
     position: static;
-    display: flex;
-    /* The highest floor on top, like the building. */
-    flex-direction: column-reverse;
-    gap: var(--gap);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
     margin-top: 18cqh;
   }
 
-  #people legend,
-  #people label {
-    position: relative;
-    left: 0;
-    width: 100%;
-    transform: none;
-  }
-
   #people legend {
+    width: 100%;
     margin-bottom: var(--gap);
-    padding: 5px var(--edge);
-  }
-
-  #people label::after {
-    display: none;
-  }
-
-  .neighbor {
-    grid-template: var(--row) auto / 54px auto 1fr auto;
     padding: 0 var(--edge);
   }
 
-  .neighbor .floor {
+  #floors,
+  #levels {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  #card {
+    position: static;
+    grid-template: auto auto / auto 1fr;
+    gap: 3px 16px;
+    width: 100%;
+    padding: 8px var(--edge) 9px;
+    transform: none;
+  }
+
+  #card::after {
+    display: none;
+  }
+
+  #card .mine {
+    margin: 0;
+  }
+
+  #card :is(.strong, .weak) {
+    grid-column: 2;
+  }
+
+  #card-style {
+    grid-area: 1 / 1;
+  }
+
+  #card-size {
+    grid-area: 2 / 1;
+  }
+
+  #card .mine {
+    grid-area: 3 / 1;
+  }
+
+  #card .strong {
     grid-row: 1;
   }
 
-  .neighbor :is(.name, .level) {
-    align-self: center;
-  }
-
-  /* Here is room for everybody's size at once. */
-  #people .neighbor .size {
-    display: block;
-    grid-row: 1;
-    grid-column: 4;
-    align-self: center;
-    padding: 0;
-  }
-
-  .neighbor .note {
-    margin-top: -4px;
+  #card .weak {
+    grid-row: 2;
   }
 }
 

@@ -998,7 +998,11 @@ export class Opponent {
       const wx = (ball.x - foe.x) / off + ux * TACTICS.staysInFront;
       const wz = (ball.z - foe.z) / off + uz * TACTICS.staysInFront;
       const near = (me.body.poke * TACTICS.stepsUp) / Math.max(0.2, Math.hypot(wx, wz));
-      this.goTo(me, ball.x + wx * near, ball.z + wz * near, run.x * 0.5, run.z * 0.5);
+      const x = ball.x + wx * near;
+      const z = ball.z + wz * near;
+      // Never past them: the way to the hoop stays closed, or a steal that fails is a free basket.
+      const short = Math.max(0, TACTICS.goalSide - (x - foe.x) * ux - (z - foe.z) * uz);
+      this.goTo(me, x + ux * short, z + uz * short, run.x * 0.5, run.z * 0.5);
     } else {
       const extra = this.overplay * Math.sign(across);
       const lead = 0.5 + 0.45 * Math.min(TACTICS.mostTrust, tuning.anticipation);
@@ -1043,8 +1047,12 @@ export class Opponent {
 
   /** It has seen its chance, and whoever has the ball is not on the way past. */
   private goesForBall(me: PlayerState, seen: Sight, gap: number): boolean {
-    const near = gap < me.body.poke + TACTICS.chanceWithin && Math.hypot(seen.vx, seen.vz) < TACTICS.chanceBelow;
-    return near && this.clock < this.eyesBallUntil && seen.cover < TACTICS.careless && me.stealCooldown <= 0;
+    const d = Math.max(0.2, Math.hypot(seen.x, seen.z));
+    // Stepping up to somebody on their way in would only let them by.
+    const comes = -(seen.vx * seen.x + seen.vz * seen.z) / d;
+    const slow = Math.hypot(seen.vx, seen.vz) < TACTICS.chanceBelow && comes < TACTICS.chanceComing;
+    const near = gap < me.body.poke + TACTICS.chanceWithin;
+    return near && slow && this.clock < this.eyesBallUntil && seen.cover < TACTICS.careless && me.stealCooldown <= 0;
   }
 
   private maybeSteal(me: PlayerState, seen: Sight, gap: number): void {

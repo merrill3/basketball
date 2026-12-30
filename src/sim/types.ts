@@ -332,6 +332,9 @@ export type Phase =
 export type Violation = 'shotClock' | 'outOfBounds' | 'notCleared';
 export type Surface = 'floor' | 'rim' | 'board' | 'fence' | 'pole';
 
+/** What kept a reach from the ball: too far away, the ball still up in the dribbler's hand, their body in between, or they were on guard. */
+export type Missed = 'far' | 'hand' | 'body' | 'ready';
+
 export type GameEvent =
   | { type: 'bounce'; surface: Surface; speed: number; x: number; y: number; z: number }
   | { type: 'dribble'; player: PlayerId; x: number; z: number; low: boolean }
@@ -344,7 +347,9 @@ export type GameEvent =
   | { type: 'block'; player: PlayerId; x: number; y: number; z: number }
   | { type: 'reach'; player: PlayerId }
   /** `left`: what made the ball easy to take, if it was that. */
-  | { type: 'steal'; player: PlayerId; left: 'idle' | 'winded' | null }
+  | { type: 'steal'; player: PlayerId; left: 'idle' | 'winded' | 'move' | 'fast' | null }
+  /** A reach that never got to the ball. */
+  | { type: 'miss'; player: PlayerId; why: Missed }
   /** Got a hand on the dribble, but the dribbler held on to it. */
   | { type: 'touch'; player: PlayerId }
   | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder'; length: number }

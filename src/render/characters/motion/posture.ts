@@ -47,6 +47,8 @@ const DEPTH = { deep: 1.5, loose: 3.4 };
  * seconds until it happens, how fast in 1/seconds, and how much of a run trunk and arms take over.
  */
 const OPEN = { from: 3.5, stay: 2.7, after: 0.24, rate: 11, trunk: 0.62, arms: 0.45 };
+/** Whoever reaches for a ball below this height, in meters, goes down for it: over so many meters this much deeper and more bent. */
+const LOW_BALL = { from: 1, over: 0.7, crouch: 0.12, bend: 0.4 };
 /** A slide leans into the way it goes, in radians at full pace, and the hand on that side reaches ahead, in meters. */
 const INTO = { hips: 0.05, chest: 0.08, hand: 0.12, pace: 2.6 };
 /** One arm goes up in front of a shooter this close, this fast, and stays up this long after the ball has left. Meters, 1/seconds, seconds. */
@@ -317,6 +319,10 @@ export class Posture {
       rate = RATE.jump;
     } else if (me.action === 'steal') {
       aim.set(STANCES.reach[m.near]);
+      // Down to a ball near the floor.
+      const low = clamp01((LOW_BALL.from - m.ball.y) / LOW_BALL.over);
+      aim[P.crouch] += LOW_BALL.crouch * low;
+      aim[P.hipPitch] += LOW_BALL.bend * low;
       rate = RATE.quick;
     } else if (me.action === 'stumble') {
       this.topple(m);

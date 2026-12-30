@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Eleven Floors</title>
-    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins. In the settings you can play to more points, count baskets as two and three, or play against the clock. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you: easy, medium and hard, each with their own height and weight, which count as they do in life. For practice there is a very easy bot, without clock or winner, where the crossover button lights up when it pays." />
+    <meta name="claude:search" content="Eleven Floors is a one-on-one basketball game in the browser, set at dusk in a yard between two eleven-floor apartment blocks. Every point lights another floor of your block: the first to eleven wins. In the settings you can play to more points, count baskets as two and three, or play against the clock. You play with the keyboard or, on a phone or tablet, with a thumb stick and two buttons: move, sprint, cross over, steal, and shoot by holding the button and letting go at the top of the jump. Three neighbors play against you, each with a style, a height and a weight of their own, which count as they do in life, and each as easy or as hard as you like. For practice there is a very easy bot, without clock or winner, where the crossover button lights up when it pays." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- From the home screen of a phone it opens without the bars of the browser. -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -91,10 +91,17 @@
 
         <fieldset id="people">
           <legend>Who do you call down?</legend>
-          <!-- Names and floors come from src/ui/opponents.ts -->
-          <label data-person="tymko"><input type="radio" name="person" id="person-tymko" /></label>
-          <label data-person="lesia"><input type="radio" name="person" id="person-lesia" /></label>
-          <label data-person="ostap"><input type="radio" name="person" id="person-ostap" /></label>
+          <!-- Everything about them comes from src/people.ts -->
+          <div id="floors"></div>
+          <div id="levels" role="radiogroup" aria-label="How hard they play"></div>
+          <div id="card" role="status">
+            <b id="card-name"></b>
+            <span id="card-style"></span>
+            <span id="card-size"></span>
+            <span class="mine">You <span id="my-size"></span></span>
+            <span class="strong"><span class="unseen">Strong: </span><span id="card-strong"></span></span>
+            <span class="weak"><span class="unseen">Weak: </span><span id="card-weak"></span></span>
+          </div>
         </fieldset>
 
         <div class="go">
@@ -204,7 +211,7 @@
         </p>
         <table>
           <thead>
-            <tr><th scope="col">You</th><td></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
+            <tr><th scope="col">You</th><td id="stat-level"></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
           </thead>
           <tbody id="stat-rows"></tbody>
         </table>

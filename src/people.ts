@@ -1,16 +1,28 @@
-import { BUILDS } from './config.ts';
-import type { PersonId, Rival } from './config.ts';
+import { BUILDS, LEVELS, OWN_LEVEL } from './config.ts';
+import type { Level, PersonId, Rival, Who } from './config.ts';
 
-export interface OpponentCard {
+export interface Card {
   name: string;
   /** The floor they live on, which is also the window that lights up. */
   floor: number;
-  level: string;
-  /** What to expect, in one line. */
-  note: string;
+  /** How they play, in a word or two. */
+  style: string;
+  /** What to watch out for, and where they can be beaten. */
+  strong: string;
+  weak: string;
 }
 
+/** By floor, from the ground up. */
 export const NEIGHBORS: PersonId[] = ['tymko', 'lesia', 'ostap'];
+
+/** Neighbors from the block across the yard. */
+export const PEOPLE: Record<PersonId, Card> = {
+  tymko: { name: 'Tymko', floor: 2, style: 'Show-off', strong: 'Flashy, long arms', weak: 'Easy to push' },
+  lesia: { name: 'Lesia', floor: 6, style: 'Sharpshooter', strong: 'Quick, steady hands', weak: 'Never dunks' },
+  ostap: { name: 'Ostap', floor: 11, style: 'The wall', strong: 'Blocks, hard to push', weak: 'Turns slowly' },
+};
+
+export const LEVEL_NAMES: Record<Level, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 /** What was picked last time. Before the neighbors had their own names in there, only the level was saved. */
 export function personFrom(person: string | null, level: string | null): PersonId {
@@ -18,33 +30,15 @@ export function personFrom(person: string | null, level: string | null): PersonI
   return known ?? (level === 'easy' ? 'tymko' : level === 'hard' ? 'ostap' : 'lesia');
 }
 
-/** Their height and weight, as on a player card. */
-export function sizeOf(person: PersonId): string {
-  const { height, mass } = BUILDS[person];
+/** The difficulty picked last time. Before there was a choice, everybody had one level. */
+export const levelFrom = (saved: string | null, person: PersonId): Level =>
+  LEVELS.find((level) => level === saved) ?? OWN_LEVEL[person];
+
+/** Height and weight, as on a player card. */
+export function sizeOf(who: Who): string {
+  const { height, mass } = BUILDS[who];
   return `${height.toFixed(2)} m, ${mass} kg`;
 }
 
 /** What everybody is called on the scoreboard. */
 export const nameOf = (rival: Rival): string => (rival === 'bot' ? 'Practice bot' : PEOPLE[rival].name);
-
-/** Neighbors from the block across the yard. */
-export const PEOPLE: Record<PersonId, OpponentCard> = {
-  tymko: {
-    name: 'Tymko',
-    floor: 2,
-    level: 'Easy',
-    note: 'Light, easy to push',
-  },
-  lesia: {
-    name: 'Lesia',
-    floor: 6,
-    level: 'Medium',
-    note: 'Quick, never dunks',
-  },
-  ostap: {
-    name: 'Ostap',
-    floor: 11,
-    level: 'Hard',
-    note: 'Blocks, turns slowly',
-  },
-};

@@ -18,13 +18,13 @@ const dribbles = (offense: PlayerId, seconds: number, seed = 1): Game => {
 };
 
 /** A hand on the ball: the outcome of many, for a dribbler who minds it this much. */
-const outcomes = (offense: PlayerId, cover: number): { kept: number; lost: number } => {
+const outcomes = (offense: PlayerId, idle: number): { kept: number; lost: number } => {
   const count = { kept: 0, lost: 0 };
   const thief = (1 - offense) as PlayerId;
   for (let seed = 1; seed <= 120; seed++) {
     const game = dribbles(offense, 0.3, seed);
     const hand = game.players[offense];
-    (game as unknown as { canReachBall(): boolean }).canReachBall = () => true;
+    (game as unknown as { keepsFromBall(): null }).keepsFromBall = () => null;
     const reach = (_: Game, i: number) => ({ steal: i === 0 });
     const seen = play(
       game,
@@ -32,7 +32,7 @@ const outcomes = (offense: PlayerId, cover: number): { kept: number; lost: numbe
       offense === 0 ? undefined : reach,
       offense === 0 ? reach : undefined,
       (_, s) => {
-        hand.cover = cover;
+        hand.idle = idle;
         return has(s, 'steal') || has(s, 'touch');
       },
     );
@@ -45,8 +45,8 @@ const outcomes = (offense: PlayerId, cover: number): { kept: number; lost: numbe
 describe('a hand on the dribble', () => {
   it('wins the ball from somebody careless, and often only touches it otherwise, for both players alike', () => {
     for (const offense of [0, 1] as const) {
-      expect(outcomes(offense, 0).lost).toBeGreaterThan(105);
-      const minds = outcomes(offense, 1);
+      expect(outcomes(offense, 3).lost).toBeGreaterThan(95);
+      const minds = outcomes(offense, 0);
       expect(minds.kept + minds.lost).toBe(120);
       expect(minds.kept).toBeGreaterThan(120 * (STEAL.held - 0.15));
       expect(minds.kept).toBeLessThan(120 * (STEAL.held + 0.15));
@@ -86,6 +86,48 @@ describe('a hand on the dribble', () => {
       expect(late.cover).toBeLessThan(0.45);
       expect(looseFrom(late)).toBeLessThan(looseFrom(soon) - 0.1);
     }
+  });
+});
+
+describe('a reach that fails', () => {
+  const reach = (gap: number, change?: (g: Game) => void) => {
+    const game = dribbles(1, 0.6);
+    const { x, z } = game.players[1].pos;
+    put(game, 0, x, z - gap);
+    change?.(game);
+    const seen = play(game, 0.5, (_, i) => ({ steal: i === 0 }), undefined, (_, s) => has(s, 'miss'));
+    return find(seen, 'miss')?.why;
+  };
+
+  it('says what kept it from the ball', () => {
+    expect(reach(2.4)).toBe('far');
+    const keep = (why: string | null) => (g: Game) => {
+      (g as unknown as { keepsFromBall(): string | null }).keepsFromBall = () => why;
+    };
+    expect(reach(1, keep('body'))).toBe('body');
+    expect(reach(1, keep('hand'))).toBe('hand');
+    expect(
+      reach(1, (g) => {
+        keep('hand')(g);
+        g.players[1].alert = STEAL.alert;
+      }),
+    ).toBe('ready');
+  });
+
+  it('leaves the arm out for a moment after a touch', () => {
+    let found = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const game = dribbles(1, 0.3, seed);
+      (game as unknown as { keepsFromBall(): null }).keepsFromBall = () => null;
+      const seen = play(game, 0.4, (_, i) => ({ steal: i === 0 }), undefined, (_, s) => has(s, 'touch') || has(s, 'steal'));
+      if (!has(seen, 'touch')) continue;
+      found++;
+      play(game, STEAL.touchTime / 2);
+      expect(game.players[0].action).toBe('steal');
+      expect(has(play(game, STEAL.touchTime), 'touch')).toBe(false);
+      expect(game.players[0].action).toBe('stumble');
+    }
+    expect(found).toBeGreaterThan(3);
   });
 });
 

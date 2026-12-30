@@ -9,6 +9,8 @@ export interface Results {
   stats: [PlayerStats, PlayerStats];
   rules: GameRules;
   opponent: string;
+  /** The level it was played on. */
+  level: string;
   minutes: number;
 }
 
@@ -62,6 +64,7 @@ export function fillResults(r: Results): void {
   setText(byId('result-foe'), String(r.score[1]));
   setText(byId('result-foe-name'), r.opponent);
   setText(byId('stat-foe-name'), r.opponent);
+  setText(byId('stat-level'), r.level);
   byId('results').dataset.winner = r.won ? 'you' : 'foe';
   const [mine, theirs] = r.score.map((points) => floorsFor(points, r.rules));
   const tallest = Math.max(mine, theirs);

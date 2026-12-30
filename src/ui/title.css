@@ -1,16 +1,18 @@
 /*
- * Title. The name and the menu are floors stacked at the lower left. The
- * neighbors hang on their windows. Smaller and taller windows: title-small.css.
+ * Title. The name and the menu are floors stacked at the lower left. At the top
+ * right are the buttons of a lift, one for every neighbor, and below them the
+ * card of the one you picked, on a line to their window. Smaller and taller
+ * windows: title-small.css.
  */
 
 #title {
-  /* The unit of the labels: like --u, but their text must stay readable in small windows. */
+  /* The unit of the buttons and the card: like --u, but their text must stay readable in small windows. */
   --l: max(0.85px, var(--u));
-  /* Where the labels end: at the near edge of the block. */
+  /* Where the card ends: at the near edge of the block. */
   --block: calc(50cqw + 285 * var(--p));
 }
 
-/* As wide as the labels in the picture allow. */
+/* As wide as the card in the picture allows. */
 #title .house {
   --width: min(706 * var(--u), var(--block) - 33 * var(--u) - 186 * var(--l));
   width: var(--width);
@@ -80,10 +82,10 @@
   }
 }
 
-/* In the empty sky. It comes up late, and must not move anything under a thumb on its way to Play. */
+/* In a free corner. It comes up late, and must not move anything under a thumb on its way to Play. */
 #install {
   position: absolute;
-  top: var(--safe-top);
+  bottom: var(--safe-bottom);
   right: var(--safe-right);
 }
 
@@ -181,7 +183,7 @@
   white-space: nowrap;
 }
 
-/* While the game loads there are no windows yet to hang anything on, and nothing to press. */
+/* While the game loads there is nobody at any window yet, and nothing to press. */
 body:not([data-ready]) :is(#people, #practice, #open-settings) {
   visibility: hidden;
 }
@@ -190,109 +192,166 @@ body:not([data-ready]) #start {
   pointer-events: none;
 }
 
-/* The neighbors: each label hangs on a line from their window. */
 #people {
-  --row: calc(48 * var(--l));
+  /* The question, the floors, the levels: three rows in the empty sky, above the roofs. */
+  --ask: calc(26 * var(--l));
+  --row: max(44px, calc(46 * var(--l)));
+  --pick: max(40px, calc(36 * var(--l)));
+  /* Room for seven neighbors side by side. */
+  --key: min(78 * var(--l), (100cqw - var(--width) - var(--safe-right) - 8 * var(--gap)) / 7);
   position: absolute;
-  inset: 0;
+  top: var(--safe-top);
+  left: calc(var(--width) + var(--gap));
+  display: grid;
+  gap: var(--gap);
+  justify-items: start;
   min-width: 0;
-  pointer-events: none;
-}
-
-#people legend,
-#people label {
-  position: absolute;
-  top: 0;
-  left: calc(var(--block) - 186 * var(--l));
-  width: calc(186 * var(--l));
-  background: var(--umber);
-  /* Level with the window, but never below the ground. */
-  transform: translateY(min(var(--y) - var(--row) / 2, 100cqh - 100%));
 }
 
 #people legend {
-  padding: calc(6 * var(--l)) calc(10 * var(--l));
+  /* In the flow of the grid, like everything else. */
+  float: left;
+  display: flex;
+  align-items: center;
+  height: var(--ask);
+  padding: 0 calc(10 * var(--l));
+  background: var(--umber);
   font-size: max(13px, calc(14.4 * var(--l)));
   font-stretch: 94%;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
-  transform: translateY(calc(var(--y) - var(--row) / 2 - var(--gap) - 100%));
 }
 
-#people label {
-  pointer-events: auto;
+#floors,
+#levels {
+  display: grid;
+  grid-auto-columns: var(--key);
+  grid-auto-flow: column;
+  gap: var(--gap);
+}
+
+.key {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: var(--row);
+  background: var(--umber);
+  font-size: max(12.5px, calc(14 * var(--l)));
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
 }
 
-/* The line, from the label to the edge of the window. */
-#people label::after {
+.key .big {
+  margin-bottom: calc(5 * var(--l));
+  font-size: calc(19 * var(--l));
+}
+
+#levels {
+  grid-auto-columns: max(var(--key), 56px);
+}
+
+#levels .key {
+  height: var(--pick);
+}
+
+.key input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.key:hover {
+  background: var(--umber-raised);
+}
+
+#floors .key:has(:checked) {
+  background: var(--foe);
+}
+
+#levels .key:has(:checked) {
+  background: var(--chalk);
+  color: var(--umber);
+}
+
+/* On the very edge of the slab: these are small, and the text needs the room. */
+.key:has(:focus-visible) {
+  outline: 3px solid currentcolor;
+  outline-offset: -3px;
+}
+
+/* Level with their window, but never over the buttons and never below the ground. */
+#card {
+  --top: calc(var(--ask) + var(--row) + var(--pick) + 3 * var(--gap));
+  --at: clamp(var(--top), var(--y) - var(--safe-top) - 50%, 100cqh - var(--safe-top) - 100%);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: calc(3 * var(--l));
+  width: calc(var(--block) - var(--width) - var(--gap));
+  padding: calc(9 * var(--l)) calc(10 * var(--l)) calc(10 * var(--l));
+  background: var(--foe);
+  font-size: max(13px, calc(14 * var(--l)));
+  line-height: 1.2;
+  transform: translateY(var(--at));
+  pointer-events: none;
+}
+
+/* The line to the edge of the window. */
+#card::after {
   content: '';
   position: absolute;
-  /* A label that had to move up keeps its line level with the window. */
-  top: max(var(--row) / 2 - 1px, var(--y) - 100cqh + 100% - 1px);
+  top: calc(var(--y) - var(--safe-top) - var(--at) - 1px);
   left: 100%;
   width: calc(var(--x) - var(--block) - 12 * var(--p));
   height: 2px;
   background: var(--chalk);
 }
 
-#people input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.neighbor {
-  display: grid;
-  grid-template: repeat(2, calc(var(--row) / 2)) auto / calc(54 * var(--l)) 1fr;
-  column-gap: calc(12 * var(--l));
-  padding: 0 calc(10 * var(--l));
-  font-size: calc(16 * var(--l));
-  line-height: 1.2;
-}
-
-.neighbor .floor {
-  grid-row: 1 / 3;
-  align-self: center;
-  font-size: calc(29 * var(--l));
-}
-
-.neighbor .name {
-  align-self: end;
-  font-weight: 600;
-}
-
-.neighbor :is(.size, .note) {
+#card-name {
   display: none;
-  grid-column: 1 / -1;
-  padding-bottom: calc(8 * var(--l));
-  font-size: max(13px, calc(14 * var(--l)));
-  line-height: 1.3;
 }
 
-.neighbor .size {
+#card-style {
+  font-size: calc(16.5 * var(--l));
+  font-weight: 700;
+}
+
+#card-size {
   font-weight: 600;
 }
 
-.neighbor .size:has(+ .note) {
-  padding: calc(3 * var(--l)) 0 0;
+/* Your own size, to compare. */
+#card .mine {
+  margin-bottom: calc(3 * var(--l));
+  color: var(--chalk);
+  font-size: max(12.5px, calc(13 * var(--l)));
 }
 
-#people label:hover {
-  background: var(--umber-raised);
+#card :is(.strong, .weak) {
+  position: relative;
+  padding-left: 1.05em;
 }
 
-#people label:has(:checked) {
-  background: var(--foe);
+/* A plus and a minus as heavy as the letters. */
+#card :is(.strong, .weak)::before {
+  content: '';
+  position: absolute;
+  top: 0.24em;
+  left: 0;
+  width: 0.68em;
+  height: 0.68em;
+  background: linear-gradient(currentcolor 0 0) 50% 50% / 100% 2px no-repeat;
 }
 
-#people label:has(:checked) :is(.size, .note) {
-  display: block;
-}
-
-/* On the very edge of the slab: these are small, and the text needs the room. */
-#people label:has(:focus-visible) {
-  outline: 3px solid var(--chalk);
-  outline-offset: -3px;
+#card .strong::before {
+  background:
+    linear-gradient(currentcolor 0 0) 50% 50% / 100% 2px no-repeat,
+    linear-gradient(currentcolor 0 0) 50% 50% / 2px 100% no-repeat;
 }

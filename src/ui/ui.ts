@@ -1,5 +1,5 @@
-import type { PersonId, Rival } from '../config.ts';
-import { GAME_LENGTHS, SCORING } from '../config.ts';
+import type { Level, PersonId, Rival } from '../config.ts';
+import { GAME_LENGTHS, LEVELS, SCORING } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
@@ -8,7 +8,7 @@ import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 import { Hud } from './hud.ts';
-import { NEIGHBORS, nameOf, PEOPLE, sizeOf } from '../people.ts';
+import { LEVEL_NAMES, NEIGHBORS, nameOf, PEOPLE, sizeOf } from '../people.ts';
 import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
 import { fillResults } from './results.ts';
@@ -18,6 +18,7 @@ export type Screen = 'title' | 'settings' | 'playing' | 'paused' | 'results';
 /** What was chosen last time. */
 export interface Choices {
   person: PersonId;
+  level: Level;
   length: GameLength;
   scoring: Scoring;
 }
@@ -31,6 +32,7 @@ export interface UiActions {
   quit(): void;
   rematch(): void;
   choose(person: PersonId): void;
+  chooseLevel(level: Level): void;
   settings(): void;
   chooseLength(length: GameLength): void;
   chooseScoring(scoring: Scoring): void;
@@ -44,6 +46,8 @@ export interface UiActions {
  * thumbs, so a late press after the last basket must not start a rematch.
  */
 const RESULTS_DELAY = 900;
+/** Seconds that the Steal button stays lit after the ball was last in reach. */
+const LIT = 0.25;
 
 /** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu. */
 const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { paused: 350, results: RESULTS_DELAY };
@@ -51,22 +55,18 @@ const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { paused: 350, results: 
 /** On the title the arrow keys climb the building: up and right for a higher floor. */
 const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
 
-/** The label of one opponent on the title screen. */
-function describe(person: PersonId): HTMLElement {
-  const card = PEOPLE[person];
-  const box = make('span', 'neighbor');
-  box.append(
-    make('span', 'floor big', String(card.floor)),
-    ' ',
-    make('span', 'name', card.name),
-    ' ',
-    make('span', 'level', card.level),
-    ' ',
-    make('span', 'size', sizeOf(person)),
-    ' ',
-    make('span', 'note', card.note),
-  );
-  return box;
+/** One choice in a row on the title: a radio button that looks like a key. */
+function key(group: string, value: string, parts: HTMLElement[], pick: () => void): HTMLElement {
+  const label = make('label', 'key');
+  const input = document.createElement('input');
+  input.type = 'radio';
+  input.name = group;
+  input.id = `${group}-${value}`;
+  input.addEventListener('change', () => {
+    if (input.checked) pick();
+  });
+  label.append(input, ...parts);
+  return label;
 }
 
 /** One choice in the settings: big and short, with a small word that says what it counts. */
@@ -120,11 +120,9 @@ export class Ui {
   private readonly pad = new PadView();
   /** The Jump button calls for a jump. */
   private goesUp = false;
-  private readonly labels = Object.fromEntries(
-    NEIGHBORS.map((person) => [person, document.querySelector<HTMLElement>(`label[data-person=${person}]`)!]),
-  ) as Record<PersonId, HTMLElement>;
+  private reachFor = 0;
   private readonly people = byId('people');
-  private readonly question = this.people.querySelector('legend')!;
+  private readonly card = byId('card');
   private readonly guardingButtons = document.querySelectorAll<HTMLButtonElement>('[data-guarding]');
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
@@ -168,12 +166,18 @@ export class Ui {
     this.describeGame();
 
     for (const each of NEIGHBORS) {
-      const input = this.input(each);
-      input.insertAdjacentElement('afterend', describe(each));
-      input.addEventListener('change', () => {
-        if (input.checked) this.pick(each);
-      });
+      const { floor, name } = PEOPLE[each];
+      byId('floors').append(
+        key('person', each, [make('b', 'big', String(floor)), make('span', '', name)], () => this.pick(each)),
+      );
     }
+    setText(byId('my-size'), sizeOf('you'));
+    for (const each of LEVELS) {
+      byId('levels').append(
+        key('level', each, [make('span', '', LEVEL_NAMES[each])], () => actions.chooseLevel(each)),
+      );
+    }
+    byId<HTMLInputElement>(`level-${chosen.level}`).checked = true;
     this.hearThumbs();
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -183,6 +187,7 @@ export class Ui {
     });
     this.people.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.repeat) return actions.start(this.person);
+      if (!byId('floors').contains(e.target as Node)) return;
       const step = CLIMB[e.key];
       if (step === undefined) return;
       e.preventDefault();
@@ -230,7 +235,13 @@ export class Ui {
 
   private pick(person: PersonId): void {
     this.person = person;
-    setText(byId('start'), `Play ${PEOPLE[person].name}`);
+    const { name, style, strong, weak } = PEOPLE[person];
+    setText(byId('start'), `Play ${name}`);
+    setText(byId('card-name'), name);
+    setText(byId('card-style'), style);
+    setText(byId('card-size'), sizeOf(person));
+    setText(byId('card-strong'), strong);
+    setText(byId('card-weak'), weak);
     this.actions.choose(person);
   }
 
@@ -246,15 +257,10 @@ export class Ui {
     );
   }
 
-  /** Ties each neighbor's label to their window in the block. */
-  pinLabels(windowOf: (person: PersonId) => { x: number; y: number }): void {
-    for (const each of NEIGHBORS) {
-      const { x, y } = windowOf(each);
-      pin(this.labels[each], '--x', x);
-      pin(this.labels[each], '--y', y);
-      // The question stands on top of the highest label.
-      if (each === 'ostap') pin(this.question, '--y', y);
-    }
+  /** Ties the card of whoever is chosen to their window in the block. */
+  pinCard({ x, y }: { x: number; y: number }): void {
+    pin(this.card, '--x', x);
+    pin(this.card, '--y', y);
     document.body.dataset.ready = '';
   }
 
@@ -324,7 +330,9 @@ export class Ui {
     this.hud.update(view, events, dt);
     const hasBall = view.ball.owner === 0;
     this.goesUp = guardOf(view, this.goesUp).goesUp;
-    this.pad.update(touch, view, going, this.goesUp, hasBall || canReachFor(view));
+    // It goes out at once when they are on guard, but a step back and forth does not make it flicker.
+    this.reachFor = canReachFor(view) ? LIT : view.players[1].alert ? 0 : this.reachFor - dt;
+    this.pad.update(touch, view, going, this.goesUp, hasBall || this.reachFor > 0);
   }
 
   /** Pictures per second, and the share of the full resolution they were drawn at. */

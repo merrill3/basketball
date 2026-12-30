@@ -3,9 +3,8 @@
 One step at a time, with a version to play after each.
 
 1. **More neighbors**, each with clearly defined strengths, now that height and weight matter. Ideas: somebody who
-   shoots with the left hand, a long and slim shot blocker, a small and quick guard. The title screen needs room for about seven.
-   Your own height and weight
-   should stand there too, to compare. Playing as any of them comes later.
+   shoots with the left hand, a long and slim shot blocker, an athlete in a sports bra who steals everything, somebody of
+   1.70 m who dunks anyway. The title screen has room for seven. Playing as any of them comes later.
 2. **Sound**, later. Perhaps other kinds of games than one on one.
 
 ## Seen in real games and still open

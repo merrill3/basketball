@@ -1,4 +1,4 @@
-import type { PersonId, Rival } from './config.ts';
+import type { Level, PersonId, Rival } from './config.ts';
 import { FEEL, GAME_LENGTHS, OPPONENT, RULES, SCORING } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
@@ -17,7 +17,8 @@ import { practiceRules, rulesOf } from './sim/rules.ts';
 import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { byId } from './ui/dom.ts';
-import { PEOPLE, personFrom } from './people.ts';
+import { tuningOf } from './levels.ts';
+import { LEVEL_NAMES, levelFrom, PEOPLE, personFrom } from './people.ts';
 import type { Screen } from './ui/ui.ts';
 import { Ui } from './ui/ui.ts';
 
@@ -74,6 +75,8 @@ export class App {
 
   private screen: Screen = 'title';
   private person: PersonId;
+  /** How hard they play. It stays the same when you pick somebody else. */
+  private level: Level;
   /** Who is on the court now: the neighbor you picked, or the practice bot. */
   private rival: Rival;
   private length: GameLength;
@@ -100,6 +103,7 @@ export class App {
     this.sound = sound;
     this.keyboard = new Keyboard(window);
     this.person = personFrom(stored.read('person'), stored.read('level'));
+    this.level = levelFrom(stored.read('difficulty'), this.person);
     this.rival = this.person;
     this.length = oneOf(GAME_LENGTHS, stored.read('length'));
     this.scoring = oneOf(SCORING, stored.read('scoring'));
@@ -133,6 +137,10 @@ export class App {
           this.start(this.rival);
         },
         choose: (person) => this.choose(person),
+        chooseLevel: (level) => {
+          this.level = level;
+          stored.write('difficulty', level);
+        },
         toggleSound: () => {
           this.sound.unlock();
           this.sound.setOn(!this.sound.on);
@@ -145,7 +153,7 @@ export class App {
           return this.guarding.on;
         },
       },
-      { person: this.person, length: this.length, scoring: this.scoring },
+      { person: this.person, level: this.level, length: this.length, scoring: this.scoring },
     );
     this.ui.showSound(sound.on);
     this.ui.showGuarding(this.guarding.on);
@@ -223,7 +231,8 @@ export class App {
 
   private newOpponent(): Opponent {
     this.dress();
-    return new Opponent(1, this.rival, Math.floor(Math.random() * 2 ** 31));
+    const how = this.rival === 'bot' ? 'bot' : tuningOf(this.rival, this.level);
+    return new Opponent(1, how, Math.floor(Math.random() * 2 ** 31));
   }
 
   /** Puts the chosen opponent's body and way with the ball on whoever stands on the other side. */
@@ -242,6 +251,7 @@ export class App {
     this.person = person;
     this.rival = person;
     stored.write('person', person);
+    stored.write('difficulty', this.level);
     this.dress();
     this.stage.setOpponent(person);
   }
@@ -328,6 +338,7 @@ export class App {
       stats: game.stats,
       rules: game.rules,
       opponent: card.name,
+      level: LEVEL_NAMES[this.level],
       minutes: game.time / 60,
     });
     this.setScreen('results');
@@ -350,7 +361,7 @@ export class App {
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
-    if (this.screen === 'title') this.ui.pinLabels((person) => this.stage.windowOnScreen(person));
+    if (this.screen === 'title') this.ui.pinCard(this.stage.windowOnScreen(this.person));
     this.events.length = 0;
 
     if (this.screen === 'playing' && this.game.phase === 'over') {

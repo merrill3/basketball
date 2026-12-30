@@ -143,7 +143,7 @@ After your own block or a steal that knocks the ball loose you go after it by yo
 **Steals and loose balls:** wait for an open ball. Whoever minds it often keeps it although you get a hand on it, and
 after a try they mind it even more for two seconds, so pressing Steal over and over gets you little. The Steal button is dim
 then. The ball is easy to take from somebody who stands around with it or is out of breath. That includes you: the opponents look for
-exactly that, so keep moving. Three of four steals land in your hands at once. The others knock the
+exactly that, so keep moving. After a try that failed, and after losing the ball, a short line says why. Three of four steals land in your hands at once. The others knock the
 ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
 your knees already bent for a jump. For a taller player that arm is longer.
 
@@ -155,6 +155,18 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Tymko | 1.86 m | 68 kg | Light: a shoulder sends them far, and they stop and turn quickly |
 | Lesia | 1.80 m | 70 kg | Gone before you have turned, and a low dribble that is hard to steal. Too short to dunk, and your shot goes over their hands more easily |
 | Ostap | 2.02 m | 116 kg | High hands for blocks and rebounds, and hardly to be pushed. But they need more room to stop and turn, tire sooner, and their dribble bounces higher |
+
+**Who and how hard:** everybody plays in their own way, and you choose how hard they play it.
+
+| | Floor | Style | Good at | Can be beaten |
+| --- | --: | --- | --- | --- |
+| Tymko | 2 | Show-off | Fancy dunks, long arms, fake stops | Easy to push, goes for fakes |
+| Lesia | 6 | Sharpshooter | Quick, steady hands, step-backs, steals | Never dunks, shorter arms |
+| Ostap | 11 | The wall | Blocks, rebounds, spins | Turns slowly, tires soon |
+
+Easy, Medium and Hard change how fast they see things, how well they judge them and how steady
+their hands are. Their body, their moves and their favorites stay the same, so a hard Tymko is
+still Tymko. Nobody gets faster, taller or luckier.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
@@ -196,7 +208,7 @@ dev server reloads the game with the new value.
 After a change to shooting, defense or the opponent, check the balance:
 
 ```sh
-npm run sim            # 200 games per neighbor and the shot table
+npm run sim            # 100 games against everybody on every level, and the shot table
 npm run sim -- 1000    # more games, steadier numbers
 ```
 
@@ -215,17 +227,18 @@ With the values as they are, `npm run sim` says:
 
 The arc is 6.75 m from the hoop.
 
-| Scripted player of fixed skill against | Wins | Average score | Minutes per game |
+| Scripted player of fixed skill wins against | Easy | Medium | Hard |
 | --- | --: | --: | --: |
-| Tymko (Easy) | 94% | 11.0 : 6.8 | 2.5 |
-| Lesia (Medium) | 58% | 9.9 : 9.4 | 2.4 |
-| Ostap (Hard) | 23% | 8.4 : 10.6 | 2.4 |
+| Tymko | 99% | 57% | 45% |
+| Lesia | 95% | 67% | 45% |
+| Ostap | 99% | 74% | 20% |
 
-All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
+All 900 games finished, in 2.5 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
 The opponent presses the same inputs as you, plays by the same rules and sees you only after
 its reaction time. Two things make one harder than another: how quickly they notice, decide and
-time a shot (`OPPONENT`), and the height, weight and talent of their body (`BUILDS`). Speed, jump,
+time a shot (`OPPONENT`, moved up and down by `LADDER` for the other levels), and the height,
+weight and talent of their body (`BUILDS`). Speed, jump,
 reach and strength all follow from that body in one place, `src/sim/body.ts`.
 
 ## Tests

@@ -81,7 +81,7 @@ export function careOf(p: PlayerState): number {
 }
 
 /** Chance to keep the ball although a hand is on it. */
-export const holdsOn = (p: PlayerState): number => Math.min(STEAL.mostHeld, (STEAL.held * p.cover) / p.body.exposed);
+export const holdsOn = (p: PlayerState): number => Math.min(STEAL.mostHeld, (STEAL.held * careOf(p)) / p.body.exposed);
 
 /** There is no time for it, or no need. `gap` is the distance to the defender. */
 const mayPlay = (p: PlayerState): boolean =>
