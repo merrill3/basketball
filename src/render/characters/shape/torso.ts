@@ -8,6 +8,7 @@ import { skinOf } from './limbs.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Outline, Ring, Sculpt, Skin } from './sculpt.ts';
 import { round } from './sculpt.ts';
+import { vest } from './vest.ts';
 
 /** Ten points with a ridge down the breastbone and another down the spine. */
 const TRUNK: Outline = [
@@ -107,6 +108,7 @@ export function shirt(sculpt: Sculpt, outfit: Outfit): void {
   if (tee) for (const side of SIDES) sleeve(sculpt, side, outfit);
   if (sculpt.rough) return;
   if (sculpt.fine && !tee) for (const side of SIDES) armpit(sculpt, side, outfit);
+  if (outfit.vest) vest(sculpt, outfit, surface);
   if (outfit.number) number(sculpt, outfit.number, trim, sculpt.fine ? surface : rings.map((r) => sculpt.ring(TRUNK, r)));
   if (!tee) for (const side of SIDES) if (!outfit.sleeves[side]) armHole(sculpt, side, outfit);
 }
@@ -321,6 +323,7 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
   ], { end: true, across: 2 });
 
   const wide = (0.75 + 0.25 * outfit.limbs) * (outfit.shortsCut ?? 1);
+  const long = outfit.shortsLong ?? 0;
   for (const side of SIDES) {
     const s = signOf(side);
     // Point 2 of 8 is the outside of the leg on the right, point 6 on the left.
@@ -341,12 +344,12 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
       at(0.97, 0.08, 0.058, [[BONE.hips, 0.8], ...skinOf(side, { thigh: 0.2 })], cloth),
       at(0.9, 0.09, 0.087, [[BONE.hips, 0.4], ...skinOf(side, { thigh: 0.6 })], lined),
       at(0.8, 0.1, 0.1, skinOf(side, { thigh: 0.6, shorts: 0.4 }), lined, OVER_LEGS / 2),
-      at(0.7, 0.106, 0.106, own, lined, OVER_LEGS),
-      at(0.63, 0.11, 0.112, own, stripe === cloth ? cloth : lined, OVER_LEGS),
-      at(0.606, 0.111, 0.114, own, outfit.shorts, OVER_LEGS),
-      at(0.608, 0.109, 0.101, own, 0x241d1a),
+      at(0.7 - long / 2, 0.106, 0.106, own, lined, OVER_LEGS),
+      at(0.63 - long, 0.11, 0.112, own, stripe === cloth ? cloth : lined, OVER_LEGS),
+      at(0.606 - long, 0.111, 0.114, own, outfit.shorts, OVER_LEGS),
+      at(0.608 - long, 0.109, 0.101, own, 0x241d1a),
       at(0.72, 0.1, 0.07, skinOf(side, { thigh: 1 }), 0x241d1a),
-    ], { relief: (p) => shortsFolds(s * (p.x - s * 0.106), p.y, p.z) * (p.y > 0.6 ? 1 : 0) });
+    ], { relief: (p) => shortsFolds(s * (p.x - s * 0.106), p.y, p.z) * (p.y > 0.6 - long ? 1 : 0) });
   }
 }
 

@@ -880,7 +880,7 @@ export class Game {
   /** How much a wide arm is in the way of a dribbler: near enough, in front of the defender, and not on the way back. */
   private armInWay(p: PlayerState): number {
     const foe = this.players[other(p.id)];
-    if (this.phase !== 'live' || this.ball.owner !== p.id || foe.airborne || foe.armsMiss > 0 || p.action === 'shoulder' || p.airborne) return 0;
+    if (this.phase !== 'live' || this.ball.owner !== p.id || foe.airborne || foe.armsMiss > 0 || p.action === 'shoulder' || p.airborne || p.post > 0.5) return 0;
     if (foe.action !== 'free' && foe.action !== 'land') return 0;
     const dx = p.pos.x - foe.pos.x;
     const dz = p.pos.z - foe.pos.z;
@@ -1673,7 +1673,8 @@ export class Game {
     if (Math.abs(p.pos.x) > COURT.halfWidth - 1.6 && -z * side * p.pos.x > 0) side = -side;
     p.spinSide = side > 0 ? 1 : -1;
     p.spinFrom = p.facing;
-    p.spinBy = wayRound(p.spinSide, wrapAngle(yawOf(-p.pos.x, -p.pos.z) - p.facing));
+    const home = wrapAngle(yawOf(-p.pos.x, -p.pos.z) - p.facing);
+    p.spinBy = p.post > 0 ? wayRound(p.spinSide, home) : p.spinSide * Math.PI * 2 + home;
     p.dashX = x;
     p.dashZ = z;
     // The hand away from the defender pulls the ball around.

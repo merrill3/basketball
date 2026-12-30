@@ -38,10 +38,18 @@ export interface Outfit {
   brows: number;
   lips: number;
   nose: number;
+  /** Soft bags under the eyes, 1 after a long day. */
+  tired?: number;
+  /** How far the corners of the mouth go up, 1 is a friendly look. */
+  smile?: number;
+  /** A round, soft face with smile lines and high brows, 1 is the roundest. */
+  soft?: number;
 
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'knot' | 'shaved';
+  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'knot' | 'shaved' | 'bob';
+  /** Reading glasses pushed up into the hair: the color of the frame. */
+  glasses?: number;
   /** Full, over the upper lip, in the color of the hair. */
   mustache?: boolean;
 
@@ -54,10 +62,16 @@ export interface Outfit {
   number?: string;
   /** Cloth on the arms, left then right, from this far below the shoulder to the wrist. Below 0 it covers the shoulder. */
   sleeves: [Sleeve | null, Sleeve | null];
+  /** An open road vest over the shirt: its cloth, and the pale strips that shine in a headlight. */
+  vest?: { color: number; strip: number };
+  /** Work gloves with short cuffs: the leather, and the cuffs. */
+  gloves?: { color: number; cuff: number };
 
   shorts: number;
   /** Width of their legs, 1 is baggy. */
   shortsCut?: number;
+  /** How much further down they reach than usual, in meters. */
+  shortsLong?: number;
   shortsStripe: number;
   socks: [Sock, Sock];
   shoes: { upper: number; sole: number; accent: number };
@@ -302,32 +316,40 @@ export const OUTFITS: Record<Look, Outfit> = {
   // Halyna: straight from the last round of the day, in the road vest and the gloves for the trolley ropes.
   halyna: {
     fine: true,
-    limbs: 1.13,
-    trunk: 1.1,
-    belly: 1.14,
-    neck: 0.98,
+    limbs: 1.15,
+    trunk: 1.16,
+    belly: 1.2,
+    neck: 1.05,
     muscle: 0.6,
     bust: true,
-    jaw: 1,
-    eyes: 1.08,
-    brows: 0.8,
-    lips: 1.1,
-    nose: 1,
+    jaw: 1.08,
+    eyes: 1.04,
+    brows: 0.7,
+    lips: 1,
+    nose: 0.92,
+    tired: 1,
+    smile: 1,
+    soft: 1,
     skin: 0xdcab8e,
-    hair: 0x8d8379,
-    hairstyle: 'crop',
+    hair: 0xb09c7c,
+    hairstyle: 'bob',
+    glasses: 0x4a2f2a,
     shirt: PALETTE.foe,
     shirtDark: PALETTE.foeDark,
     trim: CHALK,
     cut: 'tee',
     sleeves: [null, null],
-    shorts: 0x3a4148,
-    shortsStripe: CHALK,
+    vest: { color: 0x868e47, strip: 0xc2b89f },
+    gloves: { color: 0xb08a5c, cuff: 0x96704a },
+    shorts: 0x343a40,
+    shortsCut: 1.03,
+    shortsLong: 0.05,
+    shortsStripe: 0x343a40,
     socks: [
-      { color: 0x3a4148, top: 0.3 },
-      { color: 0x3a4148, top: 0.3 },
+      { color: 0x8d8272, top: 0.27 },
+      { color: 0x8d8272, top: 0.27 },
     ],
-    shoes: { upper: 0x3b3431, sole: 0x8d8272, accent: CHALK },
+    shoes: { upper: 0x33291f, sole: 0x4d443d, accent: 0x33291f },
   },
 
   // Ihor: long sleeves and long trousers, as in front of a goal, the number one, and the hair in a knot out of the way.
