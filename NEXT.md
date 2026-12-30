@@ -134,6 +134,14 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - In games on the clock the time left is small digits above the big shot clock, too small on a phone; the owner
   missed it altogether. They keep it as it is for now. Idea: in clock games the time left is the big number.
 
+- **Asked for by the owner after playing the release (gameplay):** guarding is hard for a thumb that is not exact.
+  Guarding help should also bring you back between the opponent and the rim, to the degree that rebound help does
+  and not stronger; and rebound help gets its own switch in Settings beside guarding help. Today guarding help reads
+  your push from where the ball handler is and backs your feet up on guard, but does nothing to the side. To settle
+  in the plan: it must fall for a fake as an opponent does, or the shoulder fake and the crossover mean nothing.
+- **Asked by the owner (look and interface):** the length of a game does not belong in Settings. Where instead?
+  Idea from the orchestrator: on the neighbor's page, on the scoreboard itself, tapped to flip through the kinds.
+
 ## Seen in real games and still open
 
 - The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
