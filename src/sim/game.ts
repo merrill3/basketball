@@ -91,6 +91,7 @@ import { acrossAxis, boughtBy, cutSide, hasStepped, stepAside, swing } from './f
 import { leanBack, turnBack } from './post.ts';
 import { Rng } from './rng.ts';
 import { comeAt, Shooter } from './shooter.ts';
+import { Doll } from './doll.ts';
 import type { GameRules } from './rules.ts';
 import { isPractice, STREET_RULES } from './rules.ts';
 import {
@@ -191,8 +192,9 @@ export interface GameOptions {
   bodies?: readonly [Body, Body];
   /**
    * A round of practice: so many shots, each from the place that `placeFor` names, given the tries so far. It must be
-   * inside the lines and at least 4 m from the hoop. In Shooting they are yours and nobody defends. In Defense they are
-   * theirs, you stand in front of them, and all that counts is when you let go of Guard.
+   * inside the lines and at least 4 m from the hoop, or 3 m in Dribbling. In Shooting they are yours and nobody defends. In
+   * Defense they are theirs, you stand in front of them, and all that counts is when you let go of Guard. In Dribbling you have
+   * the ball and they defend: a push to one side counts, and when you press Cross after it.
    */
   round?: { part: Part; tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
   /** What each does with the ball after a win, in some of the games. Without it they leave it where it is. */
@@ -238,6 +240,8 @@ export class Game {
 
   /** Who shoots in Defense practice. */
   private readonly shooter: Shooter | null;
+  /** Who defends in Dribbling practice. */
+  private readonly doll: Doll | null;
   private readonly placeFor: NonNullable<GameOptions['round']>['placeFor'] | null;
   /** Where the next try of the round is taken from. */
   private place = { x: 0, z: 0 };
@@ -273,6 +277,7 @@ export class Game {
     this.placeFor = options.round?.placeFor ?? null;
     if (this.placeFor) this.place = this.placeFor([]);
     this.shooter = options.round?.part === 'defense' ? new Shooter(this.whims, options.round.tries) : null;
+    this.doll = options.round?.part === 'dribbling' ? new Doll() : null;
     this.clock = this.rules.seconds;
     this.firstBall = this.offense = options.round ? (this.shooter ? 1 : 0) : options.firstBall ?? 0;
     this.nextOffense = this.offense;
@@ -305,13 +310,20 @@ export class Game {
     this.events.length = 0;
     this.time += STEP;
     this.phaseTime += STEP;
+    this.doll?.watch(inputs[0]);
 
     if (this.phase === 'check') {
       this.stepCheck();
       return;
     }
 
-    if (this.round) {
+    const { steps } = this.players[0];
+    if (this.doll) {
+      const [me, foe] = this.players;
+      inputs = [this.doll.count(inputs[0], me, foe), this.doll.play(me, foe)];
+      // Every Cross comes at once, also right after one out of turn.
+      if (this.phase === 'live') me.crossoverCooldown = 0;
+    } else if (this.round) {
       // The place is given, and one button counts.
       this.onlyShoot.shoot = inputs[0].shoot;
       inputs = [this.onlyShoot, this.shooter ? this.shooter.play(this.time, this.players[1]) : IDLE];
@@ -329,6 +341,7 @@ export class Game {
     }
     // In a round every jump is as fresh as the first.
     if (this.round) this.players[0].stamina = this.players[1].stamina = STAMINA.max;
+    if (this.doll && this.phase === 'live') this.stepDribbling(this.round!, this.doll, this.players[0].steps > steps);
     this.collide(inputs);
     this.stepBall();
     if (this.shooter && this.phase === 'live') this.watchThrow(this.shooter);
@@ -345,10 +358,14 @@ export class Game {
 
   private markFor(id: PlayerId, offense = this.offense): { x: number; z: number } {
     if (this.round) {
-      if (this.round.tries.length >= this.round.total) return { x: ROUND.ends[id][0], z: ROUND.ends[id][1] };
-      if (this.shooter) {
-        // Between the dummy and the hoop, near enough for a hand on the ball.
-        const share = id === 1 ? 1 : 1 - ROUND.defense.gap / Math.hypot(this.place.x, this.place.z);
+      if (this.round.tries.length >= this.round.total) {
+        const [x, z] = (this.doll ? ROUND.dribbling : ROUND).ends[id];
+        return { x, z };
+      }
+      if (this.shooter || this.doll) {
+        // Whoever defends stands between the other one and the hoop. In Defense near enough for a hand on the ball.
+        const gap = this.doll ? ROUND.dribbling.gap : ROUND.defense.gap;
+        const share = id === (this.doll ? 0 : 1) ? 1 : 1 - gap / Math.hypot(this.place.x, this.place.z);
         return { x: this.place.x * share, z: this.place.z * share };
       }
       if (id === 0) return this.place;
@@ -398,7 +415,8 @@ export class Game {
       each.caught = 0;
       each.sinceOut = Infinity;
       stopPlaying(each);
-      each.plain = 0;
+      // In Dribbling practice nothing fancy gets in the way of the one move it is about.
+      each.plain = this.doll ? Infinity : 0;
       each.burst = 0;
       each.sinceRun = Infinity;
       each.pulls = 0;
@@ -475,6 +493,8 @@ export class Game {
       this.phase = 'live';
       this.phaseTime = 0;
       this.shooter?.begin(this.time, this.round!.tries.length);
+      this.doll?.begin();
+      if (this.doll) this.round!.asks = this.doll.asks;
       this.events.push({ type: 'live', offense: this.offense });
     }
   }
@@ -1714,6 +1734,15 @@ export class Game {
     this.endPlay(1, Math.max(ROUND.defense.pause, ROUND.afterTry - (this.time - shooter.thrownAt)));
   }
 
+  /** Your push and your Cross in Dribbling practice. The try is over a moment later, once everybody could see who went where. */
+  private stepDribbling(round: Round, doll: Doll, stepped: boolean): void {
+    const crossed = this.events.some((e) => e.type === 'crossover' && e.player === 0);
+    const tried = doll.judge(this.players[0], stepped, crossed);
+    round.asks = doll.asks;
+    if (tried) this.count(round, tried);
+    if (doll.since !== null && doll.since >= ROUND.dribbling.shows) this.endPlay(0, ROUND.dribbling.pause);
+  }
+
   /** The first time you let go is the one that counts. */
   private countGuard(round: Round, shooter: Shooter): void {
     if (shooter.counted || shooter.feetAt === null) return;
@@ -1825,6 +1854,7 @@ export class Game {
    * is a crossover. What the button says is kept a little longer than it takes to begin.
    */
   private pickMove(p: PlayerState, input: PlayerInput): HandMove {
+    if (this.doll) return 'cross';
     const said = p.handMoveFor < 0 ? 'cross' : p.handMove;
     const pushed = Math.hypot(input.moveX, input.moveZ);
     const ahead = this.wayAhead(p);

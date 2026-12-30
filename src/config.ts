@@ -1417,6 +1417,22 @@ export const ROUND = {
   dribbling: {
     /** It falls for a Cross from so long after the push until so long after. Sooner it has not gone along yet, later it is a run like any other (FIRST_STEP.fake). */
     good: [0.2, 0.5],
+    /** Meters between the two. */
+    gap: 1.6,
+    /** It goes along with a push from so long after it on, and sees a Cross that does not fool it so long after that. */
+    goes: 0.15,
+    sees: 0.2,
+    /** Once it has fallen for one it turns back so long after the Cross: before it would trip over its own feet (CROSSOVER.readTime). */
+    back: 0.3,
+    /** You go to one side, but not far enough: after so much of it the round says so. */
+    soft: 0.8,
+    /** Share of the stick to one side from which on a thumb means a side at all. */
+    touch: 0.2,
+    /** The play goes on for so long after the Cross, to see who went where, and this is the least pause until the next. */
+    shows: 0.7,
+    pause: 0.4,
+    /** Where the two go after the last try, clear of the line down the middle: x and z in meters from the hoop. */
+    ends: [[2.6, 3.4], [-2.6, 2.6]],
     /** Without a Cross the try is over so long after the push. */
     late: 1,
   },
