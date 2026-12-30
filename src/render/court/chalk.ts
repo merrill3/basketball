@@ -9,7 +9,8 @@ import { hasTiming, noteOf } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 
 const WIDE = 1024;
-const TALL = 512;
+const TALL = 288;
+const LETTERS = 250;
 const CHALK = '#f3ead6';
 const YOURS = '#ffcf6b';
 const FONT = "'Anybody Variable', Arial, sans-serif";
@@ -17,10 +18,10 @@ const FONT = "'Anybody Variable', Arial, sans-serif";
 const LIFT = 0.012;
 const FADES = 0.3;
 /** Width on the screen, as a share of its height and in pixels. */
-const SHARE = 0.6;
-const SIZE = [200, 420] as const;
+const SHARE = 0.36;
+const SIZE = [120, 250] as const;
 /** Height on the screen for that width, and how far the letters may be stretched along the court for it. */
-const FLAT = 0.46;
+const FLAT = 0.28;
 const STRETCH = 2.4;
 /** The room that the thumbs take in the lower corners, in pixels. */
 const THUMBS = { left: 165, right: 195, up: 190 };
@@ -117,8 +118,11 @@ export class Chalk {
           let cost = (1 - size) * 150 + Math.abs(up) * 70;
           cost += 3 * (Math.max(0, 8 - x0) + Math.max(0, x1 - width + 8) + Math.max(0, near.y - height + 14));
           if (near.y > height - THUMBS.up) cost += Math.max(0, THUMBS.left - x0) + Math.max(0, x1 - width + THUMBS.right);
-          // Behind the mesh of the fence nobody can read it.
-          cost += Math.max(0, COURT.baselineZ + 0.2 - at(middle, up * tall + tall / 2).z) * 200;
+          // Behind the mesh of the fence, or under the people beside the court, nobody can read it.
+          for (const end of [-1, 1]) {
+            const edge = at(middle + (end * wide) / 2, up * tall + tall / 2);
+            cost += 200 * (Math.max(0, COURT.baselineZ + 0.2 - edge.z) + Math.max(0, Math.abs(edge.x) - COURT.halfWidth));
+          }
           const them = screen(foe);
           if (them.x > x0 - 15 && them.x < x1 + 15 && them.y > top.y - 10) cost += 60;
           if (cost >= least) continue;
@@ -132,61 +136,30 @@ export class Chalk {
     this.mesh.rotation.y = yaw;
   }
 
-  private write(note: ShotNote): void {
+  /** One word, with a dark edge so that it reads on paint and on lines. */
+  private write({ word }: ShotNote): void {
     const { ink } = this;
     ink.globalCompositeOperation = 'source-over';
     ink.clearRect(0, 0, WIDE, TALL);
-    const color = note.word === 'Perfect' ? YOURS : CHALK;
     ink.textAlign = 'center';
     ink.textBaseline = 'alphabetic';
-    ink.fillStyle = color;
     ink.lineJoin = 'round';
-    this.line(note.word.toUpperCase(), 205, 250, 900);
-
-    // The scale: the box in the middle is perfect, the cross is where you let go.
-    const y = 290;
-    const reach = WIDE * 0.42;
-    const middle = WIDE / 2;
-    ink.strokeStyle = color;
-    ink.lineWidth = 16;
-    ink.beginPath();
-    ink.moveTo(middle - reach, y);
-    ink.lineTo(middle + reach, y);
-    ink.stroke();
-    ink.fillStyle = YOURS;
-    ink.fillRect(middle - note.zone * reach, y - 24, 2 * note.zone * reach, 48);
-    const mark = middle + note.at * (reach - 20);
-    ink.strokeStyle = '#2b211c';
-    ink.lineWidth = 44;
-    ink.beginPath();
-    ink.moveTo(mark, y - 58);
-    ink.lineTo(mark, y + 58);
-    ink.stroke();
-    ink.strokeStyle = CHALK;
-    ink.lineWidth = 26;
-    ink.stroke();
-
-    ink.fillStyle = CHALK;
-    if (note.why) this.line(note.why, 465, 118, 800);
+    ink.lineWidth = 18;
+    ink.strokeStyle = 'rgb(43 33 28 / 75%)';
+    ink.fillStyle = word === 'Perfect' ? YOURS : CHALK;
+    const text = word.toUpperCase();
+    const set = (px: number): void => {
+      ink.font = `900 ${px}px ${FONT}`;
+      if ('fontStretch' in ink) ink.fontStretch = 'ultra-expanded';
+    };
+    set(LETTERS);
+    const room = WIDE - 40;
+    const width = ink.measureText(text).width;
+    if (width > room) set((LETTERS * room) / width);
+    ink.strokeText(text, WIDE / 2, TALL - 45);
+    ink.fillText(text, WIDE / 2, TALL - 45);
     this.wear();
     this.texture.needsUpdate = true;
-  }
-
-  /** One line of text, as big as fits, with a dark edge so that it reads on paint and on lines. */
-  private line(text: string, y: number, size: number, weight: number): void {
-    const { ink } = this;
-    const set = (px: number): void => {
-      ink.font = `${weight} ${px}px ${FONT}`;
-      if ('fontStretch' in ink) ink.fontStretch = weight > 850 ? 'ultra-expanded' : 'normal';
-    };
-    set(size);
-    const room = WIDE - 60;
-    const width = ink.measureText(text).width;
-    if (width > room) set((size * room) / width);
-    ink.strokeStyle = 'rgb(43 33 28 / 75%)';
-    ink.lineWidth = 18;
-    ink.strokeText(text, WIDE / 2, y);
-    ink.fillText(text, WIDE / 2, y);
   }
 
   /** Chalk skips over rough asphalt. */
@@ -194,7 +167,7 @@ export class Chalk {
     const { ink, rng } = this;
     ink.globalCompositeOperation = 'destination-out';
     ink.fillStyle = '#000';
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 110; i++) {
       const size = rng.range(3, 9);
       ink.fillRect(rng.range(0, WIDE), rng.range(0, TALL), size * rng.range(1, 2.5), size);
     }

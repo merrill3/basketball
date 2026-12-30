@@ -354,11 +354,12 @@ are in [`src/config.ts`](src/config.ts).
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
 - The timing of your own shot is chalked on the court beside you instead. Up there it covered your own lit block, far
-  from where you look. It lies on the side with more room, off the thumbs and never behind the fence, and gives only one reason.
+  from where you look. It lies on the side with more room, off the thumbs and never behind the fence. One small word:
+  how closely a shot was guarded can be seen, and practice is where the timing is learned.
 - The circle for the timing is only there in practice, and it fades. On Easy it would teach the circle, which is gone on Medium.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.
-- A jump before they even begin to shoot is named as what it is, also when they dunk.
+- Only a dunk of theirs says what your defense was missing. After every shot it was too much to read.
 - After the game the winner walks to the middle, in front of their lit block.
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On

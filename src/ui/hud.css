@@ -241,23 +241,6 @@
   background: var(--seam);
 }
 
-#feedback-pressure {
-  padding: calc(4 * var(--u)) 0;
-  background: var(--umber);
-  font-size: max(14px, calc(17 * var(--u)));
-  font-weight: 600;
-}
-
-[data-pressure='contested'] #feedback-pressure {
-  background: var(--foe-dark);
-}
-
-[data-pressure='smothered'] #feedback-pressure {
-  background: var(--foe);
-  font-size: max(15px, calc(21 * var(--u)));
-  white-space: nowrap;
-}
-
 /* Practice with a keyboard: the key for a crossover, with a light for the beat. */
 #beat-key {
   position: absolute;
@@ -328,9 +311,6 @@
     font-size: calc(var(--fit) * 17px);
   }
 
-  #feedback-pressure {
-    font-size: 12px;
-  }
 }
 
 /* The smallest phones on their side */

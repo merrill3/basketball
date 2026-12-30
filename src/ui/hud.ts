@@ -1,7 +1,7 @@
 import { FEEL, STAMINA } from '../config.ts';
 import { isPractice } from '../sim/rules.ts';
 import type { Form, GameEvent, Missed, ShotFlight } from '../sim/types.ts';
-import { BEHIND, LastJump, missingFrom } from '../render/guard.ts';
+import { LastJump, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -35,7 +35,7 @@ const MISSED: Record<Missed, string> = {
 };
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
-/** The reason why you lost the ball stays longer, and what your defense then did to their shot does not push it out. */
+/** The reason why you lost the ball stays longer. */
 const LOST_TIME = 2.2;
 const MISS_TIME = 1;
 /** And the one that greets you in practice. */
@@ -85,7 +85,6 @@ export class Hud {
   private readonly callThen = byId('call-then');
   private readonly feedback = byId('feedback');
   private readonly feedbackWord = byId('feedback-word');
-  private readonly feedbackPressure = byId('feedback-pressure');
   private readonly lastJump = new LastJump();
   /** What was missing when they went for a dunk. Said once it is in. */
   private dunkedBecause = '';
@@ -157,10 +156,10 @@ export class Hud {
       case 'shot':
         if (e.player === 0) this.showShot(e.shot);
         // A block has its own message.
-        else if (!e.shot.blocked) this.showDefense(e.shot, view);
+        else if (!e.shot.blocked) this.dunkedBecause = this.whyOpen(e.shot, view);
         break;
       case 'block':
-        if (e.player === 1) this.showFeedback('Blocked', 'Smothered', 'blocked');
+        if (e.player === 1) this.showFeedback('Blocked', 'blocked');
         else this.announce('Blocked it', '', 'good');
         break;
       case 'steal':
@@ -222,32 +221,23 @@ export class Hud {
     this.showMessage(this.call, seconds);
   }
 
-  /** What your defense did to their shot, and the one thing that was missing most. */
-  private showDefense(shot: ShotFlight, view: GameView): void {
-    const good = shot.pressure === 'smothered';
-    const missing = good ? '' : missingFrom(view, this.lastJump.explains);
+  /** What your defense was missing most when they went up. Only said after a dunk. */
+  private whyOpen(shot: ShotFlight, view: GameView): string {
+    if (shot.pressure === 'smothered') return '';
+    const missing = missingFrom(view, this.lastJump.explains);
     // Near enough to bother them, so it was not far.
-    const why = shot.pressure === 'contested' && missing === 'Too far away' ? 'A step too far away' : missing;
-    // From behind you hardly bother them.
-    const open = shot.pressure === 'open' || why === BEHIND;
-    this.dunkedBecause = why;
-    if (this.stays) return;
-    if (good || shot.kind !== 'dunk') this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
+    return shot.pressure === 'contested' && missing === 'Too far away' ? 'A step too far away' : missing;
   }
 
   /** The name of your dunk. The timing of every other shot is chalked on the court: src/render/court/chalk.ts. */
   private showShot(shot: ShotFlight): void {
     if (shot.kind !== 'dunk') return this.clearMessage();
-    const pressure = { open: 'Open', contested: 'Contested', smothered: 'Smothered' }[shot.pressure];
-    this.feedback.dataset.pressure = shot.pressure;
-    this.showFeedback(DUNKS[shot.form] ?? 'Dunk', pressure, 'dunk');
+    this.showFeedback(DUNKS[shot.form] ?? 'Dunk', 'dunk');
   }
 
-  private showFeedback(word: string, pressure: string, kind: 'dunk' | 'blocked'): void {
+  private showFeedback(word: string, kind: 'dunk' | 'blocked'): void {
     setText(this.feedbackWord, word);
     this.feedback.toggleAttribute('data-long', kind === 'dunk' && word.split(' ').some((part) => part.length > 6));
-    setText(this.feedbackPressure, pressure);
-    if (kind === 'blocked') this.feedback.dataset.pressure = 'smothered';
     this.feedback.dataset.timing = kind;
     this.showMessage(this.feedback, FEEL.feedbackTime);
   }
