@@ -22,7 +22,7 @@ Home ground, so everybody knows whom to tell:
 - Look and interface: `src/ui/`, `index.html`, `public/`, `src/render/court/`, the interface parts of `src/app.ts`.
 - Yard: `src/render/world/` (without `neighbors.ts` and `lookouts.ts`), `src/render/light.ts`, `src/render/palette.ts`.
   It shares `src/render/court/` (floor, fence, wear, dust) with look and interface: each tells the other before a push.
-- Bodies: `src/render/characters/shape/` and the bodies' paint and outline in `src/render/see-through.ts`. The skeleton
+- Bodies: `src/render/characters/shape/` and `src/render/see-through.ts` (the bodies' paint and outline, the ball seen through a body). The skeleton
   stays where it is, a body keeps the size its person has in the rules, and hands and limbs are checked with the ball.
 - Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/` without `shape/`,
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.

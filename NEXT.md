@@ -70,8 +70,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - **Finds by the yard session's fresh readers.** Look: three of four did not see that the middle number on the
   scoreboard is a clock; the end of practice was not understood and the caterpillar's circles tangle with the court
   lines; the clean yellow frame around Resume and Again looks like a computer's selection; on the title 7, 9 and 11
-  touch their drawings, and court lines run through "Leave" and "PAUSED". Bodies or characters: the ball behind the
-  player's back shows as an orange glow on the yellow shirt and was taken for a stain; the crowd is one dull brown
+  touch their drawings, and court lines run through "Leave" and "PAUSED". Bodies (after Marko's body; a dark shade with the ball's seams, shown to the owner
+  first): the ball behind the player's back shows as an orange glow on the yellow shirt and was taken for a stain.
+  Characters: the crowd is one dull brown
   band; from straight above the people at the side look as if they lie on the ground. Yard: the eleventh floor is in
   the picture only 18 % of the time; the dotted skin is the lamp's own shadow in light.ts, mended with its first
   light piece.
