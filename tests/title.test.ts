@@ -1,0 +1,116 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../src/config.ts';
+import { NEIGHBORS, PEOPLE } from '../src/people.ts';
+import { CameraRig } from '../src/render/camera.ts';
+import type { TitleFrame } from '../src/render/stage.ts';
+import { framedAbove, framedNear, TitleYard } from '../src/render/title-yard.ts';
+import { ViewBuffer } from '../src/render/view.ts';
+import { Game } from '../src/sim/game.ts';
+import { FLOORS } from '../src/sim/rules.ts';
+import type { Rect } from '../src/ui/hopscotch.ts';
+import { planTitle } from '../src/ui/hopscotch.ts';
+
+const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
+/** Phones on their side and upright, one with a notch, a tablet both ways, and a computer. */
+const SCREENS = [
+  [780, 360, NONE], [844, 390, { ...NONE, left: 47, right: 47, bottom: 21 }], [667, 375, NONE], [568, 320, NONE], [932, 380, NONE],
+  [390, 844, { ...NONE, top: 47, bottom: 34 }], [360, 740, NONE], [360, 780, NONE], [320, 568, NONE], [390, 664, NONE],
+  [1024, 768, NONE], [820, 1180, NONE], [1280, 720, NONE], [1920, 1080, NONE], [800, 800, NONE],
+] as const;
+/** The least a thumb needs, in CSS pixels. */
+const THUMB = 44;
+
+const apart = (a: Rect, b: Rect): boolean =>
+  a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01;
+
+const frameOf = (width: number, height: number, insets: typeof NONE): TitleFrame => {
+  const { unit, upright, line, person, boxes, ball } = planTitle(width, height, insets);
+  return {
+    upright,
+    unit,
+    line: line * unit,
+    person: { x: person.x * unit, head: person.head * unit, feet: person.feet * unit },
+    ball: { x: (boxes[6].x + boxes[6].w - ball.right) * unit, y: (boxes[6].y + ball.top) * unit },
+  };
+};
+
+/** Where a point of the yard is on the screen, in CSS pixels. */
+function onScreen(shot: 'title' | 'pick', width: number, height: number, frame: TitleFrame): (x: number, y: number, z: number) => [number, number] {
+  const rig = new CameraRig();
+  rig.calm = true;
+  rig.resize(width, height);
+  rig.framings.title = framedAbove(frame, width, height);
+  rig.framings.pick = framedNear(frame, width, height);
+  rig.setShot(shot);
+  rig.update(new ViewBuffer(new Game({ seed: 1, firstBall: 0, waitForStart: true })).sample(1), 1 / 60);
+  return (x, y, z) => {
+    const p = new Vector3(x, y, z).project(rig.camera);
+    return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
+  };
+}
+
+describe('the hopscotch', () => {
+  it('has a box for every floor, and nobody shares one', () => {
+    expect(planTitle(780, 360, NONE).boxes).toHaveLength(FLOORS);
+    const floors = NEIGHBORS.map((each) => PEOPLE[each].floor);
+    expect(new Set(floors).size).toBe(NEIGHBORS.length);
+    expect(Math.min(...floors)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...floors)).toBeLessThanOrEqual(FLOORS);
+  });
+
+  it.each(SCREENS)('on %i by %i leaves everything inside, apart, and big enough for a thumb', (width, height, insets) => {
+    const { unit, boxes, play, row, words, back, before, after, name } = planTitle(width, height, insets);
+    // Two lines of capitals, each a little under 0.7 of the size high.
+    const named = { x: name.x, y: name.y - name.size * 1.56, w: name.size * 6.35, h: name.size * 1.56 };
+    // The levels are as many boxes in one row as there are levels.
+    const level = { ...row, w: (row.w - 8 * (LEVELS.length - 1)) / LEVELS.length };
+    for (const pressed of [...boxes, play, level, back, before, after]) {
+      expect(Math.min(pressed.w, pressed.h) * unit).toBeGreaterThanOrEqual(THUMB);
+    }
+    for (const page of [[...boxes, play, row, named], [play, row, words, back, before, after]]) {
+      page.forEach((a, i) => {
+        expect(a.x * unit).toBeGreaterThanOrEqual(-0.01);
+        expect(a.y * unit).toBeGreaterThanOrEqual(insets.top - 0.01);
+        expect((a.x + a.w) * unit).toBeLessThanOrEqual(width + 0.01);
+        expect((a.y + a.h) * unit).toBeLessThanOrEqual(height - insets.bottom + 0.01);
+        for (const b of page.slice(i + 1)) expect(apart(a, b), `${JSON.stringify(a)} and ${JSON.stringify(b)}`).toBe(true);
+      });
+    }
+    expect(play.x * unit + play.w * unit).toBeLessThanOrEqual(width - insets.right + 2);
+  });
+
+  it('has Play in the same place on the title and on the page of a neighbor', () => {
+    for (const [width, height, insets] of SCREENS) {
+      const { play, words } = planTitle(width, height, insets);
+      expect(words.y + words.h).toBeLessThan(play.y);
+    }
+  });
+});
+
+describe('the yard under the title', () => {
+  it.each(SCREENS)('on %i by %i has the far line and the ball where the page wants them', (width, height, insets) => {
+    const frame = frameOf(width, height, insets);
+    const at = onScreen('title', width, height, frame);
+    if (!frame.upright) expect(at(0, 0, 11.02)[1]).toBeCloseTo(frame.line, 0);
+    const yard = new TitleYard();
+    yard.layBall(frame.ball.x, frame.ball.y, frame, width, height);
+    const { ball } = yard.still(new ViewBuffer(new Game({ seed: 1, firstBall: 0, waitForStart: true })).sample(1), 1 / 60);
+    const [x, y] = at(ball.x, ball.y, ball.z);
+    expect(Math.hypot(x - frame.ball.x, y - frame.ball.y)).toBeLessThan(1.5);
+  });
+
+  it.each(SCREENS)('on %i by %i has a whole neighbor and their box in the picture, clear of the words', (width, height, insets) => {
+    const frame = frameOf(width, height, insets);
+    const { unit, words } = planTitle(width, height, insets);
+    const at = onScreen('pick', width, height, frame);
+    const head = at(0, 2.08, 8.68);
+    expect(head[1]).toBeGreaterThan(0);
+    const corners = [at(-0.95, 0, 10.05), at(0.95, 0, 10.05), at(-0.95, 0, 8.15), at(0.95, 0, 8.15)];
+    for (const [x, y] of corners) {
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(frame.upright ? width : words.x * unit);
+      expect(y).toBeLessThan(frame.upright ? words.y * unit : height);
+    }
+  });
+});

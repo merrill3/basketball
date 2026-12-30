@@ -21,6 +21,14 @@ interface Pose {
   fov: number;
 }
 
+/** A picture that does not depend on the game: where the camera stands and looks, its lens, and how far it drifts. */
+export interface Framing {
+  from: readonly [number, number, number];
+  at: readonly [number, number, number];
+  fov: number;
+  drift: number;
+}
+
 const pose = (): Pose => ({ position: new Vector3(), turn: new Quaternion(), fov: CAMERA.fov });
 
 /**
@@ -56,8 +64,15 @@ export class CameraRig {
 
   private shot: Shot = 'play';
   private blend = 1;
+  /** Seconds of the glide that is on. */
+  private glide = CAMERA.glideTime;
   private clock = 0;
   private readonly from = pose();
+  /** The title and the page of a neighbor. Whoever lays out the page sets them: see title-yard.ts. */
+  readonly framings: Record<'title' | 'pick', Framing> = {
+    title: { from: [0, 7, 9], at: [0, 0, 8.9999], fov: 30, drift: 0 },
+    pick: { from: [0, 3, 14.5], at: [0, 0.8, 9], fov: 27, drift: 0 },
+  };
 
   constructor() {
     this.camera = new PerspectiveCamera(CAMERA.fov, this.aspect, 0.1, 600);
@@ -74,13 +89,15 @@ export class CameraRig {
   /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm. Returns the seconds it takes. */
   setShot(shot: Shot): number {
     if (shot === this.shot) return 0;
+    const between = (each: Shot): boolean => each === 'title' || each === 'pick';
+    this.glide = between(shot) && between(this.shot) ? CAMERA.pickTime : CAMERA.glideTime;
     this.shot = shot;
     this.clock = 0;
     this.blend = this.started && !this.calm ? 0 : 1;
     this.from.position.copy(this.camera.position);
     this.from.turn.copy(this.camera.quaternion);
     this.from.fov = this.camera.fov;
-    return this.blend < 1 ? CAMERA.glideTime : 0;
+    return this.blend < 1 ? this.glide : 0;
   }
 
   /** Small pushes that sell a dunk or a block. */
@@ -99,10 +116,10 @@ export class CameraRig {
   update(view: GameView, dt: number): void {
     this.clock += dt;
     this.follow(view, dt);
-    if (this.shot === 'title') this.title();
+    if (this.shot === 'title' || this.shot === 'pick') this.fixed(this.framings[this.shot]);
     else if (this.shot === 'results') this.results(view);
     if (this.blend < 1) {
-      this.blend = Math.min(1, this.blend + dt / CAMERA.glideTime);
+      this.blend = Math.min(1, this.blend + dt / this.glide);
       const k = smooth(this.blend);
       this.camera.position.lerpVectors(this.from.position, this.camera.position, k);
       // Not slerpQuaternions: it overwrites the turn it should end at when that is also its result.
@@ -119,12 +136,11 @@ export class CameraRig {
     return clamp(Math.max(fov, (wide * 180) / Math.PI), fov, 84);
   }
 
-  private title(): void {
-    const s = CAMERA.title;
-    this.stand(s.from[0], s.from[1], s.from[2], s.drift);
-    look.set(s.at[0], s.at[1], s.at[2]);
+  private fixed({ from, at, fov, drift }: Framing): void {
+    this.stand(from[0], from[1], from[2], drift);
+    look.set(at[0], at[1], at[2]);
     this.camera.lookAt(look);
-    this.camera.fov = this.lens(s.fov, s.sideFov);
+    this.camera.fov = fov;
   }
 
   private results(view: GameView): void {

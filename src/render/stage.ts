@@ -1,9 +1,22 @@
-import type { PersonId, Rival } from '../config.ts';
+import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import type { Footfall, GameView } from './view.ts';
 
-/** Which picture the camera composes. */
-export type Shot = 'title' | 'play' | 'results';
+/** Which picture the camera composes: the title from straight above, one neighbor up close, the game, or the winner. */
+export type Shot = 'title' | 'pick' | 'play' | 'results';
+
+/** How the page is laid out over the yard on the title, in CSS pixels. See src/ui/hopscotch.ts. */
+export interface TitleFrame {
+  upright: boolean;
+  /** Size of a unit of that layout. */
+  unit: number;
+  /** The far line of the court goes here. */
+  line: number;
+  /** Where a neighbor stands on their own page: their middle, and on an upright phone the lines for head and feet. */
+  person: { x: number; head: number; feet: number };
+  /** The ball lies here. */
+  ball: { x: number; y: number };
+}
 
 /**
  * Everything the app needs from the graphics. The app hands over what to show;
@@ -27,8 +40,10 @@ export interface Stage {
   say(word: string, seconds: number): void;
   /** Whose paintings stay beside the court: everybody you have ever beaten. */
   showBeaten(people: readonly string[]): void;
-  /** Where that neighbor's window is on screen, in CSS pixels. */
-  windowOnScreen(person: PersonId): { x: number; y: number };
+  /** Fits the yard to the page of the title. */
+  frameTitle(frame: TitleFrame): void;
+  /** Builds a neighbor before they are needed, which takes a moment. Returns false when that was done already. */
+  prepare(rival: Rival): boolean;
   /**
    * Draws one frame. `events` are the game events since the last frame. `dt` is
    * real time, `gameDt` is game time and is 0 while paused.

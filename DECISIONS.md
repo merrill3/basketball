@@ -296,8 +296,15 @@ are in [`src/config.ts`](src/config.ts).
   dunkers do, so `spring` in `BUILDS` goes above 1 for them alone. The rest pays for it: short reach, not much endurance, and an
   eagerness to jump that a fake punishes. Their dunks can be blocked by somebody who waits in front of the hoop and jumps early.
   After such a block Marko, like everybody who dunks, lays the next ones up more often.
-- The title has room for eight neighbors, and not for more: buttons like those in a lift, ordered by floor, and one card for the one
-  you picked, on a line to their window. Your own size stands on the card, to compare.
+- The title is a hopscotch in chalk, seen from straight above: a box for every one of the eleven floors, so there is room for three more
+  neighbors. The boxes show floor and painting; the name is on Play and on the neighbor's own page. A tap on a box opens that page, where
+  they stand in their box. Play is in the same place on both. Yellow means chosen or go.
+  The level is circled by hand: the owner liked that better than boxes.
+- The title explains nothing. How to play has a page of its own, and Install the game is in the settings.
+- The chalk of the title is drawn on the page, not on the ground: from straight above that looks the same, and it stays a real button.
+  Only the ground, the ball and the box somebody stands in belong to the yard (`src/render/title-yard.ts`). The layout is in
+  `src/ui/hopscotch.ts`, and `tests/title.test.ts` checks it on 15 window sizes.
+- Every neighbor you have beaten lights a window in the letters of the name.
 
 ## How they look
 

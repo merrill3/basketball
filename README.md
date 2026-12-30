@@ -13,7 +13,7 @@ There is no backend and no account.
 
 It also runs as an app, with its own icon, without the bars of the browser and without a connection.
 
-- **Android:** open the link in Chrome and press **Install the game** on the title. If the
+- **Android:** open the link in Chrome, press **Settings** on the title, then **Install the game**. If the
   button is not there: menu, then "Add to home screen".
 - **iPhone, iPad:** open it in Safari, then Share, "Add to Home Screen".
 - **Computer:** Chrome and Edge show the same button.
@@ -197,7 +197,7 @@ nothing, except on guard: while you hold Guard and they come at you, your feet g
 always steer yourself. A hard push against their run switches it off for as long as you keep at it.
 The opponent has nothing like it. The pause menu turns it off.
 
-**Practice:** the button next to Play starts a game against a bot that is far easier than anybody from the block.
+**Practice:** the button below Play starts a game against a bot that is far easier than anybody from the block.
 There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the
 beat: a ring closes in on it while the ball is on its way down between the legs, and it lights up when a crossover would be on
 the beat. With a keyboard a small Q does the same.

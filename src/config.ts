@@ -1987,8 +1987,8 @@ export const CAMERA = {
   dunkPace: 7,
   /** Seconds to glide from the title to the game and from the game to the results. The first play waits for it. */
   glideTime: 1.3,
-  /** Fixed framing of the title: where the camera stands and looks, its lens, and a slow drift. */
-  title: { from: [1.5, 0.9, 7], at: [6, 26.7, -132], fov: 22, sideFov: 36, drift: 0.12 },
+  /** Seconds between the title and the page of a neighbor. Their framing follows the page: src/render/title-yard.ts. */
+  pickTime: 0.55,
   /**
    * The results: close to the winner, with their lit block next to them. Both
    * sit on the right, this many degrees from the middle, so the table fits on the left.

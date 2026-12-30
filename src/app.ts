@@ -20,7 +20,7 @@ import { hasTiming, noteOf } from './render/shot-note.ts';
 import { byId } from './ui/dom.ts';
 import { TimingHelp } from './ui/timing-help.ts';
 import { tuningOf } from './levels.ts';
-import { LEVEL_NAMES, levelFrom, PEOPLE, personFrom } from './people.ts';
+import { LEVEL_NAMES, levelFrom, NEIGHBORS, PEOPLE, personFrom } from './people.ts';
 import type { Screen } from './ui/ui.ts';
 import { Ui } from './ui/ui.ts';
 
@@ -61,6 +61,12 @@ const stored = {
 /** What was stored, or the first of the list if this version does not know it. */
 const oneOf = <T extends string>(all: readonly T[], v: string | null): T => all.find((each) => each === v) ?? all[0];
 
+/** The title, and the pages that open from it. */
+const isMenu = (screen: Screen): boolean => screen === 'title' || screen === 'pick' || screen === 'how' || screen === 'settings';
+
+/** Seconds of rest on the title before the next neighbor is built, so that their page opens at once. */
+const REST = 0.7;
+
 /** Runs the screens, the clock and the game, and hands each frame to the graphics and sound. */
 export class App {
   private readonly stage: Stage;
@@ -98,6 +104,8 @@ export class App {
   private owed = 0;
   private slowLeft = 0;
   private overFor = 0;
+  /** Seconds that the title has been up without anything being built. */
+  private restFor = 0;
   /** Seconds from one picture to the next, on average over the last seconds of play. */
   private pace = 1 / 60;
   /** Seconds until the camera has nearly arrived and the first play may begin. */
@@ -127,7 +135,10 @@ export class App {
         resume: () => this.resume(),
         restart: () => this.start(this.rival),
         quit: () => this.toTitle(),
+        pick: () => this.setScreen('pick'),
+        how: () => this.setScreen('how'),
         settings: () => this.setScreen('settings'),
+        frame: (frame) => this.stage.frameTitle(frame),
         chooseLength: (length) => {
           this.length = length;
           stored.write('length', length);
@@ -175,8 +186,8 @@ export class App {
       e.preventDefault();
       if (e.repeat) return;
       if (this.screen === 'playing') this.pause();
-      else if (this.screen === 'settings') this.toTitle();
-      else this.resume();
+      else if (this.screen === 'paused') this.resume();
+      else this.toTitle();
     });
     window.addEventListener('contextmenu', (e) => {
       // While that menu is open, the page does not hear when a key is let go.
@@ -187,7 +198,7 @@ export class App {
       if (document.hidden) this.pause();
     });
 
-    this.stage.showBeaten([...this.beaten]);
+    this.showBeaten();
     this.resize();
     this.toTitle();
     this.last = performance.now();
@@ -252,6 +263,7 @@ export class App {
 
   private resize(): void {
     this.stage.resize(window.innerWidth, window.innerHeight);
+    this.ui.resize();
     if (!this.touch.stick) this.ui.restStick();
   }
 
@@ -271,8 +283,8 @@ export class App {
     this.touch.setEnabled(screen === 'playing');
     this.ui.show(screen);
     if (screen === 'title') this.backButton.release();
-    else if (screen === 'playing' || screen === 'settings') this.backButton.hold();
-    return this.stage.setShot(screen === 'title' || screen === 'settings' ? 'title' : screen === 'results' ? 'results' : 'play');
+    else if (screen === 'playing' || isMenu(screen)) this.backButton.hold();
+    return this.stage.setShot(screen === 'playing' || screen === 'paused' ? 'play' : screen === 'how' || screen === 'settings' ? 'title' : screen);
   }
 
   private start(rival: Rival): void {
@@ -282,7 +294,7 @@ export class App {
       this.firstBall = 0;
       this.stage.setOpponent(rival);
     } else this.choose(rival);
-    const fromTitle = this.screen === 'title';
+    const fromTitle = isMenu(this.screen);
     // From the title the players are already on their marks, so play grows out of that picture.
     if (!fromTitle || rival === 'bot' || this.game.phase !== 'check' || this.game.offense !== this.firstBall) {
       this.game = this.newGame(true);
@@ -372,8 +384,8 @@ export class App {
     const call = this.ui.takeCall();
     if (call) this.stage.say(call.word, call.seconds);
     this.stage.render(view, this.events, dt, dt * speed);
-    this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
-    if (this.screen === 'title') this.ui.pinCard(this.stage.windowOnScreen(this.person));
+    this.sound.update(view, this.events, this.stage.steps, dt, isMenu(this.screen) ? 'title' : this.screen);
+    this.prepare(dt);
     this.events.length = 0;
 
     if (this.screen === 'playing' && this.game.phase === 'over') {
@@ -383,12 +395,24 @@ export class App {
     }
   }
 
+  /** While nothing moves on the title, it gets everybody ready, one at a time. */
+  private prepare(dt: number): void {
+    this.restFor = this.screen === 'title' ? this.restFor + dt : 0;
+    if (this.restFor < REST) return;
+    this.restFor = NEIGHBORS.some((each) => this.stage.prepare(each)) ? 0 : -Infinity;
+  }
+
   /** Once you have beaten somebody, their painting stays beside the court. */
   private keepWin(): void {
     if (this.rival === 'bot' || this.game.winner !== 0) return;
     this.beaten.add(this.rival);
     stored.write('beaten', [...this.beaten].join(','));
+    this.showBeaten();
+  }
+
+  private showBeaten(): void {
     this.stage.showBeaten([...this.beaten]);
+    this.ui.showBeaten(NEIGHBORS.filter((each) => this.beaten.has(each)).length);
   }
 
   /** In practice every shot of yours makes the circle for the timing fainter or clearer. */
