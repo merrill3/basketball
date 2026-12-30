@@ -1,6 +1,6 @@
 diff --git a/src/render/air.ts b/src/render/air.ts
 new file mode 100644
-index 0000000..7f8a2de
+index 0000000..3550be6
 --- /dev/null
 +++ b/src/render/air.ts
 @@ -0,0 +1,336 @@
@@ -28,7 +28,7 @@ index 0000000..7f8a2de
 +  [0.3, { sun: 0xffb064, sunK: 4.2, court: 0, lamp: 0.82, above: 0x94aada, below: 0x74675e, aroundK: 1.55, front: 0x93a5cc, frontK: 0.3,
 +    sky: [0xbcb0c0, 0xdcbdbd, 0xecc9b2, 0xdccbc2, 0xb1bccb, 0x88a5c8, 0x688bb6, 0x4f73a4], haze: 0xcdb9b6, near: 50, far: 560, city: 0xb09aa6,
 +    cloudLit: 0xffd9a4, cloudShade: 0xa39bb8, stars: 0, moon: 0xffdcb0, moonUp: -3, homes: 0.1, line: 7, wire: 1.15 }],
-+  [0.6, { sun: 0xff8f55, sunK: 4, court: 0, lamp: 1.2, above: 0x8092cc, below: 0x5c5566, aroundK: 1.45, front: 0x7c8ec4, frontK: 0.25,
++  [0.6, { sun: 0xff8f55, sunK: 4, court: 0, lamp: 1.65, above: 0x8a9ad0, below: 0x625c6a, aroundK: 1.5, front: 0x97a4cc, frontK: 0.5,
 +    sky: [0x7a7ea6, 0xa98ca6, 0xe09f98, 0xd8a5a8, 0xa99bba, 0x7988b6, 0x566da0, 0x40588e], haze: 0x9c8ea6, near: 45, far: 450, city: 0x7f7698,
 +    cloudLit: 0xffb487, cloudShade: 0x8a80a8, stars: 0, moon: 0xffe0b4, moonUp: 4.4, homes: 0.2, line: 25, wire: 0.95 }],
 +  [0.85, { sun: 0xff6f40, sunK: 3.7, court: 0, lamp: 1.7, above: 0x6b7fc0, below: 0x484762, aroundK: 1.32, front: 0x8a94c0, frontK: 0.4,
@@ -53,11 +53,11 @@ index 0000000..7f8a2de
 +  [4.6, { sun: 0xff7a5a, sunK: 0, court: 0, lamp: 2.1, above: 0x6478bc, below: 0x3a3c56, aroundK: 1.27, front: 0x8c97c8, frontK: 0.55,
 +    sky: [0x6a6c98, 0x5d6696, 0x4a588c, 0x3e4d82, 0x334276, 0x2a386a, 0x22305e, 0x1b2750], haze: 0x56628e, near: 40, far: 380, city: 0x3f4a76,
 +    cloudLit: 0x8084b4, cloudShade: 0x465282, stars: 0.7, moon: 0xfff5dc, moonUp: 5, homes: 0.2, line: 60, wire: 0.75 }],
-+  [5.6, { sun: 0xff9a78, sunK: 3.4, court: 0, lamp: 1.4, above: 0x8696c8, below: 0x565368, aroundK: 1.4, front: 0x7f90c2, frontK: 0.25,
-+    sky: [0xf0b8a0, 0xe8b0a8, 0xccaab6, 0xa8a4c0, 0x8496c0, 0x6484b2, 0x4a6c9e, 0x38588a], haze: 0xb09cae, near: 34, far: 330, city: 0x8a84a4,
-+    cloudLit: 0xffc0a0, cloudShade: 0x908cb0, stars: 0.1, moon: 0xffeed4, moonUp: 0, homes: 0.22, line: 34, wire: 0.95 }],
++  [5.6, { sun: 0xffb8a0, sunK: 3.4, court: 0, lamp: 1.2, above: 0xa3bcd8, below: 0x66686c, aroundK: 1.6, front: 0xa6bcd4, frontK: 0.4,
++    sky: [0xf4d8c0, 0xe6dcd0, 0xccd8d8, 0xb0cdd6, 0x94bbd0, 0x78a4c4, 0x5c8ab2, 0x4774a0], haze: 0xc6d2d4, near: 18, far: 235, city: 0xaebcc4,
++    cloudLit: 0xffd9c4, cloudShade: 0xa4b6c8, stars: 0, moon: 0xffffff, moonUp: 4, homes: 0.07, line: 34, wire: 1.05 }],
 +  [6.8, { sun: 0xffc08c, sunK: 4, court: 0, lamp: 0.5, above: 0x9fb4dc, below: 0x78706a, aroundK: 1.62, front: 0x9caed0, frontK: 0.3,
-+    sky: [0xfbe2b8, 0xf2dcc0, 0xd8d6cc, 0xb4cad6, 0x92b6d2, 0x74a0c6, 0x5a8ab6, 0x4677a6], haze: 0xddd2c4, near: 34, far: 380, city: 0xc0b4ae,
++    sky: [0xfbe2b8, 0xf2dcc0, 0xd8d6cc, 0xb4cad6, 0x92b6d2, 0x74a0c6, 0x5a8ab6, 0x4677a6], haze: 0xddd8cc, near: 24, far: 300, city: 0xc0b4ae,
 +    cloudLit: 0xffe2bc, cloudShade: 0xacb0c8, stars: 0, moon: 0xffffff, moonUp: -8, homes: 0.12, line: 8, wire: 1.2 }],
 +  [8, { sun: 0xffe0b0, sunK: 4.3, court: 1, lamp: 0, above: 0xa9c6ea, below: 0x8f806a, aroundK: 1.7, front: 0xb6c6dc, frontK: 0.28,
 +    sky: [0xf6ecd2, 0xe6e8dc, 0xc6dce2, 0xa4cadc, 0x86b8d6, 0x6ca4cb, 0x5690bf, 0x447fb0], haze: 0xe8e4d4, near: 45, far: 560, city: 0xd0c8bc,
@@ -568,7 +568,7 @@ index 162b6ac..235a841 100644
    }
    for (const { corners } of PATCHES) {
 diff --git a/src/render/court/ground-shader.ts b/src/render/court/ground-shader.ts
-index 554ae53..8481720 100644
+index 554ae53..a120da1 100644
 --- a/src/render/court/ground-shader.ts
 +++ b/src/render/court/ground-shader.ts
 @@ -1,6 +1,7 @@
@@ -588,7 +588,7 @@ index 554ae53..8481720 100644
  /** Paint is faded above this much wear. No two flakes agree on that: they differ by up to the second number. */
  const PAINT_FADED = 0.41;
  const PAINT_SPREAD = 0.3;
-@@ -49,6 +50,131 @@ vSpot = position.xz;
+@@ -49,6 +50,159 @@ vSpot = position.xz;
  vPatchShade = patchShade;
  `;
  
@@ -625,16 +625,46 @@ index 554ae53..8481720 100644
 +
 +/** New rubber: crumbs of three greens pressed into one mat, laid in lanes that hardly show. */
 +const RUBBER_MATTER = /* glsl */ `
-+  float farOff = smoothstep(0.3, 1.0, widest / 0.03);
-+  vec2 crumb = scramble(floor(vSpot / 0.032) + 11.0);
-+  float speck = (crumb.x > 0.86 ? 0.2 : crumb.x < 0.16 ? -0.16 : 0.0) * (1.0 - farOff);
++  // Loose crumbs pressed into a mat: each one a chip with broken corners, no two turned alike.
++  float farOff = smoothstep(0.3, 1.0, widest / 0.05);
++  vec2 bed = vSpot / 0.04;
++  vec2 crumb = scramble(floor(bed) + 11.0);
++  vec2 lies = fract(bed) - 0.5 - (scramble(floor(bed) + 37.0) - 0.5) * 0.4;
++  vec2 turned = vec2(cos(crumb.y * 6.3), sin(crumb.y * 6.3));
++  vec2 chip = abs(vec2(dot(lies, turned), dot(lies, vec2(-turned.y, turned.x))));
++  float chipAt = clamp(0.5 + (mix(0.16, 0.34, crumb.x) - max(chip.x * 1.25, 0.7 * (chip.x + chip.y))) * 0.04 / widest, 0.0, 1.0);
++  float speck = chipAt * (crumb.y > 0.72 ? 0.24 : crumb.y < 0.4 ? -0.2 : 0.05) * (1.0 - farOff);
 +  float laneOf = floor((vSpot.x + 0.7) / 1.4);
 +  float joint = stripe((fract((vSpot.x + 0.7) / 1.4 + 0.5) - 0.5) * 1.4, 0.004, px.x);
 +  float mat = 1.0 + 0.022 * (scramble(vec2(laneOf, 5.0)).x - 0.5);
 +  vec3 stone = asphalt * (1.0 + 0.5 * speck);
 +  float onMat = inside(x - 14.55, px.x) * inside(${COURT.baselineZ.toFixed(3)} - 0.75 - z, px.y) * inside(z - 14.0, px.y);
-+  vec3 top = mix(courtPaint, keyPaint, inKey) * mat * (1.0 + speck) * (1.0 - 0.2 * joint);
++  float beyond = 1.0 - inside(x - 14.0, px.x) * inside(BASE - z, px.y) * inside(z - 13.4, px.y);
++  vec3 top = mix(mix(courtPaint, keyPaint, inKey), keyPaint * 0.86, beyond) * mat * (1.0 + speck) * (1.0 - 0.2 * joint);
 +  diffuseColor.rgb *= mix(stone, top, onMat);
++`;
++
++/**
++ * Older coats show where feet have worn the newest one through. Every coat went on with a roller, so it also comes off
++ * along the strokes: an old layer ends in short frayed bars, not in a round spot.
++ */
++const COATS_SHOW = /* glsl */ `
++  if (vPatchShade == 0.0 && worn > 0.2) {
++    float along = vSpot.x + 0.9 * scramble(vec2(rowOf, 23.0)).x;
++    vec3 rows = vec3(scramble(vec2(rowOf, 31.0)), scramble(vec2(rowOf, 47.0)).x) - 0.5;
++    float hair = scramble(vec2(floor(along / 0.055), floor(z / 0.0288))).x - 0.5;
++    float gone = mix(worn, wearAt(vec2(vSpot.x, (rowOf + 0.5) * 0.23)), 0.8) + 0.05 * hair * (1.0 - far.x);
++    float soft = 0.004 + 0.35 * widest;
++    // Every coat was put on in another year and holds in other places, so a worn spot is no target with rings.
++    vec3 holds = sin(vSpot.yxy * vec3(1.9, 2.3, 1.5) + vSpot.xyx * vec3(1.6, -1.2, 2.4) + vec3(0.4, 2.6, 4.4));
++    vec3 shown = smoothstep(vec3(-soft), vec3(soft), vec3(gone) + rows * vec3(0.07, 0.11, 0.13) + holds * vec3(0.03, 0.15, 0.2) - vec3(0.43, 0.6, 0.72));
++    float bareAt = smoothstep(-soft, soft, gone + 0.12 * (rows.x + rows.z) - 0.1 * holds.x - 0.86);
++    float outside = max(inside(z + 0.12 - ${COURT.baselineZ.toFixed(3)}, 0.01), max(inside(13.4 - z, 0.01), inside(14.1 - x, 0.01)));
++    // Outside the lines there was never more than one coat.
++    vec3 older = mix(mix(mix(top, coats[0], shown.x), coats[1], shown.y), coats[2], shown.z);
++    floorColor = mix(older * laneTone, stone, bareAt);
++    floorColor = mix(floorColor, mix(mix(top, coats[0], shown.x), stone, shown.y), outside);
++  } else if (vPatchShade == 0.0) floorColor = top;
 +`;
 +
 +const MATTER = RUBBER ? RUBBER_MATTER : /* glsl */ `
@@ -672,17 +702,15 @@ index 554ae53..8481720 100644
 +  top = mix(top, keyPaint, inKey);
 +  top *= laneTone * (1.0 + ${COATED ? '0.13' : '0.1'} * roller);
 +  vec3 floorColor = stone;
++  ${COATED ? COATS_SHOW : `
 +  if (vPatchShade == 0.0) {
 +    if (worn > 0.24) {
-+      ${COATED ? `// It peels along the strokes of the roller.
-+      Flakes f = flakesAt(vSpot * vec2(0.5, 1.0), FLAKE, widest);
-+      f.here.x *= 2.0;
-+      f.next.x *= 2.0;` : 'Flakes f = flakesAt(vSpot, FLAKE, widest);'}
++      Flakes f = flakesAt(vSpot, FLAKE, widest);
 +      floorColor = mix(coatOn(f.here, top, stone), coatOn(f.next, top, stone), f.share);
 +    } else {
 +      floorColor = top;
 +    }
-+  }
++  }`}
 +  floorColor *= 1.0 - 0.34 * seam * (1.0 - smoothstep(0.02, 0.09, widest));
 +  diffuseColor.rgb *= floorColor;
 +`;
@@ -720,7 +748,7 @@ index 554ae53..8481720 100644
  export const FRAGMENT_HEAD = /* glsl */ `
  #include <common>
  varying vec2 vSpot;
-@@ -95,8 +221,9 @@ const float RING = ${n(RING)};
+@@ -95,8 +249,9 @@ const float RING = ${n(RING)};
  
  ${PAINT_TOOLS}
  float wearAt(vec2 spot) {
@@ -731,7 +759,7 @@ index 554ae53..8481720 100644
  
  // How much court paint is left on a flake: 1 sound, 0.5 faded, 0 gone.
  float paintOn(vec3 flake) {
-@@ -105,6 +232,25 @@ float paintOn(vec3 flake) {
+@@ -105,6 +260,25 @@ float paintOn(vec3 flake) {
  }
  `;
  
@@ -757,7 +785,7 @@ index 554ae53..8481720 100644
  export const FRAGMENT_COLOR = /* glsl */ `
  #include <color_fragment>
  vec3 markLight = vec3(0.0);
-@@ -119,15 +265,19 @@ vec3 markLight = vec3(0.0);
+@@ -119,15 +293,19 @@ vec3 markLight = vec3(0.0);
  
    float worn = wearAt(vSpot);
    float paint = 1.0;
@@ -778,7 +806,7 @@ index 554ae53..8481720 100644
  
    float past = inside(BASE - 2.0 * HALF - z, px.y) * inside(z - TOP - 2.0 * HALF, px.y);
    float lines = stripe(x - WIDTH - HALF, HALF, px.x) * past;
-@@ -155,6 +305,7 @@ vec3 markLight = vec3(0.0);
+@@ -155,6 +333,7 @@ vec3 markLight = vec3(0.0);
    float onCourt = inside(BASE - z, px.y);
    lines = max(lines, stripe(arcSide, HALF, arcPx) * onCourt);
  
@@ -786,7 +814,7 @@ index 554ae53..8481720 100644
    float kept = 1.0;
    if (lines > 0.0) {
      // The first number is where the line is gone, the second where it is worn thin.
-@@ -163,11 +314,12 @@ vec3 markLight = vec3(0.0);
+@@ -163,11 +342,12 @@ vec3 markLight = vec3(0.0);
      Flakes f = flakesAt(vSpot, ${n(LINE_FLAKE)}, widest);
      vec2 left = mix(step(limits, f.here.zz), step(limits, f.next.zz), f.share);
      // Too far away to see single flakes: use their average.
@@ -801,7 +829,7 @@ index 554ae53..8481720 100644
      // Meters along the line from its top. Grows to the right.
      float along = bent
 diff --git a/src/render/court/ground.ts b/src/render/court/ground.ts
-index 80a3ade..3756bf2 100644
+index 80a3ade..8a36fd2 100644
 --- a/src/render/court/ground.ts
 +++ b/src/render/court/ground.ts
 @@ -7,10 +7,15 @@ import {
@@ -836,7 +864,7 @@ index 80a3ade..3756bf2 100644
 +const FACET_SHADE = NEW ? 0.012 : 0.075;
 +/** Everything ever rolled over this ground, the newest first. The last one is the first of all. */
 +const COATS: readonly number[] = COATED
-+  ? [0x9aa3b4, 0x5f9088, 0x4a6a86, 0x86a07a, 0x8d655d]
++  ? [0x94a2bc, 0x5c908c, 0xb0a589, 0, 0]
 +  : [WET ? 0x6d7f78 : 0x9fab9e, WET ? 0x55696a : 0x6d8a86, 0, 0, 0];
 +/** They ran out of the middle color at both ends. */
 +const ENDS = [0x6f8f63, 0xa8604a];
@@ -892,7 +920,7 @@ index 80a3ade..3756bf2 100644
 +
 +void LOOK;
 diff --git a/src/render/court/wear.ts b/src/render/court/wear.ts
-index 537df02..450d561 100644
+index 537df02..1217056 100644
 --- a/src/render/court/wear.ts
 +++ b/src/render/court/wear.ts
 @@ -1,6 +1,7 @@
@@ -945,10 +973,11 @@ index 537df02..450d561 100644
  
  /** Places where the asphalt was opened and closed again. Corners go around counterclockwise. */
 -export const PATCHES: readonly { corners: [number, number][]; shade: number }[] = [
-+export const PATCHES: readonly { corners: [number, number][]; shade: number }[] = RUBBER ? [] : [
-   // The trench from the winter the hot water pipe burst.
+-  // The trench from the winter the hot water pipe burst.
 -  { corners: [[2.35, 11.7], [2.75, 10.95], [9.55, 6.35], [9.55, 7.35], [3.15, 11.75]], shade: 0.8 },
-+  { corners: [[2.35, 11.7], [2.75, 10.95], ...(WIDE ? ([[16.05, 2.05], [16.05, 3.15]] as [number, number][]) : ([[9.55, 6.35], [9.55, 7.35]] as [number, number][])), [3.15, 11.75]], shade: 0.8 },
++export const PATCHES: readonly { corners: [number, number][]; shade: number }[] = RUBBER ? [] : [
++  // The trench from the winter the hot water pipe burst. Whoever rolled the last paint rolled it over that as well.
++  ...(COATED ? [] : [{ corners: [[2.35, 11.7], [2.75, 10.95], ...(WIDE ? ([[16.05, 2.05], [16.05, 3.15]] as [number, number][]) : ([[9.55, 6.35], [9.55, 7.35]] as [number, number][])), [3.15, 11.75]] as [number, number][], shade: 0.8 }]),
    { corners: [[-6.55, 3.15], [-5.05, 2.85], [-4.75, 4.0], [-5.0, 4.2], [-6.3, 4.35]], shade: 0.86 },
    { corners: [[1.75, -3.62], [3.7, -3.62], [3.65, -2.35], [1.9, -2.25]], shade: 0.88 },
    { corners: [[-9.55, -1.1], [-8.35, -1.3], [-8.2, 0.35], [-9.55, 0.5]], shade: 1.14 },
@@ -1079,7 +1108,7 @@ index 954adce..b3ea26b 100644
  }
 diff --git a/src/render/look.ts b/src/render/look.ts
 new file mode 100644
-index 0000000..62059a5
+index 0000000..4f426e9
 --- /dev/null
 +++ b/src/render/look.ts
 @@ -0,0 +1,46 @@
@@ -1089,7 +1118,7 @@ index 0000000..62059a5
 +const asked = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 +const given = (globalThis as { __look?: string }).__look;
 +/** On the page for the owner the name of the yard stands behind the #. */
-+const name = typeof location === 'undefined' ? '' : location.hash.slice(1);
++const [name = '', courtNamed, clockNamed, hoursNamed] = (typeof location === 'undefined' ? '' : location.hash.slice(1)).split('-');
 +const named = ['now', 'sun', 'paint', 'water', 'yard'].includes(name) ? name : null;
 +export const LOOK = (asked.get('look') ?? named ?? given ?? 'yard') as Look;
 +/** The court lies across in every try. */
@@ -1101,7 +1130,7 @@ index 0000000..62059a5
 +export const PICK = LOOK === 'yard';
 +/** Which court lies in the yard. The owner wants to pick it in Settings. */
 +export type CourtKind = 'coats' | 'old' | 'rain' | 'green';
-+export const COURT_KIND = (asked.get('court') ?? (LOOK === 'paint' || PICK ? 'coats' : LOOK === 'water' ? 'rain' : 'old')) as CourtKind;
++export const COURT_KIND = (asked.get('court') ?? courtNamed ?? (LOOK === 'paint' || PICK ? 'coats' : LOOK === 'water' ? 'rain' : 'old')) as CourtKind;
 +/** The court was painted with what was left over, more than once. */
 +export const COATED = COURT_KIND === 'coats';
 +/** New rubber, not a mark on it. */
@@ -1124,11 +1153,11 @@ index 0000000..62059a5
 +export const FULL = PICK && !asked.has('bare');
 +
 +/** Time of day at the first throw, in hours. The owner wants it to be the real one: `?clock=now`. */
-+const wanted = asked.get('clock');
++const wanted = asked.get('clock') ?? clockNamed;
 +const now = new Date();
 +export const START = wanted === 'now' ? now.getHours() + now.getMinutes() / 60 : Number(wanted ?? 17);
 +/** So many hours pass from the first throw to the last point. */
-+export const GAME_HOURS = Number(asked.get('hours') ?? 5);
++export const GAME_HOURS = Number(asked.get('hours') ?? hoursNamed ?? 5);
 diff --git a/src/render/mirror.ts b/src/render/mirror.ts
 new file mode 100644
 index 0000000..364ef97
@@ -1612,7 +1641,7 @@ index cfc230c..d11ff8a 100644
      ...curb(rng, [22.4, -23.2], [28, -23.2]),
 diff --git a/src/render/world/heaven.ts b/src/render/world/heaven.ts
 new file mode 100644
-index 0000000..78d5727
+index 0000000..6147a1d
 --- /dev/null
 +++ b/src/render/world/heaven.ts
 @@ -0,0 +1,265 @@
@@ -1657,7 +1686,7 @@ index 0000000..78d5727
 +
 +/** Clouds: turn, height and distance of the middle, half the width, how many heaps, how high they pile. */
 +const CLOUDS: Record<string, [number, number, number, number, number, number][]> = {
-+  evening: [[-20, 6.4, 470, 74, 8, 26], [15.5, 4.6, 480, 58, 7, 20], [38, 8.2, 460, 70, 8, 27], [-46, 9, 460, 66, 8, 28], [-4, 13.5, 420, 40, 6, 13], [27, 17, 420, 46, 6, 15], [-72, 12, 420, 60, 7, 24], [70, 12, 420, 60, 7, 24], [5, 33, 350, 40, 6, 11]],
++  evening: [[-24, 11.5, 460, 70, 9, 15], [15.5, 9.4, 470, 52, 7, 12], [38, 8.2, 460, 70, 8, 27], [-46, 9, 460, 66, 8, 28], [-4, 13.5, 420, 40, 6, 13], [27, 17, 420, 46, 6, 15], [-72, 12, 420, 60, 7, 24], [70, 12, 420, 60, 7, 24], [5, 33, 350, 40, 6, 11]],
 +  noon: [[-9, 3.6, 480, 84, 9, 44], [17, 6.6, 470, 62, 8, 31], [41, 5, 480, 78, 9, 38], [-37, 7.5, 460, 74, 9, 38], [3, 25, 350, 46, 6, 15], [-68, 9, 460, 70, 8, 32], [68, 10, 450, 70, 8, 32]],
 +  storm: [],
 +};
@@ -2125,10 +2154,10 @@ index 0c5a28e..c3fc90e 100644
    };
 diff --git a/src/render/world/things.ts b/src/render/world/things.ts
 new file mode 100644
-index 0000000..249ddf2
+index 0000000..e04a92d
 --- /dev/null
 +++ b/src/render/world/things.ts
-@@ -0,0 +1,566 @@
+@@ -0,0 +1,548 @@
 +import type { BufferGeometry } from 'three';
 +import type { Rng } from '../../sim/rng.ts';
 +import { box, cone, lump, merge, place, tube } from '../lowpoly.ts';
@@ -2307,31 +2336,13 @@ index 0000000..249ddf2
 +  return [place(merge(parts), { x, z, ry: turn })];
 +}
 +
-+/** A sofa, its rug and a floor lamp: whoever is outside anyway might as well sit down. */
-+export function parlor(f: Faces, lamps: Lamps, x: number, z: number, turn: number): BufferGeometry[] {
++/** A floor lamp somebody plugged in outside, so that the wardrobe can be seen in the evening. */
++export function floorLamp(f: Faces, lamps: Lamps, x: number, z: number, turn: number): BufferGeometry[] {
 +  const lamp = duskLamp(lamps, 0xffc27a, 0.95);
-+  const cloth = 0x8b6f86;
-+  const parts = [
-+    box(2.2, 0.3, 0.92, shade(cloth, 0.82), { y: 0.27 }, 0.05),
-+    box(0.92, 0.16, 0.74, cloth, { x: -0.47, y: 0.49, z: 0.07 }, 0.06),
-+    box(0.92, 0.16, 0.74, shade(cloth, 1.08), { x: 0.47, y: 0.49, z: 0.07 }, 0.06),
-+    box(2.2, 0.62, 0.22, shade(cloth, 0.92), { y: 0.66, z: -0.38, rx: -0.12 }, 0.05),
-+    box(0.22, 0.42, 0.92, shade(cloth, 0.88), { x: -1.16, y: 0.5 }, 0.05),
-+    box(0.22, 0.42, 0.92, shade(cloth, 0.88), { x: 1.16, y: 0.5 }, 0.05),
-+    box(0.7, 0.05, 0.9, 0xc7b795, { x: 0.62, y: 0.6, z: 0.06, rz: 0.03 }, 0.05),
-+    // The rug, in three colors.
-+    box(3, 0.02, 1.9, 0x8a4f42, { y: 0.03, z: 1.5 }),
-+    box(2.6, 0.02, 1.5, 0xc0a06a, { y: 0.04, z: 1.5 }),
-+    box(2.3, 0.02, 1.2, 0x57636e, { y: 0.05, z: 1.5 }),
-+    tube(0.16, 0.2, 0.06, 8, 0x55504b, { x: 1.75, y: 0.05, z: -0.1 }),
-+    tube(0.025, 0.025, 1.5, 5, 0x7a7067, { x: 1.75, y: 0.8, z: -0.1 }),
-+  ];
-+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
-+  const at = place(tube(0.17, 0.33, 0.38, 8, 0xe0c9a0, { x: 1.75, y: 1.68, z: -0.1 }), { x, z, ry: turn });
-+  f.add(at, { lamp, share: [1, 1, 1, 1] });
-+  f.wall(x + 1.75 * c - 0.1 * s, 0, z - 1.75 * s - 0.1 * c, turn);
++  f.add(place(tube(0.17, 0.33, 0.38, 8, 0xe0c9a0, { y: 1.68 }), { x, z, ry: turn }), { lamp, share: [1, 1, 1, 1] });
++  f.wall(x, 0, z, turn);
 +  lightPool(f, lamp, 0, 2.7, 3, 0.55);
-+  return [place(merge(parts), { x, z, ry: turn })];
++  return [place(merge([tube(0.16, 0.2, 0.06, 8, 0x55504b, { y: 0.05 }), tube(0.025, 0.025, 1.5, 5, 0x7a7067, { y: 0.8 })]), { x, z })];
 +}
 +
 +/** Paint of old window frames and boards: whatever each of them had where it came from. */
@@ -2764,7 +2775,7 @@ index 6eab9c7..62ebf86 100644
        if (i % 2) balconyBay(f, rng, bay);
 diff --git a/src/render/world/town.ts b/src/render/world/town.ts
 new file mode 100644
-index 0000000..804155a
+index 0000000..19ebe56
 --- /dev/null
 +++ b/src/render/world/town.ts
 @@ -0,0 +1,280 @@
@@ -2955,7 +2966,7 @@ index 0000000..804155a
 +  s.box(bx, bz, hill(-2.2, 296), 0.1, 26, 12, 8, 0xb39a84, 0xa58c78, 0x8d857a, 3, PLAIN);
 +
 +  // Bare floors, held up by columns, and the crane that brings the next one.
-+  for (const [turn, away, floors] of [[61, 292, 7], [-64, 300, 8], [-21.5, 318, 6]] as const) {
++  for (const [turn, away, floors] of [[61, 292, 7], [-64, 300, 8]] as const) {
 +    const [x, z] = place(turn, away);
 +    const foot = hill(turn, away);
 +    const yaw = -turn * RAD + 0.12;
@@ -3187,7 +3198,7 @@ index f4ca240..fc06d96 100644
      this.homes.update(dt);
      this.cat.update(dt);
 diff --git a/src/render/world/yard.ts b/src/render/world/yard.ts
-index 648b676..b59cb5f 100644
+index 648b676..ef3e4f8 100644
 --- a/src/render/world/yard.ts
 +++ b/src/render/world/yard.ts
 @@ -3,6 +3,10 @@ import { Rng } from '../../sim/rng.ts';
@@ -3241,13 +3252,13 @@ index 648b676..b59cb5f 100644
 +  if (FULL) {
 +    props.push(
 +      ...things.trolleybus(f, lamps, -18.2, -12.9, 1.34),
-+      ...things.loft(new Rng(4), -12.4, -15.2, 0.35),
-+      ...things.springs(-7.6, -16.4, 0.16),
++      ...things.loft(new Rng(4), -14.2, -17.4, 0.4),
++      ...things.springs(-5.2, -18.6, 0.12),
 +      ...things.goal(8.6, -19.6, -0.28),
-+      ...things.wardrobe(f, lamps, 12.3, -13.8, -0.32),
-+      ...things.parlor(f, lamps, 16.4, -11.2, -0.5),
++      ...things.wardrobe(f, lamps, 18.4, -10.6, -0.62),
++      ...things.floorLamp(f, lamps, 20.6, -10.1, -0.6),
 +      ...things.podium(12.7, -7.8, -0.35),
-+      ...things.garden(f, lamps, new Rng(12), 24.4, -15.6, -0.5),
++      ...things.garden(f, lamps, new Rng(12), 26.6, -14.2, -0.62),
 +      quilt.posts,
 +      ...colony.still,
 +    );
@@ -3263,7 +3274,7 @@ index 648b676..b59cb5f 100644
      swing.seats,
    ];
 +  if (FULL) {
-+    const clear: readonly (readonly [x: number, z: number, r: number])[] = [[-18.2, -12.9, 5.6], [-12.4, -15.2, 1.9], [-7.6, -15.6, 2.3], [8.6, -19.6, 2.4], [12.3, -13.4, 2.2], [16.4, -10.4, 2.6], [12.7, -7.8, 1.3], [24.4, -15.6, 4.8], [18.8, -20.6, 3]];
++    const clear: readonly (readonly [x: number, z: number, r: number])[] = [[-18.2, -12.9, 5.6], [-14.2, -17.4, 1.9], [-5.2, -17.8, 2.3], [8.6, -19.6, 2.4], [18.4, -10.2, 2.2], [12.7, -7.8, 1.3], [26.6, -14.2, 4.8], [18.8, -20.6, 3]];
 +    const free = (x: number, z: number): boolean => clear.every(([cx, cz, r]) => Math.hypot(x - cx, z - cz) > r);
 +    loose.push(
 +      quilt.cloth,

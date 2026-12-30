@@ -15,6 +15,13 @@ const POSES = {
   gapr: [[0.2, 4.3, 16.6], [38, 6, -90], 18],
   gaplr: [[9.3, 4.3, 14.5], [-42, 6, -75], 22],
   gaprl: [[-9.3, 4.3, 14.5], [46, 6, -90], 22],
+  // For the plan: one picture per piece.
+  psky: [[0.6, 4.3, 14], [-1, 13, -60], 36],
+  ptown: [[-2, 12, 20], [6, 9, -90], 26],
+  pfull: [[0, 13.5, 27], [0, 0, 4.4], 38],
+  pfloor: [[-6.8, 3.6, 15.4], [1.6, 0, 5.2], 34],
+  psideL: [[4, 4.3, 12], [-15.5, 2.1, -14], 26],
+  psideR: [[-6, 4.3, 12.5], [21, 2, -12], 24],
   zbus: [[0.2, 4.3, 16.6], [-17, 1.6, -12], 11],
   zloft: [[0.2, 4.3, 16.6], [-11, 1.6, -15], 9],
   zsprings: [[0.2, 4.3, 16.6], [-7.4, 1.4, -16], 8],
@@ -36,7 +43,7 @@ const POSES = {
     const [view, hour = '0'] = item.split('@');
     await page.evaluate(async ([pose, h]) => {
       const hour = window.__hour;
-      hour.fixed = true; hour.value = h;
+      if (hour) { hour.fixed = true; hour.value = h; }
       const a = window.elevenFloors;
       const c = a.stage.rig.camera;
       c.position.set(...pose[0]); c.fov = pose[2]; c.updateProjectionMatrix(); c.lookAt(...pose[1]);
