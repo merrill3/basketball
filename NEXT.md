@@ -105,6 +105,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   each person, looks only. Ideas shown, none picked: Zlata hugs it, Marko stands on it, Ihor punts it over the fence,
   Halyna steers it like a wheel, Ostap holds it out in one hand, Vasyl sits on it.
 
+- README win table measured on the release candidate (500 games a number): every level is harder than the one before
+  for everybody. Ihor is clearly harder than the old table said: 35 % on Medium, 14 % on Hard. Ostap on Hard 18 %.
+  For the difficulties step.
+- The pause shows the frames per second in a corner: useful for the phone audit, odd for a player afterwards.
+
 ## Seen in real games and still open
 
 - The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
