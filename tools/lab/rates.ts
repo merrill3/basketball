@@ -1,6 +1,6 @@
 // How often the scripted player wins, scores and gets blocked when opponents put their hands up this often. Run: npx tsx tools/lab/rates.ts 0.5 200 ostap,zlata
 import type { PersonId } from '../../src/config.ts';
-import { LEVELS, TACTICS } from '../../src/config.ts';
+import { HANDS_UP, LEVELS, TACTICS } from '../../src/config.ts';
 import { BODIES } from '../../src/sim/body.ts';
 import { Opponent } from '../../src/sim/opponent.ts';
 import { tuningOf } from '../../src/levels.ts';
@@ -9,6 +9,8 @@ import { ScriptedPlayer } from '../scripted-player.ts';
 
 const [chance = '0.5', games = '200', people = 'tymko,vasyl,marko,lesia,zlata,ostap'] = process.argv.slice(2);
 TACTICS.handsUp.chance = Number(chance);
+if (process.env.REACH) (HANDS_UP.lane as any).reach = +process.env.REACH;
+if (process.env.LANE) HANDS_UP.lane.slow = Number(process.env.LANE);
 const n = Number(games);
 for (const who of people.split(',') as PersonId[]) {
   const row = LEVELS.map((level) => {

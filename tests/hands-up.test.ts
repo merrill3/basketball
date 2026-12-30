@@ -4,7 +4,7 @@ import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
 import { contestLevel } from '../src/sim/shooting.ts';
 import type { GameEvent } from '../src/sim/types.ts';
-import { has, liveGame, play, shootWith } from './support/court.ts';
+import { has, liveGame, play, put, shootWith } from './support/court.ts';
 
 /** When player 0 goes up in these tests. */
 const SHOOTS = 0.6;
@@ -132,5 +132,49 @@ describe('hands up', () => {
     expect(changed).toBeCloseTo(HANDS_UP.change, 1);
     play(game, 1);
     expect(game.players[1].high).toBe(1);
+  });
+
+  describe('with wide arms', () => {
+    /** Player 0 runs from in front of player 1, who stands on guard or not, and has this top speed on the way. */
+    const runs = (guards: boolean, stick: { moveX: number; moveZ: number }, miss = 0): number => {
+      const game = liveGame({ me: [0, 6], foe: [0, 4.8] });
+      play(game, 0.3, undefined, () => ({ shoot: guards }));
+      let far = 0;
+      const { x, z } = game.players[0].pos;
+      play(game, 0.6, () => stick, (g, i) => {
+        // The arms are wide already, and stay in front.
+        if (guards) g.players[1].high = 0;
+        if (i === 0) g.players[1].armsMiss = miss;
+        put(g, 1, g.players[0].pos.x, g.players[0].pos.z - 1.2);
+        return { shoot: guards };
+      });
+      far = Math.hypot(game.players[0].pos.x - x, game.players[0].pos.z - z);
+      return far;
+    };
+    const across = { moveX: 1, moveZ: 0 };
+
+    it('slow a dribbler who goes across in front of them', () => {
+      expect(runs(true, across)).toBeLessThan(runs(false, across) * 0.85);
+    });
+
+    it('do nothing against somebody who backs off', () => {
+      const back = { moveX: 0, moveZ: 1 };
+      expect(runs(true, back)).toBeCloseTo(runs(false, back), 1);
+    });
+
+    it('miss for a moment after a crossover on the beat', () => {
+      expect(runs(true, across, HANDS_UP.lane.missed)).toBeCloseTo(runs(false, across), 1);
+    });
+
+    it('do not bother a shot more than no guard at all', () => {
+      const pressure = (high: number): number => {
+        const game = liveGame({ me: [0, 5], foe: [0, 4] });
+        Object.assign(game.players[1], { hands: 1, high });
+        return contestLevel(game.players[0], game.players[1]);
+      };
+      const game = liveGame({ me: [0, 5], foe: [0, 4] });
+      expect(pressure(0)).toBeCloseTo(contestLevel(game.players[0], game.players[1]));
+      expect(pressure(1)).toBeGreaterThan(pressure(0) * 1.1);
+    });
   });
 });

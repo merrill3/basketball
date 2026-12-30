@@ -883,8 +883,15 @@ export const HANDS_UP = {
   /** Seconds until the hands are all the way up, and until they are down again. */
   rise: 0.18,
   fall: 0.14,
-  /** Top speed with the hands up, as a share of a run. Nobody sprints like that. */
+  /** Top speed on guard, as a share of a run, with the arms high and with the arms wide. Nobody sprints like that. */
   speed: 0.7,
+  speedWide: 1,
+  /**
+   * Wide arms in the way of a dribbler who goes past or across: how near in meters, fading out over the second number, and
+   * the share of their speed it costs. Going back is free, and so are a spin and a shoulder. A crossover on the beat makes
+   * the arm miss for this many seconds; any other is shorter.
+   */
+  lane: { reach: 1.6, fade: 0.35, slow: 0.35, missed: 0.6 },
   /** Share of the pressure on a shot that counts with raised hands and feet on the ground: see CONTEST.standing. */
   standing: 0.74,
   /** Share of the bend of the knees that is left for the jump, see JUMP.gather: the push toward the ball still takes a moment. */
@@ -1351,8 +1358,8 @@ export const TACTICS = {
   finishThumb: [0.02, 0.08] as [number, number],
   /** It only shows off a crossover with more stamina than this. */
   showStamina: 40,
-  /** It puts its hands up for a dribbler this near, this close to the hoop and slower than this, in m/s, so often. */
-  handsUp: { near: 1.6, range: 7.2, slow: 1.8, chance: 0.5 },
+  /** On guard against a dribbler this near and this close to the hoop, so often, for as long as it is the one nearer to the hoop. */
+  handsUp: { near: 1.6, range: 7.2, chance: 0.25 },
   /** Time it takes to swing the stick around to a new direction. */
   stickTime: 0.045,
 };

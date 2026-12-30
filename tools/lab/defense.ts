@@ -55,8 +55,11 @@ function lab(name: string, id: string, level: string, skill: any, opt: any) {
 }
 if (process.env.FOE) TACTICS.handsUp.chance = +process.env.FOE;
 if (process.env.STAND) HANDS_UP.standing = +process.env.STAND;
+if (process.env.REACH) (HANDS_UP.lane as any).reach = +process.env.REACH;
+if (process.env.LANE) (HANDS_UP.lane as any).slow = +process.env.LANE;
+if (process.env.WIDE) (HANDS_UP as any).speedWide = +process.env.WIDE;
 if (process.env.SPEED) HANDS_UP.speed = +process.env.SPEED;
 const cases: any = {
-  slow: [SLOW, {}], good: [GOOD, {}], slowNoHelp: [SLOW, { help: false }], hold: [SLOW, { hold: 0.72 }], chase: [SLOW, { chase: true }], both: [SLOW, { hold: 0.72, chase: true }], slowBack: [{ ...SLOW, room: 0.6 }, {}], slowFar: [{ ...SLOW, room: 1.2 }, {}], sees: [{ ...SLOW, eyes: 0.1 }, {}], seesBack: [{ ...SLOW, eyes: 0.1, room: 0.6 }, {}], holdBack: [{ ...SLOW, room: 0.6 }, { hold: 0.72 }], goodHold: [GOOD, { hold: 0.72 }], slowAimed: [{ ...SLOW, aim: 0 }, {}], quickUnaimed: [{ ...SLOW, eyes: 0.22, swing: 0.06, look: 0.1 }, {}], slowBlindYaw: [SLOW, { fixedYaw: true }],
+  slow: [SLOW, {}], good: [GOOD, {}], slowNoHelp: [SLOW, { help: false }], hold: [SLOW, { hold: 0.72 }], chase: [SLOW, { chase: true }], both: [SLOW, { hold: 0.72, chase: true }], slowBack: [{ ...SLOW, room: 0.6 }, {}], slowFar: [{ ...SLOW, room: 1.2 }, {}], sees: [{ ...SLOW, eyes: 0.1 }, {}], seesBack: [{ ...SLOW, eyes: 0.1, room: 0.6 }, {}], holdBack: [{ ...SLOW, room: 0.6 }, { hold: 0.72 }], goodHold: [GOOD, { hold: 0.72 }], guard: [SLOW, { hold: 0.72, guard: true }], goodGuard: [GOOD, { hold: 0.72, guard: true }], slowAimed: [{ ...SLOW, aim: 0 }, {}], quickUnaimed: [{ ...SLOW, eyes: 0.22, swing: 0.06, look: 0.1 }, {}], slowBlindYaw: [SLOW, { fixedYaw: true }],
 };
 for (const c of (only ?? 'slow,good,slowNoHelp').split(',')) for (const [id, lv] of [['tymko', 'easy'], ['lesia', 'medium'], ['ostap', 'hard']].filter((x) => !process.argv[4] || x[0] === process.argv[4]) as any) lab(c, id, lv, ...(cases[c] as [any, any]));

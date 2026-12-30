@@ -39,7 +39,7 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
   const behind = behindOf(shooter.shot?.kind ?? null, defender.airborne);
   const { near, front } = coverOf(shooter.pos.x, shooter.pos.z, defender.pos.x, defender.pos.z, behind);
 
-  const standing = lerp(CONTEST.standing, HANDS_UP.standing, defender.hands);
+  const standing = lerp(CONTEST.standing, HANDS_UP.standing, defender.hands * defender.high);
   let hands: number = standing;
   if (defender.action === 'stumble' || defender.action === 'steal') hands *= 0.35;
   else if (defender.airborne) {

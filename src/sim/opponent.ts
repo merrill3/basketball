@@ -1055,18 +1055,18 @@ export class Opponent {
     }
 
     this.maybeSteal(me, seen, gap);
-    this.raise(seen, gap, d, canHold);
+    this.raise(me, seen, gap, d, canHold);
   }
 
   /**
-   * Hands up against somebody who stands in front of it within range, and down again once they get going.
+   * On guard against somebody in front of it within range, and off again once they are past or away.
    * A press at a shot is a jump, and it cannot have meant one before it has seen the shot: so it only begins
    * while the dribbler really has the ball and is not going up.
    */
-  private raise(seen: Sight, gap: number, d: number, canHold: boolean): void {
-    const { near, range, slow, chance } = TACTICS.handsUp;
+  private raise(me: PlayerState, seen: Sight, gap: number, d: number, canHold: boolean): void {
+    const { near, range, chance } = TACTICS.handsUp;
     const more = this.handsUp ? 1.3 : 1;
-    const right = gap < near * more && d < range && Math.hypot(seen.vx, seen.vz) < slow * more && !seen.needsClear;
+    const right = gap < near * more && d < range && hoopDistance(me.pos) < d && !seen.needsClear;
     // Taken down again too soon, it would be a tap, and that is a jump.
     if (this.handsUp && this.clock < this.handsFrom + HANDS_UP.tap + 0.04) return;
     if (!right) this.handsUp = this.weighedHands = false;

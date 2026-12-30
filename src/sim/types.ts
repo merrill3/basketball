@@ -261,8 +261,12 @@ export interface PlayerState {
   held: { shoot: boolean; steal: boolean; crossover: boolean };
   /** 0..1: how far a defender's hands are up. They stay up through the jump that follows. */
   hands: number;
-  /** 0..1: where a defender's arms go: 0 low and out to both sides against a drive, 1 high against a shot. Only a picture so far. */
+  /** 0..1: where a defender's arms go: 0 low and out to both sides against a drive, 1 high against a shot. */
   high: number;
+  /** 0..1: how much a defender's wide arm is in the way of this dribbler right now. */
+  hindered: number;
+  /** Seconds that a defender's arms still miss after a crossover on the beat. */
+  armsMiss: number;
   /** Jump is held for that, for how many seconds, and how many are left in which having let go of it still becomes a jump. */
   raising: boolean;
   raisedFor: number;
