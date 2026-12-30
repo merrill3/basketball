@@ -40,8 +40,10 @@ One step at a time, with a version to play after each.
   layup right under the edge of the board the ball is held down and then pops up about 25 cm in one step (rare).
 - The buttons change their word often: the small one about twice a second, the big one almost once, and many words
   last under 0.3 s (measured with the scripted player, not a thumb). Gameplay brings the owner a plan.
-- The season tests sit on a knife's edge: three times in one day a small change moved a win rate just over a limit
-  (Zlata, Lesia, Ostap). They need more games or bands from a large measurement. One decision for all of them.
+- Season tests: when a result is outside its band, the test plays on to 600 games and judges those (the owner said
+  yes; gameplay builds it). Measured on 600 games each, the speed cap changes nobody's win rate by more than 1.5 points.
+- For the audit: `games-lesia`, `games-ostap` and `games-tymko` replay opponents that the season files already cover.
+- Only if softer shot timing stays: Lesia's floor would go from 48 to 45, a real loosening that needs the owner's yes.
 
 - The scoreboard on the backboard: a ball just over the board passes through it. On an upright phone close to the
   hoop your score can be cut off at the edge, and a timing word and "Loose ball" can touch.
