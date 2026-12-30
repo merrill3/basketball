@@ -13,10 +13,12 @@ One step at a time, with a version to play after each.
 
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
-the day. **Going live: the owner said yes on 30 December ("Lets go with the release!")** to the frozen version, game code of
-8505d9c; checked by look and interface as an installed app. The characters session moves main.
-Not part of it: dribbling steps 2 and 3, the full court, and practice (the owner: "Go out without it, practice in
-the next one").
+the day. **Live since 30 December:** main is at 61e7868 (frozen game code 8505d9c), published with all tests green. Nobody
+has seen the live address itself yet; the owner looks on their phone.
+
+**Next release, in this order unless the owner says otherwise:** dribbling step 2, the shoulder fake (built, a4b1682
+on claude/gameplay, to be combined and checked first); practice, Shooting first; the full court lying across;
+celebrations with the ball; ball and leg in crossovers. Also now due: the audit on the owner's real phone.
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
 by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
