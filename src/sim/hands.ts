@@ -533,9 +533,9 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
       const holds = smooth((t - from) / 0.2) * (1 - smooth((t - pulls) / (1 - pulls)));
       forward = lerp(forward, SPIN.hip.forward, holds);
       side = lerp(side, SPIN.hip.side * p.handSide, holds);
-      // A bounce lands ahead of the feet, not on them.
+      // A bounce lands ahead of the feet, not on them, and is out there before it gets down to the knees.
       const crosses = p.spinCross && t < SPIN.crossUntil ? 1 - Math.abs(p.handSide) ** 4 : 0;
-      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), back ? 0 : Math.max(s, crosses));
+      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), back ? 0 : Math.max(smooth(s / 0.65), crosses));
     }
     // The height of a bounce is that of the hand already.
     up = (BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s)) / size;
