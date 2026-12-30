@@ -6,6 +6,7 @@ import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Chalk } from './court/chalk.ts';
 import { Gallery } from './court/gallery.ts';
+import { Scuffs } from './court/scuffs.ts';
 import { Court } from './court/court.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
@@ -26,6 +27,7 @@ export class Scene implements Stage {
   private readonly court = new Court();
   private readonly chalk = new Chalk();
   private readonly gallery = new Gallery();
+  private readonly scuffs = new Scuffs();
   private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Rival, Character>();
@@ -61,6 +63,7 @@ export class Scene implements Stage {
       this.crowd.group,
       this.court.group,
       this.gallery.group,
+      this.scuffs.mesh,
       this.chalk.mesh,
       this.you.group,
       this.foe.group,
@@ -167,6 +170,7 @@ export class Scene implements Stage {
     this.rig.react(events);
     this.rig.update(view, dt);
     this.gallery.update(view, events, gameDt);
+    this.scuffs.update(view, events, gameDt);
     this.chalk.update(view, events, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
   }
 

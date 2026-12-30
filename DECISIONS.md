@@ -363,6 +363,8 @@ are in [`src/config.ts`](src/config.ts).
   octopus in goal. It lies beside the paint, because in the middle both players stand in front of it. It is gone soon
   after play begins, so that the words for your shots have the floor to themselves.
 - The small ones beside the court show whom you have beaten. The level does not matter.
+- A stumble after your crossover scrapes a streak into the paint, as long as they slide, and it stays for the game. Only
+  yours count, so the court remembers your best moves. The streaks are pale: dark ones looked like shadows.
 - The circle for the timing is only there in practice, and it fades. On Easy it would teach the circle, which is gone on Medium.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.

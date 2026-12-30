@@ -173,6 +173,8 @@ your knees already bent for a jump. For a taller player that arm is longer.
 Everybody painted something of their own on the court. You see it as a game begins, until play wears it away.
 Once you have beaten somebody, at any level, a small one stays beside the court for good.
 
+When your crossover makes them stumble, their shoes scrape the paint off the court. The streaks stay until the game is over.
+
 Easy, Medium and Hard change how fast they see things, how well they judge them and how steady
 their hands are. Their body, their moves and their favorites stay the same, so a hard Tymko is
 still Tymko. Nobody gets faster, taller or luckier.
