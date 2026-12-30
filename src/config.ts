@@ -1273,6 +1273,8 @@ export const RULES = {
   checkHold: 1.2,
   /** A game with a clock ends with the play before, if there would be less than this left: too little for any shot. */
   tooShort: 0.7,
+  /** Whoever wins with the ball in their hands throws it up and out behind them: to the side, up and toward the hoop, in m/s. */
+  winnersThrow: [2.6, 7.6, -1.6],
   /** A ball nobody reaches for this long goes back to the offense. */
   deadBallTime: 7,
 };

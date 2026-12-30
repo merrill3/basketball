@@ -450,9 +450,26 @@ export class Game {
       this.phase = 'over';
       this.phaseTime = 0;
       this.events.push({ type: 'over', winner: this.winner });
+      this.letGo(this.winner);
       return;
     }
     this.startCheck(this.nextOffense);
+  }
+
+  /** Nobody dribbles through their own celebration: the winner throws the ball up, the loser drops it. */
+  private letGo(winner: PlayerId): void {
+    const { ball } = this;
+    if (ball.owner === null || this.players[ball.owner].shot) return;
+    const p = this.players[ball.owner];
+    const [side, up, back] = RULES.winnersThrow;
+    if (p.id === winner) set(ball.vel, side, up, back);
+    else set(ball.vel, p.vel.x, 0, p.vel.z);
+    set(ball.spin, 0, 0, 0);
+    ball.owner = null;
+    ball.shot = null;
+    ball.inNet = false;
+    ball.freeTime = 0;
+    p.holding = false;
   }
 
   /* ---------------------------------------------------------------- */
