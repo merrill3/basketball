@@ -128,9 +128,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 
 - Running to one side with the ball in the hand on the other side, the near leg passes through the ball for a few
   pictures (after a Cross with the stick held on: 201 of 288 clips). Old, and in the release. Looks only. Also: in about half
-  of the crossovers the ball touches a leg, and in about 1 of 10 it goes through one for a frame or a few. One small
-  joint piece after the release: characters let the leg make way, gameplay puts the ball a little farther out in
-  front, with steals measured.
+  of the crossovers the ball touches a leg, and in about 1 of 10 it goes through one for a frame or a few. Characters' half is built
+  and combined: when running on, the near leg makes way (ball through a leg in 48 of 1152 staged clips, was 106). The
+  Cross itself is unchanged (47 of 288 clips, 1 to 3 pictures long): it happens sooner than a foot can move. A number
+  for gameplay, not hurried, since it may make steals easier: `front` in hands.ts with middle .46 and bend 8.
 
 - In games on the clock the time left is small digits above the big shot clock, too small on a phone; the owner
   missed it altogether. They keep it as it is for now. Idea: in clock games the time left is the big number.
