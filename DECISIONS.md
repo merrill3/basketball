@@ -525,3 +525,5 @@ are in [`src/config.ts`](src/config.ts).
   it: any sooner, and the right answer to the shot would still count as a jump at the fake.
 - Marko is the most muscular, by the owner's word, and of three builds (gymnast, sprinter, wrestler) they picked the gymnast: shoulders, arms
   and back over a narrow waist. `shape/man.ts` builds a strong man's body from a few values. The jersey is tucked in, or it hides the back.
+- Ostap is a weightlifter: thick everywhere, a strong belly, the tank hanging over it. You are a fit all-rounder, less than Marko. Only Marko
+  tucks the shirt in, so the three are told apart from behind too.

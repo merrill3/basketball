@@ -21,20 +21,22 @@ export interface Man {
   thigh: number;
   calf: number;
   neck: number;
+  /** A strong belly, how far it stands out, in meters. */
+  belly?: number;
   /** How much the muscles of belly and back show. */
   cut: number;
 }
 
-const trunk = ({ back: lats, waist, hips, chest, seat, neck }: Man): Girth[] => [
+const trunk = ({ back: lats, waist, hips, chest, seat, neck, belly = 0 }: Man): Girth[] => [
   { y: 0.85, width: hips * 0.95, front: 0.09, back: 0.108 },
   { y: 0.89, width: hips * 0.99, front: 0.1, back: 0.121 * seat },
   { y: 0.93, width: hips, front: 0.104, back: 0.13 * seat },
   { y: 0.975, width: hips * 0.985, front: 0.105, back: 0.128 * seat },
-  { y: 1.03, width: hips * 0.94, front: 0.104, back: 0.112 },
-  { y: 1.09, width: hips * 0.35 + waist * 0.63, front: 0.103, back: 0.097 },
-  { y: 1.15, width: waist, front: 0.102, back: 0.092 },
-  { y: 1.22, width: waist * 0.85 + lats * 0.16, front: 0.104, back: 0.098 },
-  { y: 1.3, width: waist * 0.4 + lats * 0.6, front: 0.111, back: 0.113 },
+  { y: 1.03, width: hips * 0.94, front: 0.104 + belly * 0.6, back: 0.112 },
+  { y: 1.09, width: hips * 0.35 + waist * 0.63, front: 0.103 + belly * 0.95, back: 0.097 },
+  { y: 1.15, width: waist, front: 0.102 + belly, back: 0.092 },
+  { y: 1.22, width: waist * 0.85 + lats * 0.16, front: 0.104 + belly * 0.8, back: 0.098 },
+  { y: 1.3, width: waist * 0.4 + lats * 0.6, front: 0.111 + belly * 0.4, back: 0.113 },
   { y: 1.38, width: lats * 0.96, front: 0.112 + 0.006 * chest, back: 0.13 },
   { y: 1.45, width: lats, front: 0.108 + 0.006 * chest, back: 0.137 },
   { y: 1.52, width: 0.182, front: 0.097, back: 0.13 },

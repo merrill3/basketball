@@ -8,6 +8,7 @@ import type { Slice } from './limbs.ts';
 import { skinOf } from './limbs.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Paint, Sculpt, Skin } from './sculpt.ts';
+import { number } from './torso.ts';
 
 /** The body of one person, from the hips to the throat, and how their clothes are cut. Meters on a body 1.92 m tall. */
 export interface Figure {
@@ -25,7 +26,7 @@ export interface Figure {
   /** Lower edge, the dip of the neckline in front, the height under the arm, and how far out the straps sit. */
   bra: { low: number; neck: number; side: number; strap: number };
   /** A sleeveless jersey instead, with a V at the neck and tucked into the shorts: how loose it is, and the color of its collar. */
-  jersey?: { loose: number; trim: number; /** The armholes have an edge of that color too, for bare arms. */ armholes?: boolean };
+  jersey?: { loose: number; trim: number; /** The armholes have an edge of that color too, for bare arms. */ armholes?: boolean; /** It hangs over the shorts instead of being tucked in. */ hangs?: boolean };
   /** Upper edge of the waistband, the hem, how loose the legs are at the hip and at the hem, and the thigh in them. */
   shorts: { waist: number; hem: number; ease: number; flare: number; /** How much higher the hem is on the outer side. */ rise?: number };
   /** A short pleated skirt over them: its hem, and how far it stands off there. */
@@ -50,7 +51,7 @@ const DEGREE = Math.PI / 180;
 /** Where a collar meets the slope of the neck: height, and half the width there. */
 const COLLAR = { y: 1.632, half: 0.085 };
 /** Cloth over cloth, and shorts over the thigh, are drawn this far in front, in meters. */
-const OVER = { band: 0.012, bra: 0.012, shorts: 0.02 };
+const OVER = { band: 0.012, bra: 0.012, shorts: 0.02, hem: 0.06 };
 
 export function figure(sculpt: Sculpt, outfit: Outfit, own: Figure): void {
   const bare = hills(own.shape);
@@ -150,7 +151,7 @@ function bridge(body: Form, turn: number, waist: number): (y: number) => number 
 }
 
 /** Falls from the chest to the waistband instead of clinging to every hollow, and bunches up a little above it. */
-function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: Figure, { loose, trim, armholes }: NonNullable<Figure['jersey']>, body: Form): void {
+function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark, number: digits }: Outfit, own: Figure, { loose, trim, armholes, hangs: free }: NonNullable<Figure['jersey']>, body: Form): void {
   const TURNS = turnsOf(sculpt, own);
   const { low, neck } = own.bra;
   /** The collar: a V in front, straight as seen from there, and close to the neck at the sides and behind. */
@@ -166,12 +167,18 @@ function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: 
     return [turn, { top: to, trim: 0.015 - 0.009 * smooth((to - 1.59) / 0.035) }];
   }));
   // Cloth does not follow the body back in below the chest: it hangs from there to the waistband. The same behind, over the small of the back.
-  const hangs = new Map(TURNS.map((turn) => [turn, bridge(body, turn, own.shorts.waist)]));
+  const hangs = new Map(TURNS.map((turn) => [turn, bridge(body, turn, free ? low : own.shorts.waist)]));
   /** `share` goes from the hem to the trim, and `up` from there to the edge. */
   const row = (share: number, off = 0, up = 0) => (turn: number): Corner => {
     const { top, trim: wide } = collar.get(turn)!;
     const y = low + (top - wide - low) * share + wide * up;
     const c = Math.cos(turn);
+    if (free) {
+      // From the chest straight down past the waistband, a little wider at the hem.
+      const wave = sculpt.fine ? 0.004 * Math.sin(turn * 5 + 0.8) * smooth((1.2 - y) / 0.2) + 0.003 * Math.sin(turn * 7 + y * 24) * smooth((1.3 - y) / 0.12) : 0;
+      const near = smooth((1.02 - share) / 0.13);
+      return { ...body.at(turn, y, 0.005 + (loose + hangs.get(turn)!(y) * 0.7 + 0.014 * smooth((1.14 - y) / 0.12) + wave) * near + off), over: OVER.bra + OVER.hem * smooth((1.16 - y) / 0.14) };
+    }
     const hang = hangs.get(turn)!(y) * (c > 0 ? 0.55 * smooth((c - 0.1) / 0.45) : 0.4 * smooth((-c - 0.3) / 0.5));
     const bunch = 0.007 * Math.exp(-(((y - own.shorts.waist - 0.026) / 0.02) ** 2));
     const fold = sculpt.fine ? 0.0035 * Math.sin(turn * 7 + y * 26) * smooth((1.3 - y) / 0.12) + 0.0025 * Math.sin(Math.abs(turn) * 3 - y * 38) * smooth((1.36 - y) / 0.1) : 0;
@@ -184,12 +191,16 @@ function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: 
     const turn = Math.abs(TURNS[column] + Math.PI / TURNS.length);
     return turn > 78 * DEGREE && turn < 105 * DEGREE ? dark : cloth;
   };
-  const rows = [...steps.map((t) => row(t)), ...(sculpt.rough ? [] : [row(1, 0.002, 0.1), row(1, 0.0025, 0.55), row(1, 0.002, 1), row(1, -0.007, 0.8)])];
-  sculpt.skin(rows.map((r) => TURNS.map(r)), rows.map((_, i) => (i < steps.length ? panel : i < rows.length - 1 ? trim : dark)), {
+  /** A free hem is turned under, so the cloth has a thickness. */
+  const hem = free && !sculpt.rough ? [row(0.09, -0.014), row(0.004, -0.006), row(0)] : [];
+  const rows = [...hem, ...steps.map((t) => row(free && !t ? 0.026 : t)), ...(sculpt.rough ? [] : [row(1, 0.002, 0.1), row(1, 0.0025, 0.55), row(1, 0.002, 1), row(1, -0.007, 0.8)])];
+  sculpt.skin(rows.map((r) => TURNS.map(r)), rows.map((_, i) => (i < hem.length ? (i < hem.length - 1 ? dark : trim) : i < hem.length + steps.length ? panel : i < rows.length - 1 ? trim : dark)), {
     across: 1, every: 1, soft: 0.7, hollows: 0.9,
     tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - (own.under ?? 1.325)) / 0.035) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
   });
-  if (!armholes || sculpt.rough) return;
+  if (sculpt.rough) return;
+  if (digits) number(sculpt, digits, trim, rows.slice(hem.length, hem.length + steps.length).map((r) => TURNS.map(r)));
+  if (!armholes) return;
   // A band around each armhole, a little wider than the arm that comes out of it.
   for (const s of [-1, 1]) {
     const ring = (size: number, off: number): Corner[] => Array.from({ length: 22 }, (_, i) => {
