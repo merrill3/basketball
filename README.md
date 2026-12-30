@@ -242,7 +242,7 @@ The arc is 6.75 m from the hoop.
 | Marko | 94% | 67% | 52% |
 | Lesia | 94% | 62% | 42% |
 | Zlata | 91% | 72% | 44% |
-| Ihor | 92% | 53% | 21% |
+| Ihor | 94% | 51% | 21% |
 | Ostap | 96% | 60% | 25% |
 
 All these games finished, in 2.4 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
