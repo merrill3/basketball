@@ -120,6 +120,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   For the difficulties step.
 - The pause shows the frames per second in a corner: useful for the phone audit, odd for a player afterwards.
 
+- Running to one side with the ball in the hand on the other side, the near leg passes through the ball for a few
+  pictures (after a Cross with the stick held on: 201 of 288 clips). Old, and in the release. Looks only. Characters
+  with gameplay, after the release.
+
 ## Seen in real games and still open
 
 - The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
