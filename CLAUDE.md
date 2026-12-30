@@ -94,7 +94,7 @@ of the game, and nobody notices.
 - Guard (hold the big button on defense) stays.
 - During a game the display belongs to the yard: scores and clock on one old electronic scoreboard on the
   backboard, words in worn chalk on the court. On the glass only stamina, Pause, the buttons and one short line.
-- Softer or harder, Zlata stays strong for now.
+- Zlata stays strong for now.
 - Strong stealing does not come back by accident.
 
 A session that hears a new decision from the owner sends it to the orchestrator, who writes it here.
