@@ -59,8 +59,8 @@ Hold it upright or sideways. The controls appear by themselves.
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
 The two strokes of chalk in the corner pause the game: you see it from straight above, exactly as it stood. **How to play** and
-**Settings** are one tap from there and lead back to the same game. Settings also show, very small, how
-many pictures per second the game reached on your device.
+**Settings** are one tap from there and lead back to the same game. The pause also shows, very small, how
+many pictures per second the game reaches on your device.
 
 ### On both
 
