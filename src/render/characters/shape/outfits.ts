@@ -3,6 +3,7 @@ import { PALETTE } from '../../palette.ts';
 import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
+import { ZLATA } from './zlata.ts';
 
 /** You, or whoever stands across from you. */
 export type Look = 'you' | Rival;
@@ -305,7 +306,6 @@ export const OUTFITS: Record<Look, Outfit> = {
     neck: 0.9,
     muscle: 0.85,
     bust: true,
-    narrow: 0.008,
     jaw: 0.87,
     eyes: 1.2,
     brows: 0.8,
@@ -322,11 +322,7 @@ export const OUTFITS: Record<Look, Outfit> = {
     shorts: 0x2f3438,
     shortsCut: 0.86,
     shortsStripe: PALETTE.foe,
-    socks: [
-      { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
-      { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
-    ],
-    shoes: { upper: 0x2f3438, sole: CHALK, accent: PALETTE.foe },
+    ...ZLATA,
   },
 
   // Halyna: straight from the last round of the day, in the road vest and the gloves for the trolley ropes.

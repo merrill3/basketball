@@ -7,17 +7,19 @@ import { BONE } from '../../src/render/characters/bones.ts';
 import { Character } from '../../src/render/characters/character.ts';
 import { OUTFITS } from '../../src/render/characters/shape/outfits.ts';
 import { bodyOf } from '../../src/render/characters/shape/body.ts';
-import { ZLATA } from './zlata-versions.ts';
+import { DRAFTS } from './drafts.ts';
+import { PRIZES } from '../../src/config.ts';
+import { Game } from '../../src/sim/game.ts';
 import { ViewBuffer } from '../../src/render/view.ts';
 import { liveGame, shootWith } from '../../tests/support/court.ts';
 
 const DT = 1 / 60;
 const today = { ...OUTFITS };
-/** `zlata/carved` is Zlata in one of the versions that are not in the game. Gives back the plain name. */
+/** `lesia/new` is Lesia in one of the drafts that are not in the game. Gives back the plain name. */
 function dressed(name) {
   const [person, version] = name.split('/');
   if (!version && OUTFITS[person] === today[person]) return person;
-  OUTFITS[person] = version ? { ...today[person], ...ZLATA[version] } : today[person];
+  OUTFITS[person] = version ? { ...today[person], ...DRAFTS[person][version] } : today[person];
   stage.neighbors.delete(person);
   return person;
 }
@@ -41,6 +43,8 @@ const MOMENTS = {
   wide: { offense: 'other', gap: 1.9, seconds: 0.8, actor: () => ({ shoot: true, moveX: 0.6 }), other: () => ({ moveX: 0.6 }) },
   slide: { offense: 'other', gap: 2, seconds: 0.7, actor: () => ({ moveX: 1 }), other: () => ({ moveX: 1 }) },
   dunk: { offense: 'actor', gap: 9, seconds: 0.3, from: 6.5, actor: (g, t, id) => ({ moveZ: -1, sprint: true, shoot: t > 0.35 }), then: (p) => p.shotKind !== null && p.shotProgress > 0.8 && p.y > 0.2 },
+  // What they do with the ball after a win, this long after they have it.
+  prize: { offense: 'actor', seconds: 2.5, prize: true },
   // Right in front of the people at the fence, so that the two ways of drawing can be compared.
   crowd: { offense: 'other', gap: 9, seconds: 1.5, dead: true, from: -1.2 },
 };
@@ -66,6 +70,20 @@ function step(time) {
   stage.update(at.view, events, DT, DT);
 }
 
+/** They have just won, and it is one of the games in which they fetch the ball. */
+function prized(who, id) {
+  for (let seed = 1; ; seed++) {
+    const game = new Game({ seed, bodies: [BODIES.you, BODIES[id === 0 ? 'tymko' : who]], prizes: [PRIZES.you, PRIZES[id === 0 ? 'tymko' : who]] });
+    Object.assign(game.players[id].pos, { x: 1, y: 0, z: 3 });
+    Object.assign(game.players[1 - id].pos, { x: -1, y: 0, z: 5 });
+    game.ball.owner = id;
+    game.score[id] = 11;
+    Object.assign(game, { winner: id, phase: 'dead', phaseTime: 0, deadLength: 0 });
+    for (let k = 0; k < 200 && game.phase !== 'over'; k++) game.step([idleInput(), idleInput()]);
+    if (game.prize) return game;
+  }
+}
+
 /** Puts somebody into a moment. `seconds` plays on longer or shorter than usual. */
 export function pose(person, name, seconds) {
   person = dressed(person);
@@ -80,7 +98,7 @@ export function pose(person, name, seconds) {
   const ball = moment.offense === 'actor' ? id : 1 - id;
   spots[1 - ball] = gap > 8 ? [-6.5, 1] : [0, z - gap];
   if (gap <= 8) { spots[ball][1] += gap / 2; spots[1 - ball][1] += gap / 2; }
-  const game = liveGame({ seed: 5, offense: ball, me: spots[0], foe: spots[1], who: ['you', id === 0 ? 'tymko' : person] });
+  const game = moment.prize ? prized(id === 0 ? 'you' : person, id) : liveGame({ seed: 5, offense: ball, me: spots[0], foe: spots[1], who: ['you', id === 0 ? 'tymko' : person] });
   game.shotClock = 12;
   if (moment.dead) {
     game.ball.owner = null;
@@ -91,6 +109,7 @@ export function pose(person, name, seconds) {
   }
   at = { game, moment, id, views: new ViewBuffer(game), view: null };
   at.views.capture(game);
+  if (moment.prize) for (let i = 0; i < 1200 && at.game.prize?.stage !== 'show'; i++) step(0);
   let t = 0;
   const end = seconds ?? moment.seconds;
   for (; t < end - 1e-6; t += DT) step(t);

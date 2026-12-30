@@ -32,6 +32,20 @@ export interface Face {
   wide?: boolean;
 }
 
+/** From the ears up every head is alike: height, half width, reach to the front and to the back. */
+const CROWN: readonly Row[] = [
+  [1.785, 0.0755, 0.095, 0.101],
+  [1.81, 0.077, 0.0965, 0.106],
+  [1.835, 0.077, 0.0985, 0.108],
+  [1.86, 0.0745, 0.0965, 0.107],
+  [1.885, 0.066, 0.086, 0.098],
+  [1.902, 0.051, 0.066, 0.08],
+  [1.914, 0.024, 0.032, 0.04],
+];
+type Row = readonly [y: number, width: number, front: number, back: number];
+/** A head with its own jaw and cheeks, from the chin to the ears. */
+export const heads = (jaw: readonly Row[]): Girth[] => [...jaw, ...CROWN].map(([y, width, front, back]) => ({ y, width, front, back, square: 0.9 }));
+
 /** Degrees from the nose. Close together in front, where the features are. */
 const TURNS = [0, 3, 6, 9, 12.5, 16.5, 21, 26.5, 33, 41, 50, 60, 72, 86, 102, 120, 140, 160, 180];
 /** The same with a wide chisel. */
