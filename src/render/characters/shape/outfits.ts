@@ -3,7 +3,11 @@ import { PALETTE } from '../../palette.ts';
 import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
+import type { Crop } from './crop.ts';
 import { LESIA } from './lesia.ts';
+import { MARKO } from './marko.ts';
+import { OSTAP } from './ostap.ts';
+import { YOU } from './you.ts';
 import { ZLATA } from './zlata.ts';
 
 /** You, or whoever stands across from you. */
@@ -64,6 +68,7 @@ export interface Outfit {
   figure?: Figure;
   portrait?: Face;
   coiffure?: Coiffure;
+  crop?: Crop;
 
   shirt: number;
   shirtDark: number;
@@ -136,6 +141,7 @@ export const OUTFITS: Record<Look, Outfit> = {
     ],
     shoes: { upper: 0x5a4030, sole: CHALK, accent: PALETTE.you },
     headband: CHALK,
+    ...YOU,
   },
 
   // The practice bot: a dummy from a shop window, pale all over, in a borrowed shirt.
@@ -259,6 +265,7 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: 0x2a2526, top: 0.62 },
     ],
     shoes: { upper: CHALK, sole: 0x2a2526, accent: PALETTE.foe },
+    ...MARKO,
   },
 
   // Lesia: ready for anything, down to the knee pads.
@@ -422,5 +429,6 @@ export const OUTFITS: Record<Look, Outfit> = {
     ],
     shoes: { upper: 0x2f2a2b, sole: 0x8c7a66, accent: PALETTE.foe },
     tapedFingers: CHALK,
+    ...OSTAP,
   },
 };

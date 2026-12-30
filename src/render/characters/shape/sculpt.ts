@@ -12,6 +12,8 @@ export interface Corner {
   skin: Skin;
   /** Loose cloth is drawn this far in front, in meters, so what it covers cannot poke through. */
   over?: number;
+  /** A second paint on this corner: red, green, blue, and its share. */
+  dye?: readonly [r: number, g: number, b: number, share: number];
 }
 
 /** A cross-section, as points around its middle: x to the right, z to the back, sizes around 1. */
@@ -53,6 +55,8 @@ export interface Detail {
   hollows?: number;
   /** How much blood shows through the skin, 0..1. */
   flush?: (at: Readonly<Corner>) => number;
+  /** A second paint that runs over into the first, as a beard does on a cheek: how much of it there is, 0..1. */
+  dye?: { color: number; share: (at: Readonly<Corner>) => number };
 }
 
 /** One color, or one for each face around the band. */
@@ -117,7 +121,9 @@ export class Sculpt {
   protected corner(p: Corner, nx: number, ny: number, nz: number, tone = 1, flush = 0): void {
     this.positions.push(p.x, p.y, p.z);
     this.normals.push(nx, ny, nz);
-    this.colors.push(color.r * tone, color.g * tone * (1 - FLUSH.green * flush), color.b * tone * (1 - FLUSH.blue * flush));
+    const [r, g, b, share] = p.dye ?? [0, 0, 0, 0];
+    const mix = (from: number, to: number): number => (from + (to - from) * share) * tone;
+    this.colors.push(mix(color.r, r), mix(color.g, g) * (1 - FLUSH.green * flush), mix(color.b, b) * (1 - FLUSH.blue * flush));
     this.overs.push(p.over ?? 0);
     for (let i = 0; i < 4; i++) {
       this.bones.push(p.skin[i]?.[0] ?? 0);

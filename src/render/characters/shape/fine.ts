@@ -1,5 +1,6 @@
 import type { Matrix4 } from 'three';
-import { IcosahedronGeometry, Matrix3, Vector3 } from 'three';
+import { Color, IcosahedronGeometry, Matrix3, Vector3 } from 'three';
+import { clamp01 } from '../../../sim/vec.ts';
 import type { Corner, Detail, Ends, Paint, Skin } from './sculpt.ts';
 import { Sculpt, middleOf } from './sculpt.ts';
 
@@ -39,7 +40,7 @@ export class FineSculpt extends Sculpt {
   override skin(
     rings: readonly Corner[][],
     paints: readonly Paint[],
-    { start, end, across = ACROSS, every = RINGS.every, soft = SOFT, relief, tone, flush, hollows = 1 }: Ends & Detail = {},
+    { start, end, across = ACROSS, every = RINGS.every, soft = SOFT, relief, tone, flush, dye, hollows = 1 }: Ends & Detail = {},
   ): readonly Corner[][] {
     const wide = rings.map((r) => around(r, across));
     const grid: Fine[][] = [];
@@ -70,6 +71,11 @@ export class FineSculpt extends Sculpt {
     shadeHollows(grid, hollows);
     if (tone) for (const ring of grid) for (const p of ring) p.tone *= tone(p, p.turn);
     if (flush) for (const ring of grid) for (const p of ring) p.flush = Math.min(1, flush(p));
+
+    if (dye) {
+      const { r, g, b } = new Color(dye.color);
+      for (const ring of grid) for (const p of ring) p.dye = [r, g, b, clamp01(dye.share(p))];
+    }
 
     let stroke = 1;
     const face = (a: Fine, b: Fine, c: Fine, paint: number): void => {

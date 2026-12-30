@@ -821,7 +821,7 @@ export const STANCES = {
     chest: [0, 0.1, 0.02],
     nod: 0.3,
     feet: [0.15, 0.02, 0.22],
-    arms: { hand: [-0.02, -0.475, 0.0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
+    arms: { hand: [0.025, -0.455, 0.0], elbow: [1, 0, -0.55], twist: 1.3, bend: -0.5, curl: 0.35 },
   }, stand),
 
   /** Tymko waves with the whole arm. */

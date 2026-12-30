@@ -20,7 +20,7 @@ import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
 /** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
-const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.7, 0.5] };
+const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.7, 0.2] };
 const DIM_TIME = 0.5;
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
