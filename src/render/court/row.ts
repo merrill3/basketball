@@ -1,4 +1,4 @@
-import { PRACTICE, SHOT } from '../../config.ts';
+import { PRACTICE, ROUND, SHOT } from '../../config.ts';
 import type { Part, Try } from '../../sim/types.ts';
 import { clamp01, lerp } from '../../sim/vec.ts';
 import { RING } from './ground-shader.ts';
@@ -28,7 +28,7 @@ const LATE = [0.36, 0.2] as const;
 const OFF: Record<Part, Record<'early' | 'late', readonly [from: number, over: number]>> = {
   shooting: { early: [SHOT.perfectWindow, 0.12], late: [SHOT.perfectWindow, 0.12] },
   // A fake comes a second and more before the shot.
-  defense: { early: [0.2, 0.5], late: [0.15, 0.2] },
+  defense: { early: [-ROUND.defense.good[0], 0.5], late: [ROUND.defense.good[1], 0.2] },
 };
 /** The row bends out and in along its way, in meters and in bends for each radian, so that nobody takes it for one more line of the court. */
 const WAVE = 0.2;
