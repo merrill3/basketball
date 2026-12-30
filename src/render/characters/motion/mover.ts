@@ -146,7 +146,7 @@ export class Mover {
     leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1,
     split: 0, splitBy: 0, splitIn: 0,
     cut: null,
-    cutIn: 0, insideX: false, insideZ: false,
+    cutIn: 0, beside: false, ballX: 0, ballZ: 0, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
   private landing = 0;
@@ -349,6 +349,9 @@ export class Mover {
     g.insideZ = plays && me.wantZ * Math.sign(me.z - (m.units.baselineZ + m.units.topZ) / 2) < OVER;
     // The left foot lands while the right hand pushes the ball down, and the other way round.
     g.beat = me.dribblePhase + (me.ballHand > 0 ? 0 : 0.5);
+    g.beside = me.dribbling && me.action === 'free' && me.flourish === null && me.handSide * me.ballHand > 0.9;
+    g.ballX = m.view.ball.x - me.x;
+    g.ballZ = m.view.ball.z - me.z;
     g.beatLength = me.dribbling && me.action === 'free' ? me.speed * me.dribblePeriod : 0;
   }
 
