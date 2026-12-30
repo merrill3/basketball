@@ -26,13 +26,14 @@ const SHOTS_PER_ANGLE = 400;
 const GAMES_PER_JOB = 10;
 
 const CONDITIONS: [string, Omit<LabShot, 'distance'>][] = [
-  ['Perfect timing, open', {}],
+  ['At the very top, open', {}],
+  ['0.05 s late, still perfect, open', { timingError: 0.0499 }],
   ['0.09 s early, open', { timingError: -0.09 }],
   ['0.09 s late, open', { timingError: 0.09 }],
   ['0.18 s early, open', { timingError: -0.18 }],
   ['0.18 s late, open', { timingError: 0.18 }],
-  ['Perfect timing, contested', { contest: 0.5 }],
-  ['Perfect timing, smothered', { contest: 0.9 }],
+  ['At the very top, contested', { contest: 0.5 }],
+  ['At the very top, smothered', { contest: 0.9 }],
   ['0.09 s late, contested', { timingError: 0.09, contest: 0.5 }],
 ];
 
@@ -124,10 +125,10 @@ function printShots(answers: Answer[]): void {
   );
   const shots = SHOTS_PER_ANGLE * ANGLES.length;
   console.log(`Jump shots that go in, by distance (${shots} shots each; the arc is at ${COURT.arcRadius} m)\n`);
-  console.log(`${''.padEnd(28)}${DISTANCES.map((d) => pad(`${d} m`, 8)).join('')}`);
+  console.log(`${''.padEnd(36)}${DISTANCES.map((d) => pad(`${d} m`, 8)).join('')}`);
   CONDITIONS.forEach(([name], row) => {
     const line = DISTANCES.map((_, column) => pad(`${Math.round(cells.get(`${row}:${column}`)!)}%`, 8));
-    console.log(`${name.padEnd(28)}${line.join('')}`);
+    console.log(`${name.padEnd(36)}${line.join('')}`);
   });
 }
 

@@ -48,18 +48,19 @@ are in [`src/config.ts`](src/config.ts).
 - After the tap the run goes on without the stick, because the thumb now picks the dunk. So a tap on Dunk
   cannot be taken back any more by turning away: pulling back gives a reverse dunk.
 - To lay it up instead, stop sprinting. The button says which one you get.
-- Perfect means within 0.05 s of the top. Just outside it a shot is at once a good deal
-  worse, and it does not shrug off a defender any more. Before, almost perfect was as good.
-  With somebody close to you, which is most of the time, perfect goes in at least twice as often.
-- From beyond the arc even an open, perfect shot misses four times in ten.
+- Perfect means within 0.05 s of the top, and for a jump shot it is only a word: you shot well. The chance falls smoothly
+  with timing, distance and the defender, without a step at the edge of perfect or at the arc, and a hand in the face
+  bothers a perfect shot as much as any other. Before, a perfect one from inside was next to sure, and that felt like a
+  switch and not like basketball.
+- How high the curve is: open and at the very top 77, 66 and 45 in 100 from 3, 4.5 and 7 m. That is above what good players
+  make in real games, because no thumb hits the very top every time. Bad timing costs more than it does in real life,
+  or timing would hardly matter.
+- Layups, floaters and hooks keep their step for now.
 - The results count dunks, layups, shots from mid-range and shots from outside on their own.
 - Stamina never changes your aim. It limits sprinting, and a dunk needs a little.
 - After a jump shot the shooter watches the ball for 0.4 s before chasing it.
 - Shooters cannot catch their own shot unless it has hit something.
 - A ball from behind the board cannot go through it.
-- A shot let go 0.09 s off the top of the jump goes in 28 instead of 16 times in 100 from 4.5 m, late and unguarded, for
-  both players. Before, a thumb that was almost right felt the same as one that was wrong. A first try gave 38, and
-  that felt too easy, so this is halfway. A perfect one is worth what it was, and still a clear step above.
 
 ## Defense
 

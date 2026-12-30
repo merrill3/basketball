@@ -89,8 +89,7 @@ export interface Aim {
 
 /**
  * How far off the aim is. Only three things count: timing, distance and how
- * closely the shooter is guarded. A perfect release is a step above any other:
- * nothing is off about it, and it shrugs off a part of the pressure. The result is a miss distance at the rim;
+ * closely the shooter is guarded. The result is a miss distance at the rim;
  * the ball's flight and bounces decide the rest.
  */
 export function aimFor(
@@ -103,10 +102,12 @@ export function aimFor(
   if (kind === 'dunk') {
     return { drift: 0, spread: 0.012 + FINISH.dunkContestError * contest };
   }
-  const { offStep, perfectNerve } = kind === 'jumper' ? SHOT : FINISH;
+  if (kind === 'jumper') return jumperAim(distance, timingError, contest);
+
+  // Near the hoop a perfect release is a step above any other: nothing is off about it, and it shrugs off a part of the pressure.
   const perfect = timingOf(timingError, kind, form) === 'perfect';
-  const beyond = perfect ? 0 : Math.abs(timingError) - perfectWindowOf(kind, form) + offStep;
-  const pressure = contest * (perfect ? perfectNerve : 1);
+  const beyond = perfect ? 0 : Math.abs(timingError) - perfectWindowOf(kind, form) + FINISH.offStep;
+  const pressure = contest * (perfect ? FINISH.perfectNerve : 1);
   const direction = timingError < 0 ? 1 : -1;
   if (form === 'floater' || form === 'hook') {
     const of = form === 'hook' ? HOOK : FLOATER;
@@ -116,23 +117,26 @@ export function aimFor(
       spread: Math.hypot(base, beyond * 0.7, of.contestError * pressure),
     };
   }
-  if (kind === 'layup') {
-    const base = form === 'reverse' ? REVERSE.baseError : FINISH.baseError;
-    return {
-      drift: direction * Math.min(0.5, beyond * FINISH.timingDrift),
-      spread: Math.hypot(base, beyond * 0.4, FINISH.contestError * pressure),
-    };
-  }
-  const reach = clamp(distance / COURT.arcRadius, 0.25, 1.4);
-  const base =
-    SHOT.baseError +
-    SHOT.errorPerMeter * distance +
-    SHOT.longRangeErrorPerMeter * Math.max(0, distance - SHOT.longRange);
-  const guarded = SHOT.contestError * pressure * (0.65 + 0.35 * reach);
-  const mistimed = beyond * SHOT.timingScatter * (0.6 + 0.4 * reach);
-  const drift = beyond * SHOT.timingDrift + beyond * beyond * SHOT.timingDriftGrowth;
+  const base = form === 'reverse' ? REVERSE.baseError : FINISH.baseError;
   return {
-    drift: direction * Math.min(SHOT.timingDriftMax, drift) * (0.55 + 0.45 * reach),
+    drift: direction * Math.min(0.5, beyond * FINISH.timingDrift),
+    spread: Math.hypot(base, beyond * 0.4, FINISH.contestError * pressure),
+  };
+}
+
+/**
+ * A jump shot has no steps anywhere: every hundredth of a second, every meter and every hand counts a little. "Perfect"
+ * is only the name for the top of that curve. It says that you shot well, not that the ball goes in.
+ */
+function jumperAim(distance: number, timingError: number, contest: number): Aim {
+  const off = Math.abs(timingError);
+  const reach = clamp(distance / COURT.arcRadius, 0.25, 1.4);
+  const base = SHOT.baseError + SHOT.farError * (distance / COURT.arcRadius) ** 4;
+  const guarded = SHOT.contestError * contest * (0.65 + 0.35 * reach);
+  const mistimed = off * SHOT.timingScatter * (0.6 + 0.4 * reach);
+  const drift = off * SHOT.timingDrift + off * off * SHOT.timingDriftGrowth;
+  return {
+    drift: (timingError < 0 ? 1 : -1) * Math.min(SHOT.timingDriftMax, drift) * (0.55 + 0.45 * reach),
     spread: Math.hypot(base, guarded, mistimed),
   };
 }
