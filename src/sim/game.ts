@@ -1271,7 +1271,8 @@ export class Game {
     const { shot } = p;
     if (!shot) {
       const last = this.ball.shot;
-      if (last?.kind === 'dunk' && last.shooter === p.id && !last.blocked) coast(p, STEP, FINISH.ringGrip);
+      // Blocked or not: nobody flies on through the net.
+      if (last?.kind === 'dunk' && last.shooter === p.id) coast(p, STEP, FINISH.ringGrip);
       return;
     }
     if (!input.shoot) shot.letGo = true;

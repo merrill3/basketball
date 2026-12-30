@@ -56,7 +56,7 @@ class Figure {
 
 /** Shorter and taller than anybody so far, so that whoever comes next fits in between. */
 const SHORT = bodyOf({ ...BUILDS.you, height: 1.7, mass: 64 });
-const TALL = bodyOf({ ...BUILDS.you, height: 2.08, mass: 110 });
+const TALL = bodyOf({ ...BUILDS.you, height: 2.08, mass: 110, arms: 1.05 });
 let bodies: readonly [Body, Body] = [USUAL_BODY, USUAL_BODY];
 
 /** A game in play between the two bodies of this round. */

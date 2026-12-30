@@ -10,7 +10,7 @@ const at = (x: number, y: number, z: number): Readonly<Vector3> => new Vector3(x
 
 /**
  * The joints of a body 1.92 m tall that stands straight, arms hanging, facing
- * -z. Meters. All four players share it, so they all have the same reach.
+ * -z. Meters. Everybody shares it, and is then drawn at their own height: see motion/units.ts.
  * Joints that come in pairs are given for the right side.
  */
 export const JOINT = {

@@ -408,6 +408,10 @@ body[data-screen='paused'] :is(#pad, #pause) {
       flex: 1;
     }
 
+    .neighbor .size {
+      display: none;
+    }
+
     .neighbor {
       grid-template-columns: auto auto 1fr;
       column-gap: 8px;

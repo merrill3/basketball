@@ -40,7 +40,7 @@ const HOOK = 0.05;
 const REACT = 24;
 const GRAB = 42;
 /** From the shoulder to the middle of the palm of a stretched arm. */
-const REACH = LENGTH.upperArm + LENGTH.forearm + LENGTH.palm - 0.01;
+const reachOf = (m: Moment): number => (LENGTH.upperArm + LENGTH.forearm) * m.units.arms + LENGTH.palm - 0.01;
 /** And this much farther with the shoulder pushed up. */
 const SHRUG = 0.1;
 /** The room an arm leaves around the middle of a head, in meters. */
@@ -398,7 +398,7 @@ export class Hands {
         if (this.sinceSwat === 0) {
           this.swatAt.copy(m.ball).sub(shoulder);
           this.swatAt.y = Math.max(BLOCK.lowest, this.swatAt.y);
-          this.swatAt.setLength(Math.min(this.swatAt.length() - m.units.ball, REACH + SHRUG));
+          this.swatAt.setLength(Math.min(this.swatAt.length() - m.units.ball, reachOf(m) + SHRUG));
         }
         const through = Math.min(1, this.sinceSwat / THROUGH.time);
         goal.copy(this.swatAt);
@@ -534,7 +534,7 @@ function passHead(to: Vector3, m: Moment): void {
   if (along < 0.2 || far >= HEAD_ROOM) return;
   // Over it rather than around it.
   elbow.divideScalar(Math.max(0.01, far)).setY(elbow.y + 0.6).normalize();
-  to.addScaledVector(elbow, (HEAD_ROOM - far) / along).clampLength(0, REACH + SHRUG);
+  to.addScaledVector(elbow, (HEAD_ROOM - far) / along).clampLength(0, reachOf(m) + SHRUG);
 }
 
 const stillStanding = (m: Moment): boolean => Math.hypot(m.velocity.x, m.velocity.z) < 0.5;

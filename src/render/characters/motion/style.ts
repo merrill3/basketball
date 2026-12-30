@@ -2,7 +2,7 @@ import type { Look } from '../shape/outfits.ts';
 import { SHOWS } from './shows.ts';
 import type { Show } from './shows.ts';
 
-/** What makes one player's way of moving their own. Only the picture: speed, reach and timing are the same for everybody. */
+/** What makes one player's way of moving their own. Only the picture: speed and reach come from their body, see src/sim/body.ts. */
 export interface Style {
   /** Seconds the shooting arm stays up after the landing of a jump shot. */
   hold: number;

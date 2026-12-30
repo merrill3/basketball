@@ -1,4 +1,4 @@
-import { BALL, COURT, HOOP, SIM } from '../../../config.ts';
+import { BALL, BLOCK, COURT, HOOP, SIM } from '../../../config.ts';
 import type { Body } from '../../../sim/body.ts';
 
 /**
@@ -9,6 +9,8 @@ import type { Body } from '../../../sim/body.ts';
 export interface Units {
   /** How large the figure is drawn. A length in the figure times this is a length in the world. */
   scale: number;
+  /** How much longer their arms are than the height explains. */
+  arms: number;
   ball: number;
   ringHeight: number;
   ringRadius: number;
@@ -34,6 +36,7 @@ export function unitsFor(me: Body, foe: Body): Units {
   const s = me.size;
   return {
     scale: s,
+    arms: me.arm / (BLOCK.arm * s),
     ball: BALL.radius / s,
     ringHeight: HOOP.rimHeight / s,
     ringRadius: HOOP.rimRadius / s,

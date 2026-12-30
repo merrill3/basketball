@@ -113,6 +113,17 @@ describe('height and weight on the court', () => {
     expect(pushed('ostap', 'tymko')).toBeLessThan(1.5);
   });
 
+  it('moves set feet as well, but only when somebody stronger leans on them, and less', () => {
+    const lean = (who: Who): number => {
+      const game = liveGame({ offense: 1, me: [0, 5.6], foe: [0, 6.32], who: ['you', who] });
+      play(game, 1.5, () => ({}), () => ({ moveZ: -1 }));
+      return 5.6 - game.players[0].pos.z;
+    };
+    expect(lean('ostap')).toBeGreaterThan(0.2);
+    expect(lean('ostap')).toBeLessThan(0.45);
+    for (const who of ['bot', 'lesia', 'tymko'] as const) expect(lean(who), who).toBeLessThan(0.1);
+  });
+
   it('moves a light one farther with a shoulder than a heavy one', () => {
     expect(shoveOf(ostap, tymko)).toBeGreaterThan(shoveOf(you, tymko));
     expect(shoveOf(you, tymko)).toBeGreaterThan(1);

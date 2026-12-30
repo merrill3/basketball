@@ -134,7 +134,7 @@
   }
 
   .neighbor {
-    grid-template: var(--row) auto / 54px auto 1fr;
+    grid-template: var(--row) auto / 54px auto 1fr auto;
     padding: 0 var(--edge);
   }
 
@@ -144,6 +144,15 @@
 
   .neighbor :is(.name, .level) {
     align-self: center;
+  }
+
+  /* Here is room for everybody's size at once. */
+  #people .neighbor .size {
+    display: block;
+    grid-row: 1;
+    grid-column: 4;
+    align-self: center;
+    padding: 0;
   }
 
   .neighbor .note {

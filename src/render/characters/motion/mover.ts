@@ -198,6 +198,7 @@ export class Mover {
     }
     const turn = this.turnAround(me.yaw, dt) + mood.spin;
     m.read(me, foe, view, turn, dt);
+    body.growArms(m.units.arms);
     this.lastX = me.x;
     this.lastZ = me.z;
     this.lastTime = view.time;

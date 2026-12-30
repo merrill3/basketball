@@ -1,7 +1,7 @@
 {
   "name": "Eleven Floors",
   "short_name": "Eleven Floors",
-  "description": "One-on-one street basketball between two apartment blocks. First to eleven, win by two.",
+  "description": "One-on-one street basketball between two apartment blocks. First to eleven wins.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

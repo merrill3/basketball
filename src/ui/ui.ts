@@ -55,8 +55,6 @@ const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, Arro
 function describe(person: PersonId): HTMLElement {
   const card = PEOPLE[person];
   const box = make('span', 'neighbor');
-  const note = make('span', 'note');
-  note.append(make('span', 'size', sizeOf(person)), ' ', card.note);
   box.append(
     make('span', 'floor big', String(card.floor)),
     ' ',
@@ -64,7 +62,9 @@ function describe(person: PersonId): HTMLElement {
     ' ',
     make('span', 'level', card.level),
     ' ',
-    note,
+    make('span', 'size', sizeOf(person)),
+    ' ',
+    make('span', 'note', card.note),
   );
   return box;
 }

@@ -33,18 +33,18 @@ export const PEOPLE: Record<PersonId, OpponentCard> = {
     name: 'Tymko',
     floor: 2,
     level: 'Easy',
-    note: 'Light on his feet, easy to fool.',
+    note: 'Light, easy to push',
   },
   lesia: {
     name: 'Lesia',
     floor: 6,
     level: 'Medium',
-    note: 'Quick hands, quick feet, no dunks.',
+    note: 'Quick, never dunks',
   },
   ostap: {
     name: 'Ostap',
     floor: 11,
     level: 'Hard',
-    note: 'Long arms that block. Slow to turn.',
+    note: 'Blocks, turns slowly',
   },
 };

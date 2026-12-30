@@ -100,7 +100,7 @@ are in [`src/config.ts`](src/config.ts).
 - Taking the ball away was the easiest way to win: one press after the other got six steals a game from Ostap. Now a hand
   has to come a little closer, and a dribbler who faces you keeps more of the ball to themselves. The same presses get about two.
   In return the opponents reach more often, and wait for a moment when the ball is open. How often that works depends on you:
-  Ostap gets about three a game from somebody who strolls around in front of him, and less than one from somebody who goes at once
+  Ostap gets about three a game from somebody who strolls around in front of them, and less than one from somebody who goes at once
   or shields the ball. Lesia and Tymko get fewer. Nobody reaches in the first third of a second after the check.
 - A fancy dribble is only a little easier to steal than a plain one, and players begin one only with the defender out of reach.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
@@ -199,15 +199,32 @@ are in [`src/config.ts`](src/config.ts).
 - Nobody blocks a ball through the ring and the net any more, whatever the shot was.
 - Lesia likes the floater and the reverse, Ostap the euro step, Tymko rarely does any of them.
 
+## Height and weight
+
+- Everybody has a height, a weight and a few talents (`BUILDS`), and speed, jump, reach, strength and breath
+  follow from them by one formula for all. You are of the usual size, 1.92 m and 88 kg, so your own
+  timing did not change.
+- Taller means higher hands for a shot, a block, a rebound and a dunk, and longer arms. In return the ball
+  bounces higher and is easier to steal.
+- Heavier means harder to push and a stronger shoulder. In return it takes longer to start, stop and turn,
+  a jump gets less high for the same talent, and a sprint costs more breath.
+- Top speeds differ by 5% at most. In life it is more, but defense in this game lives from two players
+  who run about equally fast. Weight shows in starting and stopping instead.
+- Somebody stronger who leans on you moves you, even with your feet set, but then more slowly. Somebody weaker does not.
+- Dunking takes a hand well above the ring. Lesia does not get there, so they lay the ball up.
+- A hand that gets above the ball bothers a shot more, and one that stays below it bothers it less, by a quarter at most.
+- A figure is drawn by scaling the whole body. The mover then sees the world in lengths of that body,
+  so hands, feet and ball still meet at any height. Longer arms are drawn longer.
+
 ## How they look
 
 - All four players are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
   muscles, folds in the cloth, a nose, lips and eyelids, single fingers and laces.
-- Proportions are those of real people 1.92 m tall. `tests/fine-figure.test.ts` measures neck,
+- Proportions are those of real people, 1.92 m tall before each one is brought to their own height. `tests/fine-figure.test.ts` measures neck,
   shoulders, arms, knees and calves in centimeters and compares them with what people have.
 - Everyone has a build of their own: Tymko is a thin teenager, Lesia an athlete with narrower
-  shoulders and softer features, Ostap broad and heavy. All are equally tall and reach equally
-  far, because the game counts on that.
+  shoulders and softer features, Ostap broad and heavy. Height and thickness come from the same
+  meters and kilograms that the rules use, so what you see is what you play against.
 - The finer figure runs through the same rings as the simple one. Joints, reach, grip on the ball and
   the outline behind another player are the same, so nothing about the game changes.
 - It is still painted and made in code: no pictures, no scans, no outside models. Strokes of slightly

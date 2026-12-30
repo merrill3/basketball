@@ -143,7 +143,16 @@ After your own block or a steal that knocks the ball loose you go after it by yo
 **Steals and loose balls:** wait for an open ball. Whoever guards it with their body, or has you right in front of them,
 loses it far less often, so pressing Steal over and over gets you little. The opponents wait for an open ball too: do not stroll around in front of them with it. Three of four steals land in your hands at once. The others knock the
 ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
-your knees already bent for a jump. The opponent has the same reach.
+your knees already bent for a jump. For a taller player that arm is longer.
+
+**Height and weight:** they matter as they do in life, for you too.
+
+| | Height | Weight | What it means |
+| --- | --: | --: | --- |
+| You | 1.92 m | 88 kg | The usual size, and all your timing is made for it |
+| Tymko | 1.86 m | 68 kg | Light: a shoulder sends them far, and they stop and turn quickly |
+| Lesia | 1.80 m | 70 kg | Gone before you have turned, and a low dribble that is hard to steal. Too short to dunk, and your shot goes over their hands more easily |
+| Ostap | 2.02 m | 116 kg | High hands for blocks and rebounds, and hardly to be pushed. But they need more room to stop and turn, tire sooner, and their dribble bounces higher |
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
 from where you are would smother their shot. When they go up it turns white, and so
@@ -185,7 +194,7 @@ dev server reloads the game with the new value.
 After a change to shooting, defense or the opponent, check the balance:
 
 ```sh
-npm run sim            # 200 games per difficulty and the shot table
+npm run sim            # 200 games per neighbor and the shot table
 npm run sim -- 1000    # more games, steadier numbers
 ```
 
@@ -206,15 +215,16 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill against | Wins | Average score | Minutes per game |
 | --- | --: | --: | --: |
-| Easy | 95% | 11.0 : 7.1 | 2.5 |
-| Medium | 59% | 10.0 : 9.5 | 2.5 |
-| Hard | 26% | 8.6 : 10.6 | 2.3 |
+| Tymko (Easy) | 94% | 11.0 : 6.8 | 2.5 |
+| Lesia (Medium) | 58% | 9.9 : 9.4 | 2.4 |
+| Ostap (Hard) | 23% | 8.4 : 10.6 | 2.4 |
 
 All 600 games finished. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
-The opponent presses the same inputs as you, has the same speed, jump and shot,
-and sees you only after its reaction time. Difficulty changes nothing else than how
-quickly it notices, how well it decides and how exactly it times a shot.
+The opponent presses the same inputs as you, plays by the same rules and sees you only after
+its reaction time. Two things make one harder than another: how quickly they notice, decide and
+time a shot (`OPPONENT`), and the height, weight and talent of their body (`BUILDS`). Speed, jump,
+reach and strength all follow from that body in one place, `src/sim/body.ts`.
 
 ## Tests
 

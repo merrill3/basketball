@@ -464,15 +464,23 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   b.vel.x += nx * change * giveB;
   b.vel.z += nz * change * giveB;
 
+  // Chest to chest, whoever is stronger gains ground slowly.
+  const gains = (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
   if (pushes(a) && pushes(b)) {
-    // Chest to chest, both with all they have: whoever is stronger gains ground slowly.
+    // Both with all they have.
     const drift = ((a.vel.x + b.vel.x) * nx + (a.vel.z + b.vel.z) * nz) / 2;
-    const gains = (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
     const held = (drift - gains) * (1 - Math.exp(-MOVE.contactLock * depth * dt));
     a.vel.x -= nx * held;
     a.vel.z -= nz * held;
     b.vel.x -= nx * held;
     b.vel.z -= nz * held;
+  } else if (gains !== 0 && (gains > 0 ? pushes(a) && stands(b) : pushes(b) && stands(a))) {
+    // Set feet hold a stronger one better, but not for good.
+    const slides = gains * BODY.gainsOnSet * depth * dt;
+    for (const p of [a, b]) {
+      p.pos.x += nx * slides;
+      p.pos.z += nz * slides;
+    }
   }
 
   const overlap = Math.max(0, solid - d);

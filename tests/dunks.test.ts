@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { STEP } from '../src/sim/game.ts';
+import { HOOP } from '../src/config.ts';
+import { BODIES } from '../src/sim/body.ts';
+import { Game, STEP } from '../src/sim/game.ts';
+import { Opponent } from '../src/sim/opponent.ts';
 import type { PlayerId, ShotFlight } from '../src/sim/types.ts';
 import { wrapAngle, yawOf } from '../src/sim/vec.ts';
+import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import { find, liveGame, play } from './support/court.ts';
 
 type Way = 'on' | 'off' | 'left' | 'right' | 'back';
@@ -185,5 +189,29 @@ describe('A thumb that is lifted just before it presses', () => {
   it('stops for a jump shot when the press takes longer, and gets no dunk through a defender', () => {
     expect(lifted(0, 3.3, 0.6).said).toBe('jumper');
     expect(lifted(0, 3.3, 0.15, true).shot?.kind).not.toBe('dunk');
+  });
+});
+
+describe('a blocked dunk', () => {
+  it('leaves the body in front of the ring, not under it with the head in the net', () => {
+    let blocked = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const game = new Game({ seed, firstBall: 0, bodies: [BODIES.you, BODIES.ostap] });
+      const [p] = game.players;
+      const me = new ScriptedPlayer(0, seed * 7 + 1);
+      const foe = new Opponent(1, 'ostap', seed * 13 + 5);
+      let flies = false;
+      while (game.phase !== 'over' && game.time < 400) {
+        game.step([me.update(game), foe.update(game)]);
+        const { shot } = game.ball;
+        if (game.events.some((e) => e.type === 'block' && e.player === 1) && shot?.kind === 'dunk') {
+          blocked++;
+          flies = true;
+        }
+        if (!p.airborne) flies = false;
+        if (flies && p.pos.y > 0.4) expect(Math.hypot(p.pos.x, p.pos.z), `seed ${seed}, ${game.time.toFixed(2)} s`).toBeGreaterThan(HOOP.rimRadius + 0.05);
+      }
+    }
+    expect(blocked).toBeGreaterThan(1);
   });
 });

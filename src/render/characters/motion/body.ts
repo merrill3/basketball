@@ -74,6 +74,7 @@ export class Body {
   readonly legs: readonly [Limb, Limb] = [new Limb(), new Limb()];
 
   private readonly rig: Rig;
+  private readonly arm: Build = { ...ARM };
   private readonly waist = new Frame();
   private readonly neck = new Frame();
   private readonly hand = new Frame();
@@ -143,12 +144,20 @@ export class Body {
     // The last bit of reach comes from the shoulder blade.
     reach.copy(goal).sub(root);
     const far = reach.length();
-    const missing = clamp(far - ARM.reach * 0.96, 0, 0.06);
+    const missing = clamp(far - this.arm.reach * 0.96, 0, 0.06);
     if (missing > 0) root.addScaledVector(reach, missing / far);
     rig.place(limbBone(side, 'girdle'), root, chest.x, chest.y, chest.z);
 
-    bendLimb(limb, ARM, goal, elbow, this.dt);
-    this.setBones(side, limb, 'upperArm', 'elbow', 'forearm');
+    bendLimb(limb, this.arm, goal, elbow, this.dt);
+    this.setBones(side, limb, 'upperArm', 'elbow', 'forearm', this.arm.first / ARM.first);
+  }
+
+  /** Arms that are this much longer than the usual ones. */
+  growArms(longer: number): void {
+    const { arm } = this;
+    arm.first = ARM.first * longer;
+    arm.second = ARM.second * longer;
+    arm.reach = ARM.reach * longer;
   }
 
   /** `fingers` is where the fingers point and `palm` where the palm looks. Both have length 1. */
@@ -215,12 +224,12 @@ export class Body {
     this.setBones(side, limb, 'thigh', 'knee', 'shin');
   }
 
-  private setBones(side: Side, limb: Limb, first: keyof typeof LIMB, joint: keyof typeof LIMB, second: keyof typeof LIMB): void {
+  private setBones(side: Side, limb: Limb, first: keyof typeof LIMB, joint: keyof typeof LIMB, second: keyof typeof LIMB, longer = 1): void {
     const { rig } = this;
     z.crossVectors(limb.hinge, limb.upper);
-    rig.place(limbBone(side, first), limb.root, limb.hinge, limb.upper, z);
+    rig.place(limbBone(side, first), limb.root, limb.hinge, y.copy(limb.upper).multiplyScalar(longer), z);
     z.crossVectors(limb.hinge, limb.lower);
-    rig.place(limbBone(side, second), limb.middle, limb.hinge, limb.lower, z);
+    rig.place(limbBone(side, second), limb.middle, limb.hinge, y.copy(limb.lower).multiplyScalar(longer), z);
     y.copy(limb.upper).add(limb.lower).normalize();
     z.crossVectors(limb.hinge, y).multiplyScalar(Math.min(JOINT_STRETCH, 1 / Math.max(0.1, y.dot(limb.upper))));
     rig.place(limbBone(side, joint), limb.middle, limb.hinge, y, z);

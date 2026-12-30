@@ -319,6 +319,8 @@ export const BODY = {
   shoveMost: 1.3,
   /** Two who push at each other: the stronger one gains ground at this many m/s times the share they are stronger by. */
   gainsGround: 2,
+  /** Share of that when only the stronger one pushes, and the other one stands. */
+  gainsOnSet: 0.6,
   /** What the skills above add between 0 and 1. */
   spring: 0.2,
   quickSpeed: 0.06,
