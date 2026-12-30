@@ -269,7 +269,7 @@ export class Game {
     this.waiting = options.waitForStart ?? false;
     const rules = options.rules ?? STREET_RULES;
     this.rules = options.round ? { ...rules, target: null, seconds: null } : rules;
-    this.round = options.round ? { part: options.round.part, closing: null, tries: [], total: options.round.tries } : null;
+    this.round = options.round ? { part: options.round.part, closing: null, asks: null, tries: [], total: options.round.tries } : null;
     this.placeFor = options.round?.placeFor ?? null;
     if (this.placeFor) this.place = this.placeFor([]);
     this.shooter = options.round?.part === 'defense' ? new Shooter(this.whims, options.round.tries) : null;
