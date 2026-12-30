@@ -520,5 +520,7 @@ are in [`src/config.ts`](src/config.ts).
   exactly when a jump gets to the ball, so that no blocked shot is called late. The first time you let go counts, not the jump, since whoever is
   much too early does not jump at all. Three of the seven tries without a circle begin with a fake, and the shot comes at least 1.1 s after
   it: any sooner, and the right answer to the shot would still count as a jump at the fake.
-- Zlata has 3 cm more leg and as much less trunk (`legs` in `STYLES`, on the body of 1.92 m), at the same height and reach: the
+- Zlata has 3 cm more leg, Lesia 4, and as much less trunk (`legs` in `STYLES`, on the body of 1.92 m), at the same height and reach: the
   picture changes, the rules do not. In a deep crouch the hips still get as low as anybody's, so a slap on the floor reaches it.
+- The women's bodies in `shape/woman.ts` follow measured people, not the eye: under a shirt the chest is fullest at 71 % of the height
+  and ends at 68 %, and a jersey hangs from there to the waistband instead of clinging.
