@@ -1274,7 +1274,7 @@ export const REBOUND = {
 /* ------------------------------------------------------------------ */
 
 /**
- * The games the settings offer, one line each and in this order: points to win, or seconds on the clock,
+ * The games to choose from on the page of a neighbor, one line each and in this order: points to win, or seconds on the clock,
  * and what a basket from inside and from outside the arc counts. The name is what the browser remembers.
  */
 export const GAMES = [

@@ -2,7 +2,7 @@ import type { Level, PersonId, Rival } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
-import type { GameName, GameRules } from '../sim/rules.ts';
+import type { GameName } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent, Round } from '../sim/types.ts';
 import { byId, setText } from './dom.ts';
@@ -16,6 +16,8 @@ import { ResultsPage } from './results.ts';
 import { HowPage } from './how.ts';
 import { lettersReady, measurePlan } from './page.ts';
 import { PausePage } from './pause.ts';
+import type { Switches } from './settings.ts';
+import { howItEnds } from './game-choice.ts';
 import { SettingsPage } from './settings.ts';
 import { TitlePage } from './title.ts';
 import type { Call, TitleFrame } from '../render/stage.ts';
@@ -54,8 +56,10 @@ export interface UiActions {
   /** The page of the title has a new shape, or the ball lies somewhere else. */
   frame(frame: TitleFrame): void;
   chooseGame(name: GameName): void;
-  toggleSound(): boolean;
-  toggleGuarding(): boolean;
+  /** The row of games on the ground goes there. */
+  slideGames(to: number, held: boolean): void;
+  /** Turns it on or off, and says which. */
+  toggle(which: keyof Switches): boolean;
   /** How it stands in the game that waits, in words. Null when there is none. */
   score(): string | null;
 }
@@ -71,9 +75,6 @@ const LIT = 0.25;
 
 /** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu, and a second tap on a box would press what comes up there. */
 const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { pick: 250, drills: 250, paused: 350, results: RESULTS_DELAY, drilled: RESULTS_DELAY };
-
-const howItEnds = ({ target, seconds }: GameRules): string =>
-  seconds === null ? `First to ${target}` : `${seconds / 60} ${seconds === 60 ? 'minute' : 'minutes'}`;
 
 /** Inside another page, the keyboard may only be taken after a first click or key press. */
 const mayTakeFocus = (): boolean => window.top === window || navigator.userActivation?.hasBeenActive !== false;
@@ -108,8 +109,7 @@ export class Ui {
   private readonly pace = byId('pace');
   private screen: Screen = 'title';
   private ready = false;
-  private sound = true;
-  private guarding = true;
+  private readonly switches: Switches = { sound: true, guarding: true };
   private game: GameName;
   private readonly actions: UiActions;
 
@@ -117,22 +117,18 @@ export class Ui {
     this.actions = actions;
     this.game = chosen.game;
     this.titlePage = new TitlePage(
-      { choose: (person) => this.pick(person), open: () => actions.pick(), start: (person) => actions.start(person), chooseLevel: (level) => actions.chooseLevel(level) },
+      { choose: (person) => this.pick(person), open: () => actions.pick(), start: (person) => actions.start(person), chooseLevel: (level) => actions.chooseLevel(level), chooseGame: (name) => this.chooseGame(name), slideGames: actions.slideGames },
       chosen.person,
       chosen.level,
+      chosen.game,
     );
     this.titlePage.onFrame = (frame) => actions.frame(frame);
     byId('pick-back').addEventListener('click', () => actions.quit());
     this.howPage = new HowPage(() => this.draw());
-    this.settingsPage = new SettingsPage(chosen.game, (name) => {
-      this.game = name;
-      actions.chooseGame(name);
-      this.describeGame();
-      this.draw();
-    });
+    this.settingsPage = new SettingsPage((which) => this.showSwitch(which, actions.toggle(which)));
     for (const id of ['open-how', 'paused-how']) byId(id).addEventListener('click', () => actions.how());
     for (const id of ['open-settings', 'paused-settings']) byId(id).addEventListener('click', () => actions.settings());
-    for (const id of ['how-back', 'settings-back', 'settings-done']) byId(id).addEventListener('click', () => actions.leave());
+    for (const id of ['how-back', 'settings-back']) byId(id).addEventListener('click', () => actions.leave());
     byId('how-go').addEventListener('click', () => {
       const { drill } = this.howPage;
       if (actions.score() !== null) actions.resume();
@@ -152,10 +148,6 @@ export class Ui {
     byId('drills-back').addEventListener('click', () => actions.quit());
     byId('drill-shooting').addEventListener('click', () => actions.drill('shooting'));
     byId('again').addEventListener('click', () => actions.restart());
-    byId('settings').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.repeat && e.target instanceof HTMLInputElement) actions.leave();
-    });
-    this.describeGame();
 
     this.hearThumbs();
     window.addEventListener('keydown', (e) => {
@@ -164,8 +156,6 @@ export class Ui {
       if (e.repeat) e.preventDefault();
       else if (document.activeElement === document.body) this.mainButton()?.click();
     });
-    byId('sound').addEventListener('click', () => this.showSound(actions.toggleSound()));
-    byId('guarding').addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
     // The offer to install comes and goes by itself.
     new MutationObserver(() => this.draw()).observe(byId('install'), { attributeFilter: ['hidden'] });
     void lettersReady().then(() => {
@@ -187,6 +177,10 @@ export class Ui {
       pressed = button;
       pressedAt = performance.now();
     });
+    window.addEventListener('pointerdown', (e) => {
+      // The row of games hears the thumb itself.
+      if (e.pointerType === 'touch' && performance.now() < this.deafUntil && e.target instanceof Element && e.target.closest('#games')) e.stopPropagation();
+    }, true);
     window.addEventListener('click', (e) => {
       if (document.body.dataset.controls !== 'touch') return;
       const now = performance.now();
@@ -218,7 +212,7 @@ export class Ui {
     const points = { inside: rules.inside, outside: rules.outside, goal: rules.seconds === null ? `First to ${rules.target} wins` : `Whoever has more after ${howItEnds(rules)} wins` };
     const score = this.actions.score();
     if (screen === 'how') this.howPage.draw(plan, points, score !== null);
-    else if (screen === 'settings') this.settingsPage.draw(plan, points, game, this.sound, this.guarding, score !== null);
+    else if (screen === 'settings') this.settingsPage.draw(plan, this.switches);
     else if (screen === 'paused') this.pausePage.draw(plan, score ?? '');
     else if (screen === 'drills') this.drillsPage.draw(plan);
     else if (screen === 'drilled') this.drilledPage.draw(plan);
@@ -233,19 +227,13 @@ export class Ui {
     this.titlePage.setBeaten(count);
   }
 
-  /** Says on the title what the game is played for. */
-  private describeGame(): void {
-    const how = howItEnds(rulesOf(this.game));
-    this.titlePage.setGame(how[0].toLowerCase() + how.slice(1));
+  private chooseGame(name: GameName): void {
+    this.game = name;
+    this.actions.chooseGame(name);
   }
 
-  showGuarding(on: boolean): void {
-    this.guarding = on;
-    this.draw();
-  }
-
-  showSound(on: boolean): void {
-    this.sound = on;
+  showSwitch(which: keyof Switches, on: boolean): void {
+    this.switches[which] = on;
     this.draw();
   }
 

@@ -311,7 +311,7 @@ describe('other games', () => {
   const nextStop = (game: Game, seconds = 6): GameEvent[] =>
     play(game, seconds, undefined, undefined, (_, s) => has(s, 'over') || has(s, 'live'));
 
-  it('knows every choice of the settings', () => {
+  it('knows every kind of game there is to choose', () => {
     expect(rulesOf('11')).toEqual(STREET_RULES);
     const ones = { inside: 1, outside: 2 };
     const twos = { inside: 2, outside: 3 };
