@@ -89,6 +89,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **The commit for the release is the one that holds this line** (cda899f from look plus NEXT.md): the one mend
+  after the freeze moves the chalk words of Dribbling practice clear of the snake (chalk.ts only). Full suite on
+  cda899f by look: 787 pass, 1 skipped; installed-app check passed twice (update with the app open, offline,
+  Settings kept, two games with rematches, all three practice rounds); bodies found nothing breaking. Not
+  checked: a real phone and thumb, smoothness, sound by ear, the real address, games from 20 points, the longer
+  clocks, whole games against anybody but Lesia. For later: on an upright phone "Wait longer" loses its L at the
+  edge after an early try to the left.
 - **Freeze, by the owner's word (30 December, before going to sleep): "Lets automatically freeze it after
   dribbling practice ends."** When Dribbling practice is combined, the orchestrator names one commit, nothing more
   goes into it, full tests and the installed-app check run on it. Going live still needs the owner's yes to that
