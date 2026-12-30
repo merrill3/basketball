@@ -43,6 +43,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Bodies (its own session since 30 December):** the people should look more like real people. Order: look at all
+  ten figures, show the owner two or three versions of one neighbor, plan the rest, then a few people at a time.
+  Later, once the owner has said who they are: the looks of three new neighbors for the empty hopscotch boxes.
 - **Yard (its own session since 30 December):** the owner finds the court floor plain and sky and buildings drab.
   Order: look, then three directions as pictures for the owner, then a plan in pieces, then one piece at a time.
   It leads the full court from now on.
