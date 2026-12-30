@@ -25,7 +25,7 @@ const BESIDE = 1.2;
 /** The box a neighbor stands in on their own page: its middle, its side, and how far behind the middle they stand. */
 const BOX = { x: 0, z: 9.1, side: 1.9, behind: 0.42 };
 /** Where the camera stands for that, how high it looks, and its lens. */
-const NEAR = { height: 3.15, z: 14.5, look: 0.9, fov: 29 };
+const NEAR = { height: 3.15, z: 14.5, look: 0.97, fov: 30.5 };
 const NEAR_UPRIGHT = { height: 3, z: 15 };
 /** Top of the tallest neighbor with a hand up, in meters. */
 const REACH = 2.3;
