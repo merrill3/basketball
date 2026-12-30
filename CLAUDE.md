@@ -102,6 +102,10 @@ of the game, and nobody notices.
 - No single page that is too full. Against a generic look: the second or third idea, in the game's own style.
 - The look to keep following is a child's chalk drawing. After a game, "All numbers" is the court with a mark for
   every shot.
+- No more drawings on the ground than there are now.
+- The yard gets a full court lying across, as background: the game stays on the half court in its middle, with the
+  same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
+  the new fence.
 - Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
 - Shots: realism before comfort. A perfect release shows that you shot well; it does not promise a basket.
   Chances change smoothly with timing, distance and defender, without steps, at heights like in real games.

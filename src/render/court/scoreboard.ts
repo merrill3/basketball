@@ -83,6 +83,8 @@ interface Reading {
  */
 export class Scoreboard {
   readonly group = new Group();
+  /** After a game somebody switches it off: the page has the score, and the edge of the picture would cut the numbers in half. */
+  on = true;
   private readonly ink: CanvasRenderingContext2D;
   private readonly lamps: CanvasTexture;
   private shown = '';
@@ -133,7 +135,7 @@ export class Scoreboard {
       // There is nothing to run out of in practice.
       clock: practice ? '--' : String(seconds),
       above: practice ? '' : view.overtime ? '0t' : clockText(view),
-      light: [mine, low ? (beat ? BRIGHT : DULL) : DULL, theirs],
+      light: this.on ? [mine, low ? (beat ? BRIGHT : DULL) : DULL, theirs] : [OFF, OFF, OFF],
       tired: this.time % FLICKER.every < FLICKER.for,
     });
   }

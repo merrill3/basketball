@@ -13,8 +13,10 @@ One step at a time, with a version to play after each.
 
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
-the day. The work in hand is finished and combined (tight dribble, the ball thrown up at the end, Ihor on Medium waiting as
-a named exception). Now: the release check on one named commit, then the owner's yes. Not waited for: dribbling steps 2 and 3, building practice, Blender.
+the day. **Frozen:** the release is the game code of the merge of 609be6d (the scoreboard repair) into claude/audit; only
+NEXT.md and this page may change after it. Open: the release check by look and interface, then the owner's yes.
+Not part of it: dribbling steps 2 and 3, the full court, and practice (the owner: "Go out without it, practice in
+the next one").
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
 by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
@@ -32,10 +34,19 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - **Dribbling (gameplay with characters), three steps:** (1) lower and quicker with a defender close: built and
   combined. Leftovers, looks only: in some spins the palm is over 20 cm from the ball for a few frames, and one
   spin direction has the ball near a leg. On Easy, Zlata takes the ball a little more often from somebody who stands
-  still (60 -> 66 %). (2) and (3) after going live: first step, shoulder fake by Cross, crossover out of it; a fake
+  still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
-- **Practice plan (look and interface): drawn and with the owner, nothing built.** One idea for all three parts: the
+- **Full court lying across (look and interface leads), decided by the owner, after the release:** our half court is
+  its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther
+  out. Lines that count, bounds, rules and camera stay. It touches gameplay (the fence is also the wall for ball and
+  players: measured before and after, 200 games a number) and characters (crowd, benches, lamp, the neighbors' spots).
+  The plan from the three sessions is there: look draws ground, hoops and fences first; gameplay gives the side fence
+  its own value; characters give the people at the sides new stances. The people stay beside the game (the owner).
+  Open between gameplay and look: players keep today's limit at the sides, and what a ball does that flies toward
+  the people. Advice on the order: practice Shooting, then the full court; the owner has not been asked yet.
+- **Practice plan (look and interface): the owner said yes to the idea** ("I like that idea, go for it!"). Built after
+  going live, Shooting first.  One idea for all three parts: the
   closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
   caterpillar. Order if the owner says yes: Shooting, Defense, Dribbling. Gameplay checked its half: medium work (a round of
   eleven tries; a mannequin that does one thing per part); the hard part is knowing the moment for Cross a second
@@ -99,8 +110,15 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
-- A wish by the owner: celebrations with the ball, for a winner who holds it when a game on the clock ends. Throwing
-  it up stays. Proposed by characters as a small step after going live, one for each person, looks only.
+- Celebrations with the ball, decided by the owner: after a win, half the time they celebrate without the ball as
+  now, half the time they go and get it and celebrate with it. A small step by characters after going live, one for
+  each person, looks only. Ideas shown, none picked: Zlata hugs it, Marko stands on it, Ihor punts it over the fence,
+  Halyna steers it like a wheel, Ostap holds it out in one hand, Vasyl sits on it.
+
+- README win table measured on the release candidate (500 games a number): every level is harder than the one before
+  for everybody. Ihor is clearly harder than the old table said: 35 % on Medium, 14 % on Hard. Ostap on Hard 18 %.
+  For the difficulties step.
+- The pause shows the frames per second in a corner: useful for the phone audit, odd for a player afterwards.
 
 ## Seen in real games and still open
 

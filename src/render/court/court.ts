@@ -58,6 +58,11 @@ export class Court {
     this.ground.timingHelp = strength;
   }
 
+  /** Whether the lamps of the scoreboard are lit. */
+  set scoreboardOn(on: boolean) {
+    this.scoreboard.on = on;
+  }
+
   /** Darker ground and fainter lines, for a page with something to read on it. 1 is as in the game. */
   dim(ground: number, lines: number): void {
     this.ground.dim(ground, lines);
