@@ -41,7 +41,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther
   out. Lines that count, bounds, rules and camera stay. It touches gameplay (the fence is also the wall for ball and
   players: measured before and after, 200 games a number) and characters (crowd, benches, lamp, the neighbors' spots).
-  One plan from the three sessions first. Its order against practice is not yet said.
+  The plan from the three sessions is there: look draws ground, hoops and fences first; gameplay gives the side fence
+  its own value; characters give the people at the sides new stances. The people stay beside the game (the owner).
+  Open between gameplay and look: players keep today's limit at the sides, and what a ball does that flies toward
+  the people. Advice on the order: practice Shooting, then the full court; the owner has not been asked yet.
 - **Practice plan (look and interface): the owner said yes to the idea** ("I like that idea, go for it!"). Built after
   going live, Shooting first.  One idea for all three parts: the
   closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
