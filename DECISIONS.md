@@ -194,7 +194,7 @@ are in [`src/config.ts`](src/config.ts).
   That is the same for both players, and it works like a crossover on the beat: heavy legs until the time to read it is over.
 - Opponents believe a first step in 80 to 95 % of cases, by level. Every fake makes them more careful, every step that was meant less so.
   A careful one goes that way with only a fifth of its push for 0.34 s: little to make up for after a fake, but late for a real drive.
-- A crossover toward the side that has the ball already keeps it in the same hand, in and out, instead of through the legs.
+- A crossover toward the side that has the ball already keeps it in the same hand, in and out. It used to jump to the other hand for a moment.
 - The light for the beat exists only in practice. Against the neighbors it would play the game for you. There the defender also
   never gets wary of it, so that you can try it again and again.
 - The ring under you gets thick once your feet are set, after 0.16 s without moving, but only while the other one has the ball.
