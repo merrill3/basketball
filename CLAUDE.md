@@ -45,6 +45,29 @@ The orchestrator pushes back when a branch falls more than one finished step beh
 beyond what the owner agreed to, when two sessions build the same thing, and when a claim comes
 without a check.
 
+## Against drift
+
+Drift is when a session slowly builds something else than what was agreed, or works on an old picture
+of the game, and nobody notices.
+
+1. **A step has one sentence.** Before building, write down what the owner agreed to, in one sentence, and
+   what is not part of it. The report after the step repeats that sentence and says whether it still fits.
+2. **Choices you made yourself come first.** Every report to the owner or the orchestrator starts with what
+   you decided without being asked. A choice the owner would see or feel is a question, not a default.
+3. **Read again after a memory cut.** When your conversation was shortened to a summary, read this page,
+   `NEXT.md` and the last messages from the orchestrator before the next change. The page wins over the summary.
+4. **Check the plan against the code.** At the start of a step, look at the combined version as it is, not as
+   you remember it. Somebody may have changed what you are about to build on.
+5. **Extra finds go on the list.** Something else you notice goes to the orchestrator for `NEXT.md`. Fix it
+   now only if it is a bug that breaks a game.
+6. **Three tries.** If the same thing has failed three times, or the owner sent it back three times, stop
+   and bring the orchestrator in before a fourth.
+7. **Tests that changed are named.** A report lists every test that was changed or removed, and why.
+8. **The orchestrator checks, it does not believe.** After each step it compares the report with the commits,
+   and once a day it compares all branches, this page and `NEXT.md` with what the owner last said.
+9. **Old decisions are replaced, not kept beside new ones.** When the owner changes their mind, the old line
+   leaves this page.
+
 ## Talking to the owner
 
 - The owner plays on an Android phone held sideways, in the installed app. Short, plain messages,
