@@ -19,6 +19,10 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
+- **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
+  minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
+  1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
+  on screen: look and interface, as part of the new settings.
 - **Look and interface:** the title page and the settings, done over. Three directions as pictures first; the owner
   chooses before anything is built.
 
@@ -34,6 +38,10 @@ One step at a time, with a version to play after each.
 - The season tests against Tymko can run past their 60 s limit when many tests run at once on few cores. Those are
   timeouts, not wrong results. Worth a look in the audit: slow tests that fail by the clock.
 
+- For the step about difficulties, from the owner: on harder levels everybody punishes bad guarding with shots from
+  outside the arc, and guards the owner's shots from outside the arc well. They are thinking about more than three
+  levels for each person. On hard levels the game must not turn into shooting from outside the arc only; on easy
+  levels it is fine if the owner wins that way. With softer shot timing a shot "does seem easy", so harder levels have to make up for it.
 - For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
   bots that lose their dribbles".
 - When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
