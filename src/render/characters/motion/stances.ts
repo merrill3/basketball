@@ -1072,15 +1072,16 @@ export const STANCES = {
     arms: { hand: [0.03, -0.44, 0.08], elbow: [1, 0.05, -0.45], twist: 1.1, bend: 0.75, curl: 0.95 },
   }, stand),
 
-  /** Nobody gets this one: shoulders up and round, everything around the ball. */
-  hug: stance({
-    crouch: 0.06,
-    hips: [0, 0.06, 0],
-    chest: [0, 0.17, 0],
-    nod: 0.05,
-    shrug: 0.04,
-    feet: [0.13, 0.03, 0.15],
-    arms: { hand: [0.02, -0.3, 0.32], elbow: [1, -0.7, 0], twist: 0.2, curl: 0.2 },
+  /** The ball on the tip of a finger, the other fist on the hip: nothing to it. */
+  twirl: stance({
+    crouch: 0.02,
+    shift: [-0.05, 0.02],
+    hips: [0, -0.02, -0.06],
+    chest: [0.05, -0.06, 0.06],
+    nod: -0.04,
+    feet: [0.15, 0, 0.24],
+    right: { hand: [0.08, -0.1, 0.38], elbow: [0.6, -1, 0], twist: 0, curl: 0.9 },
+    left: { hand: [0.03, -0.44, 0.08], elbow: [1, 0.05, -0.45], twist: 1.1, bend: 0.75, curl: 0.95 },
   }, stand),
 
   /** On the ball as on a low stool: knees up, back round, hands on them. */

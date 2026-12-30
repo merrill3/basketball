@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BALL, PRIZE, PRIZES } from '../src/config.ts';
 import type { PersonId, PrizeKind } from '../src/config.ts';
-import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
+import { BONE, JOINT, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
 import { STYLES } from '../src/render/characters/motion/style.ts';
 import { hairJoints } from '../src/render/characters/shape/hair.ts';
@@ -12,6 +12,7 @@ import { BODIES } from '../src/sim/body.ts';
 import { FENCE } from '../src/sim/court.ts';
 import { Game } from '../src/sim/game.ts';
 import type { GameEvent } from '../src/sim/types.ts';
+import { brushOf, landsAt } from '../src/sim/prize.ts';
 import { idleInput } from '../src/sim/types.ts';
 
 const UP = new Vector3(0, 1, 0);
@@ -106,7 +107,7 @@ describe('A win with the ball', () => {
       const rig = new Rig(hair);
       const mover = new Mover(rig, hair, STYLES[who]);
       const { size } = BODIES[who];
-      const at = (bone: number, down = 0, out = 0): Vector3 => new Vector3(out, -down, 0).applyMatrix4(rig.skeleton.bones[bone].matrixWorld).multiplyScalar(size)
+      const at = (bone: number, down = 0, ahead = 0): Vector3 => new Vector3(0, -down, -ahead).applyMatrix4(rig.skeleton.bones[bone].matrixWorld).multiplyScalar(size)
         .applyAxisAngle(UP, mover.moment.yaw).add(new Vector3(game.players[1].pos.x, mover.mood.hop * size, game.players[1].pos.z));
       const last = new Map<string, Vector3>();
       for (let i = 0; i < 60 * 14; i++) {
@@ -126,7 +127,14 @@ describe('A win with the ball', () => {
         const palms = SIDES.map((side) => at(limbBone(side, 'hand'), LENGTH.palm));
         if (prize?.stage === 'show' && t > 0.7) {
           const gaps = palms.map((p) => p.distanceTo(middle) - BALL.radius);
-          if (prize.kind === 'hug' || prize.kind === 'wheel') gaps.forEach((gap, side) => (gap > 0.06 || gap < -0.03) && note(`hand ${side} ${gap.toFixed(3)} m from the ball`));
+          if (prize.kind === 'spin' && t > landsAt(size) + 0.1) {
+            const side = game.players[1].ballHand === 1 ? 1 : 0;
+            const tip = at(limbBone(side, 'indexTip'), LENGTH.index - (JOINT.wrist.y - JOINT.fingerJoint.y), LENGTH.indexAside).sub(middle);
+            if (Math.abs(tip.y + BALL.radius) > 0.02 || Math.hypot(tip.x, tip.z) > 0.03) note(`fingertip ${tip.toArray().map((v) => v.toFixed(3))} from the ball`);
+            if ((brushOf(t) ?? -1) >= 0 && gaps[1 - side] > 0.09) note(`brushes ${gaps[1 - side].toFixed(3)} m away`);
+            if (gaps[1 - side] < -0.03) note('hand in the ball');
+          }
+          if (prize.kind === 'wheel') gaps.forEach((gap, side) => (gap > 0.06 || gap < -0.03) && note(`hand ${side} ${gap.toFixed(3)} m from the ball`));
           if (prize.kind === 'palm' && Math.min(...gaps) > 0.06) note(`no hand on the ball: ${Math.min(...gaps).toFixed(3)} m`);
           if (prize.kind === 'foot' && t > 1.1) {
             const sole = at(limbBone(1, 'toes')).sub(middle);

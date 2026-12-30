@@ -1,7 +1,7 @@
 import { Color, IcosahedronGeometry, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { BALL } from '../../config.ts';
+import { BALL, PRIZE } from '../../config.ts';
 import { rightX, rightZ } from '../../sim/vec.ts';
-import { wheelAt } from '../../sim/prize.ts';
+import { turnsAt, wheelAt } from '../../sim/prize.ts';
 import { PALETTE } from '../palette.ts';
 import { DRAW_ORDER, ballOutlineMaterial } from '../see-through.ts';
 import type { GameView, PlayerView } from '../view.ts';
@@ -49,6 +49,7 @@ export class Ball {
     this.mesh.position.set(ball.x, ball.y, ball.z);
     this.outline.visible = view.phase !== 'over';
     if (ball.owner === null) this.spin.set(ball.spinX, ball.spinY, ball.spinZ);
+    else if (view.prize?.stage === 'show' && view.prize.kind === 'spin' && view.prize.time > PRIZE.spin.twists) this.spin.set(0, turnsAt(view.prize.time) * view.players[ball.owner].ballHand, 0);
     else this.handle(view.players[ball.owner], dt, view.prize?.stage === 'show' && view.prize.kind === 'wheel' ? wheelAt(view.prize.time) : 0);
 
     const speed = this.spin.length();

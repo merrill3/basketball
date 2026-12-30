@@ -45,8 +45,6 @@ export function facingFor(prize: Prize, p: PlayerState, ball: BallState): number
   if (prize.stage === 'bring' && prize.time < PRIZE.picks) return p.facing;
   if (prize.stage === 'bring') return walks ? yawOf(p.vel.x, p.vel.z) : prize.kind === 'punt' ? KICKS : Math.PI;
   switch (prize.kind) {
-    case 'hug':
-      return prize.time < PRIZE.hug.turnsAfter ? Math.PI : Math.PI - PRIZE.hug.turns;
     case 'wheel':
       return walks ? yawOf(p.vel.x, p.vel.z) : lapOf(prize.time) < 0.1 ? p.facing : Math.PI;
     case 'punt':
@@ -98,9 +96,12 @@ export function placeBall(prize: Prize, ball: BallState, p: PlayerState, dt: num
   let aside = 0;
   let falls = false;
   switch (prize.kind) {
-    case 'hug':
-      put(0, PRIZE.hug.up * s, PRIZE.hug.ahead * s);
+    case 'spin': {
+      const { twists, low, high } = PRIZE.spin;
+      const over = smooth((t - twists) / (landsAt(s) - twists));
+      put(p.ballHand * lerp(low[0], high[0], over) * s, tossed(t, s), lerp(low[2], high[2], over) * s);
       break;
+    }
     case 'foot':
       put(PRIZE.foot.right * s, BALL.radius, PRIZE.foot.ahead * s);
       falls = true;
@@ -144,6 +145,41 @@ export function placeBall(prize: Prize, ball: BallState, p: PlayerState, dt: num
   pos.x = x;
   pos.y = p.pos.y + up;
   pos.z = z;
+}
+
+/** When a ball that was tossed up comes down on the finger of somebody of this size. */
+export function landsAt(size: number): number {
+  const { twists, lets, rise, low, high } = PRIZE.spin;
+  const climb = (high[1] - low[1]) * size - (rise * (lets - twists)) / 2;
+  return lets + (rise + Math.sqrt(Math.max(0, rise * rise - 2 * SIM.gravity * climb))) / SIM.gravity;
+}
+
+/** Height of the ball: in both hands, on its way up and down through the air, and on a finger that gives a little. */
+function tossed(t: number, size: number): number {
+  const { twists, lets, rise, low, high } = PRIZE.spin;
+  const pushed = Math.min(lets - twists, Math.max(0, t - twists));
+  const flies = Math.max(0, t - lets);
+  const since = t - landsAt(size);
+  if (since < 0) return low[1] * size + (rise * pushed * pushed) / 2 / (lets - twists) + rise * flies - (SIM.gravity * flies * flies) / 2;
+  const fell = SIM.gravity * (landsAt(size) - lets) - rise;
+  return high[1] * size - fell * since * Math.exp(-since / 0.06);
+}
+
+/** 0..1: how far the other hand is through its brush along the ball, less than 0 on its way there. Null while it leaves it alone. */
+export function brushOf(t: number): number | null {
+  const { lets, every, brush, reaches } = PRIZE.spin;
+  const now = t - lets - every + reaches;
+  const k = ((now % every) - reaches) / brush;
+  return now >= 0 && k < 1 ? k : null;
+}
+
+/** How fast the ball turns on the finger, in radians per second. */
+export function turnsAt(t: number): number {
+  const { twists, lets, turns, tires, every, brush } = PRIZE.spin;
+  if (t < lets) return turns * smooth((t - twists) / (lets - twists));
+  const tired = (since: number): number => Math.exp(-tires * since);
+  const now = (t - lets) % every;
+  return turns * (t - lets < every || now > brush ? tired(now) : lerp(tired(every), tired(now), smooth(now / brush)));
 }
 
 /** 0 the ball is held out for you, 1 it is up where you do not get it. */

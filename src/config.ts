@@ -1316,8 +1316,8 @@ export const RULES = {
 export type PrizeKind =
   /** Up and away with it. */
   | 'throw'
-  /** Both arms around it, and the back to everybody else. */
-  | 'hug'
+  /** On the tip of the index finger, spinning. */
+  | 'spin'
   /** On the ground, with one foot on it. */
   | 'foot'
   /** On the ground, and sits down on it. */
@@ -1355,8 +1355,12 @@ export const PRIZE = {
   takes: 0.45,
   /** Down with it, up with it, and there it goes. */
   throw: { dips: 0.3, lets: 0.56, low: [0, 0.78, 0.36], high: [0, 2, 0.3] },
-  /** The turn away from you begins after this long, in radians from where you are. */
-  hug: { up: 1.2, ahead: 0.27, turnsAfter: 1, turns: 2.35 },
+  /**
+   * Twisted and tossed up with two hands from `low`, between `twists` and `lets`, at `rise` m/s, and caught on the finger at
+   * `high`, for a right hand. It turns `turns` radians per second, loses `tires` of that in every second, and gets it back from
+   * a brush of the other hand every `every` seconds, `brush` long, for which that hand sets out `reaches` seconds before.
+   */
+  spin: { twists: 0.55, lets: 0.75, rise: 2.9, low: [0, 1.2, 0.42], high: [0.3, 1.76, 0.38], turns: 22, tires: 0.12, every: 3.4, brush: 0.3, reaches: 0.3 },
   foot: { right: 0.12, ahead: 0.34 },
   /** The ball goes around the side of the body, this far out, down to behind the feet. */
   seat: { behind: 0.36, around: 0.5, takes: 0.75 },
@@ -1622,7 +1626,7 @@ export const PRIZES: Record<Who, PrizeKind> = {
   marko: 'foot',
   lesia: 'throw',
   halyna: 'wheel',
-  zlata: 'hug',
+  zlata: 'spin',
   ihor: 'punt',
   ostap: 'palm',
 };
