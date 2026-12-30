@@ -46,12 +46,12 @@
         <div id="pad-shoot" class="big">Guard</div>
       </div>
       <!-- The same light for the keyboard, only in practice -->
-      <div id="beat-key" class="for-keys" aria-hidden="true"><kbd>Q</kbd> Cross</div>
-      <button id="pause" aria-label="Pause"><i></i><i></i></button>
+      <div id="beat-key" class="for-keys" aria-hidden="true">Q: Cross</div>
+      <button id="pause" aria-label="Pause"></button>
 
       <div id="stamina">
         <span id="stamina-name">Stamina</span>
-        <div class="track"><i id="stamina-fill"></i></div>
+        <div id="stamina-track" class="track"><span id="stamina-fill"></span></div>
       </div>
     </div>
 
@@ -71,7 +71,7 @@
       <button id="pick-back" aria-label="Back to the title"></button>
       <button id="pick-before" aria-label="Next door down"></button>
       <button id="pick-after" aria-label="Next door up"></button>
-      <div id="card" role="status">
+      <div id="card" class="words" role="status">
         <h2 id="card-name"></h2>
         <p id="card-style"></p>
         <p class="sizes"><span id="card-size"></span> <span class="mine">You <span id="my-size"></span></span></p>
@@ -82,119 +82,71 @@
       <div id="levels" role="radiogroup" aria-label="How hard they play"></div>
     </section>
 
-    <!-- How to play -->
-    <section id="how" class="screen" aria-labelledby="how-name" hidden>
-      <div class="sheet">
-        <h2 id="how-name" class="big">How to play</h2>
-        <div class="shoot">
-          <p class="big">Hold <span class="for-keys">Space</span><span class="for-touch">Shoot</span>, let go at the top</p>
-          <!-- Your height through one jump, with the moment to let go lit up -->
-          <div class="jump" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            <kbd><span class="for-keys">Space</span><span class="for-touch">Shoot</span></kbd>
-          </div>
-        </div>
-        <ul class="thumbs for-touch">
-          <li><b>Left thumb</b> moves. Pull it far to sprint. That costs stamina.</li>
-          <li>The big button shows what it does: <b>Shoot, Lay up, Dunk, Guard, Jump</b> or <b>Rebound</b>.</li>
-        </ul>
-        <dl class="keys for-keys" aria-label="Controls">
-          <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
-          <div><dt><kbd>Shift</kbd></dt><dd>Sprint. It costs stamina</dd></div>
-          <div><dt><kbd>Space</kbd></dt><dd>Block or rebound</dd></div>
-          <div><dt><kbd>Q</kbd></dt><dd>Crossover</dd></div>
-          <div><dt><kbd>E</kbd></dt><dd>Steal. A miss leaves you off balance</dd></div>
-          <div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
-        </dl>
-        <p>Baskets light your block, floor by floor. <span id="game-rules">First to 11 points. Inside the arc counts 1, outside 2.</span></p>
-        <div class="go">
-          <button id="how-practice" class="main big" data-focus>Try it</button>
-          <button id="how-done">Done</button>
-        </div>
+    <!-- How to play: one thing at a time. The words and drawings come from src/ui/lessons.ts -->
+    <section id="how" class="screen chalked" aria-label="How to play" hidden>
+      <button id="how-back">Back</button>
+      <div id="lesson-art" aria-hidden="true"></div>
+      <button id="how-before">The one before</button>
+      <div id="lesson-dots" aria-hidden="true"></div>
+      <button id="how-after">The next one</button>
+      <div id="lesson" class="words" role="status">
+        <h2 id="lesson-name"></h2>
+        <p id="lesson-say"></p>
+        <p id="lesson-also" class="less"></p>
       </div>
+      <button id="how-go" data-focus>Try it</button>
+      <div id="chapters" role="group" aria-label="What it is about"></div>
     </section>
 
-    <!-- Settings. The choices come from src/config.ts -->
-    <section id="settings" class="screen" aria-labelledby="settings-name" hidden>
-      <div class="house">
-        <h2 id="settings-name" class="big">Settings</h2>
-        <fieldset>
-          <legend>Play to</legend>
-          <div id="games" class="options"></div>
-        </fieldset>
-        <div class="rest">
-          <p id="settings-note" role="status"></p>
-          <button data-guarding>Guarding help on</button>
-          <button data-sound>Sound on</button>
-          <!-- Only where the browser can do it: src/ui/install.ts -->
-          <button id="install" hidden>Install the game</button>
-          <button id="settings-done" class="main big" data-focus>Done</button>
-        </div>
-      </div>
+    <!-- Settings. The kinds of game come from src/config.ts -->
+    <section id="settings" class="screen chalked" aria-label="Settings" hidden>
+      <button id="settings-back">Back</button>
+      <div id="settings-art" aria-hidden="true"></div>
+      <div id="games-labels" aria-hidden="true"></div>
+      <div id="games" role="radiogroup" aria-label="What you play for"></div>
+      <button id="settings-done" data-focus>Done</button>
+      <button id="sound">Sound</button>
+      <button id="guarding">Guarding help</button>
+      <!-- Only where the browser can do it: src/ui/install.ts -->
+      <button id="install" hidden>Install the game</button>
+      <!-- How smoothly this device ran the last game, for whoever tries it out -->
+      <p id="pace"></p>
     </section>
 
-    <!-- Pause -->
-    <section id="paused" class="screen" aria-labelledby="paused-name" hidden>
-      <div class="house">
-        <h2 id="paused-name" class="big">Paused</h2>
-        <button id="resume" class="main big" data-focus>Resume</button>
-        <button id="restart">Restart</button>
-        <button id="quit">Quit to title</button>
-        <button data-guarding>Guarding help on</button>
-        <button data-sound>Sound on</button>
-        <ul class="thumbs for-touch">
-          <li><b>Shoot, Lay up</b> Hold to jump, let go at the top. A quick tap on Shoot only fakes.</li>
-          <li><b>Dunk</b> Sprint in, tap when it turns red. Then the stick: aside <b>360</b>, back <b>Reverse</b>, let go <b>Tomahawk</b>.</li>
-          <li><b>Lay up</b> with somebody in the way: let go of the stick for a <b>Floater</b>, push aside for a <b>Euro step</b>.</li>
-          <li><b>Rebound</b> One tap sends you after the ball.</li>
-          <li><b>Left thumb</b> Move. Pull far to sprint, while stamina lasts.</li>
-          <li><b>Cross</b> Push at a defender to <b>Spin</b>, pull away to <b>Step back</b>, let go on the run for a <b>Fake stop</b>. Body to body it is a <b>Shoulder</b>.</li>
-          <li class="in-practice"><b>The circle</b> Let go of Shoot when it meets your ring. <b>The light on Cross</b> Cross now, and you catch them.</li>
-          <li><b>Steal</b> A miss leaves you off balance. Stand still until your ring gets thick, and a shoulder cannot move you.</li>
-          <li><b>Guard</b> Hold: guard. Let go when they shoot: jump.</li>
-        </ul>
-        <dl class="keys for-keys" aria-label="Controls">
-          <div><dt><kbd>Space</kbd></dt><dd>Hold to jump, let go at the top. A quick tap fakes. On defense, hold: guard. Let go when they shoot: jump. A loose ball: go get it.</dd></div>
-          <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
-          <div><dt><kbd>Shift</kbd></dt><dd>Sprint</dd></div>
-          <div><dt><kbd>Q</kbd></dt><dd>Crossover. Toward them: spin, or shoulder when you touch. Away: step back. No key on the run: fake stop</dd></div>
-          <div class="in-practice"><dt>Circle</dt><dd>Let go when it meets your ring</dd></div>
-          <div class="in-practice"><dt>Light</dt><dd>Q now is on the beat. It bites more once they move</dd></div>
-          <div><dt><kbd>E</kbd></dt><dd>Steal</dd></div>
-        </dl>
-        <!-- How smoothly this device ran the game, for whoever tries it out -->
-        <p id="pace"></p>
+    <!-- Pause: the players as they stand, seen from above -->
+    <section id="paused" class="screen chalked" aria-labelledby="paused-name" hidden>
+      <div id="paused-words" class="words">
+        <h2 id="paused-name">Paused</h2>
+        <p id="paused-score"></p>
       </div>
+      <button id="resume" data-focus>Resume</button>
+      <button id="restart">Restart</button>
+      <button id="paused-how">How to play</button>
+      <button id="paused-settings">Settings</button>
+      <button id="quit">Leave</button>
     </section>
 
     <!-- Results -->
-    <section id="results" class="screen" aria-labelledby="result-line" hidden>
-      <div class="house">
-        <h2 id="result-line" class="big">You win</h2>
-        <!-- Two blocks, one floor for every point, with the score on the roof -->
-        <p class="final">
-          <span class="mine">
-            <b id="result-me" class="big">0</b>
-            <span id="floors-me" class="floors" aria-hidden="true"></span>
-            <span class="who">You</span>
-          </span>
-          <span class="theirs">
-            <b id="result-foe" class="big">0</b>
-            <span id="floors-foe" class="floors" aria-hidden="true"></span>
-            <span class="who" id="result-foe-name">Lesia</span>
-          </span>
-        </p>
-        <table>
-          <thead>
-            <tr><th scope="col">You</th><td id="stat-level"></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
-          </thead>
-          <tbody id="stat-rows"></tbody>
-        </table>
-        <div class="go">
-          <button id="rematch" class="main big" data-focus>Rematch</button>
-          <button id="change">Pick someone else</button>
-        </div>
+    <section id="results" class="screen chalked" aria-labelledby="result-line" hidden>
+      <div id="result" class="words">
+        <h2 id="result-line">You win</h2>
       </div>
+      <!-- A stroke for every point -->
+      <div id="tally"></div>
+      <button id="rematch" data-focus>Rematch</button>
+      <button id="change">Someone else</button>
+      <button id="open-numbers">All numbers</button>
+    </section>
+
+    <!-- Everything that was counted -->
+    <section id="numbers" class="screen chalked" aria-label="All numbers of this game" hidden>
+      <button id="numbers-back" data-focus>Back</button>
+      <table>
+        <thead>
+          <tr><th scope="col">You</th><td id="stat-level"></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
+        </thead>
+        <tbody id="stat-rows"></tbody>
+      </table>
     </section>
 
     <script type="module" src="/src/main.ts"></script>

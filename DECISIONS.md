@@ -306,6 +306,16 @@ are in [`src/config.ts`](src/config.ts).
   they stand in their box. Play is in the same place on both. Yellow means chosen or go.
   The level is circled by hand: the owner liked that better than boxes.
 - The title explains nothing. How to play has a page of its own, and Install the game is in the settings.
+- Every page around a game is chalk on the ground, seen from above, and answers one question. The yellow slab, the row of choices
+  and the hook that leads back lie in the same place on all of them (`src/ui/page.ts`). If something does not fit, it gets a page
+  of its own and not a smaller size.
+- How to play is eleven drawings with a sentence or two each, one for every floor (`src/ui/lessons.ts`). The ball rolls along the
+  dots to the one that is open. Opened from a pause it leads back to the same game.
+- Settings ring a number instead of ticking a box, and the court beside them shows what a basket counts in that kind of game.
+- The pause shows the players from straight above, exactly as they stood, and four choices. The help and the switches that were
+  there are in How to play and Settings, one tap away. After Resume nobody moves until the camera is back, about half a second.
+- The results keep the score as a yard does: a stroke for every point, the fifth across the other four. Everything that was
+  counted has a page of its own, as "3 of 5". The winner stands on the left, so Rematch lies where Play is.
 - The chalk of the title is drawn on the page, not on the ground: from straight above that looks the same, and it stays a real button.
   Only the ground, the ball and the box somebody stands in belong to the yard (`src/render/title-yard.ts`). The layout is in
   `src/ui/hopscotch.ts`, and `tests/title.test.ts` checks it on 15 window sizes.
@@ -397,8 +407,8 @@ are in [`src/config.ts`](src/config.ts).
 - A version is stored whole or not at all. Checksums turn down a mix of two.
 - It fills the whole screen on Android. iPhones keep the bar with the clock.
 - It turns with the phone and does not insist on sideways.
-- "Install the game" shows only where the browser can do it, and not in the app itself. It sits
-  in a free corner, so nothing moves when it comes up. The smallest windows have no room for it.
+- "Install the game" shows only where the browser can do it, and not in the app itself. It is the third
+  choice in the last row of the settings.
 - Back pauses a running game instead of closing it, because a thumb near the edge of the
   screen makes that swipe by accident. From the pause it goes to the title, and from the
   title it leaves.
@@ -409,6 +419,8 @@ are in [`src/config.ts`](src/config.ts).
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - What can be drawn in the yard is drawn there: words in chalk, numbers on the scoreboard. The upper edge only keeps stamina, pause and one line that
   says why something happened: that is too long for the court.
+- Stamina and Pause are strokes of chalk without a box around them. Stamina is a line of yellow paint that wears off from the
+  right; the faint line under it shows how much is gone, and a stroke across it where sprinting starts again.
 - Scores and clock stand together on the backboard: an old electronic scoreboard, yours on the left, theirs on the
   right. You look there when you shoot, and the clock never left the picture in tests. Drab metal, rust and dull lamps
   of one color; a faded stripe of paint under each score says whose it is. Its lamps get dim but never go out, because
@@ -436,6 +448,6 @@ are in [`src/config.ts`](src/config.ts).
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On
   defense it stands higher and more to the side, so you do not hide the ball handler.
-- The pause screen shows how many pictures per second the last stretch of play had,
+- The settings show, very small, how many pictures per second the last stretch of play had,
   and how far the sharpness was lowered to get there.
 - If your system asks for less motion, the camera does not kick or drift.

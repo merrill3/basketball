@@ -68,10 +68,11 @@ export class CameraRig {
   private glide = CAMERA.glideTime;
   private clock = 0;
   private readonly from = pose();
-  /** The title and the page of a neighbor. Whoever lays out the page sets them: see title-yard.ts. */
-  readonly framings: Record<'title' | 'pick', Framing> = {
+  /** The title, the page of a neighbor and the pause. Whoever lays out the page sets them: see title-yard.ts. */
+  readonly framings: Record<'title' | 'pick' | 'pause', Framing> = {
     title: { from: [0, 7, 9], at: [0, 0, 8.9999], fov: 30, drift: 0 },
     pick: { from: [0, 3, 14.5], at: [0, 0.8, 9], fov: 27, drift: 0 },
+    pause: { from: [0, 9, 6.0001], at: [0, 0, 6], fov: 30, drift: 0 },
   };
 
   constructor() {
@@ -89,8 +90,9 @@ export class CameraRig {
   /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm. Returns the seconds it takes. */
   setShot(shot: Shot): number {
     if (shot === this.shot) return 0;
-    const between = (each: Shot): boolean => each === 'title' || each === 'pick';
-    this.glide = between(shot) && between(this.shot) ? CAMERA.pickTime : CAMERA.glideTime;
+    const short = (each: Shot): boolean => each === 'title' || each === 'pick' || each === 'pause';
+    // In and out of a pause it hurries as well: somebody waits to go on.
+    this.glide = (short(shot) && short(this.shot)) || shot === 'pause' || this.shot === 'pause' ? CAMERA.pickTime : CAMERA.glideTime;
     this.shot = shot;
     this.clock = 0;
     this.blend = this.started && !this.calm ? 0 : 1;
@@ -116,7 +118,7 @@ export class CameraRig {
   update(view: GameView, dt: number): void {
     this.clock += dt;
     this.follow(view, dt);
-    if (this.shot === 'title' || this.shot === 'pick') this.fixed(this.framings[this.shot]);
+    if (this.shot === 'title' || this.shot === 'pick' || this.shot === 'pause') this.fixed(this.framings[this.shot]);
     else if (this.shot === 'results') this.results(view);
     if (this.blend < 1) {
       this.blend = Math.min(1, this.blend + dt / this.glide);

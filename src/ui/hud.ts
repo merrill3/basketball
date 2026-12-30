@@ -5,6 +5,7 @@ import { clockText, secondsLeft } from '../render/clocks.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
 import { LooseBall } from '../render/loose.ts';
 import type { GameView } from '../render/view.ts';
+import { drawCorners } from './corners.ts';
 import { byId, setText } from './dom.ts';
 
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
@@ -64,6 +65,7 @@ export class Hud {
   private stays = false;
 
   constructor() {
+    drawCorners();
     this.stamina.style.setProperty('--again', `${(100 * STAMINA.sprintAgainAt) / STAMINA.max}%`);
   }
 
@@ -88,7 +90,7 @@ export class Hud {
     setText(this.clock, isPractice(view.rules) ? 'Practice' : `${secondsLeft(view)} ${clockText(view)}`.trim());
 
     const me = view.players[0];
-    this.staminaFill.style.transform = `scaleX(${me.stamina.toFixed(3)})`;
+    this.staminaFill.style.setProperty('--left', me.stamina.toFixed(3));
     this.stamina.classList.toggle('winded', me.winded);
     setText(this.staminaName, me.winded ? 'Out of breath' : 'Stamina');
 

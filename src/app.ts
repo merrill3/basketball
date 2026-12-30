@@ -6,7 +6,7 @@ import { Rebounding } from './input/rebounding.ts';
 import { Keyboard } from './input/keyboard.ts';
 import { whenItHappened } from './input/event-time.ts';
 import { Touch } from './input/touch.ts';
-import type { Stage } from './render/stage.ts';
+import type { Shot, Stage } from './render/stage.ts';
 import type { Footfall, GameView } from './render/view.ts';
 import { ViewBuffer } from './render/view.ts';
 import { BODIES } from './sim/body.ts';
@@ -61,6 +61,11 @@ const stored = {
 /** The title, and the pages that open from it. */
 const isMenu = (screen: Screen): boolean => screen === 'title' || screen === 'pick' || screen === 'how' || screen === 'settings';
 
+/** What the camera shows behind each page. */
+const SHOTS: Record<Screen, Shot> = {
+  title: 'title', pick: 'pick', how: 'title', settings: 'title', playing: 'play', paused: 'pause', results: 'results', numbers: 'results',
+};
+
 /** Seconds of rest on the title before the next neighbor is built, so that their page opens at once. */
 const REST = 0.7;
 
@@ -107,6 +112,10 @@ export class App {
   private pace = 1 / 60;
   /** Seconds until the camera has nearly arrived and the first play may begin. */
   private startIn = 0;
+  /** A game waits: behind the pause, or behind a page that was opened from there. */
+  private waits = false;
+  /** Seconds until the camera is back after a pause. Until then nobody moves. */
+  private backIn = 0;
 
   constructor(stage: Stage, sound: Sound) {
     this.stage = stage;
@@ -134,6 +143,9 @@ export class App {
         pick: () => this.setScreen('pick'),
         how: () => this.setScreen('how'),
         settings: () => this.setScreen('settings'),
+        leave: () => this.leave(),
+        numbers: (open) => this.setScreen(open ? 'numbers' : 'results'),
+        score: () => (this.waits ? this.howItStands() : null),
         frame: (frame) => this.stage.frameTitle(frame),
         chooseGame: (name) => {
           this.chosen = name;
@@ -179,7 +191,7 @@ export class App {
       if (e.repeat) return;
       if (this.screen === 'playing') this.pause();
       else if (this.screen === 'paused') this.resume();
-      else this.toTitle();
+      else this.back();
     });
     window.addEventListener('contextmenu', (e) => {
       // While that menu is open, the page does not hear when a key is let go.
@@ -276,17 +288,19 @@ export class App {
     this.ui.show(screen);
     if (screen === 'title') this.backButton.release();
     else if (screen === 'playing' || isMenu(screen)) this.backButton.hold();
-    return this.stage.setShot(screen === 'playing' || screen === 'paused' ? 'play' : screen === 'how' || screen === 'settings' ? 'title' : screen);
+    return this.stage.setShot(SHOTS[screen]);
   }
 
   private start(rival: Rival): void {
     this.sound.unlock();
+    const fromTitle = isMenu(this.screen);
+    this.waits = false;
+    this.backIn = 0;
     if (rival === 'bot') {
       this.rival = rival;
       this.firstBall = 0;
       this.stage.setOpponent(rival);
     } else this.choose(rival);
-    const fromTitle = isMenu(this.screen);
     // From the title the players are already on their marks, so play grows out of that picture.
     if (!fromTitle || rival === 'bot' || this.game.phase !== 'check' || this.game.offense !== this.firstBall) {
       this.game = this.newGame(true);
@@ -307,18 +321,34 @@ export class App {
   private pause(): void {
     if (this.screen !== 'playing' || this.game.phase === 'over') return;
     this.ui.showPace(1 / this.pace, this.stage.sharpness);
+    this.waits = true;
     this.setScreen('paused');
   }
 
   private resume(): void {
-    if (this.screen !== 'paused') return;
+    if (!this.waits) return;
     this.sound.unlock();
     this.last = performance.now();
     this.owed = 0;
-    this.setScreen('playing');
+    this.waits = false;
+    this.backIn = this.setScreen('playing');
+  }
+
+  /** From How to play and the settings: back to the game that waits, or to the title. */
+  private leave(): void {
+    if (this.waits) this.setScreen('paused');
+    else this.toTitle();
+  }
+
+  private howItStands(): string {
+    if (this.rival === 'bot') return 'Practice';
+    const [mine, theirs] = this.game.score;
+    return `You ${mine}, ${PEOPLE[this.person].name} ${theirs}`;
   }
 
   private toTitle(): void {
+    this.waits = false;
+    this.backIn = 0;
     this.firstBall = 0;
     if (this.rival !== this.person) {
       this.rival = this.person;
@@ -339,6 +369,8 @@ export class App {
   /** Back pauses a running game. From a menu it goes to the title, and from there it leaves. */
   private back(): void {
     if (this.screen === 'playing') this.pause();
+    else if (this.screen === 'numbers') this.setScreen('results');
+    else if (this.waits && this.screen !== 'paused') this.leave();
     else if (this.screen !== 'title') this.toTitle();
   }
 
@@ -349,10 +381,8 @@ export class App {
       won: game.winner === 0,
       score: [game.score[0], game.score[1]],
       stats: game.stats,
-      rules: game.rules,
       opponent: card.name,
       level: LEVEL_NAMES[this.level],
-      minutes: game.time / 60,
     });
     this.setScreen('results');
   }
@@ -363,7 +393,8 @@ export class App {
     this.last = now;
     if (this.screen === 'playing') this.pace += (dt - this.pace) * (1 - Math.exp(-dt / PACE_MEMORY));
 
-    let speed = this.screen === 'paused' ? 0 : 1;
+    this.backIn = Math.max(0, this.backIn - dt);
+    let speed = this.waits || this.backIn > 0 ? 0 : 1;
     if (speed > 0 && this.slowLeft > 0) {
       this.slowLeft -= dt;
       speed *= FEEL.winSlowMotion;
@@ -376,7 +407,7 @@ export class App {
     const call = this.ui.takeCall();
     if (call) this.stage.say(call.word, call.seconds);
     this.stage.render(view, this.events, dt, dt * speed);
-    this.sound.update(view, this.events, this.stage.steps, dt, isMenu(this.screen) ? 'title' : this.screen);
+    this.sound.update(view, this.events, this.stage.steps, dt, this.waits ? 'paused' : isMenu(this.screen) ? 'title' : this.screen);
     this.prepare(dt);
     this.events.length = 0;
 

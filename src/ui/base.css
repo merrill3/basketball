@@ -1,15 +1,11 @@
-/* What every screen shares: colors, type, slabs, buttons and keys. */
+/* What every screen shares: colors, type and buttons. */
 
 :root {
   /* From src/render/palette.ts. Umber and seam are a little darker or lighter here, for text and lines on top of the picture. */
   --chalk: #eadfc8;
   --umber: #2b211c;
-  --umber-raised: #44352d;
-  --seam: #6a5949;
   --you: #e3a02f;
   --you-light: #ffcf6b;
-  --foe: #a03a24;
-  --foe-dark: #5f2418;
 
   /*
    * The scale of the picture: one pixel at 1280 x 720. The camera keeps its width
@@ -28,8 +24,6 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* Distance from the edge of the screen to the text. */
   --edge: calc(40 * var(--u) + var(--safe-left));
-  /* The gap between two floors, where the picture shines through. */
-  --gap: max(3px, calc(4 * var(--u)));
 }
 
 * {
@@ -86,113 +80,23 @@ body {
   overflow-y: auto;
 }
 
-/*
- * A menu is a house of its own: every part is a floor, stacked from the ground up
- * at the left. The margin pushes it down, but lets the screen scroll when it is
- * taller than the window.
- */
-.house {
-  display: grid;
-  gap: var(--gap);
-  margin-top: auto;
-  padding: var(--safe-top) 0 var(--safe-bottom);
-}
-
 button {
-  min-height: max(44px, calc(52 * var(--u)));
-  padding: 0 1.2em;
-  background: var(--umber);
-  color: var(--chalk);
+  background: none;
+  color: inherit;
   font: inherit;
-  font-weight: 600;
   cursor: pointer;
 }
 
-/* What most people want next: a lit floor. */
-button.main {
-  min-height: max(44px, calc(58 * var(--u)));
-  margin: 0;
-  /* The extra on top puts the capitals in the middle of the slab. */
-  padding: 0.135em 1em 0 var(--edge);
-  background: var(--you);
-  color: var(--umber);
-  font-size: calc(27 * var(--u));
-  font-weight: 900;
-  text-align: left;
-}
-
-/* Only for a real pointer: after a touch, the button would stay lit. */
-@media (hover: hover) {
-  button:hover {
-    background: var(--umber-raised);
-  }
-
-  button.main:hover {
-    background: var(--you-light);
-  }
-}
-
-/* A row of buttons, with the main one taking the room that is left. */
-.go {
-  display: flex;
-  gap: var(--gap);
-}
-
-.go .main {
-  flex: 1;
-}
-
-/* Drawn inside the slab, because many slabs touch the edge of the screen. */
 :focus-visible {
-  outline: 3px solid currentcolor;
-  outline-offset: -7px;
+  outline: 3px solid var(--you-light);
+  outline-offset: 3px;
 }
 
-kbd {
-  display: inline-block;
-  min-width: 1.55em;
-  padding: 0 0.35em;
-  background: var(--chalk);
-  color: var(--umber);
-  font: inherit;
-  font-weight: 600;
-  text-align: center;
-}
-
-.keys {
-  display: grid;
-  gap: 0.35em;
-}
-
-.keys div {
-  display: grid;
-  grid-template-columns: 7.6em 1fr;
-}
-
-.keys dt {
-  display: flex;
-  align-items: start;
-  gap: 0.2em;
-}
-
-/*
- * Motion. Everything is over in under 200 ms, so menus feel instant and the
- * display never hides what it says. Slabs roll down like a blind.
- */
+/* Motion. Everything is over in under 200 ms, so the display never hides what it says. */
 @media (prefers-reduced-motion: no-preference) {
-  .house > * {
-    animation: arrive 130ms ease-out backwards;
-  }
-
   #call,
   #take-back {
     animation: unroll 110ms ease-out;
-  }
-}
-
-@keyframes arrive {
-  from {
-    transform: translateX(-3%);
   }
 }
 

@@ -4,12 +4,13 @@ import { LEVELS } from '../src/config.ts';
 import { NEIGHBORS, PEOPLE } from '../src/people.ts';
 import { CameraRig } from '../src/render/camera.ts';
 import type { TitleFrame } from '../src/render/stage.ts';
-import { framedAbove, framedNear, TitleYard } from '../src/render/title-yard.ts';
+import { framedAbove, framedNear, framedPause, TitleYard } from '../src/render/title-yard.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { Game } from '../src/sim/game.ts';
 import { FLOORS } from '../src/sim/rules.ts';
 import type { Rect } from '../src/ui/hopscotch.ts';
 import { planTitle } from '../src/ui/hopscotch.ts';
+import { LESSONS, wordsOf } from '../src/ui/lessons.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** Phones on their side and upright, one with a notch, a tablet both ways, and a computer. */
@@ -25,13 +26,14 @@ const apart = (a: Rect, b: Rect): boolean =>
   a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01;
 
 const frameOf = (width: number, height: number, insets: typeof NONE): TitleFrame => {
-  const { unit, upright, line, person, boxes, ball } = planTitle(width, height, insets);
+  const { unit, upright, line, person, boxes, ball, free } = planTitle(width, height, insets);
   return {
     upright,
     unit,
     line: line * unit,
     person: { x: person.x * unit, head: person.head * unit, feet: person.feet * unit },
     ball: { x: (boxes[6].x + boxes[6].w - ball.right) * unit, y: (boxes[6].y + ball.top) * unit },
+    free: { x: free.x * unit, y: free.y * unit, w: free.w * unit, h: free.h * unit },
   };
 };
 
@@ -60,15 +62,18 @@ describe('the hopscotch', () => {
   });
 
   it.each(SCREENS)('on %i by %i leaves everything inside, apart, and big enough for a thumb', (width, height, insets) => {
-    const { unit, boxes, play, row, words, back, before, after, name } = planTitle(width, height, insets);
+    const { unit, boxes, play, row, words, back, before, after, name, art, pager, wideRow, paused } = planTitle(width, height, insets);
     // Two lines of capitals, each a little under 0.7 of the size high.
     const named = { x: name.x, y: name.y - name.size * 1.56, w: name.size * 6.35, h: name.size * 1.56 };
     // The levels are as many boxes in one row as there are levels.
     const level = { ...row, w: (row.w - 8 * (LEVELS.length - 1)) / LEVELS.length };
-    for (const pressed of [...boxes, play, level, back, before, after]) {
+    // The pause has four, and the shortest word needs no less than its fifth.
+    const choice = { ...wideRow, w: wideRow.w / 5 };
+    for (const pressed of [...boxes, play, level, back, before, after, pager, choice]) {
       expect(Math.min(pressed.w, pressed.h) * unit).toBeGreaterThanOrEqual(THUMB);
     }
-    for (const page of [[...boxes, play, row, named], [play, row, words, back, before, after]]) {
+    // The title, a neighbor, How to play with Settings, and the pause.
+    for (const page of [[...boxes, play, row, named], [play, row, words, back, before, after], [play, row, words, art, pager], [play, wideRow, paused]]) {
       page.forEach((a, i) => {
         expect(a.x * unit).toBeGreaterThanOrEqual(-0.01);
         expect(a.y * unit).toBeGreaterThanOrEqual(insets.top - 0.01);
@@ -111,6 +116,51 @@ describe('the yard under the title', () => {
       expect(x).toBeGreaterThan(0);
       expect(x).toBeLessThan(frame.upright ? width : words.x * unit);
       expect(y).toBeLessThan(frame.upright ? words.y * unit : height);
+    }
+  });
+});
+
+describe('the pause', () => {
+  const NEAR = [[0, 5], [0.8, 6], [0.5, 5.4]] as const;
+  const FAR = [[-6, 1], [6, 10], [6, 9.6]] as const;
+
+  it.each(SCREENS)('on %i by %i shows both players and the ball from above, beside the words', (width, height, insets) => {
+    const frame = frameOf(width, height, insets);
+    const { free } = frame;
+    for (const spots of [NEAR, FAR]) {
+      for (const yaw of [0, 0.7, -2.4]) {
+        const view = new ViewBuffer(new Game({ seed: 1, firstBall: 0, waitForStart: true })).sample(1);
+        [...view.players, view.ball].forEach((each, i) => ([each.x, each.z] = spots[i]));
+        const rig = new CameraRig();
+        rig.calm = true;
+        rig.resize(width, height);
+        rig.framings.pause = framedPause(view, yaw, frame, width, height);
+        rig.setShot('pause');
+        rig.update(view, 1 / 60);
+        const seen = spots.map(([x, z]) => {
+          const p = new Vector3(x, 0, z).project(rig.camera);
+          return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
+        });
+        // When they are too far apart for one picture, you are the one in the middle.
+        for (const [x, y] of spots === NEAR ? seen : seen.slice(0, 1)) {
+          expect(x).toBeGreaterThan(free.x);
+          expect(x).toBeLessThan(free.x + free.w);
+          expect(y).toBeGreaterThan(free.y);
+          expect(y).toBeLessThan(free.y + free.h);
+        }
+      }
+    }
+  });
+});
+
+describe('How to play', () => {
+  it('has one thing for every floor, each short enough to read at once', () => {
+    expect(LESSONS).toHaveLength(FLOORS);
+    const points = { inside: 1, outside: 2, goal: 'First to 11 wins' };
+    for (const { name, say, also } of LESSONS) {
+      for (const controls of ['touch', 'keys'] as const) {
+        expect([wordsOf(say, controls, points), also ? wordsOf(also, controls, points) : ''].join(' ').split(/\s+/).filter(Boolean).length, name).toBeLessThanOrEqual(26);
+      }
     }
   });
 });

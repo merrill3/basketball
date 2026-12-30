@@ -2,8 +2,8 @@ import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import type { Footfall, GameView } from './view.ts';
 
-/** Which picture the camera composes: the title from straight above, one neighbor up close, the game, or the winner. */
-export type Shot = 'title' | 'pick' | 'play' | 'results';
+/** Which picture the camera composes: the title from straight above, one neighbor up close, the game, the same from above while it waits, or the winner. */
+export type Shot = 'title' | 'pick' | 'play' | 'pause' | 'results';
 
 /** How the page is laid out over the yard on the title, in CSS pixels. See src/ui/hopscotch.ts. */
 export interface TitleFrame {
@@ -16,6 +16,8 @@ export interface TitleFrame {
   person: { x: number; head: number; feet: number };
   /** The ball lies here. */
   ball: { x: number; y: number };
+  /** The part of the page that a pause leaves to the players. */
+  free: { x: number; y: number; w: number; h: number };
 }
 
 /**
