@@ -192,7 +192,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner after a few
   games: too strong. Now (gameplay 0b734bf, combined): sideways at half, straight back at two thirds; the button
   no longer lights up when they shoot. Simulated: a slow thumb that steers wins 89/51/26, one that only holds Guard
-  83/43/24. Open with the owner: the ring under the player still turns white at a shot, the same signal. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
+  83/43/24. The ring no longer
+  turns white at a shot in a game either, only in practice (gameplay 60a673b, combined). To watch: whether the
+  owner still finds the block in a game. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
   often as steering.
 - **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
   neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes
