@@ -59,6 +59,10 @@ One step at a time, with a version to play after each.
 
 - Ostap's folded arms float a little above each other, seen from close up (characters).
 
+- Once the owner has played the hopscotch title and kept it, the lit windows are no longer seen. Then unused, for the
+  characters session to remove: the figures in `src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title
+  part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
