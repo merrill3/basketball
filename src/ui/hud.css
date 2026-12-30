@@ -27,8 +27,7 @@
 /* The top edge, off the corner with Pause: the ball never comes this far up. */
 .sky {
   position: absolute;
-  inset: calc(var(--safe-top) + 6 * var(--u)) calc(var(--safe-right) + 60px) auto calc(var(--safe-left) + 60px);
-  padding-inline: 74px;
+  inset: calc(var(--safe-top) + 6 * var(--u)) calc(var(--safe-right) + 54px) auto calc(var(--safe-left) + 54px);
   display: grid;
   justify-items: center;
   color: #f1e7d2;
@@ -36,6 +35,7 @@
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
+  text-wrap: balance;
 }
 
 #take-back,
