@@ -1312,6 +1312,15 @@ export const RULES = {
   deadBallTime: 7,
 };
 
+/** A round of practice: a row of shots, each from its own place. */
+export const ROUND = {
+  /** Seconds after the ball has left the hand until it may come back, if it is down by then. */
+  afterTry: 0.9,
+  /** Where the dummy stands by, in meters from the hoop: to the side away from the shooter, and out from the hoop. */
+  standsX: 2.7,
+  standsZ: 1.9,
+};
+
 /* ------------------------------------------------------------------ */
 /* Opponent                                                            */
 /* ------------------------------------------------------------------ */
@@ -2045,6 +2054,8 @@ export const CAMERA = {
    * the look ahead to the side fades out over `fade` meters, and the change of height takes `slower` times as long.
    */
   guarding: { height: 4.9, lookHeight: 2.4, turn: 0.3, slide: 0, side: 2.2, pan: 0.5, fade: 4, slower: 1.6 },
+  /** Meters that it stands farther back in a round of practice, where the marks around the shooter count too. */
+  round: 1,
   /** How much the camera swings and slides when the ball moves to one side. */
   followTurn: 0.8,
   followSide: 0.3,

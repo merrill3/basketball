@@ -341,6 +341,25 @@ export interface ShotFlight {
   blocked: boolean;
 }
 
+/** One try of a round in practice. */
+export interface Try {
+  /** Where the shooter stood, in meters. */
+  x: number;
+  z: number;
+  /** Seconds from the top of the jump at which the ball left the hand. Negative is early. */
+  off: number;
+  /** It was a perfect release. Whether the ball went in is another matter. */
+  good: boolean;
+  /** How far the shot had come at that moment: 0 when the knees bend, 1 at the top of the jump. */
+  progress: number;
+}
+
+/** A row of shots in practice: so many tries, and the ones that are done. */
+export interface Round {
+  tries: Try[];
+  total: number;
+}
+
 export interface BallState {
   pos: Vec3;
   vel: Vec3;
@@ -429,7 +448,10 @@ export type GameEvent =
   | { type: 'clockTick'; seconds: number }
   /** The clock ran out. With a tie, the next basket wins. `late` still had the ball in the hands for a shot. */
   | { type: 'timeUp'; tied: boolean; late: PlayerId | null }
-  | { type: 'over'; winner: PlayerId };
+  /** A try of a round in practice: the ball has just left the hand. */
+  | { type: 'tried'; try: Try }
+  /** Nobody wins a round of practice. */
+  | { type: 'over'; winner: PlayerId | null };
 
 export interface PlayerStats {
   points: number;

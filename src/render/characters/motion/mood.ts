@@ -120,7 +120,7 @@ export class Mood {
   /** Changes a standing or walking pose. Returns false when there is nothing to show. */
   apply(pose: Pose, m: Moment): boolean {
     const { view, me } = m;
-    if (view.phase === 'over' && view.winner !== me.id) {
+    if (view.phase === 'over' && view.winner !== null && view.winner !== me.id) {
       blend(pose, STANCES.slump[1], 1);
       return true;
     }

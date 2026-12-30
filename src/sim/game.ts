@@ -20,6 +20,7 @@ import {
   POST,
   REBOUND,
   REVERSE,
+  ROUND,
   RULES,
   SHOT,
   SHOULDER,
@@ -110,10 +111,12 @@ import type {
   PlayerInput,
   PlayerState,
   PlayerStats,
+  Round,
   ShotAttempt,
   ShotFlight,
   ShotKind,
   Surface,
+  Try,
   Violation,
 } from './types.ts';
 import { emptyStats, idleInput, other } from './types.ts';
@@ -179,6 +182,11 @@ export interface GameOptions {
   handles?: readonly [HandleName, HandleName];
   /** What the two bring along. Without it both are of the usual size. */
   bodies?: readonly [Body, Body];
+  /**
+   * A round of practice: so many shots without a defender, each from the place that `placeFor` names,
+   * given the tries so far. It must be inside the lines and at least 4 m from the hoop.
+   */
+  round?: { tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
   /** Hold both players on their marks until `begin` is called, for a title screen. */
   waitForStart?: boolean;
 }
@@ -213,7 +221,14 @@ export class Game {
   clock: number | null;
   /** The clock ran out on a tie: the next basket wins. */
   overtime = false;
+  /** The row of shots that is on, in practice only. */
+  readonly round: Round | null;
 
+  private readonly placeFor: NonNullable<GameOptions['round']>['placeFor'] | null;
+  /** Where the next try of the round is taken from. */
+  private place = { x: 0, z: 0 };
+  /** All that counts of what the player presses during a round. */
+  private readonly onlyShoot = idleInput();
   private readonly firstBall: PlayerId;
   private waiting: boolean;
   private readonly walk = idleInput();
@@ -238,7 +253,11 @@ export class Game {
     this.rng = new Rng(options.seed);
     this.whims = new Rng(options.seed ^ 0x2f6e2b1);
     this.waiting = options.waitForStart ?? false;
-    this.rules = options.rules ?? STREET_RULES;
+    const rules = options.rules ?? STREET_RULES;
+    this.rules = options.round ? { ...rules, target: null, seconds: null } : rules;
+    this.round = options.round ? { tries: [], total: options.round.tries } : null;
+    this.placeFor = options.round?.placeFor ?? null;
+    if (this.placeFor) this.place = this.placeFor([]);
     this.clock = this.rules.seconds;
     this.firstBall = this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
@@ -274,6 +293,11 @@ export class Game {
       return;
     }
 
+    if (this.round) {
+      // The place is given, and nobody defends.
+      this.onlyShoot.shoot = inputs[0].shoot;
+      inputs = [this.onlyShoot, IDLE];
+    }
     // Neither of the two gets to know what the other begins in this very step.
     for (const p of this.players) {
       p.armsMiss = Math.max(0, p.armsMiss - STEP);
@@ -282,8 +306,10 @@ export class Game {
     this.wentUp = [this.goesUp(this.players[0]), this.goesUp(this.players[1])];
     for (const p of this.players) {
       if (this.phase === 'live') this.act(p, inputs[p.id]);
-      else this.act(p, this.phase === 'over' ? this.leaveCourt(p) : IDLE);
+      else this.act(p, this.phase === 'over' && !this.round ? this.leaveCourt(p) : IDLE);
     }
+    // In a round every jump is as fresh as the first.
+    if (this.round) this.players[0].stamina = STAMINA.max;
     this.collide(inputs);
     this.stepBall();
 
@@ -298,6 +324,11 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   private markFor(id: PlayerId, offense = this.offense): { x: number; z: number } {
+    if (this.round) {
+      if (id === 0) return this.place;
+      // Out of the line of the shot, on the other side of the hoop.
+      return { x: this.place.x < 0 ? ROUND.standsX : -ROUND.standsX, z: ROUND.standsZ };
+    }
     return {
       x: 0,
       z: id === offense ? COURT.checkSpotZ : COURT.checkSpotZ - COURT.checkGap,
@@ -450,6 +481,12 @@ export class Game {
   }
 
   private afterWhistle(): void {
+    if (this.round && this.round.tries.length >= this.round.total) {
+      this.phase = 'over';
+      this.phaseTime = 0;
+      this.events.push({ type: 'over', winner: null });
+      return;
+    }
     if (this.winner !== null) {
       this.phase = 'over';
       this.phaseTime = 0;
@@ -1522,6 +1559,11 @@ export class Game {
     p.noGrab = 0.25;
     // Letting go after the whistle is not a shot.
     if (this.phase !== 'live') return;
+    if (this.round) {
+      this.events.push({ type: 'shot', player: p.id, shot: flight });
+      this.countTry(this.round, p, shot, flight);
+      return;
+    }
 
     const stats = this.stats[p.id];
     if (flight.outside) stats.outsideTaken++;
@@ -1530,6 +1572,21 @@ export class Game {
     else if (flight.kind === 'dunk') stats.dunksTaken++;
     if (timing === 'perfect' && flight.kind !== 'dunk' && !metInHands) stats.perfectReleases++;
     this.events.push({ type: 'shot', player: p.id, shot: flight });
+  }
+
+  /** The try is over as soon as the ball is away: it falls as it will, and they walk to the next place. */
+  private countTry(round: Round, p: PlayerState, shot: ShotAttempt, { timing, timingError }: ShotFlight): void {
+    const tried: Try = {
+      x: p.pos.x,
+      z: p.pos.z,
+      off: timingError,
+      good: timing === 'perfect',
+      progress: 1 + timingError / (shot.bend + shot.apexTime),
+    };
+    round.tries.push(tried);
+    this.events.push({ type: 'tried', try: tried });
+    if (this.placeFor && round.tries.length < round.total) this.place = this.placeFor(round.tries);
+    this.endPlay(0, ROUND.afterTry);
   }
 
   /* ---------------------------------------------------------------- */
