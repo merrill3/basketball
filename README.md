@@ -217,7 +217,7 @@ the beat. With a keyboard a small Q does the same.
 ## Rules
 
 - A basket from inside the arc is worth 1, from outside 2. The first to 11 wins, even by one point.
-- **Settings** offer other games, from the next one on: first to 5, first to 20, 30 or 50 with baskets that count
+- The row of boxes in front of a neighbor offers other games, swiped or tapped: first to 5, first to 20, 30 or 50 with baskets that count
   2 and 3, or 1, 2.5 or 4 minutes on the clock. The clock runs only while the ball is in play. A shot in the air
   when it runs out still counts, and after a tie the next basket wins.
 - After a basket the other player gets the ball at the top.

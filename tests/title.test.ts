@@ -4,12 +4,12 @@ import { LEVELS } from '../src/config.ts';
 import { NEIGHBORS, PEOPLE } from '../src/people.ts';
 import { CameraRig } from '../src/render/camera.ts';
 import type { TitleFrame } from '../src/render/stage.ts';
-import { framedAbove, framedNear, framedPause, TitleYard } from '../src/render/title-yard.ts';
+import { framedAbove, framedNear, framedPause, rowOnScreen, TitleYard } from '../src/render/title-yard.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { Game } from '../src/sim/game.ts';
 import { FLOORS } from '../src/sim/rules.ts';
 import type { Rect } from '../src/ui/hopscotch.ts';
-import { planTitle } from '../src/ui/hopscotch.ts';
+import { divide, planTitle } from '../src/ui/hopscotch.ts';
 import { LESSONS, wordsOf } from '../src/ui/lessons.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -87,6 +87,18 @@ describe('the hopscotch', () => {
     expect(play.x * unit + play.w * unit).toBeLessThanOrEqual(width - insets.right + 2);
   });
 
+  it.each(SCREENS)('on %i by %i has room for two or three switches, with Install below them or not', (width, height, insets) => {
+    const plan = planTitle(width, height, insets);
+    expect(divide(plan, plan.parts.length, false)).toEqual(plan.parts.map((part) => expect.objectContaining({ x: expect.closeTo(part.x), y: expect.closeTo(part.y), w: expect.closeTo(part.w), h: expect.closeTo(part.h) })));
+    for (const count of [2, 3]) {
+      const page = [...divide(plan, count, true), plan.row];
+      page.forEach((a, i) => {
+        expect(Math.min(a.w, a.h) * plan.unit).toBeGreaterThanOrEqual(THUMB);
+        for (const b of page.slice(i + 1)) expect(apart(a, b), `${JSON.stringify(a)} and ${JSON.stringify(b)}`).toBe(true);
+      });
+    }
+  });
+
   it('has Play in the same place on the title and on the page of a neighbor', () => {
     for (const [width, height, insets] of SCREENS) {
       const { play, words } = planTitle(width, height, insets);
@@ -119,6 +131,27 @@ describe('the yard under the title', () => {
       expect(x).toBeLessThan(frame.upright ? width : words.x * unit);
       expect(y).toBeLessThan(frame.upright ? words.y * unit : height);
     }
+  });
+});
+
+describe('the row of games', () => {
+  it.each(SCREENS)('on %i by %i lies in the picture, clear of the words, with boxes for a thumb that is not exact', (width, height, insets) => {
+    const frame = frameOf(width, height, insets);
+    const { unit, words, play, before } = planTitle(width, height, insets);
+    const { middle, step, top, bottom } = rowOnScreen(frame, width, height);
+    expect(step).toBeGreaterThanOrEqual(THUMB * 1.3);
+    // The place for thumbs begins a little above the row and goes down to the edge of the screen, or to the words.
+    const ends = frame.upright ? words.y * unit : height;
+    expect(ends - top + 10).toBeGreaterThanOrEqual(THUMB);
+    expect(bottom).toBeLessThanOrEqual(ends + 1);
+    expect(top - 10).toBeGreaterThanOrEqual((before.y + before.h) * unit);
+    // Your game is there to see, and at least a good part of the ones beside it.
+    expect(middle - step * 0.95).toBeGreaterThan(0);
+    expect(middle + step / 2).toBeLessThan(frame.upright ? width : play.x * unit);
+    // The same place as in the picture that the camera takes.
+    const [x, y] = onScreen('pick', width, height, frame)(0.86, 0, 10.15);
+    expect(Math.abs(x - middle - step)).toBeLessThan(step * 0.12);
+    expect(Math.abs(y - top)).toBeLessThan(6 * unit);
   });
 });
 
