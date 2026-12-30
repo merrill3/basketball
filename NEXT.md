@@ -43,6 +43,14 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Bodies (its own session since 30 December):** the people should look more like real people. Its look at all ten
+  is done: one trunk for everybody (a tube from armpit to hem; Lesia was taken for a young man), arms hung beside the
+  trunk with a notch at the shoulder, one face for everybody, hair like a swimming cap, shorts like a box, shirts
+  like sheet metal. In play a body is about 90 px tall and a head 13, so there the outline counts; faces count on the
+  neighbor's page. A body has about 20,000 triangles against a test limit of 22,000: better faces are paid for by
+  simpler shoes, shorts and shirts. It built a viewer for any body from four sides (tools/lab/bodies.cjs), free for
+  all sessions. Next: three versions of Zlata for the owner. Later, once the owner has said who they are: the looks
+  of three new neighbors for the empty hopscotch boxes.
 - **Yard (its own session since 30 December):** the owner finds the court floor plain and sky and buildings drab.
   Order: look, then three directions as pictures for the owner, then a plan in pieces, then one piece at a time.
   It leads the full court from now on.
