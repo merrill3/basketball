@@ -16,8 +16,8 @@ One step at a time, with a version to play after each.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
 - **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
-  at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Still to measure: how long the eight
-  kinds of game run now, the Easy level, and the README's win table.
+  at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Games run a little longer (to 11: 2.5
+  minutes in the middle, to 50: 6.0), Easy is unchanged at 90 % won. Still to measure: the README's win table.
 - **Dribbling (gameplay with characters), next by the owner's word:** one shared plan first, shown to the owner
   before anything more is built.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
