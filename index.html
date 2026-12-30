@@ -21,28 +21,19 @@
 
     <!-- In-game display. -->
     <div id="hud" hidden>
-      <div class="score mine">
-        <output id="my-score" class="unseen">0</output>
-        <canvas aria-hidden="true"></canvas>
-        <span class="who">You</span>
-      </div>
-      <div class="score theirs">
-        <output id="foe-score" class="unseen">0</output>
-        <canvas aria-hidden="true"></canvas>
-        <span class="who" id="foe-name">Lesia</span>
-      </div>
+      <!-- The scores lie on the court and the clock stands on the backboard. These are for those who listen instead of looking. -->
+      <p class="unseen">
+        You <output id="my-score" aria-live="off">0</output>, <span id="foe-name">Lesia</span> <output id="foe-score" aria-live="off">0</output>,
+        clock <output id="clock" aria-live="off">14</output>
+      </p>
 
-      <!-- On the top edge: the clock, with messages beside it -->
+      <!-- On the top edge: what to do, and the reason for what happened. The word itself lies on the court. -->
       <div class="sky">
-        <div class="shot-clock">
-          <output id="game-clock" aria-label="Time left" aria-live="off" hidden></output>
-          <output id="clock" class="big" aria-label="Shot clock" aria-live="off">14</output>
-        </div>
         <div id="take-back" hidden>Take it back past the arc</div>
 
         <!-- One message at a time: a short call -->
         <div id="call" role="status" hidden>
-          <strong id="call-what" class="big"></strong>
+          <strong id="call-what" class="unseen"></strong>
           <span id="call-then"></span>
         </div>
         <strong id="loose" class="unseen" role="status" hidden>Loose ball</strong>

@@ -9,6 +9,7 @@ import { LooseBall } from '../loose.ts';
 import { floorWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
+import { SCORES } from './floor-score.ts';
 import { floorPaint } from './floor-paint.ts';
 import { FREE_THROW_CIRCLE } from './ground-shader.ts';
 
@@ -71,6 +72,18 @@ const around =
 /** How wide a word is on the screen, in pixels. */
 const widthIn = ({ width, height }: Picture): number => Math.min(clamp(height * SHARE, ...SIZE), width * NARROW);
 
+/** Two lines of about the same length, or one word. */
+function inTwo(text: string): string {
+  const words = text.split(' ');
+  let best = text;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    const longest = (each: string): number => Math.max(...each.split('\n').map((line) => line.length));
+    if (longest(lines.join('\n')) < longest(best)) best = lines.join('\n');
+  }
+  return best;
+}
+
 /** Where a dunker comes down. */
 const LANDING: Place = { x: 0, z: 0.7 };
 
@@ -103,17 +116,18 @@ class FloorWord {
   private readonly material: MeshLambertMaterial;
   private readonly rng = new Rng(5);
   private readonly point = new Vector3();
+  /** The picture is about to change: the ball is on its way, or changes hands. */
+  private moves = false;
   /** What the best spot so far costs. */
   private least = Infinity;
 
-  /** Height next to that of one line. */
-  private readonly lines: number;
+  /** How many the word is written in. */
+  private lines = 1;
 
-  constructor(lines = 1) {
-    this.lines = lines;
+  constructor() {
     const canvas = document.createElement('canvas');
     canvas.width = WIDE;
-    canvas.height = TALL + (lines - 1) * LETTERS;
+    canvas.height = TALL;
     this.ink = canvas.getContext('2d')!;
     ({ texture: this.texture, material: this.material } = floorPaint(canvas));
     const plane = new PlaneGeometry(1, 1);
@@ -140,13 +154,14 @@ class FloorWord {
     const at = around(feet, picture.yaw);
     const scale = this.scaleAt(feet, picture);
     this.least = Infinity;
+    this.moves = false;
     for (const size of [1, 0.82]) {
       const full = widthIn(picture) * size;
       const { wide, tall } = this.sized(full, scale);
       for (const side of [-1, 1]) {
         for (const up of [-0.6, -0.3, 0, 0.35, 0.8, 1.2]) {
           const cost = (1 - size) * 150 + Math.abs(up) * 70;
-          this.consider(at(side * (BESIDE + wide / 2), up * tall), wide, tall, full, cost, others, null, picture);
+          this.consider(at(side * (BESIDE + wide / 2), up * tall), wide, tall, full, cost, others, [], picture);
         }
       }
     }
@@ -154,9 +169,11 @@ class FloorWord {
   }
 
   /** The best spot around the ball, also in front of it: upright phones have little room beside it. */
-  placeNear(ball: Place, others: readonly Place[], taken: Box | null, picture: Picture): void {
+  placeNear(ball: Place, others: readonly Place[], taken: readonly Box[], picture: Picture): void {
     const at = around(ball, picture.yaw);
-    const full = widthIn(picture) * WARNING;
+    // A single line would be as tall as two at the same width.
+    const full = widthIn(picture) * WARNING * (this.lines > 1 ? 1 : 0.85);
+    this.moves = true;
     this.least = Infinity;
     for (const sideways of [-3.5, -2.5, -1.2, 0, 1.2, 2.5, 3.5]) {
       for (const up of [1.5, 0, -1.5, -2.5, -3.5, -4.5]) {
@@ -193,7 +210,7 @@ class FloorWord {
     full: number,
     cost: number,
     others: readonly Place[],
-    taken: Box | null,
+    taken: readonly Box[],
     picture: Picture,
   ): void {
     const { yaw, width, height } = picture;
@@ -203,8 +220,8 @@ class FloorWord {
     const x0 = near.x - full / 2;
     const x1 = near.x + full / 2;
     // The camera still turns and comes down after the ball.
-    const aside = this.lines > 1 ? 30 : 8;
-    const low = this.lines > 1 ? LOW : 14;
+    const aside = this.moves ? 30 : 8;
+    const low = this.moves ? LOW : 14;
     cost += 3 * (Math.max(0, aside - x0) + Math.max(0, x1 - width + aside) + Math.max(0, near.y - height + low));
     if (near.y > height - THUMBS.up) cost += Math.max(0, THUMBS.left - x0) + Math.max(0, x1 - width + THUMBS.right);
     // Behind the mesh of the fence, or under the people beside the court, nobody can read it.
@@ -218,7 +235,15 @@ class FloorWord {
       const them = this.onScreen(other, picture);
       if (them.x > x0 - 15 && them.x < x1 + 15 && them.y > top.y - 10) cost += 60;
     }
-    if (taken && x0 < taken.right && x1 > taken.left && top.y < taken.bottom && near.y > taken.top) cost += 400;
+    // In the ground plane, seen from the word: how far each score is from its box.
+    for (const score of SCORES) {
+      const x = score.x - spot.x;
+      const z = score.z - spot.z;
+      const right = Math.abs(x * Math.cos(yaw) - z * Math.sin(yaw)) - wide / 2 - score.reach;
+      const away = Math.abs(x * Math.sin(yaw) + z * Math.cos(yaw)) - tall / 2 - score.reach;
+      if (right < 0 && away < 0) cost += 220 * Math.min(1, -right, -away);
+    }
+    for (const box of taken) if (x0 < box.right && x1 > box.left && top.y < box.bottom && near.y > box.top) cost += 400;
     if (cost >= this.least) return;
     this.least = cost;
     this.mesh.position.set(spot.x, LIFT, spot.z);
@@ -244,6 +269,13 @@ class FloorWord {
   }
 
   write(word: string): void {
+    this.lines = word.split('\n').length;
+    const tall = TALL + (this.lines - 1) * LETTERS;
+    if (this.ink.canvas.height !== tall) {
+      this.ink.canvas.height = tall;
+      // The graphics card keeps the size of the first picture.
+      this.texture.dispose();
+    }
     // The material gives the color.
     writeInChalk(this.ink, word, LETTERS, TALL - 55, '#fff', this.rng);
     this.texture.needsUpdate = true;
@@ -252,31 +284,41 @@ class FloorWord {
 
 /**
  * What the court tells you: early, perfect or late beside you right after your shot, the name of
- * your dunk near the hoop, and "Loose ball" where nobody has it.
+ * your dunk near the hoop, short calls near you, and "Loose ball" where nobody has it.
  */
 export class Chalk {
   readonly group = new Group();
   private readonly note = new FloorWord();
-  private readonly warning = new FloorWord(2);
+  private readonly warning = new FloorWord();
+  private readonly call = new FloorWord();
   private readonly ball = new LooseBall();
   private left = 0;
   private time = 0;
   /** How much of the warning can be seen. */
   private loose = 0;
+  private callLeft = 0;
+  private callTime = 1;
+  private called = '';
   private wasLoose = false;
 
   constructor() {
-    this.group.add(this.note.mesh, this.warning.mesh);
+    this.group.add(this.note.mesh, this.call.mesh, this.warning.mesh);
     const prepare = (): void => this.warning.write('Loose\nball');
     prepare();
     void loadLetters().then(prepare);
+  }
+
+  /** A short call like "Stolen", written near you with the next picture. */
+  say(word: string, seconds: number): void {
+    this.called = word;
+    this.callTime = seconds;
   }
 
   /** After the camera has moved. `dt` is game time. `width` and `height` are those of the page. */
   update(view: GameView, events: readonly GameEvent[], camera: Camera, yaw: number, width: number, height: number, dt: number): void {
     const picture: Picture = { camera, yaw, width, height };
     // Another game has begun.
-    if (view.time < this.time) this.left = this.loose = 0;
+    if (view.time < this.time) this.left = this.loose = this.callLeft = 0;
     this.time = view.time;
     this.left = Math.max(0, this.left - dt);
     for (const e of events) {
@@ -288,11 +330,22 @@ export class Chalk {
     }
     this.note.show(clamp01(this.left / FADES) * clamp01((FEEL.feedbackTime - this.left) / COMES));
 
+    this.callLeft = Math.max(0, this.callLeft - dt);
+    if (this.called !== '') {
+      this.call.write(inTwo(this.called));
+      this.called = '';
+      const taken = [this.left > 0 ? this.note.box : null, this.loose > 0 ? this.warning.box : null].filter((box) => box !== null);
+      this.call.placeNear(view.players[0], view.players, taken, picture);
+      this.callLeft = this.callTime;
+    }
+    this.call.show(clamp01(this.callLeft / FADES) * clamp01((this.callTime - this.callLeft) / COMES));
+
     const loose = this.ball.watch(view, dt);
     if (loose && !this.wasLoose) {
       const { x, z } = view.ball;
       const inside = { x: clamp(x, -COURT.halfWidth, COURT.halfWidth), z: clamp(z, COURT.baselineZ, COURT.topZ) };
-      this.warning.placeNear(inside, view.players, this.left > 0 ? this.note.box : null, picture);
+      const taken = [this.left > 0 ? this.note.box : null, this.callLeft > 0 ? this.call.box : null].filter((box) => box !== null);
+      this.warning.placeNear(inside, view.players, taken, picture);
       this.loose = 0;
     }
     this.wasLoose = loose;

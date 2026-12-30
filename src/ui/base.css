@@ -184,14 +184,6 @@ kbd {
     animation: arrive 130ms ease-out backwards;
   }
 
-  .score canvas.new {
-    animation: written 320ms ease-out;
-  }
-
-  #clock.low span {
-    animation: tick 180ms ease-out;
-  }
-
   #call,
   #take-back {
     animation: unroll 110ms ease-out;
@@ -201,19 +193,6 @@ kbd {
 @keyframes arrive {
   from {
     transform: translateX(-3%);
-  }
-}
-
-@keyframes written {
-  from {
-    opacity: 0;
-    transform: scale(1.18);
-  }
-}
-
-@keyframes tick {
-  from {
-    transform: scale(1.3);
   }
 }
 

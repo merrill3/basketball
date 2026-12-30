@@ -213,11 +213,6 @@ body[data-controls='touch'] #stamina .track {
   height: 8px;
 }
 
-/* Below the strip and the pause button. */
-body[data-controls='touch'] .score {
-  top: calc(48px + var(--safe-top));
-}
-
 /* It only has a word to say when you are out of breath. */
 body[data-controls='touch'] #stamina:not(.winded) #stamina-name {
   display: none;
@@ -253,8 +248,9 @@ body[data-screen='paused'] :is(#pad, #pause) {
     gap: 6px;
   }
 
+  /* Below stamina and pause */
   body[data-controls='touch'] .sky {
-    row-gap: 8px;
+    top: calc(var(--safe-top) + 54px);
   }
 }
 

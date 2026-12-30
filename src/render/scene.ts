@@ -5,6 +5,7 @@ import type { GameEvent } from '../sim/types.ts';
 import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Chalk } from './court/chalk.ts';
+import { FloorScore } from './court/floor-score.ts';
 import { Gallery } from './court/gallery.ts';
 import { Scuffs } from './court/scuffs.ts';
 import { Court } from './court/court.ts';
@@ -12,6 +13,7 @@ import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
+import { nameOf } from '../people.ts';
 import type { Shot, Stage } from './stage.ts';
 import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
@@ -26,6 +28,7 @@ export class Scene implements Stage {
   private readonly world = new World();
   private readonly court = new Court();
   private readonly chalk = new Chalk();
+  private readonly score = new FloorScore();
   private readonly gallery = new Gallery();
   private readonly scuffs = new Scuffs();
   private readonly crowd = new Crowd(this.world.viewpoints);
@@ -64,6 +67,7 @@ export class Scene implements Stage {
       this.court.group,
       this.gallery.group,
       this.scuffs.mesh,
+      this.score.group,
       this.chalk.group,
       this.you.group,
       this.foe.group,
@@ -106,9 +110,14 @@ export class Scene implements Stage {
     this.three.remove(this.foe.group);
     this.foe = this.neighbor(rival);
     this.three.add(this.foe.group);
+    this.score.setOpponent(nameOf(rival).split(' ').at(-1)!);
     this.gallery.setOpponent(rival);
     // The bot has no window.
     if (rival !== 'bot') this.world.setOpponent(rival);
+  }
+
+  say(word: string, seconds: number): void {
+    this.chalk.say(word, seconds);
   }
 
   setShot(shot: Shot): number {
@@ -169,6 +178,7 @@ export class Scene implements Stage {
     this.world.update(view, events, dt);
     this.rig.react(events);
     this.rig.update(view, dt);
+    this.score.update(view);
     this.gallery.update(view, events, gameDt);
     this.scuffs.update(view, events, gameDt);
     this.chalk.update(view, events, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);

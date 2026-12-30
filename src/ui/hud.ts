@@ -1,22 +1,11 @@
 import { STAMINA } from '../config.ts';
-import { Rng } from '../sim/rng.ts';
 import { isPractice } from '../sim/rules.ts';
 import type { GameEvent, Missed, ShotFlight } from '../sim/types.ts';
-import { loadLetters, writeInChalk } from '../render/court/chalk-letters.ts';
+import { clockText, secondsLeft } from '../render/clocks.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
 import { LooseBall } from '../render/loose.ts';
 import type { GameView } from '../render/view.ts';
-import { byId, make, setText } from './dom.ts';
-
-/** The shot clock turns urgent with this many seconds left. */
-const LOW_CLOCK = 4;
-/** The clock of the game does with this many. */
-const LAST_SECONDS = 10;
-
-const asClock = (time: number): string => {
-  const seconds = Math.max(0, Math.ceil(time - 0.001));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-};
+import { byId, setText } from './dom.ts';
 
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** What to do about it next time. */
@@ -42,81 +31,22 @@ const MISS_TIME = 1;
 /** And the one that greets you in practice. */
 const HINT_TIME = 5;
 
-/** Who a message is good news for. */
-type Tone = 'good' | 'bad';
-
-/** A number like the floor counter in an elevator: when it changes, the new one pushes the old one out. */
-class Counter {
-  private readonly el: HTMLElement;
-  private shown = NaN;
-  private digits: HTMLElement | null = null;
-
-  constructor(id: string) {
-    this.el = byId(id);
-  }
-
-  set(value: number): void {
-    if (value === this.shown) return;
-    this.shown = value;
-    const old = this.digits;
-    this.digits = make('span', '', String(value));
-    this.el.replaceChildren(this.digits);
-    if (!old) return;
-    old.className = 'old';
-    old.ariaHidden = 'true';
-    this.el.append(old);
-  }
+/** A word for the court, and how long it stays. */
+export interface Call {
+  word: string;
+  seconds: number;
 }
 
-/** Pixels in the picture of a score. The page shows it smaller, which keeps the chalk soft. */
-const CHALK = { digit: 190, height: 220, letters: 230 };
-
-/** A score, written in the same chalk as the words on the court. */
-class ChalkScore {
-  private readonly el: HTMLElement;
-  private readonly canvas: HTMLCanvasElement;
-  private readonly rng = new Rng(3);
-  private shown = NaN;
-
-  constructor(id: string) {
-    this.el = byId(id);
-    this.canvas = this.el.parentElement!.querySelector('canvas')!;
-    this.canvas.height = CHALK.height;
-    void loadLetters().then(() => this.write());
-  }
-
-  set(value: number): void {
-    if (value === this.shown) return;
-    const first = Number.isNaN(this.shown);
-    this.shown = value;
-    // For those who listen instead of looking.
-    setText(this.el, String(value));
-    this.write();
-    if (first || value === 0) return;
-    this.canvas.classList.remove('new');
-    // Reading the size here makes the browser start the motion again.
-    void this.canvas.offsetWidth;
-    this.canvas.classList.add('new');
-  }
-
-  private write(): void {
-    if (Number.isNaN(this.shown)) return;
-    const text = String(this.shown);
-    this.canvas.width = CHALK.digit * text.length + 40;
-    const color = getComputedStyle(this.canvas).color;
-    writeInChalk(this.canvas.getContext('2d')!, text, CHALK.letters, CHALK.height * 0.87, color, this.rng);
-  }
-}
-
-/** The in-game display: score, shot clock, stamina and short messages. */
+/**
+ * The in-game display. What can be drawn in the yard is drawn there: the scores and the short calls lie on the court,
+ * and the clock stands on the backboard. Here they only have words for those who listen instead of looking.
+ */
 export class Hud {
   private readonly el = byId('hud');
-  private readonly myScore = new ChalkScore('my-score');
-  private readonly foeScore = new ChalkScore('foe-score');
+  private readonly myScore = byId('my-score');
+  private readonly foeScore = byId('foe-score');
   private readonly foeName = byId('foe-name');
-  private readonly clock = new Counter('clock');
-  private readonly clockBox = byId('clock');
-  private readonly gameClock = byId('game-clock');
+  private readonly clock = byId('clock');
   private readonly takeBack = byId('take-back');
   private readonly stamina = byId('stamina');
   private readonly staminaName = byId('stamina-name');
@@ -129,6 +59,7 @@ export class Hud {
   private readonly lastJump = new LastJump();
   /** What was missing when they went for a dunk. Said once it is in. */
   private dunkedBecause = '';
+  private called: Call | null = null;
   private messageLeft = 0;
   private stays = false;
 
@@ -145,41 +76,22 @@ export class Hud {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.takeBack.hidden = true;
-    if (practice && circle) this.announce('The circle', 'Let go of the shot when it meets your ring', 'good', HINT_TIME);
-    else if (practice) this.announce('On the beat', 'Press Cross when it lights up', 'good', HINT_TIME);
+    if (practice && circle) this.announce('The circle', 'Let go of the shot when the circle meets your ring', HINT_TIME);
+    else if (practice) this.announce('On the beat', 'Press Cross when it lights up', HINT_TIME);
+    // Here the line at the top says it all.
+    this.called = null;
   }
 
   update(view: GameView, events: readonly GameEvent[], dt: number): void {
-    this.myScore.set(view.score[0]);
-    this.foeScore.set(view.score[1]);
-    const { clock } = view;
-    // There is nothing to run out of in practice.
-    const practice = isPractice(view.rules);
-    if (this.clockBox.hidden !== practice) this.clockBox.hidden = practice;
-    const untimed = clock === null && !practice;
-    if (this.gameClock.hidden !== untimed) this.gameClock.hidden = untimed;
-    if (practice) {
-      setText(this.gameClock, 'Practice');
-      this.gameClock.classList.add('word');
-      this.gameClock.classList.remove('low');
-    } else if (clock !== null) {
-      setText(this.gameClock, view.overtime ? 'Overtime' : asClock(clock));
-      this.gameClock.classList.toggle('word', view.overtime);
-      this.gameClock.classList.toggle('low', clock <= LAST_SECONDS);
-    }
-    // Nobody can use more of the shot clock than there is left of the game.
-    const left = clock === null || view.overtime ? view.shotClock : Math.min(view.shotClock, clock);
-    const seconds = Math.max(0, Math.ceil(left - 0.001));
-    this.clock.set(seconds);
-    this.clockBox.classList.toggle('low', view.phase === 'live' && seconds <= LOW_CLOCK);
+    setText(this.myScore, String(view.score[0]));
+    setText(this.foeScore, String(view.score[1]));
+    setText(this.clock, isPractice(view.rules) ? 'Practice' : `${secondsLeft(view)} ${clockText(view)}`.trim());
 
     const me = view.players[0];
     this.staminaFill.style.transform = `scaleX(${me.stamina.toFixed(3)})`;
     this.stamina.classList.toggle('winded', me.winded);
     setText(this.staminaName, me.winded ? 'Out of breath' : 'Stamina');
 
-    // The names are only needed until somebody has scored.
-    this.el.classList.toggle('fresh', view.score[0] + view.score[1] === 0);
     // The word itself lies on the court. This one is for those who listen instead of looking.
     const loose = this.ball.watch(view, dt);
     if (this.loose.hidden === loose) this.loose.hidden = !loose;
@@ -195,6 +107,12 @@ export class Hud {
     }
   }
 
+  takeCall(): Call | null {
+    const call = this.called;
+    this.called = null;
+    return call;
+  }
+
   private react(e: GameEvent, view: GameView): void {
     switch (e.type) {
       case 'shot':
@@ -203,50 +121,49 @@ export class Hud {
         else if (!e.shot.blocked) this.dunkedBecause = this.whyOpen(e.shot, view);
         break;
       case 'steal':
-        if (e.player === 0) this.announce('Steal', '', 'good');
+        if (e.player === 0) this.announce('Steal', '');
         else {
-          this.announce('Stolen', STOLEN[e.left ?? 'fair'], 'bad', LOST_TIME);
+          this.announce('Stolen', STOLEN[e.left ?? 'fair'], LOST_TIME);
           this.stays = true;
         }
         break;
       case 'miss':
         // Reaching straight back for a ball that was just taken: why it was lost matters more.
-        if (e.player === 0 && !this.stays) this.announce('Missed it', MISSED[e.why], 'bad', MISS_TIME);
+        if (e.player === 0 && !this.stays) this.announce('Missed it', MISSED[e.why], MISS_TIME);
         break;
       case 'touch':
         if (e.player === 0 && this.stays) break;
-        this.announce(e.player === 0 ? 'Got a hand on it' : 'You held on', e.player === 0 ? 'They kept the ball' : '', e.player === 0 ? 'bad' : 'good');
+        this.announce(e.player === 0 ? 'Got a hand on it' : 'You held on', e.player === 0 ? 'They kept the ball' : '');
         break;
       case 'crossover':
         if (e.player !== 0) break;
-        if (e.caught > 0.5) this.announce('On the beat', 'Caught them leaning', 'good');
+        if (e.caught > 0.5) this.announce('On the beat', 'Caught them leaning');
         // Whoever practices wants to know that the press was right, even if it did not do much.
-        else if (e.caught > 0 && isPractice(view.rules)) this.announce('On the beat', 'It bites more once they move', 'good');
+        else if (e.caught > 0 && isPractice(view.rules)) this.announce('On the beat', 'It bites more once they move');
         break;
       case 'shoulder':
-        if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '', e.player === 0 ? 'bad' : 'good');
-        else if (e.player === 1) this.announce('Shouldered', 'Stand still to hold', 'bad');
+        if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '');
+        else if (e.player === 1) this.announce('Shouldered', 'Stand still to hold');
         break;
       case 'violation': {
         const mine = e.player === 0;
         const ball = mine ? 'Their ball' : 'Your ball';
         const why = mine ? 'Take it back first' : 'Not taken back';
-        const tone = mine ? 'bad' : 'good';
-        if (e.kind === 'outOfBounds') this.announce('Out of bounds', ball, tone);
-        else if (e.kind === 'shotClock') this.announce('Shot clock', ball, tone);
-        else this.announce('No basket', `${why}. ${ball}`, tone);
+        if (e.kind === 'outOfBounds') this.announce('Out of bounds', ball);
+        else if (e.kind === 'shotClock') this.announce('Shot clock', ball);
+        else this.announce('No basket', `${why}. ${ball}`);
         break;
       }
       case 'score':
-        if (e.player === 1 && e.shot.kind === 'dunk') this.announce('They dunked', this.dunkedBecause, 'bad');
-        else if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc', e.player === 0 ? 'good' : 'bad');
+        if (e.player === 1 && e.shot.kind === 'dunk') this.announce('They dunked', this.dunkedBecause);
+        else if (e.shot.outside) this.announce(NUMBERS[e.points] ?? `${e.points}`, 'From outside the arc');
         break;
       case 'timeUp': {
         const won = view.score[0] > view.score[1];
         // The ball may still go in: say why it does not count.
         const late = e.late === null ? '' : 'Too late. ';
-        if (e.tied) this.announce('Overtime', `${late}Next basket wins`, 'good');
-        else this.announce('Time', `${late}${won ? 'You' : 'They'} had more`, won ? 'good' : 'bad');
+        if (e.tied) this.announce('Overtime', `${late}Next basket wins`);
+        else this.announce('Time', `${late}${won ? 'You' : 'They'} had more`);
         break;
       }
       default:
@@ -254,11 +171,12 @@ export class Hud {
     }
   }
 
-  private announce(what: string, then: string, tone: Tone, seconds = CALL_TIME): void {
+  private announce(what: string, then: string, seconds = CALL_TIME): void {
     setText(this.callWhat, what);
     setText(this.callThen, then);
-    this.call.dataset.tone = tone;
+    this.call.classList.toggle('unseen', then === '');
     this.showMessage(this.call, seconds);
+    this.called = { word: what, seconds };
   }
 
   /** What your defense was missing most when they went up. Only said after a dunk. */

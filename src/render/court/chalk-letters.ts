@@ -39,9 +39,10 @@ function rub(ink: CanvasRenderingContext2D, size: number, strength: number, rng:
 /**
  * Writes in chalk across the whole canvas: soft at the edges, with dust around the letters, and the
  * grain of the ground showing through. `size` is the height of the letters, `base` where they stand.
- * Every further line stands `size` lower.
+ * Every further line stands `size` lower. `fresh` chalk is sharper and less worn, for what has to be read from far away.
  */
-export function writeInChalk(ink: CanvasRenderingContext2D, word: string, size: number, base: number, color: string, rng: Rng): void {
+export function writeInChalk(ink: CanvasRenderingContext2D, word: string, size: number, base: number, color: string, rng: Rng, fresh = false): void {
+  const worn = fresh ? 0.45 : 1;
   const { width, height } = ink.canvas;
   const lines = word.toUpperCase().split('\n');
   ink.globalCompositeOperation = 'source-over';
@@ -63,7 +64,7 @@ export function writeInChalk(ink: CanvasRenderingContext2D, word: string, size: 
   ink.shadowColor = color;
   ink.shadowOffsetX = away;
   for (const [blur, alpha] of [[0.15, 0.4], [0.05, 1], [0.03, 1]] as const) {
-    ink.shadowBlur = size * blur;
+    ink.shadowBlur = size * blur * worn;
     ink.globalAlpha = alpha;
     lines.forEach((line, i) => ink.fillText(line, width / 2 - away, base + i * size));
   }
@@ -78,13 +79,13 @@ export function writeInChalk(ink: CanvasRenderingContext2D, word: string, size: 
   ink.lineCap = 'round';
   for (let x = -height; x < width + height; x += size * rng.range(0.05, 0.13)) {
     ink.lineWidth = size * rng.range(0.008, 0.024);
-    ink.globalAlpha = rng.range(0.1, 0.35);
+    ink.globalAlpha = rng.range(0.1, 0.35) * worn;
     ink.beginPath();
     ink.moveTo(x, height);
     ink.lineTo(x + height * rng.range(0.5, 0.62), 0);
     ink.stroke();
   }
-  rub(ink, size / 110, 0.55, rng);
-  rub(ink, size / 45, 0.3, rng);
+  rub(ink, size / 110, 0.55 * worn, rng);
+  rub(ink, size / 45, 0.3 * worn, rng);
   ink.globalCompositeOperation = 'source-over';
 }

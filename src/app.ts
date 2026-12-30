@@ -367,6 +367,8 @@ export class App {
     const view = this.views.sample(this.owed / STEP);
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.learnTiming();
+    const call = this.ui.takeCall();
+    if (call) this.stage.say(call.word, call.seconds);
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
     if (this.screen === 'title') this.ui.pinCard(this.stage.windowOnScreen(this.person));

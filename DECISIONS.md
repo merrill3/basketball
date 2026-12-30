@@ -353,11 +353,14 @@ are in [`src/config.ts`](src/config.ts).
 
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
-- Messages stand beside the shot clock, so they do not cover a flying ball.
-- The scores stand still in the upper corners, without boxes, in the same chalk as the words on the court. For a
-  while they climbed the two blocks and moved with the camera, which was restless. The lit floors still show the
-  score as well. Points past the eleventh floor light a lamp on the roof each, and the number counts on.
-- The shot clock is small until its last four seconds. Your name and theirs only show until the first basket.
+- What can be drawn in the yard is drawn there, in one chalk. The upper edge only keeps stamina, pause and one line that
+  says why something happened: that is too long for the court.
+- The scores lie inside the arc, yours on the left in yellow, theirs on the right in red. Until the first basket the names
+  lie there instead. Outside the arc the thumbs would cover them. The lit floors show the score as well: points past the
+  eleventh floor light a lamp on the roof each.
+- The clock stands on the backboard, where it is on every court and where you look when you shoot. It never left the
+  picture in tests. In the last four seconds the sign is chalk all over and the number is dark.
+- Short calls like "Stolen" lie near you, off the scores and off other words.
 - "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
   seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered
