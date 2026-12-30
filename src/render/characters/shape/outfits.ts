@@ -5,6 +5,8 @@ import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
 import { LESIA } from './lesia.ts';
 import { MARKO } from './marko.ts';
+import { OSTAP } from './ostap.ts';
+import { YOU } from './you.ts';
 import { ZLATA } from './zlata.ts';
 
 /** You, or whoever stands across from you. */
@@ -137,6 +139,7 @@ export const OUTFITS: Record<Look, Outfit> = {
     ],
     shoes: { upper: 0x5a4030, sole: CHALK, accent: PALETTE.you },
     headband: CHALK,
+    ...YOU,
   },
 
   // The practice bot: a dummy from a shop window, pale all over, in a borrowed shirt.
@@ -424,5 +427,6 @@ export const OUTFITS: Record<Look, Outfit> = {
     ],
     shoes: { upper: 0x2f2a2b, sole: 0x8c7a66, accent: PALETTE.foe },
     tapedFingers: CHALK,
+    ...OSTAP,
   },
 };
