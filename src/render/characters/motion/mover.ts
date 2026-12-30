@@ -5,7 +5,7 @@ import { BLOCK, DRIBBLE, EURO } from '../../../config.ts';
 import { USUAL_BODY } from '../../../sim/body.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
-import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
+import { JOINT, SIDES, signOf } from '../bones.ts';
 import { Body, Frame, turnFoot } from './body.ts';
 import { bendsFor, eyesFor, footFor, prizeOf, seated, showOf } from './prize.ts';
 import { Cloth } from './cloth.ts';
@@ -212,7 +212,7 @@ export class Mover {
     this.mood = new Mood(style);
     this.hands.style = style;
     this.posture = new Posture(style);
-    this.body = new Body(rig);
+    this.body = new Body(rig, style.legs);
     this.cloth = new Cloth(rig, hair);
     this.shown = this.posture.pose.slice();
   }
@@ -635,7 +635,7 @@ export class Mover {
   /** Lowers the hips when a planted foot is too far away to stay on the ground. */
   private setHeight(m: Moment, pose: Pose): void {
     const { body, stride } = this;
-    const height = JOINT.hips.y - pose[P.crouch];
+    const height = body.hipsAt(pose[P.crouch]);
     body.setTrunk(pose, height);
     let need = 0;
     if (!m.me.airborne) {
@@ -647,7 +647,7 @@ export class Mover {
         turnFoot(foot, f.yaw - m.yaw, lerp(f.pitch, TIPTOE, this.tiptoe(m)));
         goal.add(foot.along(0, JOINT.ankle.y, JOINT.ankle.z - JOINT.toes.z, airGoal));
         const flat = Math.hypot(goal.x - hip.x, goal.z - hip.z);
-        const leg = (LENGTH.thigh + LENGTH.shin) * 0.975;
+        const leg = body.legLength * 0.975;
         const most = goal.y + Math.sqrt(Math.max(0.04, leg * leg - flat * flat));
         need = Math.max(need, Math.min(0.3, hip.y - most));
       }
@@ -727,7 +727,7 @@ export class Mover {
     if (!over && me.shotKind === null && !me.airborne) goal.addScaledVector(m.want, me.hasBall ? 0.4 : 0.15);
     goal.x += me.firstStep * STEPS_IN.eyes;
 
-    this.body.chest.point(0, JOINT.head.y + 0.1 - JOINT.chest.y, 0, eyes);
+    this.body.chest.point(0, (JOINT.head.y + 0.1 - JOINT.chest.y) * this.body.trunk, 0, eyes);
     const dx = goal.x - eyes.x;
     const dy = goal.y - eyes.y;
     const dz = goal.z - eyes.z;

@@ -14,6 +14,8 @@ const ARM: Build = {
   soft: 0.02,
   bends: 1,
 };
+/** This many meters down, long legs are bent so much that the hips are as low as anybody's. */
+const DEEP = 0.35;
 const LEG: Build = {
   first: LENGTH.thigh,
   second: LENGTH.shin,
@@ -76,6 +78,13 @@ export class Body {
 
   private readonly rig: Rig;
   private readonly arm: Build = { ...ARM };
+  private readonly leg: Build = { ...LEG };
+  /** How many meters of the height the legs have from the trunk. */
+  private readonly longer: number;
+  /** From hip to ankle on a straight leg. */
+  readonly legLength: number;
+  /** Height of the trunk, times the usual. */
+  readonly trunk: number;
   private readonly waist = new Frame();
   private readonly neck = new Frame();
   private readonly hand = new Frame();
@@ -86,28 +95,42 @@ export class Body {
   /** Seconds since the last frame. Infinity after a cut: joints go where they belong at once. */
   private dt = Infinity;
 
-  constructor(rig: Rig) {
+  /** `legs` is how many meters of the height go from the trunk to the legs. */
+  constructor(rig: Rig, legs = 0) {
     this.rig = rig;
+    const { leg } = this;
+    const longer = 1 + legs / (LEG.first + LEG.second);
+    leg.first = LEG.first * longer;
+    leg.second = LEG.second * longer;
+    leg.reach = LEG.reach * longer;
+    this.legLength = leg.first + leg.second;
+    this.longer = legs;
+    this.trunk = 1 - legs / (JOINT.shoulder.y - JOINT.hips.y);
   }
 
   begin(dt: number): void {
     this.dt = dt;
   }
 
+  /** How high the hips are above the feet, that many meters down from standing straight. */
+  hipsAt(crouch: number): number {
+    return JOINT.hips.y - crouch + this.longer * (1 - clamp01(crouch / DEEP));
+  }
+
   /** Hips, back and chest. `height` is where the hips are above the feet. */
   setTrunk(pose: Pose, height: number): void {
-    const { hips, waist, chest } = this;
+    const { hips, waist, chest, trunk } = this;
     lean(this.hipTurn, pose[P.hipYaw], pose[P.hipPitch], pose[P.hipRoll]);
     lean(this.chestTurn, pose[P.chestYaw], pose[P.chestPitch], pose[P.chestRoll]);
     hips.turn(this.hipTurn);
     hips.at.set(pose[P.shiftX], height, pose[P.shiftZ]);
     waist.turn(between.slerpQuaternions(this.hipTurn, this.chestTurn, 0.5));
-    hips.point(0, JOINT.waist.y - JOINT.hips.y, JOINT.waist.z - JOINT.hips.z, waist.at);
+    hips.point(0, (JOINT.waist.y - JOINT.hips.y) * trunk, JOINT.waist.z - JOINT.hips.z, waist.at);
     chest.turn(this.chestTurn);
-    waist.point(0, JOINT.chest.y - JOINT.waist.y, JOINT.chest.z - JOINT.waist.z, chest.at);
-    this.write(BONE.hips, hips);
-    this.write(BONE.waist, waist);
-    this.write(BONE.chest, chest);
+    waist.point(0, (JOINT.chest.y - JOINT.waist.y) * trunk, JOINT.chest.z - JOINT.waist.z, chest.at);
+    this.write(BONE.hips, hips, trunk);
+    this.write(BONE.waist, waist, trunk);
+    this.write(BONE.chest, chest, trunk);
   }
 
   /** Neck and head. The angles are measured from the character, not from the chest. */
@@ -116,7 +139,7 @@ export class Body {
     lean(this.headTurn, yaw, pitch, roll);
     head.turn(this.headTurn);
     neck.turn(between.slerpQuaternions(this.chestTurn, this.headTurn, 0.45));
-    chest.point(0, JOINT.neck.y - JOINT.chest.y, JOINT.neck.z - JOINT.chest.z, neck.at);
+    chest.point(0, (JOINT.neck.y - JOINT.chest.y) * this.trunk, JOINT.neck.z - JOINT.chest.z, neck.at);
     neck.point(0, JOINT.head.y - JOINT.neck.y, JOINT.head.z - JOINT.neck.z, head.at);
     this.write(BONE.neck, neck);
     this.write(BONE.head, head);
@@ -125,7 +148,7 @@ export class Body {
   /** Where the shoulder sits before it moves with the arm. */
   shoulderRest(side: Side, out: Vector3): Vector3 {
     const { shoulder, chest } = JOINT;
-    return this.chest.point(signOf(side) * shoulder.x, shoulder.y - chest.y, shoulder.z - chest.z, out);
+    return this.chest.point(signOf(side) * shoulder.x, (shoulder.y - chest.y) * this.trunk, shoulder.z - chest.z, out);
   }
 
   /**
@@ -219,14 +242,14 @@ export class Body {
     this.hipJoint(side, limb.root);
     turnFoot(foot, yaw, pitch);
     ankle.copy(ball).add(foot.along(0, JOINT.ankle.y, JOINT.ankle.z - JOINT.toes.z, at));
-    bendLimb(limb, LEG, ankle, knee, this.dt);
+    bendLimb(limb, this.leg, ankle, knee, this.dt);
     foot.at.copy(limb.end);
     this.write(limbBone(side, 'foot'), foot);
     // Out of reach, the whole foot comes along with the leg.
     at.copy(limb.end).sub(ankle).add(ball);
     turnFoot(foot, yaw, pitch * (1 - flat));
     rig.place(limbBone(side, 'toes'), at, foot.x, foot.y, foot.z);
-    this.setBones(side, limb, 'thigh', 'knee', 'shin');
+    this.setBones(side, limb, 'thigh', 'knee', 'shin', this.leg.first / LEG.first);
   }
 
   private setBones(side: Side, limb: Limb, first: keyof typeof LIMB, joint: keyof typeof LIMB, second: keyof typeof LIMB, longer = 1): void {
@@ -240,8 +263,8 @@ export class Body {
     rig.place(limbBone(side, joint), limb.middle, limb.hinge, y, z);
   }
 
-  private write(bone: number, f: Frame): void {
-    this.rig.place(bone, f.at, f.x, f.y, f.z);
+  private write(bone: number, f: Frame, tall = 1): void {
+    this.rig.place(bone, f.at, f.x, y.copy(f.y).multiplyScalar(tall), f.z);
   }
 }
 

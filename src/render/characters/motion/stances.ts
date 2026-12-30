@@ -1081,7 +1081,7 @@ export const STANCES = {
     nod: -0.04,
     feet: [0.15, 0, 0.24],
     right: { hand: [0.08, -0.1, 0.38], elbow: [0.6, -1, 0], twist: 0, curl: 0.9 },
-    left: { hand: [0.03, -0.44, 0.08], elbow: [1, 0.05, -0.45], twist: 1.1, bend: 0.75, curl: 0.95 },
+    left: { hand: [-0.01, -0.41, 0.06], elbow: [1, 0.05, -0.45], twist: 1.1, bend: 0.75, curl: 0.95 },
   }, stand),
 
   /** On the ball as on a low stool: knees up, back round, hands on them. */
