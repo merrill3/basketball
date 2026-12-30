@@ -133,6 +133,7 @@ export class App {
     this.chosen = gameFrom(stored.read('length'));
     sound.setOn(stored.read('sound') !== 'off');
     this.guarding.on = stored.read('guarding') !== 'off';
+    this.rebounding.on = stored.read('rebounding') !== 'off';
 
     this.game = this.newGame(true);
     this.views = new ViewBuffer(this.game);
@@ -181,7 +182,7 @@ export class App {
             this.sound.unlock();
             this.sound.setOn(!this.sound.on);
           } else {
-            this.guarding.on = !this.guarding.on;
+            this[which].on = !this[which].on;
           }
           const { on } = this[which];
           stored.write(which, on ? 'on' : 'off');
@@ -192,6 +193,7 @@ export class App {
     );
     this.ui.showSwitch('sound', sound.on);
     this.ui.showSwitch('guarding', this.guarding.on);
+    this.ui.showSwitch('rebounding', this.rebounding.on);
     const pad = byId('pad');
     this.touch = new Touch(pad, (button) => this.ui.centerOf(button));
     this.watchControls(pad);

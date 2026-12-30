@@ -109,7 +109,7 @@ export class Ui {
   private readonly pace = byId('pace');
   private screen: Screen = 'title';
   private ready = false;
-  private readonly switches: Switches = { sound: true, guarding: true };
+  private readonly switches: Switches = { sound: true, guarding: true, rebounding: true };
   private game: GameName;
   private readonly actions: UiActions;
 
@@ -304,7 +304,7 @@ export class Ui {
     this.goesUp = guardOf(view, this.goesUp).goesUp;
     // It goes out at once when they are on guard, but a step back and forth does not make it flicker.
     this.reachFor = canReachFor(view) ? LIT : view.players[1].alert ? 0 : this.reachFor - dt;
-    this.pad.update(touch, view, going, this.goesUp, hasBall || this.reachFor > 0);
+    this.pad.update(touch, view, going, this.goesUp, hasBall || this.reachFor > 0, this.switches.rebounding);
   }
 
   /** Pictures per second, and the share of the full resolution they were drawn at. */
