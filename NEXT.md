@@ -63,7 +63,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   Last Sun (its recommendation): the sun goes down as the score goes up, ending at night under the lamp; about
   +10 % cost. Leftover Paint: a clear day, each point paints a floor of a tower; about +8 %. Sky on the Ground: after
   the storm, the wet court mirrors the sky and dries; twice the cost. A town comes into each. It leads the full
-  court. Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
+  court. **The owner picked a mix: Leftover Paint for the court, Last Sun for everything around, and the blank
+  sides between court and town filled.** Next: its plan in pieces with pictures, before anything is built.
+  Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
   clothes, three stances at the sides): those are asked of their owners when the pick is made.
 - **Finds by the yard session's fresh readers.** Look: three of four did not see that the middle number on the
   scoreboard is a clock; the end of practice was not understood and the caterpillar's circles tangle with the court
@@ -76,7 +78,7 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - **Practice Defense: built and combined (look cf0659d with gameplay 39ca37a).** The bot shoots eleven times, you hold
   Guard and let go as its feet leave; chalk at its feet says "Hold Guard", then "Let go", for the first tries. To
   come from gameplay: the big button no longer lights up white when the opponent shoots (the owner's wish).
-- **The men (bodies), plan:** one man's body from real measures, tried on Marko if the owner confirms "short"; then
+- **The men (bodies), plan:** one man's body from real measures, tried on Marko (confirmed: Marko is the most muscular) in three builds for the owner to pick from; then
   Ostap and the player; then handsomer faces for the player, Marko, Ihor. A lighter outline is part of step one.
 - **Full court lying across (the yard session leads), decided by the owner, after the release:** our half court is
   its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther

@@ -92,7 +92,7 @@ of the game, and nobody notices.
 
 - The people should look more like real people: faces, bodies, skin, clothes, inside the game's own painted style.
   Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
-  Marko, Ostap and the player: a more muscular build. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
+  Marko, Ostap and the player: a more muscular build, Marko the most. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
   Tymko keep their looks as they are. Height and weight stay what the rules use.
 - Characters are looks, body and motion for now. Habits, specialties and weaknesses come later, for
   all of them in one step. Difficulties come after that. Sound comes later still.
@@ -117,7 +117,9 @@ of the game, and nobody notices.
 - The yard gets a full court lying across, as background: the game stays on the half court in its middle, with the
   same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
   the new fence.
-- Behind the two towers stands a town, so that the background no longer looks like a sky-colored dome.
+- The yard: the court is painted with what was left over, and older layers show where it is worn. Around it the sun
+  goes down as the score goes up: a game starts in the late afternoon and ends at night under the lamp. Behind the
+  two towers stands a town, and the ground between the court and the town, at the sides too, is filled, not blank.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than
   rebound help, and fooled by a fake as an opponent is (being fooled up to a fifth less often than without it is fine). Guarding help and rebound help each have their own switch
