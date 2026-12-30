@@ -602,6 +602,28 @@ describe.each([
     expect(Math.min(seen.stepBack, seen.hesitation)).toBeGreaterThan(200);
   });
 
+  it('drop the shoulder they step past somebody with, and the other one when they cross over out of it', () => {
+    // How much lower the right shoulder is than the left one, in meters.
+    const dips = (side: 1 | -1, crosses: boolean): number[] => {
+      const seen: number[] = [];
+      const step: Keys = (t) => ({ moveZ: t < 0.05 ? 0.4 : 0, moveX: t > 0.6 ? side : 0, crossover: crosses && t > 0.8 && t < 0.83 });
+      film(liveGame({ me: [0, 7], foe: [0, 5.2] }), 1.2, [step, nothing], ([me]) => {
+        seen.push(me.at(limbBone(0, 'upperArm')).y - me.at(limbBone(1, 'upperArm')).y);
+      });
+      return seen;
+    };
+    const at = (time: number): number => Math.round(time * FPS);
+    for (const crosses of [false, true]) {
+      const [right, left] = [dips(1, crosses), dips(-1, crosses)];
+      // The two sides against each other, so that the way they hold themselves with a ball in one hand does not count.
+      const apart = right.map((dip, i) => dip - left[i]);
+      expect(Math.max(...apart.slice(at(0.7), at(0.82)))).toBeGreaterThan(0.12);
+      if (crosses) expect(Math.min(...apart.slice(at(0.85), at(1.1)))).toBeLessThan(-0.05);
+    }
+    // Nobody can see which of the two it will be.
+    expect(dips(1, true).slice(0, at(0.8))).toEqual(dips(1, false).slice(0, at(0.8)));
+  });
+
   it('stand up tall while they hesitate', () => {
     for (const start of [0.5, 0.57, 0.64, 0.7, 0.77]) {
       const game = liveGame({ me: [0, 10], foe: [-5, 6] });

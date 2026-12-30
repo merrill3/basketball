@@ -50,6 +50,11 @@ const PARTED = { apart: 0.66, halfway: 0.5, past: 0.1, first: 0.08 };
  * and up to which part of an in-and-out they go in. A hard pound takes the knees, the back and the shoulder down with it.
  */
 const SELL = { shift: 0.06, hips: 0.05, chest: 0.13, turn: 0.1, rate: 17, turns: 0.33, pound: [0.05, 0.08, 0.09] };
+/**
+ * A first step past the defender, or the lie about one: that shoulder goes down, the knee under it takes the weight, and the eyes
+ * are there already. Chest, hips and back lean and turn in radians, the rest is in meters. `own` is how much of it is a matter of style.
+ */
+const STEPS_IN = { chest: 0.22, hips: 0.045, turn: 0.13, pitch: 0.07, crouch: 0.045, shift: 0.035, eyes: 1.8, own: 0.6 };
 /** The second foot of a euro step is down this many seconds before the last bend of the knee. */
 const CUT_EARLY = 0.03;
 /** Up and down, side to side, ahead and back, and turning of the hips while running. */
@@ -425,6 +430,7 @@ export class Mover {
     pose[P.shiftX] += (m.velocity.x / speed) * surge;
     pose[P.shiftZ] += (m.velocity.z / speed) * surge;
     this.sell(m, pose);
+    this.stepIn(m, pose);
     this.leanInto(m, pose);
     this.fly(m, pose);
     this.stretch(m, pose);
@@ -520,6 +526,18 @@ export class Mover {
     pose[P.crouch] += pounds * SELL.pound[0];
     pose[P.chestPitch] += pounds * SELL.pound[1];
     pose[P.chestRoll] += pounds * SELL.pound[2] * me.ballHand;
+  }
+
+  /** The dip into a first step. It looks the same whether they go there or cross over out of it. */
+  private stepIn(m: Moment, pose: Pose): void {
+    const side = m.me.firstStep * lerp(1, this.style.sells, STEPS_IN.own);
+    const deep = Math.abs(side);
+    pose[P.chestRoll] += side * STEPS_IN.chest;
+    pose[P.hipRoll] += side * STEPS_IN.hips;
+    pose[P.chestYaw] -= side * STEPS_IN.turn;
+    pose[P.shiftX] += side * STEPS_IN.shift;
+    pose[P.chestPitch] += deep * STEPS_IN.pitch;
+    pose[P.crouch] += deep * STEPS_IN.crouch;
   }
 
   /** The whole body tips into a change of speed, the legs bend to push, and a quick turn winds up the back. */
@@ -692,6 +710,7 @@ export class Mover {
     else goal.copy(m.ball);
     // The eyes are where the body wants to go before it gets there.
     if (!over && me.shotKind === null && !me.airborne) goal.addScaledVector(m.want, me.hasBall ? 0.4 : 0.15);
+    goal.x += me.firstStep * STEPS_IN.eyes;
 
     this.body.chest.point(0, JOINT.head.y + 0.1 - JOINT.chest.y, 0, eyes);
     const dx = goal.x - eyes.x;
