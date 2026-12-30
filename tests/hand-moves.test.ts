@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HAND_MOVES, HESITATION, SPIN, STEP_BACK } from '../src/config.ts';
+import { BALL, HAND_MOVES, HESITATION, SPIN, STEP_BACK } from '../src/config.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
+import { exposure } from '../src/sim/hands.ts';
 import { speedOf } from '../src/sim/movement.ts';
 import type { GameEvent, HandMove, PlayerInput } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
@@ -266,6 +267,46 @@ describe('a hesitation', () => {
     const seen = play(other, run * STEP + 0.5, (i) => ({ ...keys(500)(i), shoot: i > run + 10 }));
     expect(did(seen)).toEqual(['hesitation']);
     expect(['gather', 'shoot']).toContain(other.players[0].action);
+  });
+});
+
+describe('the ball at the start of a move', () => {
+  const spin = { at: [0, 6], foe: [0, 4.6], before: {}, push: { moveZ: -1 } };
+  const stepBack = { at: [0, 6], foe: [0, 4.6], before: {}, push: { moveZ: 1 } };
+  const hesitation = { at: [0, 10.4], foe: [-6, 9], before: { moveZ: -1, sprint: true }, push: {} };
+
+  it.each([
+    ['spin', spin],
+    ['stepBack', stepBack],
+    ['hesitation', hesitation],
+  ] as const)('goes on with its bounce in a %s, and does not jump into the hand', (move, { at, foe, before, push }) => {
+    let falling = 0;
+    let rising = 0;
+    for (let press = 60; press < 130; press += 3) {
+      const game = liveGame({ me: [at[0], at[1]], foe: [foe[0], foe[1]] });
+      const { ball } = game;
+      const me = game.players[0];
+      play(game, press * STEP, (i) => (i < 4 && move !== 'hesitation' ? { moveZ: -0.3 } : before));
+      play(game, 2 * STEP, () => push);
+      const out = exposure(me);
+      const falls = ball.vel.y < 0;
+      if (me.dribblePhase === 0 || out < 0.35 || out > 0.9) continue;
+      const seen = play(game, STEP, () => ({ ...push, crossover: true }));
+      expect(did(seen), `${press}`).toEqual([move]);
+      if (falls) falling++;
+      else rising++;
+      let landed = !falls;
+      for (let i = 0; i < 40 && me.action === move; i++) {
+        if (ball.pos.y < BALL.radius + 0.05) landed = true;
+        // It was pulled up at 7 to 12 meters per second before, from anywhere.
+        else if (!landed) expect(ball.vel.y, `${press} ${i}`).toBeLessThan(0.3);
+        if (me.actionTime < (me.bounceLeft?.handIn ?? 0)) expect(ball.vel.y, `${press} ${i}`).toBeLessThan(6.5);
+        play(game, STEP, () => push);
+      }
+      expect(landed, `${press}`).toBe(true);
+    }
+    expect(falling).toBeGreaterThan(1);
+    expect(rising).toBeGreaterThan(1);
   });
 });
 

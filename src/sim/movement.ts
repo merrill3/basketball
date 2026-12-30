@@ -32,6 +32,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     flourish: null,
     flourishFor: 0,
     landed: 0,
+    bounceLeft: null,
     foeAt: Infinity,
     coming: null,
     routine: [],

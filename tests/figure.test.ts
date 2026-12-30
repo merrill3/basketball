@@ -442,7 +442,7 @@ describe.each([
       ['running', (t) => ({ moveX: Math.cos(t * 1.8), moveZ: Math.sin(t * 1.8) }), nothing, [-6, 1]],
       ['sprinting', (t) => ({ moveX: Math.cos(t * 1.4), moveZ: Math.sin(t * 1.4), sprint: true }), nothing, [-6, 1]],
     ];
-    for (const look of ['you', 'tymko', 'lesia', 'ihor', 'ostap'] as const) {
+    for (const look of ['you', 'tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const) {
       for (const [how, keys, foe, at] of drives) {
         const pushing: number[] = [];
         const all: number[] = [];
@@ -471,17 +471,22 @@ describe.each([
     }
   });
 
-  it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
+  it.each([
+    ['with nobody near', 5.2],
+    ['with a defender close', 6.7],
+  ])('play with the ball without losing it %s: the hand on it, feet apart for it, and no jerks', (_, far) => {
     const seen = new Set<string>();
     for (const look of ['you', 'tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const) {
       const handle = look === 'you' ? 'calm' : OPPONENT[look].handle;
       HANDLES[handle].routines.forEach((routine, i) => {
         for (const jog of [0, 0.5]) {
-          const game = liveGame({ seed: i * 7 + 1, me: [0, 8], foe: [0, 5.2] });
+          const game = liveGame({ seed: i * 7 + 1, me: [0, 8], foe: [0, far] });
           const [p] = game.players;
           p.handle = handle;
           let frames = 0;
           let touches = 0;
+          let plain = 0;
+          let through = 0;
           let last: Vector3 | null = null;
           const keys: Keys = (t) => {
             // The same one all the time, with one plain bounce in between.
@@ -498,24 +503,33 @@ describe.each([
               const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
               const way = last ? ball.distanceTo(last) : 0;
               last = ball;
-              if (!v.flourish || v.action !== 'free') return;
+              if (v.action !== 'free' || !v.dribbling) return;
+              const legs = SIDES.map((side) => {
+                const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+                return Math.min(fromLine(ball, hip, knee), fromLine(ball, knee, ankle));
+              });
+              const touching = Math.min(...legs) < BALL.radius;
+              if (!v.flourish) {
+                // Not in the first moment, while they still get into their stance.
+                if (view.time < 0.6) return;
+                plain++;
+                if (touching) through++;
+                return;
+              }
               const what = `${look} ${v.flourish} at ${v.flourishFor}`;
               seen.add(`${look} ${v.flourish}`);
               // No faster than a hard crossover, in m/s.
               expect(way * FPS, what).toBeLessThan(13);
               if (v.dribblePhase < 0.05) expect(Math.min(...SIDES.map((side) => me.palm(side).distanceTo(ball))), what).toBeLessThan(0.24);
               expect(me.at(BONE.head).distanceTo(ball), what).toBeGreaterThan(0.22);
-              const legs = SIDES.map((side) => {
-                const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
-                return Math.min(fromLine(ball, hip, knee), fromLine(ball, knee, ankle));
-              });
               frames++;
-              if (Math.min(...legs) < BALL.radius) touches++;
+              if (touching) touches++;
             },
             STYLES[look],
           );
           // It may brush a leg now and then, not go through one.
           expect(touches / Math.max(1, frames), `${look} ${routine.join(' ')} ${jog}`).toBeLessThan(0.12);
+          expect(through / Math.max(1, plain), `${look} plain bounces around ${routine.join(' ')} ${jog}`).toBeLessThan(0.12);
         }
       });
     }
@@ -552,6 +566,40 @@ describe.each([
       }
     }
     expect(spins).toBeGreaterThan(100);
+  });
+
+  it('have the hand on the ball once it is back from a bounce, in a step back and in a fake stop', () => {
+    const seen = { stepBack: 0, hesitation: 0 };
+    for (const look of ['you', 'marko', 'ostap'] as const)
+      for (const move of ['stepBack', 'hesitation'] as const)
+        for (const hand of [1, -1] as const)
+          for (let start = 1.2; start < 1.65; start += 0.08) {
+            const back = move === 'stepBack';
+            const game = liveGame({ me: [0, back ? 8 : 11], foe: [0, 6.7] });
+            game.players[0].ballHand = hand;
+            game.players[0].handSide = hand;
+            let frames = 0;
+            let brushes = 0;
+            const keys: Keys = (t) => {
+              const crossover = t >= start && t < start + 0.02;
+              if (t >= start - 0.05) return { moveZ: back ? 0.95 : 0, crossover };
+              return !back && t > start - 0.6 ? { moveZ: -1, sprint: true } : { moveX: Math.sin(t * 5) * 0.3 };
+            };
+            film(game, start + 0.45, [keys, nothing], ([me], view) => {
+              const p = view.players[0];
+              if (p.action !== move) return;
+              seen[move]++;
+              frames++;
+              const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+              if (p.dribblePhase < 0.02) expect(me.palm(p.ballHand > 0 ? 1 : 0).distanceTo(ball), `${look} ${move} ${start}`).toBeLessThan(0.32);
+              for (const side of SIDES) {
+                const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+                if (Math.min(fromLine(ball, hip, knee), fromLine(ball, knee, ankle)) < 0.09) brushes++;
+              }
+            }, STYLES[look]);
+            expect(brushes / Math.max(1, frames), `${look} ${move} ${start}`).toBeLessThan(0.15);
+          }
+    expect(Math.min(seen.stepBack, seen.hesitation)).toBeGreaterThan(200);
   });
 
   it('stand up tall while they hesitate', () => {

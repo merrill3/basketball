@@ -376,7 +376,7 @@ export const DRIBBLE = {
    */
   heightStanding: 1.02,
   heightSprinting: 0.96,
-  heightGuarded: 0.7,
+  heightGuarded: 0.65,
   lowHeight: 0.62,
   /** Pulled around the body in a spin, and hanging in the hand while the dribbler hesitates. */
   spinHeight: 0.8,
@@ -388,7 +388,7 @@ export const DRIBBLE = {
   periodStanding: 0.78,
   periodRunning: 0.56,
   periodSprinting: 0.52,
-  periodGuarded: 0.47,
+  periodGuarded: 0.45,
   /** Meters per second from which on the dribble goes with the steps. */
   runsAt: 2.4,
   /** The ball is pushed down faster than it comes back up: it is on the floor after this share of a bounce. */
@@ -404,6 +404,17 @@ export const DRIBBLE = {
    * speed. A bounce that would have to be faster ends lower, and the next one brings the ball back up to the hand.
    */
   comesUp: [0.5, 0.92] as [number, number],
+  /**
+   * A spin, a step back or a hesitation can begin at any point of a bounce, and the ball comes back to the hand first. It is
+   * in the hand if it is less than inHand of the way to the floor. Where a move has no time to wait, it takes at most hurryDown
+   * seconds to the floor and hurryUp back to the hand, no faster than hurryMost in m/s. The hand then needs settle seconds to
+   * its new height.
+   */
+  inHand: 0.3,
+  hurryDown: 0.12,
+  hurryUp: 0.16,
+  hurryMost: 5,
+  settle: 0.12,
   /**
    * The ball has a weight of its own: when the dribbler starts, stops or cuts, it goes on as it was
    * going until the hand has it again. How firmly it is led, per second, in the hand and on the floor,
@@ -1262,6 +1273,8 @@ export const RULES = {
   checkHold: 1.2,
   /** A game with a clock ends with the play before, if there would be less than this left: too little for any shot. */
   tooShort: 0.7,
+  /** Whoever wins with the ball in their hands throws it up and out behind them: to the side, up and toward the hoop, in m/s. */
+  winnersThrow: [2.6, 7.6, -1.6],
   /** A ball nobody reaches for this long goes back to the offense. */
   deadBallTime: 7,
 };

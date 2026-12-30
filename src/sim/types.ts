@@ -55,6 +55,17 @@ export type Action =
   | 'shoulder';
 
 /** What the small button does with the ball in hand. The stick decides. */
+/** What is left of a bounce when a move of the hands begins. */
+export interface BounceLeft {
+  /** See PlayerState.dribblePhase, and how high the hand was and how high it catches the ball after the floor, in meters. */
+  phase: number;
+  top: number;
+  caught: number;
+  /** Seconds after the start of the move until it is on the floor (0 if it has been there) and in the hand. */
+  floorIn: number;
+  handIn: number;
+}
+
 export type HandMove = 'cross' | 'spin' | 'stepBack' | 'hesitation' | 'shoulder';
 
 export type ShotKind = 'jumper' | 'layup' | 'dunk';
@@ -151,6 +162,8 @@ export interface PlayerState {
   coming: Flourish | null;
   /** How fast the ball hit the floor in this bounce, or in the one before while it is on its way down. 0: there was none yet. */
   landed: number;
+  /** The rest of the bounce that was on its way when a move of the hands began, until the ball is in the hand and a little longer. */
+  bounceLeft: BounceLeft | null;
   /** Meters to the other player. */
   foeAt: number;
   /** The routine it belongs to, how many of it are done, and how many plain bounces there will be before the next routine. */
@@ -334,6 +347,8 @@ export interface BallState {
   carryLength: number;
   carryArc: number;
   carrySide: 1 | -1;
+  /** The ball just goes on, and `carryVel` is how far it still is from where the new hold wants it, in meters. */
+  carryOn: boolean;
   /**
    * On the bounce the ball has a weight of its own: how far it is from where the hand would lead it,
    * how fast that changes, and the speed the dribbler had one step ago.

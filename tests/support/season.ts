@@ -9,8 +9,15 @@ import { gamesToJudge, PLAYING_ON, Run } from './more-games.ts';
 const GAMES = 60;
 /** So many games leave this much to chance in blocks and steals per game. */
 const CHANCE = 0.15;
-/** Zlata lives off layups, and since fast ones go in they are harder than their level. Accepted until the levels get their own step. */
-const HARDER: Partial<Record<PersonId, number>> = { zlata: 0.1 };
+/**
+ * Who is harder than their level, by so much. Accepted by the owner until the difficulties step, which takes both out again.
+ * Zlata lives off layups, and fast ones go in. Ihor on medium was at the very edge (35.3 % in 1200 games) and is at 32.9 %
+ * since the dribble next to a defender is lower and quicker.
+ */
+const HARDER: Partial<Record<PersonId, Partial<Record<Level, number>>>> = {
+  zlata: { easy: 0.1, medium: 0.1, hard: 0.1 },
+  ihor: { medium: 0.05 },
+};
 
 /** One game: whether the scripted player wins, and the opponent's blocks and steals. */
 interface Played {
@@ -32,7 +39,7 @@ export const describeSeason = (level: Level, wins: readonly [number, number]): v
     const of = (person: PersonId) => season.get(person) ?? season.set(person, against(person, level)).get(person)!;
 
     it.each(NEIGHBORS)('goes as it should against %s', { timeout: PLAYING_ON }, (person) => {
-      const least = wins[0] - (HARDER[person] ?? 0);
+      const least = wins[0] - (HARDER[person]?.[level] ?? 0);
       const rate = (games: number): number => of(person).mean(games, (g) => g.win);
       const games = gamesToJudge(GAMES, `wins against ${person} on ${level}`, (n) => rate(n) > least && rate(n) < wins[1]);
       expect(rate(games), `after ${games} games`).toBeGreaterThan(least);

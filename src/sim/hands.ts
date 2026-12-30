@@ -2,7 +2,7 @@ import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, POST, REVERS
 import { FENCE, RIM_CENTER } from './court.ts';
 import { beginBounce, onLegs, flourishHeight, flourishPhase, flourishRise, flourishSide, flourishTime } from './flair.ts';
 import { isHandMove, speedOf } from './movement.ts';
-import type { BallState, Cross, Form, PlayerState, ShotAttempt } from './types.ts';
+import type { BallState, BounceLeft, Cross, Form, PlayerState, ShotAttempt } from './types.ts';
 import type { Vec3 } from './vec.ts';
 import {
   clamp,
@@ -81,8 +81,17 @@ export const sitting = (p: PlayerState): number => {
   return p.sits ? smooth(t / POST.downBy) * (1 - smooth((t - POST.upFrom) / (1 - POST.upFrom))) : 0;
 };
 
-/** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
+/** Height of the ball in the hand. After a move has begun it is the old one until the ball is back in the hand. */
 function dribbleTop(p: PlayerState): number {
+  const left = p.bounceLeft;
+  const own = ownTop(p);
+  if (!left) return own;
+  const old = p.actionTime < left.floorIn ? left.top : left.caught;
+  return lerp(old, own, smooth((p.actionTime - left.handIn) / DRIBBLE.settle));
+}
+
+/** A short bounce is a low one: it needs the time to get up there. */
+function ownTop(p: PlayerState): number {
   if (p.action === 'crossover') return onLegs(p, DRIBBLE.lowHeight);
   if (p.action === 'spin') return onLegs(p, DRIBBLE.spinHeight);
   if (p.action === 'hesitation') return onLegs(p, DRIBBLE.hangHeight);
@@ -110,12 +119,64 @@ const WAYS: Record<Cross, { middle: number; bend: number; floorAt: number }> = {
   behind: { middle: -0.36, bend: 4, floorAt: 0.6 },
 };
 
+/** Played with in front of a stepping foot, the ball passes the middle this much farther ahead, in meters. */
+const CLEAR_OF_FEET = 0.08;
+
 /**
  * Through the legs the ball comes from in front and goes on under the front thigh: this far behind the middle of the body on the
  * other side, from this share of the way there. It is brought back to the front when the bounce is this far along, and with
  * more time for it when nobody has asked for the change of hands.
  */
 const UNDER = { ahead: 0.32, behind: -0.13, from: 0.55, front: [0.7, 0.88], slowly: [0.62, 1] };
+
+/** What is on its way of this bounce, for a move that begins now. */
+export function bounceLeft(p: PlayerState, hurries: boolean): BounceLeft {
+  const { floorAt, inHand, hurryDown, hurryUp, hurryMost } = DRIBBLE;
+  const out = exposure(p);
+  const top = dribbleTop(p);
+  // The hand is still on it, or already.
+  if (out < inHand) return { phase: 1 - out * (1 - floorAt), top, caught: top, floorIn: 0, handIn: 0.2 * out };
+  const phase = p.dribblePhase;
+  const period = dribblePeriod(p);
+  const falls = phase < floorAt;
+  const down = falls ? (floorAt - phase) * period : 0;
+  const up = (1 - Math.max(phase, floorAt)) * period;
+  if (!hurries) return { phase, top, caught: top, floorIn: down, handIn: down + up };
+  const floorIn = Math.min(down, hurryDown);
+  // One that is coming up already is not pulled: the hand goes down for it if it would take too long.
+  const back = Math.min(up, falls ? hurryUp : hurryDown + hurryUp);
+  // Where it would have to come up faster, the hand catches it lower and then lifts it.
+  const caught = falls ? Math.min(top, BALL.radius + (hurryMost * back) / 2) : top;
+  return { phase, top, caught, floorIn, handIn: floorIn + back };
+}
+
+/** A move has just begun: the ball goes on from where it is. `left` is what was on its way before. */
+export function goOn(ball: BallState, p: PlayerState, left: BounceLeft): void {
+  const { floorAt, inHand } = DRIBBLE;
+  const out = exposureAt(left.phase);
+  const pounds = p.action === 'stepBack' && out < inHand;
+  if (pounds || (p.action === 'spin' && p.spinCross)) {
+    // The move begins with a bounce of its own. A ball that is in the hand goes down again from there.
+    left.floorIn = left.handIn = 0;
+    if (out < inHand) left.phase = out * floorAt;
+  }
+  p.bounceLeft = left;
+  p.dribblePhase = left.phase;
+  carryOn(ball, p);
+}
+
+/** The bounce from before the move is still on its way. */
+export const comesBack = (p: PlayerState): boolean => p.bounceLeft !== null && p.actionTime < p.bounceLeft.handIn;
+
+/** Where the bounce is by then. */
+function phaseBack({ phase, floorIn, handIn }: BounceLeft, t: number): number {
+  const { floorAt } = DRIBBLE;
+  return t < floorIn ? lerp(phase, floorAt, t / floorIn) : lerp(Math.max(phase, floorAt), 1, (t - floorIn) / (handIn - floorIn));
+}
+
+/** The share of a spin after which the ball goes to the other hand: not before it is in the first one. */
+export const spinPulls = (p: PlayerState): number =>
+  p.spinCross ? SPIN.pullUntil : Math.max(SPIN.pullUntil, (p.bounceLeft?.handIn ?? 0) / SPIN.time);
 
 /** The way of the ball in a jump shot, by the share of the time to the top of the jump, in meters above and ahead of the feet. */
 const JUMPER = {
@@ -199,6 +260,19 @@ export function beginCarry(ball: BallState, p: PlayerState, length: number, arc 
   ball.carryTime = 0;
   ball.carryLength = length;
   ball.carryArc = arc;
+  ball.carryOn = false;
+}
+
+/** The same for a ball that is on its way already and only has to go on. Whatever does not fit is made up for on the way. */
+export function carryOn(ball: BallState, p: PlayerState): void {
+  const settled = ball.carryTime >= ball.carryLength;
+  const { hold } = ball;
+  holdOffset(p, target);
+  beginCarry(ball, p, 0.12);
+  if (!settled || distance(target, hold) > NEW_HOLD) return;
+  set(ball.carryVel, hold.x - target.x, hold.y - target.y, hold.z - target.z);
+  copy(hold, target);
+  ball.carryOn = true;
 }
 
 /** Puts the ball straight into a player's hands, before a game begins. */
@@ -219,13 +293,18 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
   if (change > NEW_HOLD && ball.carryTime > 0) {
     beginCarry(ball, p, clamp(0.06 + change * 0.22, 0.08, 0.28));
   }
-  if (ball.carryTime === 0) {
+  if (ball.carryTime === 0 && !ball.carryOn) {
     ball.carryLength = Math.max(ball.carryLength, distance(target, ball.carryFrom) * HAND_PACE);
     ball.carrySide = shorterSide(ball.carryFrom, target, p);
   }
   copy(ball.hold, target);
   ball.carryTime += dt;
-  if (ball.carryTime < ball.carryLength) {
+  if (ball.carryOn) {
+    const rest = 1 - smooth(ball.carryTime / ball.carryLength);
+    target.x += ball.carryVel.x * rest;
+    target.y += ball.carryVel.y * rest;
+    target.z += ball.carryVel.z * rest;
+  } else if (ball.carryTime < ball.carryLength) {
     const t = ball.carryTime / ball.carryLength;
     const k = smooth(t);
     const give = t * (1 - t) * (1 - t) * ball.carryLength;
@@ -417,14 +496,16 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     up = p.airborne ? lerp(1.1, 1.95, clamp01(p.pos.y / 0.7)) : 1.1;
   } else {
     const s = exposure(p);
-    const speed = clamp01(speedOf(p) / p.body.sprint);
+    // On a step back the ball comes along, it does not run ahead.
+    const speed = p.action === 'stepBack' ? 0 : clamp01(speedOf(p) / p.body.sprint);
     const ahead = lerp(DRIBBLE.forwardStanding, DRIBBLE.forwardSprinting, speed);
     const tucked = lerp(ahead, DRIBBLE.forwardGuarded, p.guarded);
     // On its way to the other hand the ball passes the body, never through it.
-    const { middle, bend } = WAYS[p.cross];
+    const { bend } = WAYS[p.cross];
+    const middle = WAYS[p.cross].middle + (p.flourish === 'front' ? CLEAR_OF_FEET : 0);
     const between = lerp(middle, tucked, Math.abs(p.handSide) ** bend);
     const there = p.handSide * p.ballHand;
-    const plays = p.flourish === 'between';
+    const plays = p.flourish === 'between' || comesBack(p);
     if (p.cross === 'between' && (there < 1 || plays)) {
       const [low, high] = plays ? UNDER.slowly : UNDER.front;
       const up = p.action === 'crossover' ? 0 : smooth((p.dribblePhase - low) / (high - low));
@@ -447,12 +528,15 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
     }
     if (p.action === 'spin') {
       const t = p.actionTime / SPIN.time;
-      const holds = smooth((t - (p.spinCross ? SPIN.crossUntil * 0.75 : 0)) / 0.2) * (1 - smooth((t - SPIN.pullUntil) / (1 - SPIN.pullUntil)));
+      const pulls = spinPulls(p);
+      const back = !p.spinCross && comesBack(p);
+      const from = p.spinCross ? SPIN.crossUntil * 0.75 : (p.bounceLeft?.floorIn ?? 0) / SPIN.time;
+      const holds = smooth((t - from) / 0.2) * (1 - smooth((t - pulls) / (1 - pulls)));
       forward = lerp(forward, SPIN.hip.forward, holds);
       side = lerp(side, SPIN.hip.side * p.handSide, holds);
-      // A bounce lands ahead of the feet, not on them.
+      // A bounce lands ahead of the feet, not on them, and is out there before it gets down to the knees.
       const crosses = p.spinCross && t < SPIN.crossUntil ? 1 - Math.abs(p.handSide) ** 4 : 0;
-      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), Math.max(s, crosses));
+      forward = lerp(forward, Math.max(forward, SPIN.bounceAhead), back ? 0 : Math.max(smooth(s / 0.65), crosses));
     }
     // The height of a bounce is that of the hand already.
     up = (BALL.radius + (dribbleTop(p) - BALL.radius) * (1 - s * s)) / size;
@@ -466,11 +550,25 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
   );
 }
 
+/** To the other hand the ball goes through the floor as well, not through the air. */
+function leadAcross(p: PlayerState, dt: number): void {
+  const across = p.dribblePhase >= 1 ? 1 : smooth((p.dribblePhase - 0.02) / 0.86);
+  const side = lerp(-p.ballHand, p.ballHand, across);
+  if ((side - p.handSide) * p.ballHand > 0) p.handSide = side;
+  // Still out past the hand after an in-and-out that something interrupted.
+  else if (p.handSide * p.ballHand > 1) p.handSide = p.ballHand * Math.max(1, p.handSide * p.ballHand - dt * 1.5);
+}
+
 /** Advances the dribble. Returns true on the step where the ball hits the floor. */
 export function dribble(p: PlayerState, dt: number): boolean {
   const { floorAt } = DRIBBLE;
   const before = p.dribblePhase;
-  if (p.action === 'crossover') {
+  const left = p.bounceLeft;
+  if (left && comesBack(p)) {
+    p.dribblePhase = phaseBack(left, p.actionTime);
+    if (exposureAt(left.phase) < DRIBBLE.inHand) p.handSide += (p.ballHand - p.handSide) * Math.min(1, dt * 14);
+    else leadAcross(p, dt);
+  } else if (p.action === 'crossover') {
     // One low bounce on the way across.
     const t = clamp01(p.actionTime / CROSSOVER.time);
     const down = WAYS[p.cross].floorAt;
@@ -480,13 +578,22 @@ export function dribble(p: PlayerState, dt: number): boolean {
     // Pulled along in one hand, and then across with one low bounce.
     const first = p.actionTime / SPIN.time / SPIN.crossUntil;
     const crosses = p.spinCross && first < 1;
-    const t = crosses ? first : (p.actionTime / SPIN.time - SPIN.pullUntil) / (1 - SPIN.pullUntil);
-    p.dribblePhase = t < 0 ? 0 : t < 0.5 ? lerp(0.05, floorAt, t / 0.5) : lerp(floorAt, 0.95, Math.min(1, (t - 0.5) / 0.5));
+    const pulls = spinPulls(p);
+    const t = crosses ? first : (p.actionTime / SPIN.time - pulls) / (1 - pulls);
+    const from = crosses && left ? left.phase : 0.05;
+    // Off the floor already it goes straight on into the other hand.
+    if (from > floorAt) p.dribblePhase = lerp(from, 0.95, t);
+    else {
+      // One that is nearly down does not wait there.
+      const down = Math.max(0.02, (0.5 * (floorAt - from)) / (floorAt - 0.05));
+      p.dribblePhase = t < 0 ? 0 : t < down ? lerp(from, floorAt, t / down) : lerp(floorAt, 0.95, Math.min(1, (t - down) / (1 - down)));
+    }
     p.handSide = t < 0 ? p.ballHand : lerp(-p.ballHand, p.ballHand, smooth(t));
   } else if (p.action === 'stepBack') {
-    // One hard bounce that comes along.
+    // One hard bounce that comes along. If there was one on its way, that is the one.
     const t = clamp01(p.actionTime / STEP_BACK.time);
-    p.dribblePhase = t < 0.45 ? lerp(0.05, floorAt, t / 0.45) : lerp(floorAt, 0.95, (t - 0.45) / 0.55);
+    if (left && left.handIn > 0) p.dribblePhase = 0;
+    else p.dribblePhase = t < 0.45 ? lerp(left?.phase ?? 0.05, floorAt, t / 0.45) : lerp(floorAt, 0.95, (t - 0.45) / 0.55);
     p.handSide += (p.ballHand - p.handSide) * Math.min(1, dt * 14);
   } else if (p.action === 'hesitation') {
     // The ball hangs in the hand.
@@ -502,12 +609,7 @@ export function dribble(p: PlayerState, dt: number): boolean {
     }
   } else {
     p.dribblePhase += dt / dribblePeriod(p);
-    // To the other hand the ball goes through the floor as well, not through the air.
-    const across = p.dribblePhase >= 1 ? 1 : smooth((p.dribblePhase - 0.02) / 0.86);
-    const side = lerp(-p.ballHand, p.ballHand, across);
-    if ((side - p.handSide) * p.ballHand > 0) p.handSide = side;
-    // Still out past the hand after an in-and-out that something interrupted.
-    else if (p.handSide * p.ballHand > 1) p.handSide = p.ballHand * Math.max(1, p.handSide * p.ballHand - dt * 1.5);
+    leadAcross(p, dt);
     if (p.dribblePhase >= 1) {
       p.dribblePhase -= 1;
       beginBounce(p);

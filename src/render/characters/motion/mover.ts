@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { GameEvent } from '../../../sim/types.ts';
 import { clamp, clamp01, lerp, smooth, wrapAngle } from '../../../sim/vec.ts';
-import { BLOCK, EURO } from '../../../config.ts';
+import { BLOCK, DRIBBLE, EURO } from '../../../config.ts';
 import { USUAL_BODY } from '../../../sim/body.ts';
 import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
@@ -65,6 +65,11 @@ const LEAN = { carry: 0.42, hips: 0.38, chest: 0.88, sink: 0.3 };
  * then only this share is left.
  */
 const ROCK = { shift: 0.078, roll: 0.07, chest: 0.09, loose: 0.35, heel: 0.5, plays: 0.4 };
+/**
+ * With a defender close the ball bounces low beside the body, and in a play it goes past the legs. The knee on that side
+ * points ahead then and not out to the ball: by this share, this far inward, and it gets there this fast, in 1/seconds.
+ */
+const KNEE = { ahead: 1, inward: 0.1, rate: 11 };
 /** The same for a guard, who has no ball to go along with. */
 const SWAY = { shift: 0.034, roll: 0.045, chest: 0.05 };
 /** All the weight on one leg: hips to that side in meters, tilted, and the chest against it, in radians. */
@@ -82,6 +87,11 @@ const SQUAT = { least: 0.1, perMeter: 0.36, rate: 15 };
 const JAB = { ahead: 0.075, down: 0.03, chest: 0.07 };
 /** The body goes down with the ball on every bounce: knees in meters, chest forward and toward the ball. */
 const DIP = { crouch: 0.026, pitch: 0.055, roll: 0.05 };
+/**
+ * On a step back the ball can come back low. Then the body goes down to it: for every meter that it is under `height`, the hips
+ * sink by `crouch` meters and the chest folds by `pitch` radians. `rate` is how fast, in 1/seconds.
+ */
+const MEET = { height: 0.9, crouch: 0.35, pitch: 1, rate: 22 };
 /** A quick turn winds the body up: the chest stays behind by this much per radian per second. */
 const WIND = { chest: 0.045, most: 0.3 };
 /**
@@ -104,6 +114,7 @@ const LOOK = { over: 0.5, yaw: 1.2, up: -0.75, down: 0.62 };
 const goal = new Vector3();
 const airGoal = new Vector3();
 const knee = new Vector3();
+const kneeAhead = new Vector3();
 const hip = new Vector3();
 const eyes = new Vector3();
 const foot = new Frame();
@@ -149,6 +160,8 @@ export class Mover {
   private rock = 0;
   /** 0..1: they rock with a ball of their own, not in front of somebody else's. */
   private carries = 0;
+  /** 0..1 for each leg: how much its knee makes room for the ball. */
+  private readonly room: [number, number] = [0, 0];
   private readonly joltX = new Spring();
   private readonly joltZ = new Spring();
   private readonly headYaw = new Spring();
@@ -166,6 +179,7 @@ export class Mover {
   private readonly leg = new Spring();
   /** 0..1: how hard the feet brake. */
   private readonly brakes = new Spring();
+  private readonly meets = new Spring();
   /** How far the body is stretched toward a ball it wants to block: right, up and back. */
   private readonly long = [new Spring(), new Spring(), new Spring()] as const;
   private readonly longTo = new Vector3();
@@ -454,6 +468,11 @@ export class Mover {
       pose[P.chestRoll] += me.ballDown * DIP.roll * me.handSide;
     }
 
+    const comes = me.dribbling && me.action === 'stepBack' && (me.dribblePhase > DRIBBLE.floorAt || me.dribblePhase < 0.02);
+    const low = this.meets.update(comes ? Math.max(0, MEET.height - m.ball.y) : 0, MEET.rate, dt);
+    pose[P.crouch] += low * MEET.crouch;
+    pose[P.chestPitch] += low * MEET.pitch;
+
     const [l, r] = stride.feet;
     const apart = SQUAT.least + SQUAT.perMeter * Math.hypot(l.x - r.x, l.z - r.z);
     const squats = grounded * (me.action === 'gather' ? 0 : 1 - me.sits) * upright;
@@ -654,6 +673,9 @@ export class Mover {
     const aim = yaw * 0.6 + pose[P.hipYaw] * 0.4;
     const apart = s * clamp01((pose[P.feetWidth] - 0.1) / 0.2) * 0.35 * (1 - air);
     knee.set(-Math.sin(aim) + apart * Math.cos(aim), 0.1, -Math.cos(aim) - apart * Math.sin(aim));
+    const beside = me.dribbling && me.action !== 'spin' && !me.airborne && side === (me.ballHand > 0 ? 1 : 0) ? (me.flourish || me.coming || me.action === 'stepBack' ? 1 : me.guarded) * (1 - me.post) : 0;
+    this.room[side] += (beside - this.room[side]) * (1 - Math.exp(-KNEE.rate * m.dt));
+    knee.lerp(kneeAhead.set(-s * KNEE.inward, 0.1, -1), this.room[side] * KNEE.ahead);
     body.setLeg(side, goal, yaw, pitch, flat, knee);
   }
 

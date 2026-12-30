@@ -40,7 +40,12 @@ import {
   bodyBetween,
   netBetween,
   canSwitch,
+  bounceLeft,
   carryBall,
+  carryOn,
+  comesBack,
+  goOn,
+  spinPulls,
   dribble,
   exposure,
   bodyGoal,
@@ -445,9 +450,26 @@ export class Game {
       this.phase = 'over';
       this.phaseTime = 0;
       this.events.push({ type: 'over', winner: this.winner });
+      this.letGo(this.winner);
       return;
     }
     this.startCheck(this.nextOffense);
+  }
+
+  /** Nobody dribbles through their own celebration: the winner throws the ball up, the loser drops it. */
+  private letGo(winner: PlayerId): void {
+    const { ball } = this;
+    if (ball.owner === null || this.players[ball.owner].shot) return;
+    const p = this.players[ball.owner];
+    const [side, up, back] = RULES.winnersThrow;
+    if (p.id === winner) set(ball.vel, side, up, back);
+    else set(ball.vel, p.vel.x, 0, p.vel.z);
+    set(ball.spin, 0, 0, 0);
+    ball.owner = null;
+    ball.shot = null;
+    ball.inNet = false;
+    ball.freeTime = 0;
+    p.holding = false;
   }
 
   /* ---------------------------------------------------------------- */
@@ -457,6 +479,7 @@ export class Game {
   private setAction(p: PlayerState, action: Action, length = 0): void {
     p.action = action;
     p.sits = false;
+    p.bounceLeft = null;
     p.actionTime = 0;
     p.actionLength = length;
   }
@@ -500,7 +523,8 @@ export class Game {
       p.holding = this.phase === 'live' && !steps && this.phaseTime < RULES.checkHold;
     }
     const threat = hasBall ? this.threatTo(p) : 0;
-    const shows = p.holding || (p.action !== 'free' && p.action !== 'shoulder');
+    // A bounce that a move has caught on its way stays where it is, beside the hip.
+    const shows = p.holding || (p.action !== 'free' && p.action !== 'shoulder' && !comesBack(p));
     p.guarded += ((shows ? 0 : threat) - p.guarded) * Math.min(1, STEP / 0.1);
     p.alert = hasBall ? Math.max(0, p.alert - STEP) : 0;
     const rests = hasBall && isDribbling(p) && p.action === 'free' && !p.posting && speedOf(p) < STEAL.idleSpeed;
@@ -1648,11 +1672,16 @@ export class Game {
     if (move === 'shoulder') this.startShoulder(p);
     else if (move === 'cross') this.startCrossover(p);
     else {
+      // On the way to the other hand, but not out of this one yet: then it stays here.
+      if (canSwitch(p) && p.handSide * p.ballHand < 0) p.ballHand = p.ballHand > 0 ? -1 : 1;
+      const left = bounceLeft(p, move !== 'hesitation');
       p.holding = false;
-      p.cross = 'front';
+      // On its way across, the ball goes on the way it has begun.
+      if (p.handSide * p.ballHand > 0.95) p.cross = 'front';
       if (move === 'spin') this.startSpin(p, input);
       else if (move === 'stepBack') this.startStepBack(p, input);
       else this.startHesitation(p);
+      goOn(this.ball, p, left);
       p.crossoverCooldown = p.actionLength + HAND_MOVES.cooldown;
       this.events.push({ type: 'move', player: p.id, move });
     }
@@ -1686,7 +1715,7 @@ export class Game {
     if (p.spinCross) p.ballHand = p.spinSide > 0 ? -1 : 1;
     spendStamina(p, STAMINA.spinCost);
     this.setAction(p, 'spin', SPIN.time);
-    beginCarry(this.ball, p, 0.12);
+    if (p.spinCross) p.cross = 'front';
     this.wrongFoot(p, z * p.spinSide, -x * p.spinSide);
   }
 
@@ -1704,7 +1733,7 @@ export class Game {
     p.wantZ = p.dashZ * on + p.dashX * aside;
     dashInside(p);
     this.goFor(p, p.wantX, p.wantZ, CROSSOVER.ease, CROSSOVER.push);
-    if (t >= SPIN.pullUntil && p.ballHand !== p.spinSide) p.ballHand = p.spinSide;
+    if (t >= spinPulls(p) && p.ballHand !== p.spinSide) p.ballHand = p.spinSide;
     // Past them on the right the body turns to the left, so that the back is always between them and the ball.
     // On the way the hoop comes to be somewhere else.
     const home = wrapAngle(yawOf(-p.pos.x, -p.pos.z) - p.spinFrom - p.spinBy);
@@ -1722,7 +1751,6 @@ export class Game {
     p.dashZ = pulls ? input.moveZ / pushed : -z;
     spendStamina(p, STAMINA.stepBackCost);
     this.setAction(p, 'stepBack', STEP_BACK.time);
-    beginCarry(this.ball, p, 0.08);
     this.wrongFoot(p, -p.dashX, -p.dashZ);
   }
 
@@ -1756,7 +1784,6 @@ export class Game {
     p.dashZ = way.z * speed;
     spendStamina(p, STAMINA.hesitationCost);
     this.setAction(p, 'hesitation', HESITATION.most);
-    beginCarry(this.ball, p, 0.12);
   }
 
   private stepHesitation(p: PlayerState, input: PlayerInput, hasBall: boolean): void {
@@ -1770,6 +1797,8 @@ export class Game {
     if (hasBall && !goes && p.actionTime < p.actionLength) return;
     this.setAction(p, 'free');
     p.crossoverCooldown = HAND_MOVES.cooldown;
+    // Perhaps in the middle of a bounce.
+    if (hasBall) carryOn(this.ball, p);
     if (!hasBall || !goes) return;
     // Whoever comes closer because the dribbler seemed to stop is going the wrong way now.
     const { x, z } = this.wayAhead(p);
