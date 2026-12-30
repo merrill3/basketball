@@ -74,10 +74,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   sides between court and town filled.** Next: its plan in pieces with pictures, before anything is built.
   Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
   clothes, three stances at the sides): those are asked of their owners when the pick is made.
-- **Finds by the yard session's fresh readers.** Look: three of four did not see that the middle number on the
-  scoreboard is a clock; the end of practice was not understood and the caterpillar's circles tangle with the court
-  lines; the clean yellow frame around Resume and Again looks like a computer's selection; on the title 7, 9 and 11
-  touch their drawings, and court lines run through "Leave" and "PAUSED". Bodies (after Marko's body; a dark shade with the ball's seams, shown to the owner
+- **Finds by the yard session's fresh readers.** Look, mended and combined (42e8d29): the end of a practice now says how
+  many were in time and that big is early and small is late, with the court lines nearly gone; on the title the
+  drawings on 7, 9 and 11 keep away from their numbers. NOT chosen by the owner, so nobody builds them: a colon for
+  the clock on the scoreboard; court lines fading behind "Paused" and "Leave". The yellow frame is the mark for
+  keyboards and does not show by touch. Bodies (after Marko's body; a dark shade with the ball's seams, shown to the owner
   first): the ball behind the player's back shows as an orange glow on the yellow shirt and was taken for a stain.
   Characters: the crowd is one dull brown
   band; from straight above the people at the side look as if they lie on the ground. Yard: the eleventh floor is in
