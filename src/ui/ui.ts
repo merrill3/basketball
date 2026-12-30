@@ -232,9 +232,10 @@ export class Ui {
 
   show(screen: Screen): void {
     document.body.dataset.screen = screen;
+    const { screen: before } = this;
     this.screen = screen;
     window.clearTimeout(this.focusTimer);
-    this.deafUntil = performance.now() + (DEAF_TO_THUMBS[screen] ?? 0);
+    this.deafUntil = performance.now() + (before === 'numbers' ? 0 : DEAF_TO_THUMBS[screen] ?? 0);
     for (const [name, el] of Object.entries(this.screens)) {
       const active = name === screen;
       el.hidden = !active;

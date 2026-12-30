@@ -236,10 +236,10 @@ body:not([data-ready]) #name {
 /* For whoever tries the game out. */
 #pace {
   position: absolute;
-  bottom: calc(6px + var(--safe-bottom));
+  top: calc(12px + var(--safe-top));
   left: max(16px, var(--safe-left));
-  color: rgb(241 231 210 / 45%);
-  font-size: 11px;
+  color: rgb(241 231 210 / 60%);
+  font-size: 12px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

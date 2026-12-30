@@ -448,6 +448,6 @@ are in [`src/config.ts`](src/config.ts).
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On
   defense it stands higher and more to the side, so you do not hide the ball handler.
-- The settings show, very small, how many pictures per second the last stretch of play had,
+- The pause shows, very small, how many pictures per second the last stretch of play had,
   and how far the sharpness was lowered to get there.
 - If your system asks for less motion, the camera does not kick or drift.
