@@ -42,7 +42,7 @@ for playing without a connection (`tools/offline.ts`). `npm run dev` does withou
 | --- | --- | --- |
 | W A S D | Move | Move |
 | Shift | Sprint, drains stamina | Sprint, drains stamina |
-| Space | Hold to jump, let go to shoot. A quick tap fakes | Jump to block. With a loose ball: go and get it |
+| Space | Hold to jump, let go to shoot. A quick tap fakes | Tap to jump. Hold before they go up: hands up, let go to jump. With a loose ball: go and get it |
 | Q | A dribble move. The direction you hold picks it, see below | |
 | E | | Reach for the ball. A miss leaves you off balance |
 | Esc | Pause | Pause |
@@ -54,7 +54,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | Thumb | On offense | On defense |
 | --- | --- | --- |
 | Left, anywhere on the left half | Move. Past the ring you sprint | The same |
-| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot. A quick tap on Shoot fakes | **Jump** to block |
+| Big button | **Shoot, Lay up, Dunk:** says what a press gives you right now. Hold to jump, let go to shoot. A quick tap on Shoot fakes | **Jump** to block. Hold it before they go up: your hands rise and your feet slow down. Let go when they go up, and you jump |
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 

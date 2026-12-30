@@ -100,6 +100,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     touched: 0,
     held: { shoot: false, steal: false, crossover: false },
     hands: 0,
+    high: 0,
     raising: false,
     raisedFor: 0,
     letGoFor: 0,

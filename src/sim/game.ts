@@ -829,7 +829,16 @@ export class Game {
       const wanted = upright && (p.raising || p.letGoFor > 0 || (p.jumpBuffer > 0 && p.hands > 0)) && this.ball.owner !== p.id;
       p.hands = clamp01(p.hands + (wanted ? STEP / HANDS_UP.rise : -STEP / HANDS_UP.fall));
     }
+    this.placeArms(p, foe);
     return p.raising;
+  }
+
+  /** Low and wide while they dribble or drive, high once they stop, pick the ball up or seem to shoot. */
+  private placeArms(p: PlayerState, foe: PlayerState): void {
+    if (this.ball.owner !== foe.id) return;
+    const below = HANDS_UP.highFor[p.high > 0.5 ? 1 : 0];
+    const high = this.goesUp(foe) || (!isHandMove(foe) && (foe.holding || speedOf(foe) < below));
+    p.high = clamp01(p.high + (high ? STEP : -STEP) / HANDS_UP.change);
   }
 
   private startGather(p: PlayerState): void {

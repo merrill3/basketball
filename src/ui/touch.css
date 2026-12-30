@@ -136,6 +136,11 @@ body[data-controls='touch'] {
   transform: scale(0.92);
 }
 
+/* Holding Jump on defense: it stays ochre, because white says "now". */
+#pad #pad-shoot.held[data-move='jump']:not(.now) {
+  background: var(--you);
+}
+
 /* The ring is where a sprint begins: see TOUCH.ring in src/config.ts. */
 #pad-stick {
   position: absolute;

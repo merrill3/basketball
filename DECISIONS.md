@@ -71,6 +71,14 @@ are in [`src/config.ts`](src/config.ts).
 - A hand in the face counts more the closer it is, and less with your feet on the
   ground. Chasing from behind bothers a layup a little, a jump shot and a dunk hardly.
   Before, one dunk in four with somebody jumping behind it hit the ring.
+- Jump held against somebody who has the ball is "Hands up": the arms rise, the feet do .7 of the run, and
+  the shot is bothered a little more even without a jump. Let go as they go up, or at a fake, and you jump at once with your
+  knees already bent. Let go with nothing in the air and the hands only come down. A tap, or a press once they are going up,
+  is a jump as before. It is a trial: a thumb of .38 s went from 68/32/17% wins to 81/45/33% (Tymko on Easy,
+  Lesia on Medium, Ostap on Hard, 200 games each); a quick one from 93/76/45% to 96/70/57%.
+- Opponents press the same button by the same rule, half of the times you stand in front of them in range. They only begin
+  while you really have the ball and are not going up, because that press would be a jump they had not decided on.
+  Win rates of the scripted player stayed within 6 points either way (200 games per person and level).
 - The ring under you is filled where a jump would smother a shot. It and the Jump button
   turn white when they go up and a jump would still reach the ball, also when you are
   running at them, and go dark once it is too late. They say nothing about steals, which
