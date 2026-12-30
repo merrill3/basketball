@@ -121,8 +121,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - The pause shows the frames per second in a corner: useful for the phone audit, odd for a player afterwards.
 
 - Running to one side with the ball in the hand on the other side, the near leg passes through the ball for a few
-  pictures (after a Cross with the stick held on: 201 of 288 clips). Old, and in the release. Looks only. Characters
-  with gameplay, after the release.
+  pictures (after a Cross with the stick held on: 201 of 288 clips). Old, and in the release. Looks only. Also: in about half
+  of the crossovers the ball touches a leg, and in about 1 of 10 it goes through one for a frame or a few. One small
+  joint piece after the release: characters let the leg make way, gameplay puts the ball a little farther out in
+  front, with steals measured.
 
 ## Seen in real games and still open
 
