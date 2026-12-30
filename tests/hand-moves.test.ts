@@ -147,6 +147,18 @@ describe('the stick picks the move of the hands', () => {
 });
 
 describe('a spin', () => {
+  it('goes all the way around, even after running away from the hoop', () => {
+    for (const lean of [-0.4, 0.4]) {
+      const game = liveGame({ me: [0, 6], foe: [0, 4.5] });
+      const me = game.players[0];
+      me.facing -= Math.sign(lean) * 2.6;
+      const press = { moveZ: -1, moveX: lean, crossover: true };
+      const seen = play(game, 2 * STEP, () => press);
+      expect(did(seen)).toEqual(['spin']);
+      expect(Math.abs(me.spinBy)).toBeGreaterThan(2 * Math.PI);
+    }
+  });
+
   it('turns the back to the defender, keeps the ball away from them and ends past them', () => {
     const game = liveGame({ me: [0, 6], foe: [0, 4.6] });
     const [me, foe] = game.players;

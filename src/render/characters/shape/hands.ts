@@ -1,5 +1,6 @@
 import { JOINT, signOf } from '../bones.ts';
 import type { Side } from '../bones.ts';
+import { darker } from './head.ts';
 import { skinOf } from './limbs.ts';
 import { flushed } from './anatomy.ts';
 import type { Outfit } from './outfits.ts';
@@ -32,11 +33,15 @@ const FINGERS = [
 
 /** The fingers fan out a little, as on a ball. */
 const FAN = 0.13;
+/** How much a work glove adds to the hand. More, and the fingers would sink into the ball. */
+const GLOVE = 1.05;
 
 export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const s = signOf(side);
   const { x, y, z } = JOINT.wrist;
-  const size = 0.94 + outfit.limbs * 0.08;
+  const { gloves } = outfit;
+  const paint = gloves?.color ?? outfit.skin;
+  const size = (0.94 + outfit.limbs * 0.08) * (gloves ? GLOVE : 1);
   const whole = skinOf(side, { hand: 1 });
   const slice = (down: number, width: number, reach: number, forward = 0, skin: Skin = whole) => ({
     x: s * x,
@@ -46,7 +51,7 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     front: reach * size,
     back: reach * size,
     skin,
-    paint: outfit.skin,
+    paint,
   });
   sculpt.loft(PALM, [
     slice(-0.012, 0.021, 0.029),
@@ -54,8 +59,9 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     slice(0.062, 0.02, 0.05, 0.001),
     slice(0.1, 0.017, 0.05),
     slice(0.112, 0.012, 0.044),
-  ], { end: true, flush: flushed });
+  ], { end: true, flush: gloves ? undefined : flushed });
   if (sculpt.rough) return;
+  if (gloves) cuff(sculpt, side, gloves);
 
   const base = skinOf(side, { fingers: 1 });
   const tip = skinOf(side, { fingertips: 1 });
@@ -72,18 +78,59 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
       paint,
     });
     if (sculpt.fine) {
-      fineFinger(sculpt, (down, k, own) => at(down, k, own, outfit.skin), length, base, tip);
+      if (gloves) glovedFinger(sculpt, (down, k, own) => at(down, k, own, paint), length, base, tip);
+      else fineFinger(sculpt, (down, k, own) => at(down, k, own, outfit.skin), length, base, tip);
       return;
     }
-    const wrap = taped ? (outfit.tapedFingers ?? outfit.skin) : outfit.skin;
+    const wrap = taped ? (outfit.tapedFingers ?? outfit.skin) : paint;
     sculpt.loft(SQUARE, [
-      at(0, 1, base, outfit.skin),
+      at(0, 1, base, paint),
       at(0.024, taped ? 1.12 : 1, base, wrap),
-      at(JOINT.knuckles.y - JOINT.fingerJoint.y + 0.004, 1, tip, outfit.skin),
-      at(length, 0.68, tip, outfit.skin),
+      at(JOINT.knuckles.y - JOINT.fingerJoint.y + 0.004, 1, tip, paint),
+      at(length, 0.68, tip, paint),
     ], { end: true });
   });
-  thumb(sculpt, side, outfit.skin, size, whole);
+  thumb(sculpt, side, paint, size, whole);
+}
+
+/** Seams instead of knuckles, and blunt at the end. */
+function glovedFinger(sculpt: Sculpt, at: (down: number, k: number, skin: Skin) => Ring, length: number, base: Skin, tip: Skin): void {
+  const joint = JOINT.knuckles.y - JOINT.fingerJoint.y;
+  sculpt.loft(round(6), [
+    at(-0.008, 0.95, base),
+    at(0.022, 1, base),
+    at(joint - 0.004, 0.98, base),
+    at(joint + 0.006, 0.98, tip),
+    at(length * 0.9, 0.86, tip),
+    at(length, 0.55, tip),
+  ], { end: true, across: 1, every: 0.05 });
+}
+
+/** Gathered at the wrist, then wide and stiff over the start of the forearm. Distances up from the wrist. */
+function cuff(sculpt: Sculpt, side: Side, { color, cuff: paint }: NonNullable<Outfit['gloves']>): void {
+  const { x, y, z } = JOINT.wrist;
+  const at = (up: number, width: number, reach: number, skin: Skin, shade = paint): Ring => ({
+    x: signOf(side) * x,
+    y: y + up,
+    z,
+    width,
+    front: reach,
+    back: reach,
+    skin,
+    paint: shade,
+    over: 0.004,
+  });
+  // It starts inside the glove and in its color, because a bent wrist brings that part to light.
+  const [hand, wrist] = [skinOf(side, { hand: 0.7, wrist: 0.3 }), skinOf(side, { wrist: 1 })];
+  sculpt.loft(round(8), [
+    at(-0.016, 0.0245, 0.034, skinOf(side, { hand: 1 }), color),
+    at(0.004, 0.0255, 0.0325, hand, color),
+    at(0.014, 0.027, 0.033, wrist),
+    at(0.034, 0.035, 0.0395, wrist),
+    at(0.056, 0.039, 0.0435, wrist),
+    at(0.054, 0.034, 0.0385, wrist, darker(paint, 0.5)),
+    at(0.024, 0.024, 0.03, wrist, darker(paint, 0.5)),
+  ], { across: 1, every: 0.05 });
 }
 
 /** Round, with knuckles and a tapered tip, and no thicker than the simple one, so it does not sink into the ball. */

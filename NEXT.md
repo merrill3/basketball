@@ -25,6 +25,10 @@ One step at a time, with a version to play after each.
 
 - The season test on Medium lets Zlata win more than the others (`tests/support/season.ts`), because the owner said a
   strong Zlata is fine for now. Take the exception out again in the step about difficulties.
+- The season test on Hard allows up to .78 wins instead of .62 (`tests/games-hard.test.ts`), widened when Halyna's
+  play style was switched off. Tighten it again in the step about difficulties.
+- The win table in the README was measured before the fix for the shoved dunker and before the spin fix. Measure it
+  again before the step about difficulties, not before.
 
 ## Seen in real games and still open
 
