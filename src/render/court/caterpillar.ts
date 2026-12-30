@@ -153,8 +153,9 @@ export class Caterpillar {
 
   /** `dt` is game time. */
   update({ round, players, phase }: GameView, dt: number): void {
-    this.group.visible = round !== null;
-    if (!round) {
+    // The tries of Dribbling are a snake: snake.ts.
+    this.group.visible = round !== null && round.part !== 'dribbling';
+    if (!round || round.part === 'dribbling') {
       this.clear();
       return;
     }

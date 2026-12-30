@@ -217,7 +217,12 @@ In **Defense** the practice bot takes the eleven shots, and you stand in front o
 the ground. On the first four a circle closes in around its feet. After that there is none, and some shots begin with a fake.
 The marks mean the same, a fake that fooled you is a large one, and never letting go is a small one.
 
-**Dribbling**, and **Try it** in How to play, start an open game against a bot that is far easier than anybody from the block.
+In **Dribbling** you send the practice bot the wrong way, eleven times: push firmly to one side, wait until it goes along, and
+press Cross. It falls for every Cross from 0.2 to 0.5 seconds after the push. Neighbors fall for the same thing less often. Every
+try is one bend of a chalk snake that grows toward the hoop, out to the side you pushed to: short was too early, long was too
+late, and one that fooled the bot has yellow stripes. After the last one the snake gets its head.
+
+**Try it** in How to play, on the pages without a round of their own, starts an open game against a bot that is far easier than anybody from the block.
 There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the
 beat: a ring closes in on it while the ball is on its way down between the legs, and it lights up when a crossover would be on
 the beat. With a keyboard a small Q does the same.
@@ -268,14 +273,14 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill wins against (500 games per number) | Easy | Medium | Hard |
 | --- | --: | --: | --: |
-| Tymko | 92% | 68% | 53% |
-| Vasyl | 87% | 49% | 25% |
-| Marko | 91% | 62% | 42% |
-| Lesia | 88% | 50% | 42% |
-| Halyna | 94% | 69% | 36% |
-| Zlata | 78% | 46% | 29% |
-| Ihor | 91% | 35% | 14% |
-| Ostap | 95% | 49% | 18% |
+| Tymko | 91% | 71% | 50% |
+| Vasyl | 86% | 51% | 25% |
+| Marko | 91% | 61% | 41% |
+| Lesia | 87% | 51% | 40% |
+| Halyna | 95% | 66% | 37% |
+| Zlata | 83% | 47% | 29% |
+| Ihor | 89% | 37% | 13% |
+| Ostap | 95% | 46% | 16% |
 
 All these games finished, in 2.6 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 

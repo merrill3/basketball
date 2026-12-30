@@ -7,7 +7,7 @@ const view = (closing: number | null, hands: number, good: readonly boolean[] = 
   const { players } = new ViewBuffer(new Game({ seed: 1 })).sample(1);
   const [you, them] = players;
   const tries = good.map((each) => ({ x: 0, z: 5, off: each ? 0 : -0.4, good: each, progress: 1 }));
-  return guardHint({ round: { part, closing, tries, total: 11 }, phase: 'live', players: [{ ...you, hands }, { ...them, hasBall: true }] });
+  return guardHint({ round: { part, closing, asks: null, tries, total: 11 }, phase: 'live', players: [{ ...you, hands }, { ...them, hasBall: true }] });
 };
 
 describe('the hint in Defense practice', () => {

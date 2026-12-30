@@ -4,6 +4,7 @@ import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
 import type { Crop } from './crop.ts';
+import { IHOR } from './ihor.ts';
 import { LESIA } from './lesia.ts';
 import { MARKO } from './marko.ts';
 import { OSTAP } from './ostap.ts';
@@ -398,6 +399,7 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: 0x5b574f, top: 0.66, loose: 0.017 },
     ],
     shoes: { upper: PALETTE.foeDark, sole: 0xb08a5c, accent: CHALK },
+    ...IHOR,
   },
 
   // Ostap: a wall with a beard.

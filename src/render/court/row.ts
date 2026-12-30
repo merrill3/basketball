@@ -1,12 +1,16 @@
 import { PRACTICE, ROUND, SHOT } from '../../config.ts';
 import type { Part, Try } from '../../sim/types.ts';
 import { clamp01, lerp } from '../../sim/vec.ts';
+import { startOf } from './bends.ts';
 import { RING } from './ground-shader.ts';
 
 /**
  * The tries of a practice as a row of circles on the court, each touching the one before. Only the
  * numbers: src/render/court/caterpillar.ts draws them.
  */
+
+/** The parts whose tries are circles in a row. */
+export type RowPart = Exclude<Part, 'dribbling'>;
 
 interface Place {
   x: number;
@@ -25,7 +29,7 @@ export interface Link extends Place {
 const EARLY = [0.57, 0.68] as const;
 const LATE = [0.36, 0.2] as const;
 /** Seconds from the right moment, early and late: where a mark that is not good begins, and how much farther off it has its last size. */
-const OFF: Record<Part, Record<'early' | 'late', readonly [from: number, over: number]>> = {
+const OFF: Record<RowPart, Record<'early' | 'late', readonly [from: number, over: number]>> = {
   shooting: { early: [SHOT.perfectWindow, 0.12], late: [SHOT.perfectWindow, 0.12] },
   // A fake comes a second and more before the shot.
   defense: { early: [-ROUND.defense.good[0], 0.5], late: [ROUND.defense.good[1], 0.2] },
@@ -58,7 +62,7 @@ function onward(angle: number, distance: number): number {
   return near;
 }
 
-export function sizeOf({ off, good }: Pick<Try, 'off' | 'good'>, part: Part = 'shooting'): number {
+export function sizeOf({ off, good }: Pick<Try, 'off' | 'good'>, part: RowPart = 'shooting'): number {
   if (good) return RING;
   const [near, far] = off < 0 ? EARLY : LATE;
   const [from, over] = OFF[part][off < 0 ? 'early' : 'late'];
@@ -66,7 +70,7 @@ export function sizeOf({ off, good }: Pick<Try, 'off' | 'good'>, part: Part = 's
 }
 
 /** The whole row, the place for the next try, and the one for the head once all are done. */
-export function rowOf(tries: readonly Pick<Try, 'off' | 'good'>[], part: Part = 'shooting'): { links: Link[]; next: Link; head: Link } {
+export function rowOf(tries: readonly Pick<Try, 'off' | 'good'>[], part: RowPart = 'shooting'): { links: Link[]; next: Link; head: Link } {
   const links: Link[] = [];
   let angle: number = PRACTICE.firstShot;
   let last = 0;
@@ -83,8 +87,9 @@ export function rowOf(tries: readonly Pick<Try, 'off' | 'good'>[], part: Part = 
   return { links, next: after(RING, true), head: after(HEAD, true) };
 }
 
-/** Where the next shot comes from. */
+/** Where the next try begins. */
 export function placeFor(done: readonly Try[], part: Part = 'shooting'): Place {
+  if (part === 'dribbling') return startOf(done.length);
   const { x, z } = rowOf(done, part).next;
   return { x, z };
 }

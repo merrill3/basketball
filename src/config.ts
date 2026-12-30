@@ -1413,6 +1413,33 @@ export const ROUND = {
     /** Least pause after a try. */
     pause: 0.4,
   },
+  /** Dribbling: you push to one side and press Cross, and the dummy goes the wrong way. All times in seconds. */
+  dribbling: {
+    /** It falls for a Cross from so long after the push until so long after. Sooner it has not gone along yet, later it is a run like any other (FIRST_STEP.fake). */
+    good: [0.2, 0.5],
+    /** Meters between the two, and how far it stands to the left or right of straight in front of you: there you would cover it. */
+    gap: 1.6,
+    aside: 0.45,
+    /** It goes along with a push from so long after it on, and sees a Cross that does not fool it so long after that. */
+    goes: 0.15,
+    sees: 0.2,
+    /** Once it has fallen for one it turns back so long after the Cross: before it would trip over its own feet (CROSSOVER.readTime). */
+    back: 0.3,
+    /** You go to one side, but not far enough: after so much of it the round says so. */
+    soft: 0.8,
+    /** Share of the stick to one side from which on a thumb means a side at all. */
+    touch: 0.2,
+    /** The play goes on for so long after the Cross, to see who went where, and this is the least pause until the next. */
+    shows: 0.7,
+    pause: 0.4,
+    /**
+     * Where the two go after the last try, clear of the line down the middle: x and z in meters from the hoop. In the picture from
+     * above, held sideways, one is then under the button and the other outside, and upright both stand beside the drawing.
+     */
+    ends: [[2.6, 0.7], [-3.2, 2.6]],
+    /** Without a Cross the try is over so long after the push. */
+    late: 1,
+  },
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -2164,6 +2191,12 @@ export const CAMERA = {
   guarding: { height: 4.9, lookHeight: 2.4, turn: 0.3, slide: 0, side: 2.2, pan: 0.5, fade: 4, slower: 1.6 },
   /** Meters that it stands farther back in a round of practice, where the marks around the shooter count too. */
   round: 1,
+  /**
+   * In Dribbling: so much farther back, and so high, in meters. You stand between the camera and the dummy, and it is the dummy
+   * you have to see. Upright phones show enough already and keep the others' view. It swings less after you, as a share like
+   * `followTurn`, because the words lie on the ground.
+   */
+  dribbling: { back: 2, height: 5.65, turn: 0.2 },
   /** How much the camera swings and slides when the ball moves to one side. */
   followTurn: 0.8,
   followSide: 0.3,

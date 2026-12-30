@@ -51,7 +51,7 @@ function grows({ beard, mouth, nose }: Face): (x: number, y: number, z: number) 
   return (x, y, z) => {
     const out = Math.abs(x);
     const edge = mouth.y + 0.002 + (1.79 - mouth.y) * (0.45 * smooth((z + 0.094) / 0.04) + 0.55 * smooth((z + 0.05) / 0.04));
-    const jaw = smooth((edge - y) / 0.009 + 0.5) * (1 - smooth((z - 0.006) / 0.014)) * (beard.chin ? 1 - smooth((out - 0.024) / 0.01) : 1);
+    const jaw = smooth((edge - y) / 0.012 + 0.5) * (1 - smooth((z - 0.006) / 0.014)) * (beard.chin ? 1 - smooth((out - 0.024) / 0.01) : 1);
     const under = nose.y - 0.013;
     const lip = smooth((under - y) / 0.004) * (1 - smooth((out - mouth.half * 1.05) / 0.008)) * (z < -0.05 ? 1 : 0);
     const mouthAt = Math.exp(-((out / (mouth.half * 0.95)) ** 4) - ((y - mouth.y + 0.001) / 0.0065) ** 4);
@@ -75,10 +75,12 @@ export const heads = (jaw: readonly Row[]): Girth[] => [...jaw, ...CROWN].map(([
 
 /** Degrees from the nose. Close together in front, where the features are. */
 const TURNS = [0, 3, 6, 9, 12.5, 16.5, 21, 26.5, 33, 41, 50, 60, 72, 86, 102, 120, 140, 160, 180];
+/** And closer together on the cheeks, for the edge of a beard. */
+const BEARD_TURNS = [...TURNS, 37, 45.5, 55, 66, 79].sort((a, b) => a - b);
 /** The same with a wide chisel. */
 const WIDE_TURNS = [0, 5, 10, 16.5, 25, 36, 50, 66, 86, 112, 145, 180];
 const allAround = (turns: readonly number[]): number[] => [...turns, ...turns.slice(1, -1).map((d) => -d).reverse()].map((d) => (d * Math.PI) / 180);
-const [ALL_TURNS, ALL_WIDE] = [allAround(TURNS), allAround(WIDE_TURNS)];
+const [ALL_TURNS, ALL_BEARD, ALL_WIDE] = [TURNS, BEARD_TURNS, WIDE_TURNS].map(allAround);
 
 /** What every face has: sockets, the ridge of the brow, the muzzle under the nose, and the dip above the chin. */
 const EVERY = ({ eyes: { y, x }, mouth }: Face): Hill[] => [
@@ -156,7 +158,7 @@ export function portrait(sculpt: Sculpt, face: Face, skin: number): void {
   const middle = hills([[0, eyes.y - 0.012, -0.1, face.lit ?? 0, 0.062, 0.062, 0.09]]);
   const beard = grows(face);
   const full = face.beard?.full ?? 0;
-  const every = face.wide ? ALL_WIDE : ALL_TURNS;
+  const every = face.wide ? ALL_WIDE : face.beard && !face.beard.chin && !sculpt.rough ? ALL_BEARD : ALL_TURNS;
   const turns = sculpt.rough ? every.filter((_, i) => i % 4 === 0) : every;
   const surface = sculpt.skin(
     rows.map((y) => turns.map((turn) => form.at(turn, y))),

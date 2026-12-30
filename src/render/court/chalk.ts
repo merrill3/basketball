@@ -7,7 +7,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp, clamp01 } from '../../sim/vec.ts';
 import { LooseBall } from '../loose.ts';
 import type { Call } from '../stage.ts';
-import { floorWord, guardHint, tryWord } from '../shot-note.ts';
+import { crossHint, crossWord, floorWord, guardHint, tryWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
 import { floorPaint } from './floor-paint.ts';
@@ -171,8 +171,8 @@ class FloorWord {
     return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
   }
 
-  /** Beside the feet, where there is most room for it: off the others, off the thumbs and inside the picture. */
-  placeBeside(feet: Place, others: readonly Place[], picture: Picture): void {
+  /** Beside the feet, where there is most room for it: off the others, off the thumbs and inside the picture. Or only on one side, 1 for the right. */
+  placeBeside(feet: Place, others: readonly Place[], picture: Picture, only?: 1 | -1): void {
     const at = around(feet, picture.yaw);
     const scale = this.scaleAt(feet, picture);
     this.least = Infinity;
@@ -181,7 +181,7 @@ class FloorWord {
     for (const size of [1, 0.82]) {
       const full = widthIn(picture) * size;
       const { wide, tall } = this.sized(full, scale);
-      for (const side of [-1, 1]) {
+      for (const side of only ? [only] : [-1, 1]) {
         for (const up of [-0.6, -0.3, 0, 0.35, 0.8, 1.2]) {
           const cost = (1 - size) * 150 + Math.abs(up) * 70;
           this.consider(at(side * (BESIDE + wide / 2), up * tall), wide, tall, full, cost, others, [], picture);
@@ -317,7 +317,7 @@ export class Chalk {
   private readonly note = new FloorWord();
   private readonly warning = new FloorWord();
   private readonly call = new FloorWord();
-  /** What to do next, only in Defense practice. */
+  /** What to do next, only in Defense and Dribbling practice. */
   private readonly hint = new FloorWord();
   private hinted: string | null = null;
   private hints = 0;
@@ -358,12 +358,24 @@ export class Chalk {
     }
     this.time = view.time;
     this.left = Math.max(0, this.left - dt);
-    const guards = view.round?.part === 'defense';
+    // The other two parts are about what the bot does, so their words lie at its feet.
+    const part = view.round?.part;
+    const byBot = part === 'defense' || part === 'dribbling';
     for (const e of events) {
-      if (guards && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
+      if (byBot && e.type === 'tried' && view.round!.tries.length <= EXPLAINED) {
         this.callLeft = this.loose = 0;
-        this.note.write(tryWord(e.try));
-        this.note.placeBeside(view.players[1], [view.players[0]], picture);
+        const [you, bot] = view.players;
+        if (part === 'dribbling') {
+          this.note.write(crossWord(e.try));
+          // You come back from the side you pushed to, so the word lies there. Without a Cross you are still out there, near
+          // the thumb, and it lies toward the middle.
+          const back = events.some((each) => each.type === 'crossover' && each.player === 0);
+          if (back) this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, e.try.side);
+          else this.note.placeBeside(you, [bot], picture, e.try.side === 1 ? -1 : 1);
+        } else {
+          this.note.write(tryWord(e.try));
+          this.note.placeBeside(bot, [you], picture);
+        }
         this.left = FEEL.feedbackTime;
       }
       // A block says enough by itself.
@@ -376,11 +388,16 @@ export class Chalk {
       this.left = FEEL.feedbackTime;
     }
     this.counted = view.phase === 'live' && (this.counted || events.some((e) => e.type === 'tried'));
-    const hint = this.counted ? null : guardHint(view);
+    const hint = this.counted ? null : (guardHint(view) ?? crossHint(view));
     if (hint && hint !== this.hinted) {
       this.left = this.hints = 0;
       this.hint.write(hint);
-      this.hint.placeBeside(view.players[1], [view.players[0]], picture);
+      const [you, bot] = view.players;
+      // "Go right" and "Farther" lie on the side that was asked for, and "Cross" on the one that it takes you to.
+      const asked = view.round!.tries.length % 2 ? -1 : 1;
+      const side = part !== 'dribbling' ? undefined : hint === 'Cross' ? (you.wantX > 0 ? -1 : 1) : asked;
+      // The bot of Dribbling stands a little aside, and the word would lie on your shoes.
+      this.hint.placeBeside(side ? { x: you.x, z: bot.z } : bot, [you], picture, side);
     }
     this.hinted = hint;
     // It is gone at once when you did it, so that the word for the try has the place to itself.

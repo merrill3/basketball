@@ -79,8 +79,8 @@ export class Hud {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.called = null;
-    // In Defense the hints lie at the shooter's feet, each when it is time for it.
-    if (!practice || part === 'defense') this.hint = null;
+    // In Defense and Dribbling the hints lie at the bot's feet, each when it is time for it.
+    if (!practice || part === 'defense' || part === 'dribbling') this.hint = null;
     else if (circle) this.hint = ['Let go at the top', 'Let go of the shot when the circle meets your ring'];
     else this.hint = ['Cross when it lights up', 'Press Cross when it lights up'];
   }

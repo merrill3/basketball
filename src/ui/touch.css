@@ -101,8 +101,9 @@ body[data-controls='touch'] {
   color: rgb(234 223 200 / 45%);
 }
 
-/* A round of practice needs only one button. */
-body[data-drill] :is(#pad-stick, #pad-hand) {
+/* A round of practice needs only one button, and Dribbling the stick and the other one. */
+body:is([data-drill='shooting'], [data-drill='defense']) :is(#pad-stick, #pad-hand),
+body[data-drill='dribbling'] #pad-shoot {
   opacity: 0.35;
 }
 

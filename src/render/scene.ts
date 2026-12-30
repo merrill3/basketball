@@ -10,12 +10,14 @@ import { Gallery } from './court/gallery.ts';
 import { Scuffs } from './court/scuffs.ts';
 import { Court } from './court/court.ts';
 import { rowOf } from './court/row.ts';
+import { Snake } from './court/snake.ts';
+import { groundOf } from './court/bends.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { Daylight } from './daylight/daylight.ts';
 import { sun } from './daylight/sunlit.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Call, Shot, Stage, TitleFrame } from './stage.ts';
-import { framedAbove, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
+import { framedAbove, framedAlong, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
 import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
@@ -36,6 +38,7 @@ export class Scene implements Stage {
   private readonly gallery = new Gallery();
   private readonly scuffs = new Scuffs();
   private readonly caterpillar = new Caterpillar();
+  private readonly snake = new Snake();
   private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly daylight: Daylight;
   private readonly you = new Character('you');
@@ -80,6 +83,7 @@ export class Scene implements Stage {
       this.gallery.group,
       this.scuffs.mesh,
       this.caterpillar.group,
+      this.snake.group,
       this.chalk.group,
       this.you.group,
       this.foe.group,
@@ -234,8 +238,12 @@ export class Scene implements Stage {
     if (this.settles && this.frame) {
       if (this.shot === 'pause') this.rig.framings.pause = framedPause(game, this.rig.yaw, this.frame, this.width, this.height);
       if (this.shot === 'row' && game.round) {
-        const { links, head } = rowOf(game.round.tries, game.round.part);
-        this.rig.framings.row = framedRow([...links, head], this.frame, this.width, this.height);
+        const { tries, part } = game.round;
+        if (part === 'dribbling') this.rig.framings.row = framedAlong(groundOf(tries), this.frame, this.width, this.height);
+        else {
+          const { links, head } = rowOf(tries, part);
+          this.rig.framings.row = framedRow([...links, head], this.frame, this.width, this.height);
+        }
       }
       this.settles = false;
     }
@@ -244,7 +252,8 @@ export class Scene implements Stage {
     this.gallery.update(game, gameEvents, gameDt);
     this.scuffs.update(game, gameEvents, gameDt);
     this.caterpillar.update(game, gameDt);
-    if (rests) this.caterpillar.group.visible = false;
+    this.snake.update(game, gameDt);
+    if (rests) this.caterpillar.group.visible = this.snake.group.visible = false;
     this.chalk.update(game, gameEvents, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
   }
 

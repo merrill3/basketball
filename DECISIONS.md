@@ -492,6 +492,9 @@ are in [`src/config.ts`](src/config.ts).
   scoreboard is dark, because nothing is counted.
 - The row bends a little, and the next place is dotted, so that nobody takes the circles for lines of the court. The dots
   come once the ball is gone: before that, nobody knows how large the mark in between will be.
+- In Dribbling practice the tries are a snake and not a third row of circles: what counts there is how long you go one way before you cut
+  back, and a bend shows exactly that. It lies where you ran. An early press is not called wrong ("Wait longer"), because against a
+  neighbor it sometimes works. The end says how often the bot really went the wrong way, and that neighbors do so less often.
 - In Defense practice the circle closes in on the shooter's feet and not on the ring under you. From the middle of the court they
   hide you and your ring, and their feet are what you have to watch in a game. It helps with the first four tries only, or
   you would learn the circle. A circle that springs open again would give every fake away.
@@ -534,6 +537,15 @@ are in [`src/config.ts`](src/config.ts).
   tucks the shirt in, so the three are told apart from behind too.
 - The ball seen through a body keeps its orange and shows its seams, turning as the real one does. As a flat orange disk it was taken for a
   stain on the yellow shirt. The owner picked it over a ball in chalk lines.
+- In a round of Dribbling practice the dummy goes along with every firm push, and falls for each Cross that comes 0.2 to 0.5 s after it, and
+  for no other. In a game the same moment is only a chance, 20 to 68 % by person on Medium. Practice teaches the moment, so there a dice roll
+  would only teach that it does not matter. Only a push to the side counts, from 70 % of the stick on, as in a game.
+- There it stands half a step to the side, on the side that is not asked for, and the camera stands higher and farther back. Straight in front
+  of you it was hidden behind your back at the very moment you have to watch it, and the higher camera alone changed little. In this round it
+  also swings less after you, because the words lie on the ground.
+- The player got a friendly face, Marko a grin with a small beard on the chin, Ihor a full red beard: three men who are handsome in three ways.
+  The owner picked each from three. Marko's flat top and Ihor's knot stayed, they are how one knows them from far away.
+- Marko's face is painted lighter in the middle than the rest of the skin. At dusk it was one dark tone, and nobody could read it.
 - The sun shines from behind you, not from behind the houses as before: there it showed only the dark side of everything. A game
   goes from five in the afternoon to ten at night with the score of whoever leads (or with the clock), and the shadow of the houses
   climbs the towers. When it has covered the court, the lamp comes on. A new game starts in the afternoon at once. `DAYLIGHT` in `src/config.ts` holds the hour and the hours.

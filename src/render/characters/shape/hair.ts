@@ -97,13 +97,13 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
 export function knot(sculpt: Sculpt, outfit: Outfit): void {
   const place = new Matrix4();
   const turn = new Quaternion();
-  const lump = (x: number, y: number, z: number, lean: number, size: readonly [number, number, number], paint: number): void => {
+  const lump = (x: number, y: number, z: number, lean: number, size: readonly [number, number, number], paint: number, detail = 2): void => {
     turn.setFromEuler(new Euler(-0.45, lean, 0));
     place.compose(new Vector3(x, y, z), turn, new Vector3(...size));
-    sculpt.lump(place, sculpt.fine ? 2 : 1, paint, SKULL);
+    sculpt.lump(place, sculpt.fine ? detail : 1, paint, SKULL);
   };
   const [y, z] = [CROWN + 0.012, 0.055];
-  lump(0, y, z, 0, [0.026, 0.012, 0.026], outfit.trim);
+  lump(0, y, z, 0, [0.026, 0.012, 0.026], outfit.trim, 1);
   lump(0, y + 0.03, z + 0.014, 0.3, [0.041, 0.031, 0.038], outfit.hair);
   lump(0.012, y + 0.036, z + 0.01, 0.9, [0.034, 0.021, 0.027], darker(outfit.hair, 0.86));
 }

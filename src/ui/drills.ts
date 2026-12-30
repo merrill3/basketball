@@ -51,7 +51,6 @@ const PARTS: readonly Part[] = [
   },
   {
     name: 'Dribbling',
-    // For now the open game with the practice bot, where the Cross button shows the beat.
     white: (p) => {
       closing(p, 82);
       p.figure(172, 204, 118, GUARDS);
@@ -119,6 +118,8 @@ export class DrillsPage {
 
 /** What the size of a circle says. */
 const MEANS = 'Big is early, small is late.';
+/** The same for a bend of the snake, and what to expect of anybody but the bot. */
+const BENDS = ['Short is early, long is late.', 'Neighbors fall for it less often.'];
 
 /** The end of a practice: the row lies on the court, and here is what it adds up to and what comes next. */
 export class DrilledPage {
@@ -126,21 +127,28 @@ export class DrilledPage {
   private readonly again = pieceOf('again');
   private readonly count = pieceOf('drilled-count');
   private words = '';
+  private means: readonly string[] = [];
 
-  fill({ tries, total }: Round): void {
-    this.words = `${tries.filter(({ good }) => good).length} of ${total} in time`;
-    this.count.say(`${this.words}. ${MEANS}`);
+  fill({ part, tries, total }: Round): void {
+    const good = tries.filter((each) => each.good).length;
+    const dribbles = part === 'dribbling';
+    this.words = dribbles ? `It fell for ${good} of ${total}` : `${good} of ${total} in time`;
+    this.means = dribbles ? BENDS : [MEANS];
+    this.count.say(`${this.words}. ${this.means.join(' ')}`);
   }
 
   draw(plan: TitlePlan): void {
     drawArrow(this.back, plan, plan.back, 60, false, true);
     drawSlab(this.again, plan, 'Again');
-    // Below it, where the row of the other pages is: nothing of the caterpillar comes there.
-    const at = plan.row;
+    // Below it, where the row of the other pages is: nothing of the drawing comes there.
+    const { row } = plan;
+    // A third line needs a little more room.
+    const more = this.means.length > 1 ? 4 : 0;
+    const at = { ...row, y: row.y - more, h: row.h + 2 * more };
     const most = at.w - 4;
     this.count.draw(plan, at, 23, this.words, (s) => {
-      s.word(this.words, 2, 19, 21, { ...HEAVY, most });
-      s.word(MEANS, 2, 41, 14.5, { ...PLAIN, most });
+      s.word(this.words, 2, 19 + more / 4, 21 - more / 2, { ...HEAVY, most });
+      this.means.forEach((line, i) => s.word(line, 2, 41 - more + i * 16.5, 14.5, { ...PLAIN, most }));
     });
   }
 }

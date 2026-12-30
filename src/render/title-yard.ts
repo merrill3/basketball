@@ -195,6 +195,14 @@ export function framedRow(row: readonly Circle[], { covered, unit }: TitleFrame,
   return { from: [x, heightFor(height / per), z + 0.0001], at: [x, 0, z], fov: ABOVE_FOV, drift: 0 };
 }
 
+/** The same for a row that runs from the hoop straight ahead. On a wide screen it lies along it, with the hoop to the right. */
+export function framedAlong(row: readonly Circle[], frame: TitleFrame, width: number, height: number): Framing {
+  if (height > width) return framedRow(row, frame, width, height);
+  const { from, at, ...how } = framedRow(row.map(({ x, z, r }) => ({ x: -z, z: x, r })), frame, width, height);
+  // Turned back. A hair off to the right, so that it is clear which way is up.
+  return { ...how, from: [at[2] + 0.0001, from[1], -at[0]], at: [at[2], 0, -at[0]] };
+}
+
 /** What the title shows instead of the game: the ball in a box, seen from above, or a neighbor who shows off in theirs. */
 export class TitleYard {
   /** The box on the ground, with the painting and the floor of whoever stands in it. */

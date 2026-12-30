@@ -146,7 +146,7 @@ export class Ui {
     byId('drills-back').addEventListener('click', () => actions.quit());
     byId('drill-shooting').addEventListener('click', () => actions.drill('shooting'));
     byId('drill-defense').addEventListener('click', () => actions.drill('defense'));
-    byId('drill-dribbling').addEventListener('click', () => actions.practice());
+    byId('drill-dribbling').addEventListener('click', () => actions.drill('dribbling'));
     byId('again').addEventListener('click', () => actions.restart());
 
     this.hearThumbs();
@@ -272,7 +272,8 @@ export class Ui {
   /** Clears everything a finished game left on the display. */
   newGame(rival: Rival, circle: boolean, drill: Drill | null): void {
     document.body.toggleAttribute('data-practice', rival === 'bot' && !drill);
-    document.body.toggleAttribute('data-drill', drill !== null);
+    if (drill) document.body.dataset.drill = drill;
+    else delete document.body.dataset.drill;
     this.hud.newGame(nameOf(rival), rival === 'bot', circle, drill);
   }
 

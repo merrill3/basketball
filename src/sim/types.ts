@@ -345,25 +345,35 @@ export interface ShotFlight {
 
 /** One try of a round in practice. */
 export interface Try {
-  /** Where the shooter stood, in meters. */
+  /** Where the shooter stood, or in Dribbling you as you pushed, in meters. */
   x: number;
   z: number;
-  /** Seconds from the right moment: the top of your jump, or in Defense their feet leaving the ground. Negative is early. */
+  /**
+   * Seconds from the right moment: the top of your jump, in Defense their feet leaving the ground, in Dribbling the
+   * middle of the time in which a Cross after the push fools them. Negative is early.
+   */
   off: number;
-  /** You let go in time. Whether the ball went in is another matter. */
+  /** You let go in time, whether the ball went in or not. In Dribbling: you pressed in time, and they fell for it. */
   good: boolean;
-  /** How far the shot had come at that moment, 1 at the right one. */
+  /** How far the shot, or in Dribbling the push, had come at that moment, 1 at the right one. */
   progress: number;
+  /** Dribbling only: which way you pushed, 1 to the right as seen facing the hoop. */
+  side?: 1 | -1;
 }
 
-/** What a round of practice is about: your own shots, or theirs. */
-export type Part = 'shooting' | 'defense';
+/** What a round of practice is about: your own shots, making them go the wrong way, or their shots. */
+export type Part = 'shooting' | 'dribbling' | 'defense';
+
+/** What Dribbling waits for: a push to the side, a firmer one, or the Cross after it. */
+export type Asks = 'side' | 'farther' | 'cross';
 
 /** A row of shots in practice: so many tries, and the ones that are done. */
 export interface Round {
   part: Part;
   /** How far their shot has come while a circle helps you to go up in time, 1 as their feet leave the ground. Null without a circle. */
   closing: number | null;
+  /** Null while there is nothing to do, and in the other parts. */
+  asks: Asks | null;
   tries: Try[];
   total: number;
 }

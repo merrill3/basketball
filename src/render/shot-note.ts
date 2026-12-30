@@ -30,7 +30,10 @@ export const floorWord = (shot: ShotFlight): string => (shot.kind === 'dunk' ? (
 /** The same words for letting go of Guard in practice. */
 export const tryWord = ({ off, good }: Pick<Try, 'off' | 'good'>): ShotNote['word'] => (good ? 'Perfect' : off < 0 ? 'Early' : 'Late');
 
-/** So many tries of Defense practice may get a hint before you let go. */
+/** The same for Cross in Dribbling practice. Pressing sooner is no mistake against a neighbor, so it says what to do instead. */
+export const crossWord = ({ off, good }: Pick<Try, 'off' | 'good'>): string => (good ? 'It fell\nfor it' : off < 0 ? 'Wait\nlonger' : 'Late');
+
+/** So many tries of Defense and Dribbling practice may get a hint. */
 const HINTED = 4;
 /** How far their shot has come when the court says to let go. Eyes and thumb need a quarter of a second, and this is a third before the feet leave. */
 const TELLS = 0.5;
@@ -41,4 +44,13 @@ export function guardHint({ round, phase, players: [you, them] }: Pick<GameView,
   if (round.tries.length >= HINTED || round.tries.some(({ good }) => good)) return null;
   if (round.closing !== null && round.closing >= TELLS) return you.hands > 0 ? 'Let\ngo' : null;
   return you.hands > 0 || you.airborne ? null : 'Hold\nGuard';
+}
+
+/** First a push, then Cross: the court says both until it has worked once. A thumb that does not push far enough is told so at any time. */
+export function crossHint({ round, phase }: Pick<GameView, 'round' | 'phase'>): 'Go\nright' | 'Go\nleft' | 'Farther' | 'Cross' | null {
+  if (round?.part !== 'dribbling' || phase !== 'live') return null;
+  if (round.asks === 'farther') return 'Farther';
+  if (round.asks === null || round.tries.length >= HINTED || round.tries.some(({ good }) => good)) return null;
+  if (round.asks === 'cross') return 'Cross';
+  return round.tries.length % 2 ? 'Go\nleft' : 'Go\nright';
 }

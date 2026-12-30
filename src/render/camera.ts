@@ -56,6 +56,8 @@ export class CameraRig {
   private readonly closer = new Spring();
   /** 0 while you have the ball, 1 while you guard. */
   private readonly guarding = new Spring();
+  /** 0..1: the higher view of Dribbling practice. */
+  private readonly crossing = new Spring();
   /** Whom it follows, and for how many seconds. */
   private leader = 0;
   private sinceSwap = 1;
@@ -192,12 +194,13 @@ export class CameraRig {
     const g = CAMERA.guarding;
     const guards = view.offense === 1 && view.phase !== 'over' ? 1 : 0;
     const wide = guards * (1 - this.tall);
+    const crosses = view.round?.part === 'dribbling';
     const wantAngle = clamp(
-      Math.atan2(lead.x, Math.max(lead.z, 1.5) + 3.5) * lerp(CAMERA.followTurn, g.turn, wide),
+      Math.atan2(lead.x, Math.max(lead.z, 1.5) + 3.5) * (crosses ? CAMERA.dribbling.turn : lerp(CAMERA.followTurn, g.turn, wide)),
       -CAMERA.maxTurn,
       CAMERA.maxTurn,
     );
-    const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind) + (view.round ? CAMERA.round : 0);
+    const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind) + (crosses ? lerp(CAMERA.dribbling.back, CAMERA.round, this.tall) : view.round ? CAMERA.round : 0);
     const nearHoop = clamp01(1 - reach / 7);
     const share = lerp(CAMERA.lookAhead, CAMERA.lookAheadNear, nearHoop);
     if (view.offense !== this.leader) this.sinceSwap = 0;
@@ -215,6 +218,7 @@ export class CameraRig {
     go(this.lookX, lead.x * (1 - share) + wide * g.side * g.pan * clamp01(1 + lead.x / g.fade));
     go(this.lookZ, lead.z * (1 - share));
     go(this.guarding, guards, g.slower);
+    go(this.crossing, crosses ? 1 - this.tall : 0, g.slower);
     const dunks = view.phase !== 'over' && !this.calm && view.players.some((p) => p.shotKind === 'dunk' && p.airborne);
     this.closer.update(dunks ? CAMERA.dunkPush : 0, dunks ? CAMERA.dunkPace : CAMERA.dunkPace / 2, dt);
     this.started = true;
@@ -237,7 +241,7 @@ export class CameraRig {
     const up = this.guarding.value;
     const x = Math.sin(this.angle.value) * d + this.sideways.value;
     const z = Math.cos(this.angle.value) * d;
-    camera.position.set(x, lerp(CAMERA.height, g.height, up) + this.extra.value * 0.3 - this.kick * CAMERA.dunkKick, z);
+    camera.position.set(x, lerp(lerp(CAMERA.height, CAMERA.dribbling.height, this.crossing.value), g.height, up) + this.extra.value * 0.3 - this.kick * CAMERA.dunkKick, z);
     const height = lerp(lerp(CAMERA.lookHeight, g.lookHeight, up), CAMERA.tall.lookHeight, this.tall);
     camera.lookAt(this.lookX.value, height - this.kick * CAMERA.dunkKick * 0.6, this.lookZ.value);
     camera.updateMatrixWorld();

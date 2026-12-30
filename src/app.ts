@@ -367,7 +367,7 @@ export class App {
 
   private howItStands(): string {
     const { round, score } = this.game;
-    if (round) return `Shot ${round.tries.length} of ${round.total}`;
+    if (round) return `${round.part === 'dribbling' ? 'Try' : 'Shot'} ${round.tries.length} of ${round.total}`;
     if (this.rival === 'bot') return 'Practice';
     const [mine, theirs] = score;
     return `You ${mine}, ${PEOPLE[this.person].name} ${theirs}`;

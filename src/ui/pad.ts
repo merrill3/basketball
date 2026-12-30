@@ -53,18 +53,18 @@ export class PadView {
     const defense = view.upForGrabs ? (runsForYou ? 'rebound' : 'jump') : goingUp ? 'jump' : 'guard';
     // In a round of practice there is only one thing to do, and the rest of the controls sleeps.
     const part = view.round?.part;
-    const big = part === 'shooting' ? 'shoot' : part === 'defense' ? (goingUp ? 'jump' : 'guard') : you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
+    const big = part === 'shooting' || part === 'dribbling' ? 'shoot' : part === 'defense' ? (goingUp ? 'jump' : 'guard') : you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
     this.show('shoot', big);
-    this.show('hand', part === 'shooting' ? 'cross' : !you.hasBall ? 'steal' : view.handMove);
+    this.show('hand', part === 'shooting' || part === 'dribbling' ? 'cross' : !you.hasBall ? 'steal' : view.handMove);
     // Nothing counts before the ball has been back past the arc, so the button waits as well.
-    const early = part === 'shooting' ? !you.hasBall : part === 'defense' ? !them.hasBall : you.hasBall && view.needsClear && view.phase === 'live';
+    const early = part === 'shooting' ? !you.hasBall : part === 'dribbling' || (part === 'defense' ? !them.hasBall : you.hasBall && view.needsClear && view.phase === 'live');
     this.buttons.shoot.classList.toggle('idle', early);
     // Brick red, so that you see it on the run: one tap now, and it goes down.
     this.buttons.shoot.classList.toggle('hot', big === 'dunk' && !early);
     this.buttons.shoot.classList.toggle('held', touch.held.shoot || going);
     this.buttons.shoot.classList.toggle('loose', big === 'rebound');
     this.buttons.hand.classList.toggle('held', touch.held.hand);
-    this.buttons.hand.classList.toggle('idle', !handHelps || view.round !== null);
+    this.buttons.hand.classList.toggle('idle', part === 'dribbling' ? !you.hasBall : !handHelps || view.round !== null);
     // Only while you practice: a ring closes in as the ball is about to come out, and the button lights up on the beat.
     const beat = isPractice(view.rules) && !view.round ? view.beat : 0;
     for (const el of [this.buttons.hand, this.beatKey]) {

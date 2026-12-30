@@ -9,6 +9,7 @@ import { JOINT, SIDES, signOf } from '../bones.ts';
 import { Body, Frame, turnFoot } from './body.ts';
 import { bendsFor, eyesFor, footFor, prizeOf, seated, showOf } from './prize.ts';
 import { Cloth } from './cloth.ts';
+import { Doll } from './doll.ts';
 import { Hands } from './hands.ts';
 import { Moment } from './moment.ts';
 import { Mood } from './mood.ts';
@@ -140,6 +141,7 @@ export class Mover {
   private readonly style: Style;
   private readonly stride = new Stride();
   private readonly hands = new Hands();
+  private readonly doll: Doll | null;
   private readonly cloth: Cloth;
   private readonly shown: Pose;
   private readonly ground: Ground = {
@@ -211,6 +213,7 @@ export class Mover {
     this.style = style;
     this.mood = new Mood(style);
     this.hands.style = style;
+    this.doll = style.strings ? new Doll() : null;
     this.posture = new Posture(style);
     this.body = new Body(rig, style.legs);
     this.cloth = new Cloth(rig, hair);
@@ -248,6 +251,7 @@ export class Mover {
     posture.update(m, stride, mood);
 
     const pose = this.addLife(m);
+    this.doll?.swing(m, events, pose);
     this.setHeight(m, pose);
     for (const side of SIDES) this.setLeg(side, m, pose);
     this.look(m, pose);
@@ -287,6 +291,7 @@ export class Mover {
     this.moment.cut();
     this.posture.reset();
     this.hands.reset();
+    this.doll?.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
     for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.sells, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
@@ -740,6 +745,6 @@ export class Mover {
     const pitch = clamp(-Math.atan2(dy, Math.max(0.3, Math.hypot(dx, dz))), LOOK.up, LOOK.down);
     const turned = this.headYaw.update(yaw, this.style.look, m.dt);
     const nodded = this.headPitch.update(pitch, this.style.look, m.dt);
-    this.body.setHead(chestYaw + turned, nodded + pose[P.nod], pose[P.chestRoll] * 0.35);
+    this.body.setHead(chestYaw + turned, nodded + pose[P.nod], pose[P.chestRoll] * 0.35 + (this.doll?.head ?? 0));
   }
 }

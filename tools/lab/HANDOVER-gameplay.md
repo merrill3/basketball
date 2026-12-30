@@ -37,6 +37,10 @@ what is half done. Where it disagrees with the code, the code is right.
 - **`ROUND.defense.good` is measured, not chosen.** From 1.1 m away blocks go from -0.27 to 0.165 s, and the early end is set a little
   inside. After a change to the jump, the bend of the knees, the block or the shot, run `tools/lab/block-window.ts` and move it. The marks
   on the court read the same value (`src/render/court/row.ts`).
+- **Dribbling practice is `src/sim/doll.ts`** and a few lines in `game.ts`. `Doll.count()` says what of the thumb counts, `play()` moves the
+  dummy, `judge()` decides the try. "Good" and the event `fooled` have to stay the same thing: the dummy sets off 0.15 s after the push
+  (`ROUND.dribbling.goes`) because at 0.2 s it must run fast enough to be fooled (`boughtBy`). Change `good`, `goes`, `gap` or anything in
+  `FIRST_STEP`, and `tests/dribbling-round.test.ts` tells you whether the two still agree.
 - **In Defense practice a try is counted long before the play ends.** The phase stays `live` until nobody can block the ball any more.
   Whatever is shown for a try must listen to the `tried` event and not to the phase.
 - **Jump shots have no steps.** Timing, distance and defender each move the chance along a smooth curve, and then the real ball flies.
