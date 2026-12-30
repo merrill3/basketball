@@ -159,6 +159,20 @@ export const STANCES = {
   }, stand),
 
   /**
+   * In the way of somebody who dribbles: down low, feet wide, both arms long and out to the sides, palms to the ball handler.
+   * The hand toward the ball is lower and farther ahead, where the ball would cross over; the other one bars the way past.
+   */
+  armsWide: stance({
+    crouch: 0.27,
+    shift: [0, 0.13],
+    hips: [0, 0.32, 0],
+    chest: [0.05, 0.4, 0.02],
+    feet: [0.36, 0.08, 0.46],
+    right: { hand: [0.42, -0.2, 0.34], elbow: [0.5, -0.9, -0.35], twist: 1.4, bend: -0.28, curl: 0.06 },
+    left: { hand: [0.54, 0, 0.16], elbow: [0.35, -1, -0.2], twist: 1.1, bend: -0.25, curl: 0.05 },
+  }, stand),
+
+  /**
    * Hands up in front of somebody with the ball: knees loaded, one arm nearly straight up in front of their eyes,
    * the other one long and out to the side, where they would like to go or to pass.
    */

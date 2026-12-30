@@ -349,7 +349,7 @@ export class Hands {
       // Up as long as the arm counts: see armOut in src/sim/hands.ts.
       const up = me.action === 'gather' || m.inAir < BLOCK.armUp[1] + BLOCK.armDown / 2;
       // A hand that is up already waits there for the ball, it does not come down for it.
-      const waits = me.hands > 0.3 && !hasBlocked(m) && (m.ball.z > -BESIDE || (view.ball.owner !== null && view.ball.y < BLOCK.fromHeight - SOON));
+      const waits = me.hands * me.high > 0.3 && !hasBlocked(m) && (m.ball.z > -BESIDE || (view.ball.owner !== null && view.ball.y < BLOCK.fromHeight - SOON));
       if (contest) return side === m.near && up && !waits && this.sinceSwat < 0.2 && !outOfReach(m) ? 'swat' : 'free';
       return view.ball.owner === null && far < 1.5 ? 'ready' : 'free';
     }

@@ -373,6 +373,37 @@ describe.each([
     expect(blocks).toBeGreaterThan(first === SHORT ? -1 : 2);
   });
 
+  it('spread the arms in the way of a dribbler, and change them over when the dribbler stops', () => {
+    let narrow = Infinity;
+    let late = Infinity;
+    let nearest = Infinity;
+    for (const way of [-1, 1])
+      for (const gap of [1.1, 1.5]) {
+        const game = liveGame({ seed: 4, offense: 1, me: [-way * 2, 6.2 - gap], foe: [-way * 2, 6.2] });
+        let wide = 0;
+        let high = 0;
+        film(
+          game,
+          2.4,
+          [(t) => ({ shoot: t > 0.2, moveX: t < 1 ? way : t > 1.6 ? -way : 0 }), (t) => ({ moveX: t < 1 ? way : t > 1.6 ? -way : 0, crossover: (t > 0.65 && t < 0.7) || (t > 1.9 && t < 1.95) })],
+          ([me, foe], view) => {
+            const v = view.players[0];
+            const palms = SIDES.map((side) => me.palm(side));
+            const up = v.hands === 1 && v.action === 'free';
+            wide = up && v.high === 0 ? wide + 1 / FPS : 0;
+            high = up && v.high === 1 ? high + 1 / FPS : 0;
+            const apart = palms[0].distanceTo(palms[1]);
+            if (wide > 0.1) narrow = Math.min(narrow, apart);
+            if (high > 0.1) late = Math.min(late, Math.max(...palms.map((palm) => palm.y)) - me.at(BONE.head, -0.1).y);
+            if (up) for (const palm of palms) nearest = Math.min(nearest, palm.distanceTo(foe.at(BONE.head, -0.1)));
+          },
+        );
+      }
+    expect(narrow).toBeGreaterThan(1);
+    expect(late).toBeGreaterThan(0.25);
+    expect(nearest).toBeGreaterThan(0.16);
+  });
+
   it('show the ball in front of the head in a fake, also off a run', () => {
     let nearest = Infinity;
     for (const run of [0, 0.5, 1])
