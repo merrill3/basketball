@@ -13,8 +13,14 @@ One step at a time, with a version to play after each.
 
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
-the day. In hand: the tight dribble (gameplay with characters) and Zlata's celebration (characters, if it is still
-there). Not waited for: dribbling steps 2 and 3, building practice.
+the day. In hand: the tight dribble (gameplay with characters; the owner lets Ihor on Medium wait as a named exception,
+like Zlata, until the difficulties step) and Zlata's celebration (characters, if it is still
+there). Not waited for: dribbling steps 2 and 3, building practice, Blender.
+
+**Blender, by the owner's word (30 December): "Lets use blender starting now."** First the owner asks outside advice
+with a prompt from the orchestrator. Nothing changes in the code or on the rules page until they have said what
+Blender is for; the rule "all art is made in code" stands until then. Open: who runs it (the owner plays on a phone;
+sessions would have to run it without a screen), and what it would replace.
 
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
