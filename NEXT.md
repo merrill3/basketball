@@ -18,8 +18,9 @@ One step at a time, with a version to play after each.
 - **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
   at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Games run a little longer (to 11: 2.5
   minutes in the middle, to 50: 6.0), Easy is unchanged at 90 % won. Still to measure: the README's win table.
-- **Dribbling (gameplay with characters), next by the owner's word:** one shared plan first, shown to the owner
-  before anything more is built.
+- **Dribbling (gameplay with characters), three steps, each with a version to play:** (1) with a defender close the
+  dribble is lower and quicker, and the ball does not go through a leg (the owner said yes; in work); (2) first step,
+  shoulder fake by Cross right after it, crossover out of it; (3) a fake stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
