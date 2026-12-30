@@ -93,6 +93,10 @@ there). Not waited for: dribbling steps 2 and 3, building practice.
 
 ## Seen in real games and still open
 
+- The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
+  1 of 2 outside, with 10 rebounds and 5 steals. The owner made 7 of 17 outside with 19 perfect releases, 6 rebounds,
+  no steal, 1 block. Almost all of Zlata's points are layups: for the difficulties step, how to stop a drive.
+
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
 - The ball comes back by itself for the next play, and both players stand around for a moment after a basket.
 - Up to 3.6 s pass between two plays without anything to do.
