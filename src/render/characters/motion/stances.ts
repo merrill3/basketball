@@ -875,14 +875,14 @@ export const STANCES = {
     arms: { hand: [-0.09, -0.16, 0.34], elbow: [0.8, -0.6, -0.3], twist: -0.1, curl: 0.1 },
   }, stand),
 
-  /** Ostap folds the arms, as if nothing had happened. */
+  /** Ostap folds the arms, as if nothing had happened: one hand on the other upper arm, the other one tucked in under the elbow. */
   crossed: stance({
     crouch: 0,
     chest: [0, -0.07, 0],
     nod: 0.05,
     feet: [0.19, 0, 0.3],
-    right: { hand: [-0.2, -0.27, 0.25], elbow: [0.9, -0.5, 0.1], twist: 0.3, curl: 0.5 },
-    left: { hand: [-0.17, -0.2, 0.31], elbow: [0.9, -0.5, 0.1], twist: 0.3, curl: 0.5 },
+    right: { hand: [-0.26, -0.24, 0.15], elbow: [0.9, -0.8, 0.2], twist: 0, bend: 0.3, curl: 0.5 },
+    left: { hand: [-0.31, -0.18, 0.21], elbow: [0.9, -0.8, 0.2], twist: 0, bend: 0.6, curl: 0.45 },
   }, stand),
 
   /** Palms flat under a roof that is to go higher. */
