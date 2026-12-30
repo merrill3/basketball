@@ -26,10 +26,8 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title, part 1, is built and waits for the owner's verdict. Next, by the owner's
-  word: go through every page and moment as a player would and fix the five things that look most generic or too
-  full. That includes How to play, Settings, the pause and the results. Not part of it: rules, characters, the camera
-  during play, the buttons, practice itself, the title's boxes.
+- **Look and interface:** the hopscotch title and the five improvements (How to play, Settings, pause, results, the
+  corners during play) are built and combined. The owner has not judged them yet.
 
 ## To come back to
 
@@ -68,8 +66,9 @@ One step at a time, with a version to play after each.
   characters session to remove: the figures in `src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title
   part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
 
-- The phone still remembers the old "scoring" value, which nobody reads any more (look and interface, with the
-  settings). On a neighbor's page Ihor's raised hands may touch the top edge.
+- At the start of a game on 780 x 360 the opponent is cut off at the top edge while the camera comes down (gameplay).
+- An idea for the owner some day, from look and interface: stamina as the ring under your feet, which would empty
+  that corner of the glass. It goes against a decision on the rules page, so it is only an idea.
 
 ## Seen in real games and still open
 
