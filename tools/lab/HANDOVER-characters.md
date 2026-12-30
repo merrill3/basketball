@@ -63,11 +63,10 @@ order (`Mover.update`):
 - They stand on `GROUND` = -0.05 (`furniture.ts`), and cast no shadow: dark patches do that (`ground-shade.ts`).
 - The dog walks behind the hoop along `FENCE.minZ`.
 
-**Half done: the full court.** The owner wants them right beside the game, inside the new fence. Nothing is built. It waits for the
+**Half done: the full court.** The owner wants them right beside the game, inside the new fence. The rest waits for the
 commit with ground and fence. Then:
 
-- Three at the sides hold on to a wire that will be gone, and need a new stance: `cast.ts`, x -10.05, -9.9 and 10.0 (`fence`,
-  `fenceLow`). The others with those stances stand behind the hoop.
+- The three at the sides who held on to the wire no longer do: that is done, and looks right with today's fence as well.
 - The painted court lies at 0, they stand at -0.05: feet and dark patches would sink into it.
 - Ball and players may come nearer than before. Look at whether anybody stands where they run.
 - Two finds of fresh readers: the crowd is one dull brown band (`closet.ts` is dull on purpose, so that players and ball stay
