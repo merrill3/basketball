@@ -83,6 +83,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   the rules page (light.ts is src/render/daylight/ then), and its finds: glowing towers and the moon pull the eye
   at night; the ball is hard to find in front of post and crowd. Not tested: whether moving light stutters on a
   phone.
+- **FROZEN for the release (30 December): the game as of 3ce110b.** Dribbling practice combined (look 3ce110b with
+  gameplay 8113dad and the doll's swing): 787 pass, 1 skipped, typecheck clean; one round played by script here,
+  7 of 11, no page errors. Only mends of faults found in the frozen version go in until it is live. To do: the
+  installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
+  the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
+  1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
 - **Freeze, by the owner's word (30 December, before going to sleep): "Lets automatically freeze it after
   dribbling practice ends."** When Dribbling practice is combined, the orchestrator names one commit, nothing more
   goes into it, full tests and the installed-app check run on it. Going live still needs the owner's yes to that
