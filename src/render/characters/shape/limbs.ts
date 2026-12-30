@@ -8,7 +8,7 @@ import { round } from './sculpt.ts';
 type LimbName = keyof typeof LIMB;
 
 /** One cross-section of a limb. */
-interface Slice {
+export interface Slice {
   /** Distance below the first joint. */
   down: number;
   /** Half width, reach to the front and to the back, and how far the muscle sits off the bone. */
@@ -126,12 +126,13 @@ function shell({ skin, dummy }: Outfit, limb: keyof typeof SEAMS): (down: number
 export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const { limbs: amount } = outfit;
   const sleeve = outfit.sleeves[side];
-  const wrist = ARM[ARM.length - 1].down;
+  const own = outfit.figure?.arm ?? ARM;
+  const wrist = own[own.length - 1].down;
   // A T-shirt has its own shoulder, and the arm hangs out of the sleeve.
-  const top = outfit.cut === 'tee' ? 0.09 : ARM[0].down;
+  const top = outfit.cut === 'tee' ? 0.09 : own[0].down;
   const cloth = sleeve ? Math.max(top, sleeve.from) : wrist;
   if (cloth > top) {
-    const bare = stretch(ARM, [top, ...cutsOf(outfit, 'arm'), sleeve ? cloth + 0.02 : wrist]);
+    const bare = stretch(own, [top, ...cutsOf(outfit, 'arm'), sleeve ? cloth + 0.02 : wrist]);
     sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, narrow: outfit.narrow, paint: shell(outfit, 'arm') }), {
       start: true,
       relief: armMuscles(outfit.muscle),
@@ -139,7 +140,7 @@ export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     });
   }
   if (!sleeve) return;
-  const covered = stretch(ARM, [cloth, 0.572]);
+  const covered = stretch(own, [cloth, 0.572]);
   sculpt.loft(
     ARM_SHAPE,
     rings(covered, side, JOINT.shoulder, { amount, off: 0.005, narrow: outfit.narrow, paint: () => sleeve.color }),
@@ -160,12 +161,17 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const muscles = legMuscles(outfit.muscle);
   const sock = outfit.socks[side];
   const cuff = JOINT.hip.y - sock.top;
-  const ankle = LEG[LEG.length - 1].down;
+  const own = outfit.figure?.leg ?? LEG;
+  const ankle = own[own.length - 1].down;
+  /** Close shorts show no more of the leg than what looks out of them. */
+  const top = outfit.figure ? Math.max(own[0].down, JOINT.hip.y - outfit.figure.shorts.hem - 0.06) : own[0].down;
+  /** Where the light begins to reach under the shorts. */
+  const lit = outfit.figure ? outfit.figure.shorts.hem - 0.035 : 0.57;
   sculpt.loft(
     LEG_SHAPE,
-    rings(stretch(LEG, [LEG[0].down, ...cutsOf(outfit, 'leg').filter((down) => down < cuff), cuff + 0.02]), side, JOINT.hip, { amount, paint: shell(outfit, 'leg') }),
+    rings(stretch(own, [top, ...cutsOf(outfit, 'leg').filter((down) => down < cuff), cuff + 0.02]), side, JOINT.hip, { amount, paint: shell(outfit, 'leg') }),
     // Dark up inside the shorts.
-    { start: true, relief: muscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - 0.57) / 0.08)) },
+    { start: true, relief: muscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - lit) / 0.08)) },
   );
 
   const cuts = [cuff, cuff + 0.034];
@@ -179,7 +185,7 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     const inside = band >= 0 && band < stripes.count * 2 && Math.abs(first + band * STRIPE - down) < 0.001;
     return inside && band % 2 === 0 ? stripes.color : sock.color;
   };
-  sculpt.loft(LEG_SHAPE, rings(stretch(LEG, cuts), side, JOINT.hip, { amount, off: sock.loose ?? 0.006, paint }), {
+  sculpt.loft(LEG_SHAPE, rings(stretch(own, cuts), side, JOINT.hip, { amount, off: sock.loose ?? 0.006, paint }), {
     start: true,
     relief: (at) => muscles(at) + sockRolls(at.y),
   });
@@ -200,7 +206,7 @@ const KNEE_PAD: Slice[] = [
 
 function kneePad(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const color = outfit.kneePads ?? outfit.skin;
-  const pad = rings(KNEE_PAD, side, JOINT.hip, { amount: 1, off: sculpt.fine ? 0.006 : 0, paint: () => color });
+  const pad = rings(KNEE_PAD, side, JOINT.hip, { amount: outfit.figure ? 0.93 : 1, off: sculpt.fine ? 0.006 : 0, paint: () => color });
   // Drawn a little in front, or the skin pokes through where the knee bends.
   sculpt.loft(LEG_SHAPE, pad.map((ring) => ({ ...ring, over: 0.02 })));
 }
