@@ -61,13 +61,23 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   the defender's legs slower; nothing shows that it worked. Matters for real Dribbling practice; characters gave look
   an idea for the mannequin. The owner has not chosen it.
 - Handovers written: tools/lab/HANDOVER-look.md, HANDOVER-characters.md (with tools/lab/hands-and-legs.ts for hand to
-  ball and ball in a leg for any person). Gameplay's is asked for.
+  ball and ball in a leg for any person). HANDOVER-gameplay.md with four measuring scripts.
+- **From gameplay's handover (30 December):** the full court's rules half is ready: COURT.sideMargin 1.9 -> 8.4
+  moves the fence, feet keep their limit, wins move by half a point at most; left for piece 4: people at the sides
+  stop a ball softly. The white ring stays in practice for good (the owner). Corrected numbers for the weaker
+  guarding help, 300 games: a slow thumb that steers wins 88/54/22, one that only holds Guard 84/43/27; passed per
+  attack 31/37/26 % (the earlier 37/50/43 were wrong). Win table, 500 games, Easy/Medium/Hard: Tymko 91/71/50,
+  Vasyl 86/51/25, Marko 91/61/41, Lesia 87/51/40, Halyna 95/66/37, Zlata 83/47/29, Ihor 89/37/13, Ostap 95/46/16;
+  the README says 78 for Zlata on Easy. The four exceptions in season.ts would pass without them today, Ihor on
+  Medium only just; left in. For difficulties: layups, floaters, reverses and hooks still have a small step at the
+  edge of "perfect" (the owner said "without steps"; only jump shots were changed). For traits: euro steps nearly
+  never happen (5 of 30 chosen ones came out in 150 games).
 - **The owner's plan for the sessions (30 December, no rush):** approach a freeze; after it Bodies and Yard go on,
   Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
   (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a
   handover (fragile spots, measuring tools, the Zlata and Ihor exceptions in tests/support/season.ts); characters'
-  ground (motion, skeleton, people, crowd, the people at the sides of the full court) and moving main need a new
-  home on the rules page; look's loose ends are named (real Dribbling practice, three empty hopscotch boxes, chalk
+  ground is shared out by the owner's yes (on the rules page): motion, skeleton, crowd and moving main to bodies,
+  the people at the sides to yard, who the people are to the new session; look's loose ends are named (real Dribbling practice, three empty hopscotch boxes, chalk
   readable on the painted court).
 - **Yard (its own session since 30 December):** looked, and showed the owner three yards as pictures with a playable
   rough try of each; waits for the pick. Nothing committed. Main cause of the drab look: the sun sets behind the
@@ -86,6 +96,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   It needs: a fence value (gameplay), stances at the sides and lighter clothes for the crowd (characters), a place
   for the court choice (look). Finds: the left house has a blank end wall; the moon sits close to the red tower; old
   chalk and a chipped backboard look odd on a new rubber court.
+  Its floor for every hour and court: nothing reads worse than in today's game, measured by
+  tools/lab/yard/readable.cjs. Weakest hour against today (words / lines / ring / circle / ball): today 2.2 / 2.6 /
+  1.7 / 3.1 / 39; Leftover Paint 2.1 / 2.1 / 1.8 / 3.4 / 48; new green 2.1 / 2.8 / 1.8 / 3.5 / 48; worn green 2.1 /
+  2.2 / 1.8 / 3.6 / 43; after the rain 1.8 / 1.8 / 1.7 / 2.8 / 38, which fails the floor by day. Not met on the
+  painted court: the worn lines; to bring up when the owner judges piece 5. Fault found and mended in the try:
+  skin away from the lamp went blue-gray at night, Marko's face nearly black. All three halves from the resting
+  sessions are in; open until piece 4: a loose ball that meets somebody at the side is stopped softly.
   Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
   clothes, three stances at the sides): those are asked of their owners when the pick is made.
 - **Finds by the yard session's fresh readers.** Look, mended and combined (42e8d29): the end of a practice now says how

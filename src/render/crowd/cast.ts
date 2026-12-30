@@ -88,7 +88,7 @@ const YOURS: readonly Person[] = [
   // Along the left side
   {
     x: -10.05, z: -1.7, face: 82, build: 'man', skin: SKIN.fair, hair: ['side', HAIR.light],
-    wear: wear('shirt', C.slate, 'trousers', C.bark), stance: 'fence',
+    wear: wear('shirt', C.slate, 'trousers', C.bark), stance: 'crossed',
   },
   {
     ...at('leftBench', -0.45), ...onBench, rises: true, build: 'woman', skin: SKIN.olive, hair: ['bun', HAIR.dark],
@@ -100,7 +100,7 @@ const YOURS: readonly Person[] = [
   },
   {
     x: -9.9, z: 3.4, face: 100, build: 'kid', skin: SKIN.rosy, hair: ['bob', HAIR.straw],
-    wear: wear('overalls', C.slate, 'trousers', C.slate, C.bark, C.sand), stance: 'fenceLow',
+    wear: wear('overalls', C.slate, 'trousers', C.slate, C.bark, C.sand), stance: 'behindBack',
   },
 ];
 
@@ -206,7 +206,7 @@ const THEIRS: readonly Person[] = [
   },
   {
     x: 10.0, z: 5.2, face: -84, build: 'teen', skin: SKIN.tan, hair: ['fringe', HAIR.black],
-    wear: wear('tee', C.moss, 'trousers', C.soot, C.chalk), stance: 'fence',
+    wear: wear('tee', C.moss, 'trousers', C.soot, C.chalk), stance: 'pockets',
   },
 ];
 
