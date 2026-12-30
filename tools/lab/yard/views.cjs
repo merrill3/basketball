@@ -15,6 +15,8 @@ const POSES = {
   gapr: [[0.2, 4.3, 16.6], [38, 6, -90], 18],
   gaplr: [[9.3, 4.3, 14.5], [-42, 6, -75], 22],
   gaprl: [[-9.3, 4.3, 14.5], [46, 6, -90], 22],
+  // Straight above the half court, the hoop at the top.
+  above: [[0, 21, 5.6], [0, 0, 5.5], 40],
   // For the plan: one picture per piece.
   psky: [[0.6, 4.3, 14], [-1, 13, -60], 36],
   ptown: [[-2, 12, 20], [6, 9, -90], 26],

@@ -829,7 +829,7 @@ index 554ae53..a120da1 100644
      // Meters along the line from its top. Grows to the right.
      float along = bent
 diff --git a/src/render/court/ground.ts b/src/render/court/ground.ts
-index 80a3ade..8a36fd2 100644
+index 80a3ade..870c357 100644
 --- a/src/render/court/ground.ts
 +++ b/src/render/court/ground.ts
 @@ -7,10 +7,15 @@ import {
@@ -864,7 +864,7 @@ index 80a3ade..8a36fd2 100644
 +const FACET_SHADE = NEW ? 0.012 : 0.075;
 +/** Everything ever rolled over this ground, the newest first. The last one is the first of all. */
 +const COATS: readonly number[] = COATED
-+  ? [0x94a2bc, 0x5c908c, 0xb0a589, 0, 0]
++  ? [0x7689b2, 0x4d8480, 0x8a7d5e, 0, 0]
 +  : [WET ? 0x6d7f78 : 0x9fab9e, WET ? 0x55696a : 0x6d8a86, 0, 0, 0];
 +/** They ran out of the middle color at both ends. */
 +const ENDS = [0x6f8f63, 0xa8604a];
