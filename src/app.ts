@@ -22,6 +22,7 @@ import { TimingHelp } from './ui/timing-help.ts';
 import { tuningOf } from './levels.ts';
 import { LEVEL_NAMES, levelFrom, NEIGHBORS, PEOPLE, personFrom } from './people.ts';
 import type { Screen } from './ui/ui.ts';
+import { ShotBook } from './ui/shots.ts';
 import { Ui } from './ui/ui.ts';
 
 /** The longest stretch of real time one frame may cover. A slow frame slows play instead of skipping it. */
@@ -63,7 +64,7 @@ const isMenu = (screen: Screen): boolean => screen === 'title' || screen === 'pi
 
 /** What the camera shows behind each page. */
 const SHOTS: Record<Screen, Shot> = {
-  title: 'title', pick: 'pick', how: 'title', settings: 'title', playing: 'play', paused: 'pause', results: 'results', numbers: 'results',
+  title: 'title', pick: 'pick', how: 'title', settings: 'title', playing: 'play', paused: 'pause', results: 'results', numbers: 'title',
 };
 
 /** Seconds of rest on the title before the next neighbor is built, so that their page opens at once. */
@@ -102,6 +103,7 @@ export class App {
   private readonly mine = idleInput();
   private readonly nobody = idleInput();
   private readonly events: GameEvent[] = [];
+  private shots = new ShotBook();
   private last = 0;
   private owed = 0;
   private slowLeft = 0;
@@ -242,6 +244,7 @@ export class App {
   }
 
   private newGame(waitForStart: boolean): Game {
+    this.shots = new ShotBook();
     return new Game({
       seed: Math.floor(Math.random() * 2 ** 31),
       firstBall: this.firstBall,
@@ -381,6 +384,7 @@ export class App {
       won: game.winner === 0,
       score: [game.score[0], game.score[1]],
       stats: game.stats,
+      shots: this.shots.all,
       opponent: card.name,
       level: LEVEL_NAMES[this.level],
     });
@@ -474,6 +478,7 @@ export class App {
       this.views.capture(this.game);
       for (const e of this.game.events) {
         this.events.push(e);
+        this.shots.see(e, this.game.players);
         if (e.type === 'score' && this.game.winner !== null) this.slowLeft = FEEL.winSlowTime;
       }
       this.owed -= STEP;

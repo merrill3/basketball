@@ -11,7 +11,7 @@
   touch-action: manipulation;
 }
 
-.chalked :is(h1, button, .box, .level, .choice, #lesson-art, #lesson-dots, #settings-art, #games-labels, #tally) {
+.chalked :is(h1, button, .box, .level, .choice, #lesson-art, #lesson-dots, #settings-art, #games-labels, #tally, #numbers-court, #numbers-key) {
   position: absolute;
   min-height: 0;
   margin: 0;
@@ -54,15 +54,45 @@
   outline-offset: 3px;
 }
 
-/* Until the letters are there and the chalk is drawn: only the name, and nothing to press. */
-body:not([data-ready]) .chalked > :not(h1) {
+/*
+ * Until the letters are there and the chalk is drawn: the same picture as the icon, on the same ground, so that the
+ * app opens on the court. Nothing to press yet. The picture comes from tools/lab/icon.cjs, the ground from the yard.
+ */
+body:not([data-ready]) {
+  background: #595537;
+}
+
+body:not([data-ready]) :is(#court, .chalked > :not(h1, #cannot-draw)) {
   visibility: hidden;
 }
 
-body:not([data-ready]) #name {
-  inset: auto auto 12% 6%;
+body:not([data-ready]) #title {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+
+body:not([data-ready]) #title::before {
+  content: '';
+  width: min(62cqmin, 280px);
+  aspect-ratio: 1;
+  background: url('./opening.webp') center / contain;
+}
+
+body:not([data-ready]) :is(#name, #cannot-draw) {
+  position: static;
   color: #f1e7d2;
-  font-size: min(9cqw, 48px);
+}
+
+body:not([data-ready]) #name {
+  font-size: min(6cqw, 24px);
+}
+
+#cannot-draw {
+  max-width: 34ch;
+  margin: 0;
+  text-align: center;
 }
 
 /* So that the words stand out from the ground, and the figure stays in its own light. */
@@ -125,10 +155,11 @@ body:not([data-ready]) #name {
 
 #card .sizes {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 calc(16 * var(--s));
+  /* One line for everybody, however heavy. */
+  gap: 0 calc(13 * var(--s));
+  white-space: nowrap;
   margin: calc(3 * var(--s)) 0 calc(12 * var(--s));
-  font-size: calc(15 * var(--s));
+  font-size: calc(14.5 * var(--s));
 }
 
 #card .mine {
@@ -178,59 +209,40 @@ body:not([data-ready]) #name {
   color: #f4b63f;
 }
 
-/* Everything that was counted, with nothing beside it. */
-#numbers {
-  background: rgb(33 30 22 / 88%);
-}
-
+/* What was counted: yours on the left, theirs on the right. */
 #numbers table {
-  width: min(100cqw - 2 * max(64px, var(--safe-left)), calc(560 * var(--unit, 1px)));
-  margin: auto;
-  color: #f1e7d2;
-  font-size: min(calc(17 * var(--unit, 1px)), 4.4cqh);
-  font-stretch: 125%;
+  width: 100%;
+  font-size: calc(var(--count) * var(--s));
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1.15;
   border-spacing: 0;
   table-layout: fixed;
 }
 
 #numbers :is(th, td) {
-  padding: min(calc(6.5 * var(--unit, 1px)), 1.5cqh) 0;
+  padding: calc(5.5 * var(--s)) 0;
   font-weight: inherit;
   text-align: center;
 }
 
 #numbers thead :is(th, td) {
-  padding-bottom: min(calc(12 * var(--unit, 1px)), 3cqh);
+  padding: 0 0 calc(10 * var(--s));
 }
 
 #numbers thead th {
-  font-size: 1.5em;
+  width: 35%;
+  font-size: calc(var(--head) * var(--unit));
   font-stretch: 150%;
   font-weight: 900;
   text-transform: uppercase;
 }
 
 #numbers tbody th {
-  font-stretch: 112%;
+  font-stretch: 100%;
   font-weight: 500;
 }
 
 #numbers :is(thead th:first-child, .mine) {
   color: #f4b63f;
-}
-
-@media (max-aspect-ratio: 1/1) {
-  #numbers table {
-    width: calc(100cqw - 24px);
-    font-size: min(calc(15.5 * var(--unit, 1px)), 4.3cqw);
-  }
-
-  #numbers :is(th, td) {
-    padding-block: calc(9 * var(--unit, 1px));
-  }
 }
 
 /* For whoever tries the game out. */

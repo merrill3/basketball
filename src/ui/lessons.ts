@@ -101,6 +101,14 @@ const DUNKS: Figure = {
   head: [4, -88], neck: [-1, -76], hip: [-10, -47],
   arms: [[[10, -94], [22, -112]], [[-14, -66], [-22, -53]]], legs: [[[6, -36], [-4, -16]], [[-19, -28], [-37, -20]]],
 };
+const WALK: Figure = {
+  head: [4, -91], neck: [2, -78], hip: [-1, -46],
+  arms: [[[10, -64], [17, -52]], [[-7, -63], [-10, -48]]], legs: [[[7, -24], [10, 0]], [[-3, -23], [-14, -2]]],
+};
+const SHOVED: Figure = {
+  head: [16, -80], neck: [11, -69], hip: [0, -41],
+  arms: [[[-3, -72], [-14, -84]], [[24, -58], [36, -66]]], legs: [[[-13, -25], [-25, -9]], [[8, -21], [10, 0]]],
+};
 /** Turns somebody around. */
 const flip = ({ head, neck, hip, arms, legs }: Figure): Figure => {
   const m = ([x, y]: Point): Point => [-x, y];
@@ -108,6 +116,17 @@ const flip = ({ head, neck, hip, arms, legs }: Figure): Figure => {
 };
 
 /* Things, from the side and from above. */
+
+/** The ring under you. What is left of it stays at both sides, as in the game: see ground-shader.ts. */
+function under(p: ChalkPen, x: number, y: number, width: number, left = 1): void {
+  if (left === 1) return p.ring(x, y, 40, 11, width);
+  for (const side of [-1, 1]) {
+    p.stroke(Array.from({ length: 9 }, (_, i): Point => {
+      const turn = (i / 4 - 1) * (Math.PI / 2) * left;
+      return [x + side * 40 * Math.cos(turn), y + 11 * Math.sin(turn)];
+    }), width);
+  }
+}
 
 const ground = (y: number) => (p: ChalkPen): void => p.stroke([[8, y], [110, y + 1.5], [230, y - 1], [352, y + 1]], 3.4);
 
@@ -156,18 +175,18 @@ export const LESSONS: readonly Lesson[] = [
   {
     chapter: 0,
     name: 'Move',
-    say: { touch: 'Put your left thumb down anywhere and push. Push far to sprint. That costs stamina.', keys: 'W, A, S and D move you. Hold Shift to sprint. That costs stamina.' },
+    say: { touch: 'Put your left thumb down anywhere and push. Push far to sprint.', keys: 'W, A, S and D move you. Hold Shift to sprint.' },
+    also: 'Sprinting empties the ring under you. Red means out of breath.',
     draw(b) {
-      stick(b, 66, 72, 40, [0.45, 0]);
-      stick(b, 66, 190, 40, [1.15, 0]);
-      b.word('Walk', 128, 42, 20, { left: true });
-      b.word('Sprint', 128, 162, 20, { left: true });
+      stick(b, 66, 64, 40, [0.45, 0]);
+      stick(b, 66, 188, 40, [1.15, 0]);
+      b.word('Walk', 136, 72, 20, { left: true });
+      b.word('Sprint', 136, 196, 20, { left: true });
       b.you((p) => {
-        for (let i = 0; i < 6; i++) p.print(144 + i * 36, 78 + (i % 2 ? 11 : -11), 25, Math.PI / 2, i % 2 === 0);
-        for (let i = 0; i < 4; i++) p.print(152 + i * 60, 198 + (i % 2 ? 11 : -11), 30, Math.PI / 2, i % 2 === 0);
-      });
-      b.them((p) => {
-        for (const [x, y] of [[176, 179], [236, 219], [296, 180]]) p.stroke([[x - 14, y], [x + 10, y]], 3);
+        under(p, 292, 110, 5);
+        p.figure(292, 109, 96, WALK);
+        under(p, 292, 236, 5, 0.4);
+        p.figure(294, 233, 96, RUN);
       });
     },
   },
@@ -303,20 +322,15 @@ export const LESSONS: readonly Lesson[] = [
     name: 'Stand firm',
     say: 'Stand still until your ring gets thick. Then a shoulder cannot move you.',
     draw(b) {
-      b.you((p) => {
-        p.ring(92, 124, 42, 42, 4.5);
-        p.print(80, 126, 27, 0, true);
-        p.print(104, 124, 27, 0, false);
-        p.ring(268, 124, 45, 45, 14);
-        p.print(256, 126, 27, 0, true);
-        p.print(280, 124, 27, 0, false);
-      });
-      b.them((p) => {
-        p.arrow([[92, 14], [92, 40], [92, 68]], 6);
-        p.arrow([[268, 14], [269, 44], [288, 58], [330, 34]], 6);
-      });
-      b.word('Moving', 92, 206, 20);
-      b.word('Standing still', 268, 206, 20, { mine: true, most: 170 });
+      for (const [x, firm] of [[0, false], [184, true]] as const) {
+        b.them((p) => p.figure(x + 34, 178, 112, RUN));
+        b.you((p) => {
+          under(p, x + 112, 180, firm ? 13 : 4.5);
+          p.figure(x + (firm ? 112 : 116), 179, 112, firm ? GUARDS : SHOVED);
+        });
+      }
+      b.word('Moving', 84, 232, 20);
+      b.word('Standing still', 270, 232, 20, { mine: true, most: 170 });
     },
   },
   {

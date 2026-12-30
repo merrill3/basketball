@@ -41,7 +41,7 @@ for playing without a connection (`tools/offline.ts`). `npm run dev` does withou
 | Key | On offense | On defense |
 | --- | --- | --- |
 | W A S D | Move | Move |
-| Shift | Sprint, drains stamina | Sprint, drains stamina |
+| Shift | Sprint, empties the ring under you | The same |
 | Space | Hold to jump, let go to shoot. A quick tap fakes | Hold to guard, let go when they shoot to jump. With a loose ball: go and get it |
 | Q | A dribble move. The direction you hold picks it, see below | |
 | E | | Reach for the ball. A miss leaves you off balance |
