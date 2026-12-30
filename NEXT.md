@@ -15,9 +15,10 @@ One step at a time, with a version to play after each.
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
-- **Shot chances, with the owner (gameplay):** timing is halfway between the old and the soft version for now. It will
-  be reshaped: the owner wants realism, a smooth curve, and a perfect release that shows a good shot but does not
-  promise a basket. Not before that is settled: going live, and measuring the README's win table again.
+- **Shot chances (gameplay), chosen by the owner, built before dribbling:** a jump shot's chance follows smooth curves
+  for timing, distance and defender, at realistic heights (open and exactly at the top about 77 / 66 / 45 % from
+  3 / 4.5 / 7 m). "Perfect" grades the release and promises nothing. Not part of it: layups, floaters, hooks, shots on
+  the run, tiredness. Not before it is in: going live, and measuring the README's win table again.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
@@ -46,6 +47,8 @@ One step at a time, with a version to play after each.
   outside the arc, and guards the owner's shots from outside the arc well. They are thinking about more than three
   levels for each person. On hard levels the game must not turn into shooting from outside the arc only; on easy
   levels it is fine if the owner wins that way. With softer shot timing a shot "does seem easy", so harder levels have to make up for it.
+- For the step about difficulties: on Hard almost half of the opponents' shots come from outside the arc. Teaching
+  them the true chances brought that to 20 %, but then the scripted player won only 18 %.
 - For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
   bots that lose their dribbles".
 - When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
