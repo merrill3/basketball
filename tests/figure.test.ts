@@ -332,6 +332,28 @@ describe.each([
     }
   });
 
+  it('show the ball in front of the head in a fake, also off a run', () => {
+    let nearest = Infinity;
+    for (const run of [0, 0.5, 1])
+      for (const way of [-1, 1]) {
+        const game = liveGame({ seed: 5, me: [0, 9], foe: [6, 1] });
+        film(
+          game,
+          1.6,
+          [(t) => ({ moveZ: t < 0.8 ? -run : 0, moveX: t < 0.8 ? way * run * 0.4 : 0, shoot: t > 0.7 && t < 0.78 }), nothing],
+          ([me], view) => {
+            const v = view.players[0];
+            if (v.action !== 'fake') return;
+            const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+            nearest = Math.min(nearest, me.at(BONE.head, -0.11).distanceTo(ball));
+          },
+        );
+      }
+    expect(nearest).toBeLessThan(1);
+    // The radius of the ball, and of a head from the front.
+    expect(nearest).toBeGreaterThan(0.2);
+  });
+
   it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
     const seen = new Set<string>();
     for (const look of ['you', 'tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ostap'] as const) {

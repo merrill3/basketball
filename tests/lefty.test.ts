@@ -51,6 +51,13 @@ describe('a left-handed player', () => {
     expect(NEIGHBORS.filter((id) => HANDLES[OPPONENT[id].handle].shoots < 0)).toEqual(['vasyl']);
   });
 
+  it('has the ball in the left hand from the very first play on', () => {
+    for (const firstBall of [0, 1] as const) {
+      const game = new Game({ seed: 3, firstBall, handles: ['calm', OPPONENT.vasyl.handle] });
+      expect(game.players[firstBall].ballHand).toBe(firstBall === 1 ? -1 : 1);
+    }
+  });
+
   it('starts and shoots with the left, would rather go left, and fakes', { timeout: 60_000 }, () => {
     const vasyl = habits('vasyl', 24);
     const lesia = habits('lesia', 24);

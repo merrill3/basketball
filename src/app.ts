@@ -224,6 +224,8 @@ export class App {
     return new Game({
       seed: Math.floor(Math.random() * 2 ** 31),
       firstBall: this.firstBall,
+      handles: ['calm', OPPONENT[this.rival].handle],
+      bodies: [BODIES.you, BODIES[this.rival]],
       rules: this.rival === 'bot' ? practiceRules(this.scoring) : rulesOf(this.length, this.scoring),
       waitForStart,
     });

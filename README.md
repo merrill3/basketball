@@ -164,7 +164,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | | Floor | Style | Good at | Can be beaten |
 | --- | --: | --- | --- | --- |
 | Tymko | 2 | Show-off | Fancy dunks, long arms, fake stops | Easy to push, goes for fakes |
-| Vasyl | 3 | Old lefty | Left-handed. Fakes a shot in front of you about every other time, floaters, shoulders | Slow, and goes past you on their left about two times in three: stay down on the fake and wait there |
+| Vasyl | 3 | Old lefty | Left-handed, and rather goes past you on that side. Fakes a shot in front of you about every other time, floaters, shoulders | Slow, and hardly jumps. Stay down on the fake: whoever does wins clearly more often |
 | Marko | 5 | High flyer | Dunks at 1.70 m, in many ways | Bites on fakes, short arms, and whoever waits at the hoop and jumps early blocks the dunk |
 | Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
@@ -233,10 +233,10 @@ With the values as they are:
 
 The arc is 6.75 m from the hoop.
 
-| Scripted player of fixed skill wins against (500 games per number, Vasyl 200) | Easy | Medium | Hard |
+| Scripted player of fixed skill wins against (500 games per number) | Easy | Medium | Hard |
 | --- | --: | --: | --: |
 | Tymko | 95% | 71% | 51% |
-| Vasyl | 87% | 64% | 39% |
+| Vasyl | 92% | 66% | 37% |
 | Marko | 93% | 71% | 55% |
 | Lesia | 90% | 67% | 45% |
 | Zlata | 93% | 69% | 43% |

@@ -148,6 +148,20 @@ export const STANCES = {
     left: { hand: [0.24, -0.3, 0.16], elbow: [0.6, -0.2, -1], twist: 0.7, curl: 0.25 },
   }, stand),
 
+  /**
+   * Hands up in front of somebody with the ball: knees loaded, both arms high and a little ahead, palms to the ball.
+   * The hand on the side of the ball is the higher one, the other one closes the way past the ear.
+   */
+  handsUp: stance({
+    crouch: 0.2,
+    shift: [0, 0.08],
+    hips: [0, 0.24, 0],
+    chest: [0.1, 0.18, -0.04],
+    feet: [0.27, 0.12, 0.32],
+    right: { hand: [0.03, 0.49, 0.25], elbow: [0.6, -0.3, 0.8], twist: 1.4, bend: -0.12, curl: 0.06 },
+    left: { hand: [0.2, 0.36, 0.26], elbow: [0.8, -0.5, 0.5], twist: 1.2, bend: -0.15, curl: 0.08 },
+  }, stand),
+
   /** Knees bent, hands already on their way up, about to jump. */
   load: stance({
     crouch: 0.24,

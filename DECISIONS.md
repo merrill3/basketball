@@ -248,9 +248,11 @@ are in [`src/config.ts`](src/config.ts).
 - So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
 - Nobody sees anything sooner than 0.17 s, about as fast as people do.
 - Vasyl is the first left-hander: every play starts with the ball in the hand somebody shoots with (this holds for everybody), and
-  `strongSide` makes them rather go past you on that side, about two times in three. It is meant to be noticed and used.
+  `strongSide` makes them rather go past you on that side, about two times in three. That is a look, not a weakness: a test defender who waits on that side wins no more
+  often, because they see it and change sides, and even with the side fixed a defender off the line leaves the shot open.
   Fakes are the other half (`fakeShare`, `fakesFrom`): from farther away than others, because the jump is too low to shoot over a hand.
-  The scripted player of the balance check jumps at every fake, so against somebody who stays down Vasyl is easier than the table says.
+  The scripted player of the balance check goes up at about six fakes in ten. Somebody who stays down wins about 73% on Medium
+  instead of the 66% in the table.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.
