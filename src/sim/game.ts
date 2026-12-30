@@ -269,7 +269,7 @@ export class Game {
     this.waiting = options.waitForStart ?? false;
     const rules = options.rules ?? STREET_RULES;
     this.rules = options.round ? { ...rules, target: null, seconds: null } : rules;
-    this.round = options.round ? { part: options.round.part, closing: null, tries: [], total: options.round.tries } : null;
+    this.round = options.round ? { part: options.round.part, closing: null, counted: false, tries: [], total: options.round.tries } : null;
     this.placeFor = options.round?.placeFor ?? null;
     if (this.placeFor) this.place = this.placeFor([]);
     this.shooter = options.round?.part === 'defense' ? new Shooter(this.whims, options.round.tries) : null;
@@ -475,6 +475,7 @@ export class Game {
       this.phase = 'live';
       this.phaseTime = 0;
       this.shooter?.begin(this.time, this.round!.tries.length);
+      if (this.round) this.round.counted = false;
       this.events.push({ type: 'live', offense: this.offense });
     }
   }
@@ -1726,6 +1727,7 @@ export class Game {
 
   private count(round: Round, tried: Try): void {
     round.tries.push(tried);
+    round.counted = true;
     this.events.push({ type: 'tried', try: tried });
     if (this.placeFor && round.tries.length < round.total) this.place = this.placeFor(round.tries);
   }

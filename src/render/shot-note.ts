@@ -37,7 +37,7 @@ const TELLS = 0.5;
 
 /** Letting go is what blocks, and nobody guesses that: the court says it until you have done it once. */
 export function guardHint({ round, phase, players: [you, them] }: Pick<GameView, 'round' | 'phase' | 'players'>): 'Hold\nGuard' | 'Let\ngo' | null {
-  if (round?.part !== 'defense' || phase !== 'live' || !them.hasBall) return null;
+  if (round?.part !== 'defense' || phase !== 'live' || !them.hasBall || round.counted) return null;
   if (round.tries.length >= HINTED || round.tries.some(({ good }) => good)) return null;
   if (round.closing !== null && round.closing >= TELLS) return you.hands > 0 ? 'Let\ngo' : null;
   return you.hands > 0 || you.airborne ? null : 'Hold\nGuard';

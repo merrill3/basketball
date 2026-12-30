@@ -1,5 +1,10 @@
 import type { Rival } from '../../../config.ts';
 import { PALETTE } from '../../palette.ts';
+import type { Face } from './face.ts';
+import type { Figure } from './figure.ts';
+import type { Coiffure } from './coiffure.ts';
+import { LESIA } from './lesia.ts';
+import { ZLATA } from './zlata.ts';
 
 /** You, or whoever stands across from you. */
 export type Look = 'you' | Rival;
@@ -55,6 +60,11 @@ export interface Outfit {
   /** Full, over the upper lip, in the color of the hair. */
   mustache?: boolean;
 
+  /** A body of their own under the clothes, a face and hair to match. Without them everybody's common ones are used. */
+  figure?: Figure;
+  portrait?: Face;
+  coiffure?: Coiffure;
+
   shirt: number;
   shirtDark: number;
   /** Edges of the collar, arm holes and number. */
@@ -76,7 +86,8 @@ export interface Outfit {
   shortsLong?: number;
   shortsStripe: number;
   socks: [Sock, Sock];
-  shoes: { upper: number; sole: number; accent: number };
+  /** `low` ones end below the ankle. */
+  shoes: { upper: number; sole: number; accent: number; low?: boolean };
 
   headband?: number;
   kneePads?: number;
@@ -253,13 +264,11 @@ export const OUTFITS: Record<Look, Outfit> = {
   // Lesia: ready for anything, down to the knee pads.
   lesia: {
     fine: true,
-    limbs: 0.95,
     trunk: 0.97,
     belly: 1,
     neck: 0.88,
     muscle: 0.5,
     bust: true,
-    narrow: 0.011,
     jaw: 0.83,
     eyes: 1.3,
     brows: 0.65,
@@ -279,12 +288,8 @@ export const OUTFITS: Record<Look, Outfit> = {
     shorts: 0x37302e,
     shortsCut: 0.84,
     shortsStripe: PALETTE.foe,
-    socks: [
-      { color: 0xc9bda6, top: 0.24 },
-      { color: 0xc9bda6, top: 0.24 },
-    ],
-    shoes: { upper: 0xb9ad99, sole: 0x3c3633, accent: PALETTE.foe },
     kneePads: 0x2f2a2b,
+    ...LESIA,
   },
 
   // Zlata: dressed for running, in a sports bra and with the hair out of the way.
@@ -296,7 +301,6 @@ export const OUTFITS: Record<Look, Outfit> = {
     neck: 0.9,
     muscle: 0.85,
     bust: true,
-    narrow: 0.008,
     jaw: 0.87,
     eyes: 1.2,
     brows: 0.8,
@@ -313,11 +317,7 @@ export const OUTFITS: Record<Look, Outfit> = {
     shorts: 0x2f3438,
     shortsCut: 0.86,
     shortsStripe: PALETTE.foe,
-    socks: [
-      { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
-      { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
-    ],
-    shoes: { upper: 0x2f3438, sole: CHALK, accent: PALETTE.foe },
+    ...ZLATA,
   },
 
   // Halyna: straight from the last round of the day, in the road vest and the gloves for the trolley ropes.

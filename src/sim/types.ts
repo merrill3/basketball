@@ -364,6 +364,8 @@ export interface Round {
   part: Part;
   /** How far their shot has come while a circle helps you to go up in time, 1 as their feet leave the ground. Null without a circle. */
   closing: number | null;
+  /** You have let go in this try. In Defense the ball stays in play until nobody can block it any more. */
+  counted: boolean;
   tries: Try[];
   total: number;
 }

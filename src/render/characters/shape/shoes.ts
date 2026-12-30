@@ -18,15 +18,18 @@ const SHOE = [
   [0.216, 0.04, 0.05, 0.008],
   [0.234, 0.022, 0.036, 0.018],
 ] as const;
+/** Heights of the same slices on a low shoe. */
+const LOW = [0.068, 0.092, 0.1, 0.108, 0.088, 0.073, 0.062, 0.05, 0.036] as const;
 const SOLE = 0.034;
 
 /** A chunky basketball shoe. It bends at the ball of the foot. */
 export function shoe(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const s = signOf(side);
-  const { upper, sole, accent } = outfit.shoes;
+  const { upper, sole, accent, low } = outfit.shoes;
   const size = 0.95 + 0.05 * outfit.limbs;
   const { x: ankleX, z: ankleZ } = JOINT.ankle;
-  const rings = SHOE.map(([ahead, half, height, gap]): Corner[] => {
+  const rings = SHOE.map(([ahead, half, high, gap], slice): Corner[] => {
+    const height = low ? LOW[slice] : high;
     const bend = Math.min(1, Math.max(0, (ahead - 0.08) / 0.05));
     const skin = skinOf(side, bend <= 0 ? { foot: 1 } : bend >= 1 ? { toes: 1 } : { foot: 1 - bend, toes: bend });
     // A shoe is straighter on the inside and curves in toward the big toe.
@@ -70,7 +73,15 @@ export function shoe(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     skin: collar,
     paint: color,
   });
-  sculpt.loft(round(8), [
+  if (low) {
+    sculpt.loft(round(8), [
+      at(0.078, 0.043, 0.052, 0.066, upper),
+      at(0.106, 0.0405, 0.05, 0.06, accent),
+      at(0.113, 0.04, 0.049, 0.06, upper),
+      at(0.109, 0.034, 0.04, 0.046, upper),
+      at(0.085, 0.032, 0.038, 0.044, upper),
+    ], { across: 2 });
+  } else sculpt.loft(round(8), [
     at(0.1, 0.044, 0.05, 0.062, upper),
     at(0.15, 0.044, 0.05, 0.056, accent),
     at(0.163, 0.044, 0.049, 0.056, upper),
@@ -96,7 +107,7 @@ function laces(sculpt: Sculpt, side: Side, outfit: Outfit, size: number): void {
   for (const [ahead, y, half] of LACES) {
     const on = (u: number, forward: number): Corner => ({
       x: s * x + u * half,
-      y: y - forward * 0.75 - Math.abs(u) * 0.004,
+      y: y - (outfit.shoes.low ? Math.max(0, 0.016 - (ahead - 0.05) * 0.3) : 0) - forward * 0.75 - Math.abs(u) * 0.004,
       z: z - (ahead + forward) * size,
       skin,
     });

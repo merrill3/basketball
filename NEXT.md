@@ -43,6 +43,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Zlata and Lesia have new bodies and faces, combined (bodies 693dc37 with characters c9c9a38):** a woman's trunk
+  of its own, Zlata's leg bones 3 cm longer and the trunk that much shorter (rules untouched). The other eight are
+  bit for bit as before. The outline behind others is heavier (about 2,000 against 1,400 triangles), not lowered
+  yet. Known rough: a crease under a raised arm; the shading on Lesia's jersey draws the chest as two points on the
+  neighbor's page. Waits for the owner's verdict. Then: the plan for the men. The owner: "short will be the most
+  muscular", which bodies reads as Marko and is asking about; not decided until they answer.
 - **Bodies (its own session since 30 December):** the people should look more like real people. Its look at all ten
   is done: one trunk for everybody (a tube from armpit to hem; Lesia was taken for a young man), arms hung beside the
   trunk with a notch at the shoulder, one face for everybody, hair like a swimming cap, shorts like a box, shirts
@@ -146,12 +152,16 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - In games on the clock the time left is small digits above the big shot clock, too small on a phone; the owner
   missed it altogether. They keep it as it is for now. Idea: in clock games the time left is the big number.
 
+- **Blocking out of Guard is not understood (the owner could not block at all):** you block by letting go of Guard
+  as they shoot. It works (5 of 6 by imitated touch), but the button says "Jump" for half a second under the thumb
+  that holds it, and "Jump" reads as a press. A matter of telling: gameplay asks the owner about "Let go" shown
+  where the thumb does not cover it; look and interface would build it. Practice Defense teaches the same thing.
 - **Guarding help to the side: built and combined (gameplay 59f47b0).** While Guard is held the feet drift back
   between opponent and hoop, late like eyes, at up to 80 % of a run (70 was announced), and for 0.42 s after a
   crossover, spin or hesitation they go on the old way. Simulated slow thumb, 600 games: in front 73/68/69 ->
   77/72/72 %, wins 84/57/27 -> 88/61/26, steals unchanged; fooled 21/7/5 % less on Easy/Medium/Hard (the owner allows
-  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. Waits for the owner's
-  verdict on a real thumb. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
+  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner on a real
+  thumb: "the strength of guard is fine". To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
   often as steering.
 - **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
   neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes
