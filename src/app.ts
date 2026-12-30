@@ -161,6 +161,9 @@ export class App {
         chooseGame: (name) => {
           this.chosen = name;
           stored.write('length', name);
+          // The game that waits on the title was made for the kind before.
+          this.game = this.newGame(true);
+          this.views = new ViewBuffer(this.game);
         },
         rematch: () => {
           // Whoever lost starts with the ball.
@@ -172,22 +175,23 @@ export class App {
           this.level = level;
           stored.write('difficulty', level);
         },
-        toggleSound: () => {
-          this.sound.unlock();
-          this.sound.setOn(!this.sound.on);
-          stored.write('sound', this.sound.on ? 'on' : 'off');
-          return this.sound.on;
-        },
-        toggleGuarding: () => {
-          this.guarding.on = !this.guarding.on;
-          stored.write('guarding', this.guarding.on ? 'on' : 'off');
-          return this.guarding.on;
+        slideGames: (to, held) => this.stage.slideGames(to, held),
+        toggle: (which) => {
+          if (which === 'sound') {
+            this.sound.unlock();
+            this.sound.setOn(!this.sound.on);
+          } else {
+            this.guarding.on = !this.guarding.on;
+          }
+          const { on } = this[which];
+          stored.write(which, on ? 'on' : 'off');
+          return on;
         },
       },
       { person: this.person, level: this.level, game: this.chosen },
     );
-    this.ui.showSound(sound.on);
-    this.ui.showGuarding(this.guarding.on);
+    this.ui.showSwitch('sound', sound.on);
+    this.ui.showSwitch('guarding', this.guarding.on);
     const pad = byId('pad');
     this.touch = new Touch(pad, (button) => this.ui.centerOf(button));
     this.watchControls(pad);

@@ -55,6 +55,8 @@ export interface Stage {
   showBeaten(people: readonly string[]): void;
   /** Fits the yard to the page of the title. */
   frameTitle(frame: TitleFrame): void;
+  /** On the page of a neighbor: which kind of game is in the middle of the row, by its place in the list. Between two while a thumb holds it. */
+  slideGames(to: number, held: boolean): void;
   /** Builds a neighbor before they are needed, which takes a moment. Returns false when that was done already. */
   prepare(rival: Rival): boolean;
   /**

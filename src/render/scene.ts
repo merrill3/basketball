@@ -164,6 +164,10 @@ export class Scene implements Stage {
     this.fitTitle();
   }
 
+  slideGames(to: number, held: boolean): void {
+    this.titleYard.slideGames(to, held);
+  }
+
   private fitTitle(): void {
     const { frame, width, height } = this;
     if (!frame) return;

@@ -1,4 +1,4 @@
-import { Group, Mesh, PlaneGeometry, Vector3 } from 'three';
+import { Group, Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import type { MeshLambertMaterial } from 'three';
 import { BALL } from '../config.ts';
 import type { PersonId } from '../config.ts';
@@ -10,6 +10,7 @@ import { PEOPLE } from '../people.ts';
 import type { Framing } from './camera.ts';
 import { ease } from './camera.ts';
 import { floorPaint } from './court/floor-paint.ts';
+import { GAME_BOX, GameRow } from './court/game-row.ts';
 import type { TitleFrame } from './stage.ts';
 import type { GameView, PlayerView } from './view.ts';
 
@@ -24,8 +25,10 @@ const BESIDE = 1.2;
 
 /** The box a neighbor stands in on their own page: its middle, its side, and how far behind the middle they stand. */
 const BOX = { x: 0, z: 9.1, side: 1.9, behind: 0.42 };
-/** Where the camera stands for that, how high it looks, and its lens. */
-const NEAR = { height: 3.15, z: 14.5, look: 0.97, fov: 30.5 };
+/** The row of games lies in front of it: its far and its near edge. */
+const ROW_Z = { far: BOX.z + BOX.side / 2 + 0.1, near: BOX.z + BOX.side / 2 + 0.1 + GAME_BOX.deep };
+/** Where the camera stands for both, how high it looks, and its lens. */
+const NEAR = { height: 3.15, z: 14.5, look: 0.64, fov: 35.4 };
 const NEAR_UPRIGHT = { height: 3, z: 15 };
 /** Top of the tallest neighbor with a hand up, in meters. */
 const REACH = 2.3;
@@ -67,11 +70,35 @@ export function framedNear({ upright, person }: TitleFrame, width: number, heigh
   return { from: [BOX.x + off, NEAR.height, NEAR.z], at: [BOX.x + off, NEAR.look, BOX.z], fov: (Math.atan(tan) * 360) / Math.PI, drift: DRIFT };
 }
 
-/** The view that has the top of a neighbor on one line of the screen, and the near side of their box on another. */
+/** Where the row of games is on the page of a neighbor, in CSS pixels. */
+export interface RowOnScreen {
+  /** The middle of the game that is chosen, and from one game to the next. */
+  middle: number;
+  step: number;
+  top: number;
+  bottom: number;
+}
+
+export function rowOnScreen(frame: TitleFrame, width: number, height: number): RowOnScreen {
+  const { from, at, fov } = framedNear(frame, width, height);
+  const camera = new PerspectiveCamera(fov, width / height);
+  camera.position.set(...from);
+  camera.lookAt(...at);
+  camera.updateMatrixWorld();
+  const seen = (x: number, z: number): [number, number] => {
+    const p = new Vector3(x, 0, z).project(camera);
+    return [((p.x + 1) / 2) * width, ((1 - p.y) / 2) * height];
+  };
+  const z = (ROW_Z.far + ROW_Z.near) / 2;
+  const [middle] = seen(BOX.x, z);
+  return { middle, step: seen(BOX.x + GAME_BOX.wide, z)[0] - middle, top: seen(BOX.x, ROW_Z.far)[1], bottom: seen(BOX.x, ROW_Z.near)[1] };
+}
+
+/** The view that has the top of a neighbor on one line of the screen, and the near side of the row of games on another. */
 function framedBetween(head: number, feet: number, height: number): Framing {
   const { height: up, z } = NEAR_UPRIGHT;
   const toHead = Math.atan2(REACH - up, z - BOX.z + BOX.behind);
-  const toFeet = Math.atan2(-up, z - BOX.z - BOX.side / 2);
+  const toFeet = Math.atan2(-up, z - ROW_Z.near);
   const middle = height / 2;
   // How long the lens has to be, in pixels, when the camera is tipped this far. The more it looks down, the higher both of them are.
   const lens = (tip: number): number => (feet - head) / (Math.tan(tip - toFeet) - Math.tan(tip - toHead));
@@ -180,9 +207,22 @@ export class TitleYard {
   private placed = false;
   private readonly ball = new Vector3();
   private readonly goal = new Vector3();
-  private readonly corner = new Vector3(BOX.x + BOX.side * 0.36, BALL.radius, BOX.z - BOX.side * 0.34);
+  /** On the corner of the game that is chosen. */
+  private readonly corner = new Vector3(BOX.x + 0.34, BALL.radius, ROW_Z.far + 0.2);
+  private readonly games = new GameRow(flat, (ROW_Z.far + ROW_Z.near) / 2);
+  private upright = false;
   private readonly began: GameEvent[] = [{ type: 'over', winner: 1 }];
   private readonly nothing: GameEvent[] = [];
+
+  constructor() {
+    this.group.add(this.games.group);
+  }
+
+  /** The row of games goes there: under a thumb, or to rest. */
+  slideGames(to: number, held: boolean): void {
+    this.games.slide(to, held);
+    if (!this.near) this.games.settle();
+  }
 
   setPerson(person: PersonId): void {
     if (person === this.person && this.boxes.has(person)) return;
@@ -200,6 +240,7 @@ export class TitleYard {
 
   /** The ball lies at this point of the screen, seen from above. */
   layBall(x: number, y: number, frame: TitleFrame, width: number, height: number): void {
+    this.upright = frame.upright;
     const per = frame.upright ? UPRIGHT_WIDTH / width : PER_UNIT / frame.unit;
     const { at } = framedAbove(frame, width, height);
     // It is a little nearer to the camera than the ground.
@@ -213,11 +254,14 @@ export class TitleYard {
   /** The yard without a game: nobody stands anywhere, and the ball rolls to its box. */
   still(view: GameView, dt: number): GameView {
     const to = this.near ? this.corner : this.goal;
+    // Upright there is nothing beside the row.
+    const slid = this.near ? this.games.update(dt, !this.upright) : 0;
     const before = this.ball.clone();
     if (this.placed) this.ball.set(ease(before.x, to.x, ROLL, dt), to.y, ease(before.z, to.z, ROLL, dt));
     else this.ball.copy(to);
     this.placed = true;
-    const vx = dt > 0 ? (this.ball.x - before.x) / dt : 0;
+    // It stays where it is and turns while the ground slides away under it.
+    const vx = dt > 0 ? (this.ball.x - before.x - slid) / dt : 0;
     const vz = dt > 0 ? (this.ball.z - before.z) / dt : 0;
     const rolls = (speed: number): number => clamp(speed / BALL.radius, -40, 40);
     const [me, foe] = view.players;

@@ -11,7 +11,7 @@
   touch-action: manipulation;
 }
 
-.chalked :is(h1, button, .box, .level, .choice, #lesson-art, #lesson-dots, #settings-art, #games-labels, #tally, #numbers-court, #numbers-key) {
+.chalked :is(h1, button, .box, .level, #lesson-art, #lesson-dots, #tally, #numbers-court, #numbers-key) {
   position: absolute;
   min-height: 0;
   margin: 0;
@@ -19,7 +19,7 @@
   background: none;
 }
 
-.chalked :is(.level, .choice) {
+.level {
   cursor: pointer;
 }
 
@@ -29,7 +29,7 @@
   pointer-events: none;
 }
 
-:is(.level, .choice) input {
+.level input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -39,17 +39,17 @@
 }
 
 /* A thumb sees that it was felt. */
-.chalked :is(button, .level, .choice):active canvas {
+.chalked :is(button, .level):active canvas {
   opacity: 0.6;
 }
 
 @media (hover: hover) {
-  .chalked :is(button, .level, .choice):hover canvas {
+  .chalked :is(button, .level):hover canvas {
     filter: brightness(1.12);
   }
 }
 
-:is(.level, .choice):has(:focus-visible) {
+:is(.level, #games):has(:focus-visible) {
   outline: 3px solid var(--you-light);
   outline-offset: 3px;
 }
@@ -95,6 +95,21 @@ body:not([data-ready]) #name {
   text-align: center;
 }
 
+/* Lies over the row of games on the ground, for thumbs. */
+#games {
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+}
+
+#games:active {
+  cursor: grabbing;
+}
+
+#games:has(:focus-visible) {
+  outline-offset: -5px;
+}
+
 /* So that the words stand out from the ground, and the figure stays in its own light. */
 #pick::before {
   content: '';
@@ -110,7 +125,7 @@ body:not([data-ready]) #name {
   #pick::before {
     background:
       linear-gradient(180deg, rgb(30 28 20 / 95%), transparent 11%),
-      linear-gradient(0deg, rgb(26 26 18 / 75%) 38%, transparent 58%);
+      linear-gradient(0deg, rgb(26 26 18 / 75%) 43%, transparent 51%);
   }
 }
 
