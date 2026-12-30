@@ -875,6 +875,28 @@ export const BLOCK = {
   follow: 0.4,
 };
 
+/**
+ * Jump held on defense, while the other one has the ball and is not going up: hands up, knees loaded. Letting go
+ * while they go up is a jump without the bend of the knees. Letting go of nothing only takes the hands down.
+ */
+export const HANDS_UP = {
+  /** Seconds until the hands are all the way up, and until they are down again. */
+  rise: 0.18,
+  fall: 0.14,
+  /** Top speed with the hands up, as a share of a run. Nobody sprints like that. */
+  speed: 0.7,
+  /** Share of the pressure on a shot that counts with raised hands and feet on the ground: see CONTEST.standing. */
+  standing: 0.74,
+  /** Share of the bend of the knees that is left for the jump, see JUMP.gather: the push toward the ball still takes a moment. */
+  bend: 0.4,
+  /** A press shorter than this, in seconds, is a tap: a plain jump, whatever the other one does. */
+  tap: 0.16,
+  /** Let go this many seconds before they go up, and it still counts. */
+  early: 0.1,
+  /** Whoever lets go this soon after a fake began, in seconds, went for it: eyes and thumb come that much later. */
+  fooled: 0.5,
+};
+
 /** The ring under you and the Jump button turn white when a jump at their shot would get there. */
 export const CALL = {
   /** Seconds that a quick thumb needs. The bend of the knees comes on top of it: see JUMP.gather. */
@@ -1314,6 +1336,8 @@ export const TACTICS = {
   finishThumb: [0.02, 0.08] as [number, number],
   /** It only shows off a crossover with more stamina than this. */
   showStamina: 40,
+  /** It puts its hands up for a dribbler this near, this close to the hoop and slower than this, in m/s, so often. */
+  handsUp: { near: 1.6, range: 7.2, slow: 1.8, chance: 0.5 },
   /** Time it takes to swing the stick around to a new direction. */
   stickTime: 0.045,
 };

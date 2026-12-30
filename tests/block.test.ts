@@ -33,7 +33,7 @@ function contested(seed: number, late: number, from: Spot = [0, 5], gap = 0.95):
   return { game, seen };
 }
 
-/** Player 0 shoots half a second in, and player 1 jumps `late` seconds after that, or before it. */
+/** Player 0 shoots half a second in, and player 1 taps Jump `late` seconds after that, or before it. */
 function jumpedAt(seed: number, late: number): GameEvent[] {
   const game = liveGame({ seed, me: [0, 5], foe: [0, 4.05] });
   const shoot = shootWith(0);
@@ -41,7 +41,7 @@ function jumpedAt(seed: number, late: number): GameEvent[] {
     game,
     2,
     (g, i) => (i * STEP >= 0.5 ? shoot(g, i) : {}),
-    (_, i) => ({ shoot: i * STEP >= 0.5 + late && i * STEP < 0.7 + late }),
+    (_, i) => ({ shoot: i * STEP >= 0.5 + late && i * STEP < 0.52 + late }),
     (_, s) => has(s, 'block') || has(s, 'shot'),
   );
 }

@@ -59,6 +59,8 @@ export interface PlayerView {
   shotKind: ShotKind | null;
   /** Jumped at a fake. */
   bit: boolean;
+  /** 0..1: how far a defender's hands are up, on the ground and through the jump that follows. */
+  hands: number;
   shotForm: Form;
   /** Seconds left of holding on to the ring. */
   hang: number;
@@ -165,7 +167,8 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   flourishFor: 0,
   coming: null,
   shotKind: null,
-    bit: false,
+  bit: false,
+  hands: 0,
   shotForm: 'jumper',
   hang: 0,
   shotProgress: 0,
@@ -316,6 +319,7 @@ export class ViewBuffer {
       }
       o.shotKind = this.lastShot[p.id];
       o.bit = p.bit;
+      o.hands = p.hands;
       o.shotForm = this.lastForm[p.id];
       o.hang = p.hang;
       o.released = o.shotKind !== null && p.shot === null;

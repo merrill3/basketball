@@ -2,6 +2,7 @@
 // Measures defense and camera with a stand-in for a slow, inaccurate thumb. Run: npx tsx tools/lab/defense.ts
 import { run, SLOW, GOOD } from './thumb.ts';
 import { STEP } from '../../src/sim/game.ts';
+import { HANDS_UP, TACTICS } from '../../src/config.ts';
 import * as P from '../../src/people.ts';
 import * as O from '../../src/sim/opponent.ts';
 import * as L from '../../src/levels.ts';
@@ -52,6 +53,9 @@ function lab(name: string, id: string, level: string, skill: any, opt: any) {
   S.beatT.sort((a: number, b: number) => a - b);
   console.log(JSON.stringify({ name, id, level, win: pc(S.wins, N), inFront: pc(S.front, S.live), frontAndNear: pc(S.near, S.live), beatenPerPoss: pc(S.beaten, S.poss), how: S.how, blocksPerGame: +(S.blocks / N).toFixed(2), blockedShots: pc(S.blocks, S.foeShots), steals: +(S.stolen / N).toFixed(2), offBalance: pc(S.stumbleT, S.live), after: Object.fromEntries(Object.entries(S.after).map(([k, v]: any) => [k, pc(v, S.afterN)])), shots: S.pres, beatenPerMinLMR: ['L','M','R'].map((k) => +(60*S.side[k][0]/S.side[k][1]).toFixed(1)), foePts: +(S.foePts/N).toFixed(1), ptsPerPoss: +(S.foePts/S.poss).toFixed(2), possPerGame: +(S.poss/N).toFixed(1), medianSecs: S.beatT[S.beatT.length >> 1]?.toFixed(2), press: S.press }));
 }
+if (process.env.FOE) TACTICS.handsUp.chance = +process.env.FOE;
+if (process.env.STAND) HANDS_UP.standing = +process.env.STAND;
+if (process.env.SPEED) HANDS_UP.speed = +process.env.SPEED;
 const cases: any = {
   slow: [SLOW, {}], good: [GOOD, {}], slowNoHelp: [SLOW, { help: false }], hold: [SLOW, { hold: 0.72 }], chase: [SLOW, { chase: true }], both: [SLOW, { hold: 0.72, chase: true }], slowBack: [{ ...SLOW, room: 0.6 }, {}], slowFar: [{ ...SLOW, room: 1.2 }, {}], sees: [{ ...SLOW, eyes: 0.1 }, {}], seesBack: [{ ...SLOW, eyes: 0.1, room: 0.6 }, {}], holdBack: [{ ...SLOW, room: 0.6 }, { hold: 0.72 }], goodHold: [GOOD, { hold: 0.72 }], slowAimed: [{ ...SLOW, aim: 0 }, {}], quickUnaimed: [{ ...SLOW, eyes: 0.22, swing: 0.06, look: 0.1 }, {}], slowBlindYaw: [SLOW, { fixedYaw: true }],
 };

@@ -259,6 +259,12 @@ export interface PlayerState {
   /** The other player's body was touching this one less than this long ago, while above 0. */
   touched: number;
   held: { shoot: boolean; steal: boolean; crossover: boolean };
+  /** 0..1: how far a defender's hands are up. They stay up through the jump that follows. */
+  hands: number;
+  /** Jump is held for that, for how many seconds, and how many are left in which having let go of it still becomes a jump. */
+  raising: boolean;
+  raisedFor: number;
+  letGoFor: number;
 }
 
 /** A shot in the air. */

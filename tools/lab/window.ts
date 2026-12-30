@@ -23,6 +23,7 @@ for (const [name, me, foe, run] of [['jumper 5 m', [0, 4.0], [0, 5.0], false], [
         }
         const begun = game.players[1].shot ? 1 : 0;
         if (start >= 0 ? t >= start + press && t < start + press + 0.08 : (run ? false : t >= press && t < press + 0.08)) a.shoot = true;
+        if (process.argv[2] === 'up') { const at = start >= 0 ? t - start : run ? -1 : t; a.shoot = at < press; }
         game.step([a, b]); views.capture(game);
         const up = guardOf(views.sample(1) as any, was).goesUp;
         if (k === 12) { if (up && !was && lightOn < 0) lightOn = t - start; if (!up && was) lightOff = t - start; }

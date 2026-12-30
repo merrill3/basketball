@@ -93,7 +93,8 @@ describe('the opponent plays basketball', () => {
           // Every level sees it from the same place, however far it likes to stand off.
           if (!(g.time - start > OPPONENT[level].reaction - OPPONENT[level].shotEye)) put(g, 1, 0, 5.5 - TACTICS.jumpAtShot * 0.7);
           const input = { ...foe.update(g) };
-          if (input.shoot) expect(g.time - start).toBeGreaterThanOrEqual(OPPONENT[level].reaction - OPPONENT[level].shotEye);
+          // Jump held before that only means hands up. The jump begins with the bend of the knees.
+          if (g.players[1].action === 'gather') expect(g.time - start).toBeGreaterThanOrEqual(OPPONENT[level].reaction - OPPONENT[level].shotEye);
           return input;
         });
         if (seen.some((e) => e.type === 'jump' && e.player === 1)) n++;

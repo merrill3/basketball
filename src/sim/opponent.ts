@@ -7,6 +7,7 @@ import {
   FINISH_MOVES,
   FLOATER,
   HAND_MOVES,
+  HANDS_UP,
   HESITATION,
   JUMP,
   OPPONENT,
@@ -122,6 +123,10 @@ export class Opponent {
   private shotOffset: number | null = null;
   private pressUntil = 0;
   private jumpSteps = 0;
+  /** Holds the hands up in front of a shooter, and whether it has made up its mind about that. */
+  private handsUp = false;
+  private weighedHands = false;
+  private handsFrom = 0;
 
   private answeredShot = false;
   private wantsJump = false;
@@ -211,10 +216,11 @@ export class Opponent {
     else if (seen.hasBall) this.guard(me, seen);
     else this.chase(me, seen);
 
+    if (mine || !seen.hasBall) this.handsUp = this.weighedHands = false;
     if (this.jumpSteps > 0) {
       this.jumpSteps--;
       out.shoot = true;
-    }
+    } else if (this.handsUp) out.shoot = true;
     const swing = Math.min(1, STEP / TACTICS.stickTime);
     this.stickX += (out.moveX - this.stickX) * swing;
     this.stickZ += (out.moveZ - this.stickZ) * swing;
@@ -252,6 +258,7 @@ export class Opponent {
     this.triedCrossover = false;
     this.answeredShot = false;
     this.jumpSteps = 0;
+    this.handsUp = this.weighedHands = false;
     this.shotOffset = null;
     this.pressUntil = 0;
     this.biteUntil = 0;
@@ -954,7 +961,9 @@ export class Opponent {
         }
         if (this.clock < this.settleUntil && speedOf(me) > TACTICS.settleSpeed) return;
         this.wantsJump = false;
-        this.jumpSteps = 2;
+        // With the hands up it is letting go that jumps.
+        if (this.handsUp) this.handsUp = false;
+        else this.jumpSteps = 2;
         // Jump at the shooter, not just straight up.
         this.goTo(me, foe.x + ux * 0.55, foe.z + uz * 0.55, seen.vx, seen.vz);
         return;
@@ -1041,6 +1050,22 @@ export class Opponent {
     }
 
     this.maybeSteal(me, seen, gap);
+    this.raise(seen, gap, d);
+  }
+
+  /** Hands up against somebody who stands in front of it within range, and down again once they get going. */
+  private raise(seen: Sight, gap: number, d: number): void {
+    const { near, range, slow, chance } = TACTICS.handsUp;
+    const more = this.handsUp ? 1.3 : 1;
+    const right = gap < near * more && d < range && Math.hypot(seen.vx, seen.vz) < slow * more && !seen.needsClear;
+    // Taken down again too soon, it would be a tap, and that is a jump.
+    if (this.handsUp && this.clock < this.handsFrom + HANDS_UP.tap + 0.04) return;
+    if (!right) this.handsUp = this.weighedHands = false;
+    else if (!this.weighedHands && this.clock >= this.eyesBallUntil) {
+      this.weighedHands = true;
+      this.handsUp = this.rng.chance(chance);
+      this.handsFrom = this.clock;
+    }
   }
 
   /** Someone comes straight in with their body: a good defender stops their feet and takes it. */

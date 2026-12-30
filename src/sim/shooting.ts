@@ -1,4 +1,4 @@
-import { CONTEST, COURT, FINISH, FLOATER, REVERSE, SHOT, SIM } from '../config.ts';
+import { CONTEST, COURT, FINISH, FLOATER, HANDS_UP, REVERSE, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
 import { overTheTop } from './body.ts';
 import { RIM_CENTER } from './court.ts';
@@ -39,10 +39,11 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
   const behind = behindOf(shooter.shot?.kind ?? null, defender.airborne);
   const { near, front } = coverOf(shooter.pos.x, shooter.pos.z, defender.pos.x, defender.pos.z, behind);
 
-  let hands = CONTEST.standing;
+  const standing = lerp(CONTEST.standing, HANDS_UP.standing, defender.hands);
+  let hands: number = standing;
   if (defender.action === 'stumble' || defender.action === 'steal') hands *= 0.35;
   else if (defender.airborne) {
-    hands = lerp(CONTEST.standing, CONTEST.jumping, clamp01(defender.pos.y / 0.4));
+    hands = lerp(standing, CONTEST.jumping, clamp01(defender.pos.y / 0.4));
     if (defender.bit) hands *= SHOT.bitPressure;
   }
   return clamp01(near * front * hands * overTheTop(shooter.body, defender.body) * shieldOf(shooter, defender));

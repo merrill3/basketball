@@ -32,7 +32,7 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
   const views = new ViewBuffer(game);
   const rig = new CameraRig(); rig.calm = true; rig.resize(844, 390);
   const seen: any[] = [];
-  let right = 0, up = 0, wr = 0, wu = 0, sprint = false, next = 0, err = 0, t = 0, jumpAt = -1, jumpHold = 0, stealHold = 0, wasUp = false, lit = false, beat = 0;
+  let right = 0, up = 0, wr = 0, wu = 0, sprint = false, next = 0, err = 0, t = 0, jumpAt = -1, jumpHold = 0, stealHold = 0, wasUp = false, lit = false, beat = 0, holding = false, letAt = -1, holdFrom = 0;
   const delay = Math.round(skill.eyes / J);
   const out = idleInput();
   while (game.phase !== 'over' && game.time < 900) {
@@ -40,7 +40,7 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
     const [me, foe] = game.players;
     const view = views.sample(1);
     const g = guardOf(view as any, lit); lit = g.goesUp;
-    seen.push({ fx: foe.pos.x, fz: foe.pos.z, vx: foe.vel.x, vz: foe.vel.z, mx: me.pos.x, mz: me.pos.z, yaw: rig.yaw, up: g.goesUp, reach: canReachFor(view as any), own: game.ball.owner, phase: game.phase, bx: game.ball.pos.x, bz: game.ball.pos.z });
+    seen.push({ fx: foe.pos.x, fz: foe.pos.z, vx: foe.vel.x, vz: foe.vel.z, mx: me.pos.x, mz: me.pos.z, yaw: rig.yaw, up: g.goesUp, going: foe.shot !== null || foe.action === 'fake', reach: canReachFor(view as any), own: game.ball.owner, phase: game.phase, bx: game.ball.pos.x, bz: game.ball.pos.z });
     if (seen.length > delay) seen.shift();
     const s = seen[0];
     let input;
@@ -86,14 +86,14 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
       const hd = Math.hypot(foe.pos.x, foe.pos.z), gx = me.pos.x - foe.pos.x, gz = me.pos.z - foe.pos.z, gg = Math.hypot(gx, gz);
       const al = -(gx * foe.pos.x + gz * foe.pos.z) / Math.max(hd, 0.1);
       const since = foe.shot ? foe.actionTime + (foe.action === 'shoot' ? foe.shot.steps + foe.shot.bend : 0) : -1;
-      if (opt.hold && s.own === 1 && al > 0) {
-        const sg = Math.hypot(s.fx - s.mx, s.fz - s.mz);
-        if (sg < 1.9 + ((skill as any).room ?? 0) && Math.hypot(s.fx, s.fz) < 7.4) {
-          out.shoot = false; jumpAt = -1; jumpHold = 0;
-          if (since < 0) { out.moveX *= opt.hold; out.moveZ *= opt.hold; out.sprint = false; }
-          if (since >= 0.17 && since < 0.25) out.shoot = true;
-        }
-      }
+      if (opt.hold && s.own === 1) {
+        const sg = Math.hypot(s.fx - s.mx, s.fz - s.mz), sd = Math.hypot(s.fx, s.fz), quick = Math.hypot(s.vx, s.vz) > 3.2;
+        if (!holding && !s.going && al > 0 && sg < 1.9 + ((skill as any).room ?? 0) && sd < 7.4 && !quick && t > holdFrom) { holding = true; jumpAt = -1; }
+        else if (holding && letAt < 0 && s.going) letAt = t + Math.max(0, rng.gauss() * skill.jumpSpread);
+        else if (holding && letAt < 0 && (quick || sg > 2.6)) letAt = t;
+        if (letAt >= 0 && t >= letAt) { holding = false; letAt = -1; holdFrom = t + 0.3; }
+        if (holding) { out.shoot = true; jumpAt = -1; jumpHold = 0; }
+      } else { holding = false; letAt = -1; }
       // chase: once beaten (and noticed), one press runs to the spot in front of the ring and goes up with them.
       if (al < -0.05 && hd < 8.5) beat += J; else if (al > 0.3) beat = 0;
       if (opt.chase && beat > skill.eyes && game.ball.owner === 1) {

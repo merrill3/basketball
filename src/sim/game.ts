@@ -11,6 +11,7 @@ import {
   FINISH_MOVES,
   FLOATER,
   HAND_MOVES,
+  HANDS_UP,
   HESITATION,
   JUMP,
   MOVE,
@@ -489,7 +490,9 @@ export class Game {
     p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
     this.rememberRun(p, hasBall, pushed);
     // Holding the key keeps the jump waiting until the body is ready for it.
-    if (shootDown) {
+    if (this.raiseHands(p, input, shootDown)) {
+      p.jumpBuffer = 0;
+    } else if (shootDown) {
       p.jumpBuffer = CONTROLS.inputBuffer;
       // A second tap while the dunk is on its way changes nothing about it.
       if (!p.forDunk && p.action !== 'gather' && p.action !== 'shoot') p.trick = null;
@@ -785,8 +788,49 @@ export class Game {
   /* Jumping and shooting                                              */
   /* ---------------------------------------------------------------- */
 
+  /** A shot is on its way up in their hands, or it looks like one. */
+  private goesUp(p: PlayerState): boolean {
+    return p.shot !== null || (p.action === 'fake' && p.actionTime < SHOT.fakeTime / 2);
+  }
+
+  /**
+   * Jump held against somebody who has the ball: hands up, and no jump before it is let go. Returns whether the
+   * key means that right now. Once the hands are up, letting go is what a press is otherwise.
+   */
+  private raiseHands(p: PlayerState, input: PlayerInput, shootDown: boolean): boolean {
+    const foe = this.players[other(p.id)];
+    const guards = this.phase === 'live' && this.ball.owner === foe.id;
+    const upright = p.action === 'free' || p.action === 'land';
+    if (shootDown && guards && !this.goesUp(foe)) {
+      p.raising = true;
+      p.raisedFor = 0;
+    }
+    if (p.raising) {
+      if (input.shoot && this.phase === 'live' && this.ball.owner !== p.id) p.raisedFor += STEP;
+      else {
+        p.raising = false;
+        if (guards) {
+          if (p.raisedFor < HANDS_UP.tap) p.jumpBuffer = CONTROLS.inputBuffer + STEP;
+          else p.letGoFor = HANDS_UP.early + STEP;
+        }
+      }
+    }
+    p.letGoFor = Math.max(0, p.letGoFor - STEP);
+    if (p.letGoFor > 0 && this.ball.owner === foe.id && (this.goesUp(foe) || this.time - foe.fakedAt < HANDS_UP.fooled)) {
+      p.letGoFor = 0;
+      p.jumpBuffer = CONTROLS.inputBuffer + STEP;
+    }
+    // Up they stay for the jump that comes out of it.
+    if (!p.airborne && p.action !== 'gather') {
+      const wanted = upright && (p.raising || p.letGoFor > 0 || (p.jumpBuffer > 0 && p.hands > 0)) && this.ball.owner !== p.id;
+      p.hands = clamp01(p.hands + (wanted ? STEP / HANDS_UP.rise : -STEP / HANDS_UP.fall));
+    }
+    return p.raising;
+  }
+
   private startGather(p: PlayerState): void {
-    this.setAction(p, 'gather', JUMP.gather);
+    // With the hands up the knees are bent already.
+    this.setAction(p, 'gather', JUMP.gather * lerp(1, HANDS_UP.bend, p.hands));
     p.shot = null;
     const foe = this.players[other(p.id)];
     const since = foe.action === 'shoot' && foe.shot ? foe.shot.steps + foe.shot.bend + foe.actionTime : foe.actionTime;
