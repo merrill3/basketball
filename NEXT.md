@@ -19,7 +19,8 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
-- **Look and interface:** floor lettering more like chalk, and the score in that style; then the title and menus.
+- **Look and interface:** the display during play, with the clock and the score as one old electronic scoreboard on
+  top of the backboard (waits for the owner's verdict); then the title page and the settings, done over.
 
 ## To come back to
 
@@ -29,6 +30,18 @@ One step at a time, with a version to play after each.
   play style was switched off. Tighten it again in the step about difficulties.
 - The win table in the README was measured before the fix for the shoved dunker and before the spin fix. Measure it
   again before the step about difficulties, not before.
+
+- The season tests against Tymko can run past their 60 s limit when many tests run at once on few cores. Those are
+  timeouts, not wrong results. Worth a look in the audit: slow tests that fail by the clock.
+
+- For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
+  bots that lose their dribbles".
+- When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
+  layup right under the edge of the board the ball is held down and then pops up about 25 cm in one step (rare).
+- The buttons change their word often: the small one about twice a second, the big one almost once, and many words
+  last under 0.3 s (measured with the scripted player, not a thumb). Gameplay brings the owner a plan.
+- The season tests sit on a knife's edge: three times in one day a small change moved a win rate just over a limit
+  (Zlata, Lesia, Ostap). They need more games or bands from a large measurement. One decision for all of them.
 
 ## Seen in real games and still open
 
