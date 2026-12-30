@@ -550,6 +550,11 @@ export const FINISH = {
   contestError: 0.22,
   /** How far from the middle of the ring the body is at the top of a layup and of a dunk. */
   layupGap: 0.72,
+  /**
+   * With the ball still in the hand nobody flies nearer to it than this, because from there the ball meets the ring from below.
+   * The way in ends over this many seconds.
+   */
+  layupLeast: { gap: 0.6, ease: 0.05 },
   dunkGap: 0.47,
   /** How far in front of the body a dunker still gets the ball down. Kept farther out, the ball meets the ring. */
   dunkReach: 0.78,

@@ -85,6 +85,9 @@ are in [`src/config.ts`](src/config.ts).
 - Opponents press the same button by the same rule, a quarter of the times you come near them in range. With half, beginners
   would have paid for it: up to 16 points of wins. They only begin while you really have the ball and are not going up, because
   that press would be a jump they had not decided on.
+- A layup at full speed that is let go a little late no longer comes up under the ring: the body is held back .6 m in front
+  of it. Let go nearer than .55 m, 1 of 120 perfect ones went in, from farther out about 93%. It hit those hardest who live
+  off layups: the scripted player's wins against Zlata on Medium went from 65 to 47% (200 games).
 - A blocked ball looks for a way past both bodies. It went through the blocker's own head in about one block in a hundred.
 - The ring under you is filled where a jump would smother a shot. It and the Jump button
   turn white when they go up and a jump would still reach the ball, also when you are

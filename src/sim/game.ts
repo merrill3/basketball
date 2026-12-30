@@ -1340,6 +1340,17 @@ export class Game {
     p.vel.z += ((z - p.vel.z) * STEP) / left;
   }
 
+  /** Let go a little late, a layup at full speed would come up under the ring: the arm goes up and holds the body back. */
+  private stayInFront(p: PlayerState): void {
+    const { gap, ease } = FINISH.layupLeast;
+    const d = Math.max(0.01, hoopDistance(p.pos));
+    const inward = -(p.vel.x * p.pos.x + p.vel.z * p.pos.z) / d;
+    const over = Math.min(FINISH.ringGrip * STEP, inward - Math.max(0, d - gap) / ease);
+    if (over <= 0 || inward <= 0) return;
+    p.vel.x += (p.pos.x / d) * over;
+    p.vel.z += (p.pos.z / d) * over;
+  }
+
   /** On the way to a dunk: the reach for the ring slows the flight, so that the body hangs there at the top. */
   private brakeAtRing(p: PlayerState, left: number): void {
     const speed = speedOf(p);
@@ -1381,6 +1392,7 @@ export class Game {
       if (t >= shot.apexTime) this.release(p, 0);
       return;
     }
+    if (shot.kind === 'layup' && shot.form !== 'reverse' && shot.form !== 'floater') this.stayInFront(p);
 
     // Holding on for too long lets the ball go just before landing.
     const last = shot.broken ? shot.apexTime + FINISH.brokenOff : airTimeOf(shot.jumpSpeed) - 0.05;
