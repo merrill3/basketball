@@ -148,6 +148,7 @@ the ball. It sees a bounce as late as you would, so standing between the other p
 the hoop still decides who gets it. A press at their shot counts too, and pushing the stick
 roughly toward the ball is enough to run to the right spot. Pull the stick away for a moment to call it off.
 After your own block or a steal that knocks the ball loose you go after it by yourself.
+**Settings** turn all of this off, also in the middle of a game: then you run and jump yourself, and the button says Jump.
 
 **Steals and loose balls:** wait for an open ball. Whoever minds it often keeps it although you get a hand on it, and
 after a try they mind it even more for two seconds, so pressing Steal over and over gets you little. The Steal button is dim

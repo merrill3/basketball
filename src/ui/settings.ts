@@ -3,13 +3,14 @@ import type { Part } from './drills.ts';
 import { ballByHook, drawPart } from './drills.ts';
 import type { TitlePlan } from './hopscotch.ts';
 import { divide } from './hopscotch.ts';
-import { GUARDS, TOP } from './lessons.ts';
+import { GUARDS, hoop, RUN, TOP } from './lessons.ts';
 import { drawArrow, drawRow, pieceOf } from './page.ts';
 
 /** What can be on or off, and whether it is. */
 export interface Switches {
   sound: boolean;
   guarding: boolean;
+  rebounding: boolean;
 }
 
 const SWITCHES: Record<keyof Switches, Part> = {
@@ -37,6 +38,19 @@ const SWITCHES: Record<keyof Switches, Part> = {
       p.arrow([[34, 216], [88, 232], [134, 218]], 3.4, { dash: 7 });
     },
     you: (p) => p.figure(152, 212, 126, GUARDS),
+  },
+  rebounding: {
+    name: 'Rebound help',
+    // It came off the ring, and you are on your way.
+    white: (p) => {
+      hoop(p, 144, 98, 74, 226);
+      p.stroke([[136, 78], [122, 50], [102, 48], [90, 68]], 3.2, { dash: 7 });
+    },
+    you: (p) => {
+      p.ball(84, 90, 13);
+      p.figure(38, 226, 118, RUN);
+      p.arrow([[74, 164], [86, 146], [88, 120]], 4.2);
+    },
   },
 };
 const NAMES = Object.keys(SWITCHES) as (keyof Switches)[];

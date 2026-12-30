@@ -24,8 +24,11 @@ const isMyKnock = ({ lastTouch, shot }: BallState, me: PlayerId): boolean =>
  * After your own block or poke you go by yourself: you know where you hit it, and nobody can turn a
  * thumb around that fast. A press at their shot asks for the rebound as well. Without any press, a
  * thumb that points roughly the right way still runs to the right place, but does not jump.
+ *
+ * Turned off, nothing happens to what you press: you run there and jump yourself.
  */
 export class Rebounding {
+  on = true;
   private readonly me: PlayerId;
   private going = false;
   /** The press was meant for the ball, so it is no shot and no jump once somebody has it. */
@@ -53,6 +56,13 @@ export class Rebounding {
 
   /** Turns the press into a run to the ball and a jump. */
   help(game: Scene, input: PlayerInput): void {
+    if (!this.on) {
+      this.going = this.spent = this.mine = this.asked = this.loose = false;
+      this.seen = this.away = 0;
+      // A button that is down when it is turned on again is no new press.
+      this.was = input.shoot;
+      return;
+    }
     const { ball } = game;
     const pressed = input.shoot && !this.was;
     // With the hands up, letting go is what sends you up at their shot.
