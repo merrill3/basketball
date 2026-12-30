@@ -6,9 +6,9 @@ import { clockText, LOW_CLOCK, secondsLeft } from '../clocks.ts';
 import type { GameView } from '../view.ts';
 
 /** Meters. It stands on the upper edge of the backboard, where the clock of every court is. */
-const SIZE = { width: 4, height: 1.2, depth: 0.16 };
+const SIZE = { width: 3.3, height: 0.99, depth: 0.14 };
 /** Pixels in a meter of its picture. */
-const PIXELS = 230;
+const PIXELS = 279;
 const WIDE = Math.round(SIZE.width * PIXELS);
 const TALL = Math.round(SIZE.height * PIXELS);
 
@@ -34,8 +34,8 @@ const GLASS = '#171512';
 const RUST = '#5d4030';
 /** What is left of the paint that said whose number it is: like the shirts, but faded. */
 const FADED = ['#bd9140', '#8f4633'] as const;
-/** The lamps have gone dull. They are all of one color. */
-const LAMP = '#e9b866';
+/** The lamps have gone dull: a white that has darkened, the same for all. */
+const LAMP = '#c9c3b4';
 
 /** How bright a lamp is: tired by day, and at its best when it matters. */
 const DULL = 0.95;
@@ -218,7 +218,7 @@ export class Scoreboard {
   private lit(light: number): void {
     const { ink } = this;
     ink.globalAlpha = Math.min(1, light);
-    ink.fillStyle = light > 1 ? '#fff0cf' : LAMP;
+    ink.fillStyle = light > 1 ? '#fffaf0' : LAMP;
     ink.shadowColor = LAMP;
     ink.shadowBlur = light > 0.3 ? 9 * light : 0;
   }
