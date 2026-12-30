@@ -245,18 +245,18 @@ are in [`src/config.ts`](src/config.ts).
   their mind later. `tests/support/season.ts` checks on every level that Ihor blocks the most, Ostap comes second, and Zlata steals the most.
 - The body, the moves and the favorites do not change. I tried a fitter body on Hard as well: it moved the win rate by no
   more than a few points, so the simpler and more honest rule stayed.
-- So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
+- So the same level is not equally hard for everybody. On Hard, Ihor and Ostap are the hardest, because of what the body adds. Ostap does not have to be the toughest of all.
 - Nobody sees anything sooner than 0.17 s, about as fast as people do.
 - Vasyl is the first left-hander: every play starts with the ball in the hand somebody shoots with (this holds for everybody), and
   `strongSide` makes them rather go past you on that side, about two times in three. That is a look, not a weakness: a test defender who waits on that side wins no more
   often, because they see it and change sides, and even with the side fixed a defender off the line leaves the shot open.
   Fakes are the other half (`fakeShare`, `fakesFrom`): from farther away than others, because the jump is too low to shoot over a hand.
-  The scripted player of the balance check goes up at about six fakes in ten. Somebody who stays down wins about 73% on Medium
-  instead of the 66% in the table.
+  The scripted player of the balance check goes up at about six fakes in ten. Somebody who stays down wins about 7 points more on Medium
+  than the table says.
 - Ihor is not a basketball player but a handball goalkeeper. A tall slim shot blocker was the plan, and a second Ostap would have been
   dull. So Ihor does what a goalkeeper does: stays within about 3.5 m of the hoop (`staysWithin`), jumps with arms and legs spread, and throws
   from far out (`longShots`), because their goal is empty anyway. That leaves the shot from outside open, and it is the way to beat them:
-  on Medium the scripted player wins about 58% of the games in its usual way and about 75% when it mostly shoots from outside.
+  the scripted player wins clearly more often when it mostly shoots from outside than in its usual way.
   After a few of your shots from out there Ihor comes out by up to 1.4 m more (`comesOut` times `learning`), so it does not work forever without a hand in the way.
 - With a perfect moment for every jump Ihor blocked eight shots a game, and nobody could score inside. So they jump a little late, and leap low.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
