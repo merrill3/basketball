@@ -493,6 +493,8 @@ are in [`src/config.ts`](src/config.ts).
 - In Defense practice the circle closes in on the shooter's feet and not on the ring under you. From the middle of the court they
   hide you and your ring, and their feet are what you have to watch in a game. It helps with the first four tries only, or
   you would learn the circle. A circle that springs open again would give every fake away.
+- Defense practice says Hold Guard and Let go in chalk at the shooter's feet, until one try was in time. That letting go is the
+  block is what nobody guessed.
 - At the end the row gets feet and a face. The head is a circle of its own, because the last try may be too small for a face.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.

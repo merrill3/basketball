@@ -93,6 +93,8 @@ function inTwo(text: string): string {
   return best;
 }
 
+/** A hint has to be there at once, or the moment is over: seconds. */
+const HINTS = 0.05;
 /** So many tries in a round of practice also get a word. */
 const EXPLAINED = 3;
 
@@ -319,6 +321,8 @@ export class Chalk {
   private readonly hint = new FloorWord();
   private hinted: string | null = null;
   private hints = 0;
+  /** You have let go, and the ball still flies: nothing to say before the next try. */
+  private counted = false;
   private readonly ball = new LooseBall();
   private left = 0;
   private time = 0;
@@ -371,7 +375,8 @@ export class Chalk {
       this.note.placeBeside(e.shot.kind === 'dunk' ? LANDING : view.players[0], [view.players[1]], picture);
       this.left = FEEL.feedbackTime;
     }
-    const hint = guardHint(view);
+    this.counted = view.phase === 'live' && (this.counted || events.some((e) => e.type === 'tried'));
+    const hint = this.counted ? null : guardHint(view);
     if (hint && hint !== this.hinted) {
       this.left = this.hints = 0;
       this.hint.write(hint);
@@ -379,7 +384,7 @@ export class Chalk {
     }
     this.hinted = hint;
     // It is gone at once when you did it, so that the word for the try has the place to itself.
-    this.hints = hint ? clamp01(this.hints + dt / COMES) : 0;
+    this.hints = hint ? clamp01(this.hints + dt / HINTS) : 0;
     this.hint.show(this.hints);
     this.note.show(clamp01(this.left / FADES) * clamp01((FEEL.feedbackTime - this.left) / COMES));
 
