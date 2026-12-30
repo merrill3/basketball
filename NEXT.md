@@ -57,6 +57,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   simpler shoes, shorts and shirts. It built a viewer for any body from four sides (tools/lab/bodies.cjs), free for
   all sessions. Next: three versions of Zlata for the owner. Later, once the owner has said who they are: the looks
   of three new neighbors for the empty hopscotch boxes.
+- **The owner's plan for the sessions (30 December, no rush):** approach a freeze; after it Bodies and Yard go on,
+  Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
+  (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a
+  handover (fragile spots, measuring tools, the Zlata and Ihor exceptions in tests/support/season.ts); characters'
+  ground (motion, skeleton, people, crowd, the people at the sides of the full court) and moving main need a new
+  home on the rules page; look's loose ends are named (real Dribbling practice, three empty hopscotch boxes, chalk
+  readable on the painted court).
 - **Yard (its own session since 30 December):** looked, and showed the owner three yards as pictures with a playable
   rough try of each; waits for the pick. Nothing committed. Main cause of the drab look: the sun sets behind the
   houses, so everything shows its dark side, and 98 % of the picture lies between brown and olive.
@@ -185,7 +192,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner after a few
   games: too strong. Now (gameplay 0b734bf, combined): sideways at half, straight back at two thirds; the button
   no longer lights up when they shoot. Simulated: a slow thumb that steers wins 89/51/26, one that only holds Guard
-  83/43/24. Open with the owner: the ring under the player still turns white at a shot, the same signal. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
+  83/43/24. The ring no longer
+  turns white at a shot in a game either, only in practice (gameplay 60a673b, combined). To watch: whether the
+  owner still finds the block in a game. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
   often as steering.
 - **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
   neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes

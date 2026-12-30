@@ -95,11 +95,10 @@ are in [`src/config.ts`](src/config.ts).
   of it. Let go nearer than .55 m, 1 of 120 perfect ones went in, from farther out about 93%. It hit those hardest who live
   off layups: the scripted player's wins against Zlata on Medium went from 65 to 47% (200 games).
 - A blocked ball looks for a way past both bodies. It went through the blocker's own head in about one block in a hundred.
-- The ring under you is filled where a jump would smother a shot. It turns white
-  when they go up and a jump would still reach the ball, also when you are
-  running at them, and goes dark once it is too late. The button did the same until the owner
-  found that it gives away too much. The ring says nothing about steals, which
-  are over before anybody could react to a light.
+- The ring under you is filled where a jump would smother a shot, and goes dark once it is too late for one. In
+  practice it also turns white when they go up and a jump would still reach the ball. In a game nothing lights up at their
+  shot any more, neither the ring nor the button: the owner found that it gives away too much. The ring says nothing about
+  steals, which are over before anybody could react to a light.
 - A jump at a shot counts for more than it did, for the neighbor too. In return Lesia, on
   Medium, stands a step farther off and jumps a little less often.
 - Guarding help is on at the start. It does nothing while your thumb rests, once you

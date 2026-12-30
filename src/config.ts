@@ -1044,11 +1044,11 @@ export const HANDS_UP = {
   highFor: [1.4, 2.2],
 };
 
-/** The ring under you turns white when a jump at their shot would get there. */
+/** When a jump at their shot would get there. In practice the ring under you turns white for it. */
 export const CALL = {
   /** Seconds that a quick thumb needs. The bend of the knees comes on top of it: see JUMP.gather. */
   thumb: 0.16,
-  /** Share of the way up of a shot after which it does not turn white any more, and after which it goes dark. */
+  /** Share of the way up of a shot after which the ring does not turn white any more, and after which it goes dark, in a game too. */
   from: 0.35,
   until: 0.5,
   /** Next to a jump shooter or behind them a hand gets nowhere: least share of the pressure that has to be left there. */
