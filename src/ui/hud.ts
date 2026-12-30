@@ -108,7 +108,7 @@ export class Hud {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.takeBack.hidden = true;
-    if (practice && circle) this.announce('Watch the circle', 'Let go of Shoot when it meets your ring', 'good', HINT_TIME);
+    if (practice && circle) this.announce('The circle', 'Let go of the shot when it meets your ring', 'good', HINT_TIME);
     else if (practice) this.announce('On the beat', 'Press Cross when it lights up', 'good', HINT_TIME);
   }
 
