@@ -71,6 +71,24 @@ are in [`src/config.ts`](src/config.ts).
 - A hand in the face counts more the closer it is, and less with your feet on the
   ground. Chasing from behind bothers a layup a little, a jump shot and a dunk hardly.
   Before, one dunk in four with somebody jumping behind it hit the ring.
+- The big button held against somebody who has the ball is "Guard". The arms do the rest, and take a quarter of a second to
+  change over. Wide while they dribble or drive: whoever goes past or across within 1.6 m loses up to 35% of their speed, and
+  your feet keep a normal run. High once they stop, hold the ball or seem to shoot: the shot is bothered a little more even
+  without a jump, and the feet do .7 of a run. Let go as they go up, or at a fake, and you jump, sooner from high arms because
+  the knees are loaded. Let go with nothing in the air and the arms only come down. A tap, or a press once they are going up,
+  is a jump as before.
+- What beats wide arms: going back, a spin, a shoulder, a stop with a quick shot, and a crossover on the beat, which makes them
+  miss for .6 s. A crossover off the beat is slowed like a run. Wide arms never steal: strong stealing was taken out on purpose.
+- With a thumb of .38 s that always holds it, 120 games each, people got past in 56/73/65% of the possessions instead of
+  67/75/72% (Tymko on Easy, Lesia on Medium, Ostap on Hard), and wins went from 50/33/15% to 76/53/27%. A thumb of .26 s gains
+  far more, 95 of 100 against Lesia: mostly from the jump, hardly from the arms. Open until difficulties are set.
+- Opponents press the same button by the same rule, a quarter of the times you come near them in range. With half, beginners
+  would have paid for it: up to 16 points of wins. They only begin while you really have the ball and are not going up, because
+  that press would be a jump they had not decided on.
+- A layup at full speed that is let go a little late no longer comes up under the ring: the body is held back .6 m in front
+  of it. Let go nearer than .55 m, 1 of 120 perfect ones went in, from farther out about 93%. It hit those hardest who live
+  off layups: the scripted player's wins against Zlata on Medium went from 65 to 47% (200 games).
+- A blocked ball looks for a way past both bodies. It went through the blocker's own head in about one block in a hundred.
 - The ring under you is filled where a jump would smother a shot. It and the Jump button
   turn white when they go up and a jump would still reach the ball, also when you are
   running at them, and go dark once it is too late. They say nothing about steals, which
@@ -235,18 +253,37 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Everybody is tuned on one level of their own: Tymko on Easy, Marko, Lesia and Zlata on Medium, Ostap on Hard. The other two
+- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia, Halyna, Zlata and Ihor on Medium, Ostap on Hard. The other two
   levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
   by the same factor on another one: Lesia shoots better than others on every level, Ostap worse.
 - What somebody is known for has to be true on every level. At first Tymko blocked more shots than Ostap on Easy and Medium,
   because a slower eye costs a blocker most. Now Ostap keeps most of their eye for a shot on every level, and Tymko makes up
-  their mind later. `tests/support/season.ts` checks on every level that Ostap blocks the most and Zlata steals the most.
+  their mind later. `tests/support/season.ts` checks on every level that Ihor blocks the most, Ostap comes second, and Zlata steals the most.
 - The body, the moves and the favorites do not change. I tried a fitter body on Hard as well: it moved the win rate by no
   more than a few points, so the simpler and more honest rule stayed.
-- So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
+- So the same level is not equally hard for everybody. On Hard, Ihor and Ostap are the hardest, because of what the body adds. Ostap does not have to be the toughest of all.
 - Nobody sees anything sooner than 0.17 s, about as fast as people do.
+- Vasyl is the first left-hander: every play starts with the ball in the hand somebody shoots with (this holds for everybody), and
+  `strongSide` makes them rather go past you on that side, about two times in three. That is a look, not a weakness: a test defender who waits on that side wins no more
+  often, because they see it and change sides, and even with the side fixed a defender off the line leaves the shot open.
+  Fakes are the other half (`fakeShare`, `fakesFrom`): from farther away than others, because the jump is too low to shoot over a hand.
+  The scripted player of the balance check goes up at about six fakes in ten. Somebody who stays down wins about 7 points more on Medium
+  than the table says.
+- Ihor is not a basketball player but a handball goalkeeper. A tall slim shot blocker was the plan, and a second Ostap would have been
+  dull. So Ihor does what a goalkeeper does: stays within about 3.5 m of the hoop (`staysWithin`), jumps with arms and legs spread, and throws
+  from far out (`longShots`), because their goal is empty anyway. That leaves the shot from outside open, and it is the way to beat them:
+  the scripted player wins clearly more often when it mostly shoots from outside than in its usual way.
+  After a few of your shots from out there Ihor comes out by up to 1.4 m more on Medium (`comesOut` times `learning`),
+  0.35 m on Easy and 2.5 m on Hard.
+- `longShots` stays small: at first Ihor threw from outside in two of three plays and made one in seven, and most of a game was misses.
+- With a perfect moment for every jump Ihor blocked eight shots a game, and nobody could score inside. So they jump a little late, and leap low.
+- New neighbors are looks, body and motion first. How they play, what they are good and bad at and how hard they are is one step for everybody, later.
+- Halyna drives a trolleybus: work gloves, reflective straps, glasses pushed up into the hair. After a win they turn a huge steering wheel.
+- A way of playing for Halyna is built and switched off (`posts` in `BUILDS`, `src/sim/post.ts`): back to the basket, a push with every bounce,
+  a hook over the shoulder, and a fall if you step away in the middle of a push. `tests/back-to-basket.test.ts` keeps it working. Open: how often
+  the fall may happen. A test defender who tries for it every time gets about five a game.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.
@@ -254,7 +291,7 @@ are in [`src/config.ts`](src/config.ts).
   dunkers do, so `spring` in `BUILDS` goes above 1 for them alone. The rest pays for it: short reach, not much endurance, and an
   eagerness to jump that a fake punishes. Their dunks can be blocked by somebody who waits in front of the hoop and jumps early.
   After such a block Marko, like everybody who dunks, lays the next ones up more often.
-- The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
+- The title has room for eight neighbors, and not for more: buttons like those in a lift, ordered by floor, and one card for the one
   you picked, on a line to their window. Your own size stands on the card, to compare.
 
 ## How they look

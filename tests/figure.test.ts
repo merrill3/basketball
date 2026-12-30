@@ -332,9 +332,103 @@ describe.each([
     }
   });
 
+  it('put one hand high and one in the way while Jump is held, and go up from there', () => {
+    let lowest = Infinity;
+    let highest = Infinity;
+    let rising = Infinity;
+    let nearest = Infinity;
+    let blocks = 0;
+    for (const gap of [0.9, 1.2, 1.5])
+      for (const [way, until] of [[-1, 1.02], [0, 1.02], [1, 1.02], [0, 0.84]]) {
+        const game = liveGame({ seed: 3, offense: 1, me: [0, 6.1 - gap], foe: [0, 6.1] });
+        let since = 0;
+        film(
+          game,
+          1.8,
+          [(t) => ({ shoot: t > 0.2 && t < until, moveX: t < 0.7 ? way : 0 }), (t) => ({ shoot: t > 0.8 && t < 1.3 })],
+          ([me, foe], view, _, events) => {
+            const v = view.players[0];
+            since = v.hands === 1 && v.action === 'free' ? since + 1 / FPS : 0;
+            const palms = SIDES.map((side) => me.palm(side));
+            const head = me.at(BONE.head, -0.1);
+            const over = palms.map((palm) => palm.y - head.y);
+            // Up a moment after the game counts them as up.
+            if (since > 0.05) highest = Math.min(highest, Math.max(...over));
+            if (since > 0.25) lowest = Math.min(lowest, ...over);
+            // Not down again for a swing, as long as the other one still has the ball low.
+            if (v.action === 'jump' && view.ball.owner === 1 && view.ball.y < 1.6) rising = Math.min(rising, Math.max(...over));
+            if (v.hands > 0) for (const palm of palms) nearest = Math.min(nearest, palm.distanceTo(head), palm.distanceTo(foe.at(BONE.head, -0.1)));
+            if (!events.some((e) => e.type === 'block')) return;
+            blocks++;
+            const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+            // Right on top of somebody much shorter the hand has a long way down, and gets there a frame late.
+            expect(Math.min(...palms.map((palm) => palm.distanceTo(ball))), `${gap} m`).toBeLessThan(until < 1 ? 0.3 : 0.24);
+          },
+        );
+      }
+    expect(highest).toBeGreaterThan(0.25);
+    expect(rising).toBeGreaterThan(0.25);
+    expect(lowest).toBeGreaterThan(-0.2);
+    expect(nearest).toBeGreaterThan(0.16);
+    expect(blocks).toBeGreaterThan(first === SHORT ? -1 : 2);
+  });
+
+  it('spread the arms in the way of a dribbler, and change them over when the dribbler stops', () => {
+    let narrow = Infinity;
+    let late = Infinity;
+    let nearest = Infinity;
+    for (const way of [-1, 1])
+      for (const gap of [1.1, 1.5]) {
+        const game = liveGame({ seed: 4, offense: 1, me: [-way * 2, 6.2 - gap], foe: [-way * 2, 6.2] });
+        let wide = 0;
+        let high = 0;
+        film(
+          game,
+          2.4,
+          [(t) => ({ shoot: t > 0.2, moveX: t < 1 ? way : t > 1.6 ? -way : 0 }), (t) => ({ moveX: t < 1 ? way : t > 1.6 ? -way : 0, crossover: (t > 0.65 && t < 0.7) || (t > 1.9 && t < 1.95) })],
+          ([me, foe], view) => {
+            const v = view.players[0];
+            const palms = SIDES.map((side) => me.palm(side));
+            const up = v.hands === 1 && v.action === 'free';
+            wide = up && v.high === 0 ? wide + 1 / FPS : 0;
+            high = up && v.high === 1 ? high + 1 / FPS : 0;
+            const apart = palms[0].distanceTo(palms[1]);
+            if (wide > 0.1) narrow = Math.min(narrow, apart);
+            if (high > 0.1) late = Math.min(late, Math.max(...palms.map((palm) => palm.y)) - me.at(BONE.head, -0.1).y);
+            if (up) for (const palm of palms) nearest = Math.min(nearest, palm.distanceTo(foe.at(BONE.head, -0.1)));
+          },
+        );
+      }
+    expect(narrow).toBeGreaterThan(1);
+    expect(late).toBeGreaterThan(0.25);
+    expect(nearest).toBeGreaterThan(0.16);
+  });
+
+  it('show the ball in front of the head in a fake, also off a run', () => {
+    let nearest = Infinity;
+    for (const run of [0, 0.5, 1])
+      for (const way of [-1, 1]) {
+        const game = liveGame({ seed: 5, me: [0, 9], foe: [6, 1] });
+        film(
+          game,
+          1.6,
+          [(t) => ({ moveZ: t < 0.8 ? -run : 0, moveX: t < 0.8 ? way * run * 0.4 : 0, shoot: t > 0.7 && t < 0.78 }), nothing],
+          ([me], view) => {
+            const v = view.players[0];
+            if (v.action !== 'fake') return;
+            const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+            nearest = Math.min(nearest, me.at(BONE.head, -0.11).distanceTo(ball));
+          },
+        );
+      }
+    expect(nearest).toBeLessThan(1);
+    // The radius of the ball, and of a head from the front.
+    expect(nearest).toBeGreaterThan(0.2);
+  });
+
   it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
     const seen = new Set<string>();
-    for (const look of ['you', 'tymko', 'marko', 'lesia', 'zlata', 'ostap'] as const) {
+    for (const look of ['you', 'tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const) {
       const handle = look === 'you' ? 'calm' : OPPONENT[look].handle;
       HANDLES[handle].routines.forEach((routine, i) => {
         for (const jog of [0, 0.5]) {
@@ -485,7 +579,7 @@ describe.each([
     expect(nearest).toBeGreaterThan(0.2);
   });
 
-  it.each(['marko', 'lesia', 'zlata', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
+  it.each(['vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
     const game = new Game({ seed: 3, firstBall: 0, bodies: first === USUAL_BODY ? [BODIES.you, BODIES[level]] : [first, second] });
     const me = new ScriptedPlayer(0, 5);
     const foe = new Opponent(1, level, 6);

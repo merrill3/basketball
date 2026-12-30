@@ -155,27 +155,55 @@ const sideBare =
   (column: number): number =>
     column === 2 || column === 7 ? outfit.skin : outfit.shirt;
 
+/** Bars from left to right and from bottom to top, as shares of the height. */
+type Bar = readonly [left: number, right: number, bottom: number, top: number];
+type Point = readonly [x: number, y: number];
+
+/** What a digit is made of, seen from behind: upright and level bars, and slanted pieces with four corners. In meters from its middle, and its height. */
+const DIGITS: Record<string, { bars: readonly Bar[]; slants: readonly (readonly [Point, Point, Point, Point])[] }> = {
+  1: {
+    bars: [[-0.021, 0.021, 0, 1]],
+    slants: [[[-0.021, 1], [-0.021, 0.774], [-0.0525, 0.661], [-0.0525, 0.843]]],
+  },
+  4: {
+    bars: [[0.012, 0.05, 0, 1], [-0.068, 0.012, 0.24, 0.4], [0.05, 0.072, 0.24, 0.4]],
+    slants: [[[-0.068, 0.4], [-0.024, 0.4], [0.012, 0.76], [0.012, 1]]],
+  },
+};
+
 /** The number on the back, as strokes that lie on the cloth. */
 function number(sculpt: Sculpt, text: string, paint: number, surface: readonly Corner[][]): void {
-  const [top, bottom, width, gap] = [1.5, 1.27, 0.042, 0.108];
+  const [top, bottom, gap] = [1.5, 1.27, 0.108];
   const toward = new Vector3(0, 0, 1);
   const heights = sculpt.fine ? [1.285, 1.3, 1.315, 1.33, 1.345, 1.36, 1.375, 1.39, 1.405, 1.42, 1.435, 1.45, 1.465, 1.485] : surface.map((r) => r[BACK].y);
-  const levels = [bottom, ...heights.filter((y) => y > bottom + 0.01 && y < top - 0.01), top];
+  const at = (share: number): number => bottom + (top - bottom) * share;
   text.split('').forEach((digit, i) => {
-    if (digit !== '1') throw new Error(`no strokes for the digit ${digit}`);
-    const x = (i - (text.length - 1) / 2) * gap + 0.008;
+    const x = (i - (text.length - 1) / 2) * gap + (text.length > 1 ? 0.008 : 0);
     const on = (dx: number, y: number): Corner =>
       sculpt.fine ? lay(surface, x + dx, y, 0.005, toward) : onBack(surface, x + dx, y, 0.007);
-    for (let l = 0; l + 1 < levels.length; l++) {
-      const [y0, y1] = [levels[l], levels[l + 1]];
-      const parts = sculpt.fine ? 3 : 1;
-      for (let p = 0; p < parts; p++) {
-        const [x0, x1] = [(p / parts - 0.5) * width, ((p + 1) / parts - 0.5) * width];
-        sculpt.patch([on(x0, y0), on(x1, y0), on(x1, y1), on(x0, y1)], paint, toward);
+    const { bars, slants } = DIGITS[digit];
+    for (const [left, right, low, high] of bars) {
+      const [from, to] = [at(low), at(high)];
+      const levels = [from, ...heights.filter((y) => y > from + 0.01 && y < to - 0.01), to];
+      const parts = sculpt.fine ? Math.max(2, Math.round((right - left) / 0.014)) : 1;
+      for (let l = 0; l + 1 < levels.length; l++) {
+        const [y0, y1] = [levels[l], levels[l + 1]];
+        for (let p = 0; p < parts; p++) {
+          const [x0, x1] = [left + ((right - left) * p) / parts, left + ((right - left) * (p + 1)) / parts];
+          sculpt.patch([on(x0, y0), on(x1, y0), on(x1, y1), on(x0, y1)], paint, toward);
+        }
       }
     }
-    // Seen from behind, the flag of the 1 points left.
-    sculpt.patch([on(-width / 2, top), on(-width / 2, top - 0.052), on(-width * 1.25, top - 0.078), on(-width * 1.25, top - 0.036)], paint, toward);
+    for (const corners of slants) {
+      // Cut into strips, so that it follows the round of the back.
+      const [a, b, c, d] = corners;
+      const strips = sculpt.fine ? 4 : 1;
+      const mix = (p: Point, q: Point, t: number): Corner => on(p[0] + (q[0] - p[0]) * t, at(p[1] + (q[1] - p[1]) * t));
+      for (let k = 0; k < strips; k++) {
+        const [t0, t1] = [k / strips, (k + 1) / strips];
+        sculpt.patch([mix(a, d, t0), mix(b, c, t0), mix(b, c, t1), mix(a, d, t1)], paint, toward);
+      }
+    }
   });
 }
 

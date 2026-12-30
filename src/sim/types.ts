@@ -59,7 +59,7 @@ export type HandMove = 'cross' | 'spin' | 'stepBack' | 'hesitation' | 'shoulder'
 
 export type ShotKind = 'jumper' | 'layup' | 'dunk';
 /** What a press near the hoop turns into. The stick decides, as with the moves of the hands. */
-export type Finish = 'layup' | 'floater' | 'euro' | 'reverse';
+export type Finish = 'layup' | 'floater' | 'euro' | 'reverse' | 'hook';
 export type Timing = 'early' | 'perfect' | 'late';
 export type Pressure = 'open' | 'contested' | 'smothered';
 
@@ -99,10 +99,10 @@ export interface ShotAttempt {
 
 /**
  * Ways to finish: a jump shot, an overhand layup, a finger roll, off both feet with both hands;
- * a floater, a layup out of a euro step, one from the far side of the ring; a dunk with one hand, with two, a windmill,
+ * a floater, a layup out of a euro step, one from the far side of the ring, a hook over the shoulder; a dunk with one hand, with two, a windmill,
  * one from far behind the head, one with the back to the ring, and one after a full turn.
  */
-export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'floater' | 'euro' | 'reverse' | 'one' | 'two' | 'mill' | Trick;
+export type Form = 'jumper' | 'lay' | 'roll' | 'power' | 'floater' | 'euro' | 'reverse' | 'hook' | 'one' | 'two' | 'mill' | Trick;
 
 /** Dunks that the stick asks for. */
 export type Trick = 'tomahawk' | 'behind' | 'around';
@@ -259,6 +259,28 @@ export interface PlayerState {
   /** The other player's body was touching this one less than this long ago, while above 0. */
   touched: number;
   held: { shoot: boolean; steal: boolean; crossover: boolean };
+  /** 0..1: how far a defender's hands are up. They stay up through the jump that follows. */
+  hands: number;
+  /** 0..1: where a defender's arms go: 0 low and out to both sides against a drive, 1 high against a shot. */
+  high: number;
+  /** 0..1: how much a defender's wide arm is in the way of this dribbler right now. */
+  hindered: number;
+  /** Seconds that a defender's arms still miss after a crossover on the beat. */
+  armsMiss: number;
+  /** Jump is held for that, for how many seconds, and how many are left in which having let go of it still becomes a jump. */
+  raising: boolean;
+  raisedFor: number;
+  /** Has the back to the defender and backs them down. 0..1: how far the body has turned for that. */
+  posting: boolean;
+  post: number;
+  /** Seconds that they have leaned on the defender, and since there was somebody to lean on. */
+  leaned: number;
+  unheld: number;
+  /** Off balance because the defender stepped away from under them: on the way down backwards, with the ball in one hand. */
+  sits: boolean;
+  /** Radians that this spin turns the body. */
+  spinBy: number;
+  letGoFor: number;
 }
 
 /** A shot in the air. */
@@ -352,7 +374,7 @@ export type GameEvent =
   | { type: 'miss'; player: PlayerId; why: Missed }
   /** Got a hand on the dribble, but the dribbler held on to it. */
   | { type: 'touch'; player: PlayerId }
-  | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder'; length: number }
+  | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder' | 'chair'; length: number }
   /** `caught`: 0..1, how much the other one was on the wrong foot, because it came on the beat. */
   | { type: 'crossover'; player: PlayerId; side: 1 | -1; caught: number }
   /** A spin, a step back or a hesitation has begun. */

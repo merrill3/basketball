@@ -10,6 +10,8 @@ export interface Sock {
   top: number;
   /** Rings around the cuff in a second color. */
   stripes?: { color: number; count: number };
+  /** How far the cloth stands off the leg, in meters. */
+  loose?: number;
 }
 
 export interface Outfit {
@@ -39,7 +41,9 @@ export interface Outfit {
 
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'shaved';
+  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'knot' | 'shaved';
+  /** Full, over the upper lip, in the color of the hair. */
+  mustache?: boolean;
 
   shirt: number;
   shirtDark: number;
@@ -163,6 +167,38 @@ export const OUTFITS: Record<Look, Outfit> = {
     shoes: { upper: 0x3b3431, sole: 0xd9ccb2, accent: 0xd9ccb2 },
   },
 
+  // Vasyl: the old club jersey, thin on top, and a sweatband on the hand that matters.
+  vasyl: {
+    fine: true,
+    limbs: 1.04,
+    trunk: 1.07,
+    belly: 1.27,
+    neck: 1.06,
+    muscle: 0.8,
+    jaw: 1.06,
+    eyes: 0.88,
+    brows: 1.6,
+    lips: 0.8,
+    nose: 1.3,
+    skin: 0xcb9478,
+    hair: 0xb5aea3,
+    hairstyle: 'ring',
+    mustache: true,
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'tank',
+    number: '4',
+    sleeves: [{ color: CHALK, from: 0.475 }, null],
+    shorts: PALETTE.foeDark,
+    shortsCut: 0.82,
+    shortsStripe: CHALK,
+    socks: [
+      { color: CHALK, top: 0.3 },
+      { color: CHALK, top: 0.3 },
+    ],
+    shoes: { upper: 0xb9ad99, sole: 0x6d5a4b, accent: 0x6d5a4b },
+  },
   // Marko: small and all legs, in tights, with the hair standing up as high as it goes.
   marko: {
     fine: true,
@@ -261,6 +297,71 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
     ],
     shoes: { upper: 0x2f3438, sole: CHALK, accent: PALETTE.foe },
+  },
+
+  // Halyna: straight from the last round of the day, in the road vest and the gloves for the trolley ropes.
+  halyna: {
+    fine: true,
+    limbs: 1.13,
+    trunk: 1.1,
+    belly: 1.14,
+    neck: 0.98,
+    muscle: 0.6,
+    bust: true,
+    jaw: 1,
+    eyes: 1.08,
+    brows: 0.8,
+    lips: 1.1,
+    nose: 1,
+    skin: 0xdcab8e,
+    hair: 0x8d8379,
+    hairstyle: 'crop',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'tee',
+    sleeves: [null, null],
+    shorts: 0x3a4148,
+    shortsStripe: CHALK,
+    socks: [
+      { color: 0x3a4148, top: 0.3 },
+      { color: 0x3a4148, top: 0.3 },
+    ],
+    shoes: { upper: 0x3b3431, sole: 0x8d8272, accent: CHALK },
+  },
+
+  // Ihor: long sleeves and long trousers, as in front of a goal, the number one, and the hair in a knot out of the way.
+  ihor: {
+    fine: true,
+    limbs: 0.91,
+    trunk: 0.93,
+    belly: 0.98,
+    neck: 0.96,
+    muscle: 0.65,
+    jaw: 0.98,
+    eyes: 1,
+    brows: 1.1,
+    lips: 0.95,
+    nose: 1.2,
+    skin: 0xe3b699,
+    hair: 0x8c4a26,
+    hairstyle: 'knot',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'jersey',
+    number: '1',
+    sleeves: [
+      { color: PALETTE.foeDark, from: -0.05 },
+      { color: PALETTE.foeDark, from: -0.05 },
+    ],
+    shorts: 0x5b574f,
+    shortsStripe: 0x5b574f,
+    socks: [
+      { color: 0x5b574f, top: 0.66, loose: 0.017 },
+      { color: 0x5b574f, top: 0.66, loose: 0.017 },
+    ],
+    shoes: { upper: PALETTE.foeDark, sole: 0xb08a5c, accent: CHALK },
   },
 
   // Ostap: a wall with a beard.

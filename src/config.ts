@@ -294,6 +294,8 @@ export interface Build {
   /** How well they look after the ball, and how quick their hands are at somebody else's. */
   handling: number;
   hands: number;
+  /** Plays with the back to the basket: see POST. */
+  posts?: true;
 }
 
 /** The numbers above in MOVE, and those in JUMP, BLOCK and so on, are those of a player of this size. */
@@ -550,6 +552,11 @@ export const FINISH = {
   contestError: 0.22,
   /** How far from the middle of the ring the body is at the top of a layup and of a dunk. */
   layupGap: 0.72,
+  /**
+   * With the ball still in the hand nobody flies nearer to it than this, because from there the ball meets the ring from below.
+   * The way in ends over this many seconds.
+   */
+  layupLeast: { gap: 0.6, ease: 0.05 },
   dunkGap: 0.47,
   /** How far in front of the body a dunker still gets the ball down. Kept farther out, the ball meets the ring. */
   dunkReach: 0.78,
@@ -650,6 +657,79 @@ export const FLOATER = {
   contestError: 0.17,
 };
 
+/**
+ * With the back to the basket: see src/sim/post.ts. Only for those whose build says `posts`: nobody
+ * yet, how people play comes later. Distances to the defender are
+ * between the two bodies, not between their middles.
+ */
+export const POST = {
+  /** It begins with a push into a defender this near, straight ahead (cosine), no faster than this, between these distances from the hoop. */
+  near: 0.42,
+  ahead: 0.7,
+  fast: 2.7,
+  from: 7.6,
+  until: 0.9,
+  /** And it lasts until they are farther away than this, or no longer in between. */
+  keeps: 0.85,
+  aheadKeeps: 0.25,
+  /** Seconds to turn the back to them, and to come around again. */
+  turnIn: 0.34,
+  turnOut: 0.24,
+  /** So far around from the hoop the body ends up, in degrees: the shoulder leads, and the ball is on the far side. */
+  turn: 148,
+  /** Share of a run that is left with the back ahead. */
+  speed: 0.46,
+  /** Where the ball bounces, seen from the body. */
+  forward: 0.3,
+  side: 0.36,
+  /**
+   * Meters per second that a push gains against somebody of the same strength, as the ball goes down, and the share of
+   * it between two bounces. Somebody who pushes back, or stands with set feet, gives less.
+   */
+  gains: 1.15,
+  between: 0.2,
+  against: 0.42,
+  set: 0.5,
+  /**
+   * Pulling the chair: after leaning for this long, with nobody there for so many seconds and that one moving off at this
+   * speed, whoever still pushes falls. Seconds until they stand again, and their speed on the way down.
+   */
+  leansAfter: 0.4,
+  notices: 0.07,
+  forgets: 0.3,
+  pulled: 1,
+  falls: 0.9,
+  fallSpeed: 1.7,
+  /** Down there by this share of the time, and on the way up again from this one on. The ball bounces low and beside the legs. */
+  downBy: 0.28,
+  upFrom: 0.6,
+  sitHeight: 0.5,
+  sitForward: 0.16,
+  sitSide: 0.54,
+};
+
+/** Over the shoulder, side-on, with the arm that is farther from the defender. Only out of a back to the basket. */
+export const HOOK = {
+  range: [0.9, 3.7] as [number, number],
+  /** Seconds for the step into it, a small jump, and the share of the speed that is left. */
+  bend: 0.3,
+  jumpSpeed: 2.3,
+  carry: 0.35,
+  /** So far around from the hoop the body stays, in degrees. */
+  turn: 82,
+  /** Peak above the rim. */
+  arc: 0.95,
+  arcPerMeter: 0.1,
+  /** Harder than a layup, easier than a floater: it is all they ever practice. */
+  perfectWindow: 0.06,
+  baseError: 0.03,
+  errorPerMeter: 0.016,
+  timingDrift: 1.5,
+  contestError: 0.19,
+  /** The shoulder keeps this much of a hand away that comes from the hoop, and nothing of one from the side of the ball. */
+  shield: 0.45,
+};
+
 export const EURO = {
   /** Nearest and farthest from the hoop. Closer in there is no room for two steps, and they end in the defender's arms. */
   range: [3.4, 4.4] as [number, number],
@@ -746,6 +826,8 @@ export const HAND_MOVES = {
 
 /** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
 export const SPIN = {
+  /** Whoever looks at the hoop to begin with turns all the way around. With the back turned already it is only the rest of the way, if that is more than this many degrees. */
+  wholeTurn: 100,
   /** Farther away than this it is a crossover. Once the button says Spin it keeps its word for this much longer, in meters. */
   range: 1.75,
   keep: 0.2,
@@ -875,6 +957,39 @@ export const BLOCK = {
   follow: 0.4,
 };
 
+/**
+ * Jump held on defense, while the other one has the ball and is not going up: hands up, knees loaded. Letting go
+ * while they go up is a jump without the bend of the knees. Letting go of nothing only takes the hands down.
+ */
+export const HANDS_UP = {
+  /** Seconds until the hands are all the way up, and until they are down again. */
+  rise: 0.18,
+  fall: 0.14,
+  /** Top speed on guard, as a share of a run, with the arms high and with the arms wide. Nobody sprints like that. */
+  speed: 0.7,
+  speedWide: 1,
+  /**
+   * Wide arms in the way of a dribbler who goes past or across: how near in meters, fading out over the second number, and
+   * the share of their speed it costs. Going back is free, and so are a spin and a shoulder. A crossover on the beat makes
+   * the arm miss for this many seconds; any other is shorter.
+   */
+  lane: { reach: 1.6, fade: 0.35, slow: 0.35, missed: 0.6 },
+  /** Share of the pressure on a shot that counts with raised hands and feet on the ground: see CONTEST.standing. */
+  standing: 0.74,
+  /** Share of the bend of the knees that is left for the jump, see JUMP.gather: the push toward the ball still takes a moment. */
+  bend: 0.4,
+  /** A press shorter than this, in seconds, is a tap: a plain jump, whatever the other one does. */
+  tap: 0.16,
+  /** Let go this many seconds before they go up, and it still counts. */
+  early: 0.1,
+  /** Whoever lets go this soon after a fake began, in seconds, went for it: eyes and thumb come that much later. */
+  fooled: 0.5,
+  /** Seconds the arms take from wide and low to high, or back. */
+  change: 0.25,
+  /** They go high for a dribbler slower than this, in m/s, and stay there until that one is faster than the second. */
+  highFor: [1.4, 2.2],
+};
+
 /** The ring under you and the Jump button turn white when a jump at their shot would get there. */
 export const CALL = {
   /** Seconds that a quick thumb needs. The bend of the knees comes on top of it: see JUMP.gather. */
@@ -937,7 +1052,7 @@ export const FLAIR = {
   forget: 24,
 };
 
-export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly' | 'springy';
+export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly' | 'springy' | 'thrifty' | 'lanky' | 'steady';
 
 /**
  * How somebody plays with the ball: what follows what, how many plain bounces there are in between, and how long and how high
@@ -982,6 +1097,21 @@ export const HANDLES: Record<HandleName, Handle> = {
   springy: {
     routines: [['high', 'between'], ['pound', 'high'], ['high', 'behind', 'behind'], ['high', 'inOut'], ['front', 'pound', 'high']],
     rest: [1, 3], pace: 0.92, height: 1.1, shoots: 1,
+  },
+  /** Nothing that does not have to be: long stretches of plain, low bounces, and then one old trick. With the left hand. */
+  thrifty: {
+    routines: [['pound'], ['inOut'], ['behind'], ['pound', 'inOut'], ['front']],
+    rest: [3, 6], pace: 1.08, height: 0.92, shoots: -1,
+  },
+  /** The floor is far away: slow bounces, way up high, and never in between those legs. */
+  lanky: {
+    routines: [['high'], ['behind'], ['high', 'behind'], ['inOut'], ['high', 'high']],
+    rest: [3, 5], pace: 1.12, height: 1.04, shoots: 1,
+  },
+  /** Like the tick of an indicator: one hard bounce like the other, and changing lanes only when it has to be. */
+  steady: {
+    routines: [['pound', 'pound'], ['pound'], ['front'], ['pound', 'pound', 'front']],
+    rest: [2, 4], pace: 1.02, height: 0.94, shoots: 1,
   },
 };
 
@@ -1123,7 +1253,7 @@ export const RULES = {
 /* Opponent                                                            */
 /* ------------------------------------------------------------------ */
 
-export type PersonId = 'tymko' | 'marko' | 'lesia' | 'zlata' | 'ostap';
+export type PersonId = 'tymko' | 'vasyl' | 'marko' | 'lesia' | 'zlata' | 'halyna' | 'ihor' | 'ostap';
 /** Everybody who can stand across from you: the neighbors, and the dummy you practice against. */
 export type Rival = PersonId | 'bot';
 
@@ -1174,6 +1304,8 @@ export interface OpponentTuning {
   /** How often a dunk is each of the ones for show. */
   tricks: Record<'tomahawk' | 'behind' | 'around', number>;
   /** Met by a defender on the way to the hoop: chance of a floater over them, a euro step around them, and along the baseline a reverse. */
+  /** Chance that a way to the hoop with somebody on it is taken in reverse, with the back to them. Only for a build that `posts`. */
+  postsUp: number;
   floaterChance: number;
   euroChance: number;
   reverseChance: number;
@@ -1185,13 +1317,20 @@ export interface OpponentTuning {
   fakeRead: number;
   /** Chance to see through the first step of a euro step, and to go up only with the second. */
   stepRead: number;
-  /** Chance that it fakes first, with you right in front of its shot. */
+  /** Chance that it fakes first, with you in front of its shot, and how near you have to be for that. */
   fakeShare: number;
+  fakesFrom: number;
   /** Chance that it uses its shoulder when it gets to you on a drive, and that it sets its feet when you come at it. */
   shoulderChance: number;
   braceChance: number;
+  /** How much rather it goes past you on the side of the hand it shoots with, 0 not at all to 1. */
+  strongSide: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
+  /** It would rather not go farther out than this from the hoop to guard somebody, in meters. More than the court is long: it goes anywhere. */
+  staysWithin: number;
+  /** How much more a shot from far out seems worth to it than it is, 0 not at all. A sure basket from inside is 1. */
+  longShots: number;
   /**
    * How much it learns from what you keep doing, 0 to 1: closer to shooters, looser on drivers,
    * harder to fool with a second crossover.
@@ -1223,6 +1362,8 @@ export const TACTICS = {
   farFrom: 8.3,
   /** It gives up to this much less room to someone who only shoots from outside, once it has learned that. */
   crowdShooter: 0.6,
+  /** Somebody who stays near the hoop comes out this much farther, in meters, once it has learned that you only shoot from outside. */
+  comesOut: 4,
   /** It jumps at a shot that is this close: a jump shot, and a layup or dunk. */
   jumpAtShot: 1.75,
   jumpAtFinish: 1.9,
@@ -1284,6 +1425,22 @@ export const TACTICS = {
   watchTime: [0.35, 0.8] as [number, number],
   /** It sets its feet for this long, and leans in for a shoulder for at most this long. */
   braceTime: [0.65, 0.9] as [number, number],
+  /**
+   * With the back to somebody: shortest and longest time of backing them down before the shot, nearer than this to the hoop
+   * it goes up at once, and it slows down to turn around this far from them. The legs push for so long at a time and rest
+   * for so long, if it takes care. In seconds and meters.
+   */
+  backsFor: [1.6, 3.4] as [number, number],
+  hookFrom: 2,
+  /** With enough time left it goes on until it is this near. */
+  hookWithin: 2.9,
+  /** Nearer than this there is no room left to spin around them. */
+  spinFrom: 2.5,
+  /** Whoever plays like that does not even throw from farther out by mistake, in meters. */
+  closeOnly: 5,
+  backsInto: 2.1,
+  pushesFor: [0.4, 0.8] as [number, number],
+  restsFor: [0.25, 0.45] as [number, number],
   /** Whoever moves past set feet at this speed is no longer pushing: the bracing ends. */
   turnedOff: 1.2,
   leanTime: 0.5,
@@ -1306,6 +1463,8 @@ export const TACTICS = {
   finishThumb: [0.02, 0.08] as [number, number],
   /** It only shows off a crossover with more stamina than this. */
   showStamina: 40,
+  /** On guard against a dribbler this near and this close to the hoop, so often, for as long as it is the one nearer to the hoop. */
+  handsUp: { near: 1.6, range: 7.2, chance: 0.25 },
   /** Time it takes to swing the stick around to a new direction. */
   stickTime: 0.045,
 };
@@ -1320,12 +1479,18 @@ export const BUILDS: Record<Who, Build> = {
   bot: USUAL,
   /** All arms and legs, and nothing to push with yet. */
   tymko: { height: 1.86, mass: 68, arms: 1.02, spring: 0.45, quick: 0.5, strength: 0.2, engine: 0.45, handling: 0.6, hands: 0.5 },
+  /** Played here before the others were born. The legs are gone, the hands and the shoulders are not. */
+  vasyl: { height: 1.88, mass: 94, arms: 1, spring: 0.12, quick: 0.25, strength: 0.75, engine: 0.3, handling: 0.95, hands: 0.65 },
   /** The smallest of all, on springs: more than the scale has room for. Real dunkers of this height leave the ground like that. */
   marko: { height: 1.7, mass: 69, arms: 1.06, spring: 1.15, quick: 0.75, strength: 0.45, engine: 0.4, handling: 0.65, hands: 0.5 },
   /** Not tall, and gone before you have turned. The ring is out of reach, even on the run. */
   lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85, hands: 0.5 },
   /** All engine: never tired, first to every ball, and hands that find it. Not much of a jump, and the ring is out of reach. */
   zlata: { height: 1.76, mass: 69, arms: 1.03, spring: 0.3, quick: 0.9, strength: 0.5, engine: 1, handling: 0.75, hands: 1 },
+  /** Kept goal in handball before the knees grew tired of the hall floor. All reach and no hurry: hardly a jump, slow to turn, and still the highest hands around. */
+  ihor: { height: 2.08, mass: 92, arms: 1.02, spring: 0.15, quick: 0.22, strength: 0.25, engine: 0.45, handling: 0.45, hands: 0.45 },
+  /** Forty years of steering a trolleybus with the shoulders. Hardly leaves the ground, and nobody stays where Halyna wants to park. */
+  halyna: { height: 1.78, mass: 95, arms: 1.04, spring: 0.15, quick: 0.4, strength: 0.95, engine: 0.55, handling: 0.6, hands: 0.4 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
   ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7, hands: 0.5 },
 };
@@ -1335,7 +1500,7 @@ export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
 
 /** The level on which everybody plays exactly as written in OPPONENT. */
-export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', marko: 'medium', lesia: 'medium', zlata: 'medium', ostap: 'hard' };
+export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', vasyl: 'medium', marko: 'medium', lesia: 'medium', zlata: 'medium', halyna: 'medium', ihor: 'medium', ostap: 'hard' };
 
 /**
  * What a level is: the usual skill on easy, medium and hard. src/levels.ts moves everybody along these,
@@ -1370,7 +1535,7 @@ export const LADDER = {
     pathRead: [0.6, 0.82, 0.9],
   },
   /** An eye for somebody who goes up to shoot, in seconds. It is what Ostap lives from, so it hardly fades when they play easier. */
-  shotEye: { tymko: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
+  shotEye: { tymko: [0.05, 0, 0], vasyl: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], halyna: [0.05, 0, 0], ihor: [0.1, 0.02, 0], ostap: [0.14, 0.035, 0] },
   /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;
@@ -1400,6 +1565,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     hesitationChance: 0,
     layupShare: 1,
     tricks: { tomahawk: 0, behind: 0, around: 0 },
+    postsUp: 0,
     floaterChance: 0,
     euroChance: 0,
     reverseChance: 0,
@@ -1408,9 +1574,13 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0,
     stepRead: 0,
     fakeShare: 0,
+    fakesFrom: 1.75,
     shoulderChance: 0,
     braceChance: 0,
+    strongSide: 0,
     sag: 0.9,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0,
     reboundRead: 0.3,
     pathRead: 0.4,
@@ -1438,6 +1608,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     hesitationChance: 0.6,
     layupShare: 0.7,
     tricks: { tomahawk: 0.05, behind: 0.5, around: 0.15 },
+    postsUp: 0,
     floaterChance: 0.2,
     euroChance: 0.25,
     reverseChance: 0.3,
@@ -1446,12 +1617,59 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.2,
     stepRead: 0.05,
     fakeShare: 0,
+    fakesFrom: 1.75,
     shoulderChance: 0.15,
     braceChance: 0.1,
+    strongSide: 0,
     sag: 0.65,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.15,
     reboundRead: 0.5,
     pathRead: 0.72,
+  },
+  vasyl: {
+    handle: 'thrifty',
+    reaction: 0.25,
+    anticipation: 0.6,
+    timingSpread: 0.034,
+    thinkTime: 0.32,
+    patience: [1, 2.4],
+    mistakeChance: 0.13,
+    biteChance: 0.3,
+    shotEye: 0,
+    contestChance: 0.78,
+    jumpDelay: [0.02, 0.13],
+    stealRate: 2.6,
+    stealPatience: 0.93,
+    chanceRead: 0.75,
+    crossoverChance: 0.3,
+    showChance: 0.1,
+    onBeat: 0.12,
+    spinChance: 0.05,
+    stepBackChance: 0.25,
+    hesitationChance: 0.6,
+    layupShare: 1,
+    tricks: { tomahawk: 0, behind: 0, around: 0 },
+    postsUp: 0,
+    floaterChance: 0.65,
+    euroChance: 0.15,
+    reverseChance: 0.25,
+    openingRead: 0.75,
+    finishRead: 0.85,
+    fakeRead: 0.75,
+    stepRead: 0.45,
+    fakeShare: 0.5,
+    fakesFrom: 2.8,
+    shoulderChance: 0.45,
+    braceChance: 0.5,
+    strongSide: 0.8,
+    sag: 0.3,
+    staysWithin: 20,
+    longShots: 0,
+    learning: 0.75,
+    reboundRead: 0.9,
+    pathRead: 0.95,
   },
   marko: {
     handle: 'springy',
@@ -1476,6 +1694,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     hesitationChance: 0.65,
     layupShare: 0.1,
     tricks: { tomahawk: 0.35, behind: 0.3, around: 0.3 },
+    postsUp: 0,
     floaterChance: 0.15,
     euroChance: 0.3,
     reverseChance: 0.4,
@@ -1484,9 +1703,13 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.35,
     stepRead: 0.25,
     fakeShare: 0.1,
+    fakesFrom: 1.75,
     shoulderChance: 0.1,
     braceChance: 0.25,
+    strongSide: 0,
     sag: 0.2,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.5,
     reboundRead: 0.9,
     pathRead: 0.9,
@@ -1514,6 +1737,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     hesitationChance: 0.2,
     layupShare: 1,
     tricks: { tomahawk: 0, behind: 0, around: 0 },
+    postsUp: 0,
     floaterChance: 0.6,
     euroChance: 0.45,
     reverseChance: 0.6,
@@ -1522,9 +1746,13 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.58,
     stepRead: 0.3,
     fakeShare: 0.12,
+    fakesFrom: 1.75,
     shoulderChance: 0.25,
     braceChance: 0.28,
+    strongSide: 0,
     sag: 0.15,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.6,
     reboundRead: 0.86,
     pathRead: 0.9,
@@ -1552,6 +1780,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     hesitationChance: 0.5,
     layupShare: 1,
     tricks: { tomahawk: 0, behind: 0, around: 0 },
+    postsUp: 0,
     floaterChance: 0.35,
     euroChance: 0.7,
     reverseChance: 0.75,
@@ -1560,12 +1789,102 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.45,
     stepRead: 0.3,
     fakeShare: 0.1,
+    fakesFrom: 1.75,
     shoulderChance: 0.1,
     braceChance: 0.2,
+    strongSide: 0,
     sag: 0.12,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.5,
     reboundRead: 0.85,
     pathRead: 0.95,
+  },
+  halyna: {
+    handle: 'steady',
+    reaction: 0.202,
+    anticipation: 0.8,
+    timingSpread: 0.045,
+    thinkTime: 0.26,
+    patience: [0.4, 1.3],
+    mistakeChance: 0.1,
+    biteChance: 0.4,
+    shotEye: 0,
+    contestChance: 0.85,
+    jumpDelay: [0.14, 0.28],
+    stealRate: 1.8,
+    stealPatience: 0.9,
+    chanceRead: 0.5,
+    crossoverChance: 0.2,
+    showChance: 0.1,
+    onBeat: 0.05,
+    spinChance: 0.3,
+    stepBackChance: 0,
+    hesitationChance: 0.05,
+    layupShare: 1,
+    tricks: { tomahawk: 0, behind: 0, around: 0 },
+    postsUp: 0.85,
+    floaterChance: 0.1,
+    euroChance: 0.1,
+    reverseChance: 0.3,
+    openingRead: 0.7,
+    finishRead: 0.7,
+    fakeRead: 0.55,
+    stepRead: 0.35,
+    fakeShare: 0.08,
+    fakesFrom: 1.75,
+    shoulderChance: 0.2,
+    braceChance: 0.5,
+    strongSide: 0,
+    sag: 0.4,
+    staysWithin: 20,
+    longShots: -0.3,
+    learning: 0.5,
+    reboundRead: 0.85,
+    pathRead: 0.72,
+  },
+  ihor: {
+    handle: 'lanky',
+    reaction: 0.21,
+    anticipation: 0.5,
+    timingSpread: 0.125,
+    thinkTime: 0.3,
+    patience: [0.8, 2.1],
+    mistakeChance: 0.26,
+    biteChance: 0.35,
+    shotEye: 0.02,
+    contestChance: 0.5,
+    jumpDelay: [0.17, 0.32],
+    stealRate: 0.7,
+    stealPatience: 0.92,
+    chanceRead: 0.1,
+    crossoverChance: 0.3,
+    showChance: 0.2,
+    onBeat: 0.1,
+    spinChance: 0.12,
+    stepBackChance: 0.05,
+    hesitationChance: 0.3,
+    layupShare: 0.55,
+    tricks: { tomahawk: 0.1, behind: 0, around: 0.1 },
+    postsUp: 0,
+    floaterChance: 0.45,
+    euroChance: 0.5,
+    reverseChance: 0.45,
+    openingRead: 0.55,
+    finishRead: 0.8,
+    fakeRead: 0.4,
+    stepRead: 0.45,
+    fakeShare: 0.1,
+    fakesFrom: 1.75,
+    shoulderChance: 0.05,
+    braceChance: 0.1,
+    strongSide: 0,
+    sag: 0.15,
+    staysWithin: 3.3,
+    longShots: 0.35,
+    learning: 0.35,
+    reboundRead: 0.35,
+    pathRead: 0.62,
   },
   ostap: {
     handle: 'heavy',
@@ -1590,6 +1909,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     hesitationChance: 0.25,
     layupShare: 0.15,
     tricks: { tomahawk: 0.5, behind: 0.05, around: 0.05 },
+    postsUp: 0,
     floaterChance: 0.25,
     euroChance: 0.6,
     reverseChance: 0.5,
@@ -1598,9 +1918,13 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.65,
     stepRead: 0.5,
     fakeShare: 0.22,
+    fakesFrom: 1.75,
     shoulderChance: 0.3,
     braceChance: 0.42,
+    strongSide: 0,
     sag: 0.08,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.6,
     reboundRead: 0.7,
     pathRead: 0.75,

@@ -33,7 +33,7 @@ function contested(seed: number, late: number, from: Spot = [0, 5], gap = 0.95):
   return { game, seen };
 }
 
-/** Player 0 shoots half a second in, and player 1 jumps `late` seconds after that, or before it. */
+/** Player 0 shoots half a second in, and player 1 taps Jump `late` seconds after that, or before it. */
 function jumpedAt(seed: number, late: number): GameEvent[] {
   const game = liveGame({ seed, me: [0, 5], foe: [0, 4.05] });
   const shoot = shootWith(0);
@@ -41,7 +41,7 @@ function jumpedAt(seed: number, late: number): GameEvent[] {
     game,
     2,
     (g, i) => (i * STEP >= 0.5 ? shoot(g, i) : {}),
-    (_, i) => ({ shoot: i * STEP >= 0.5 + late && i * STEP < 0.7 + late }),
+    (_, i) => ({ shoot: i * STEP >= 0.5 + late && i * STEP < 0.52 + late }),
     (_, s) => has(s, 'block') || has(s, 'shot'),
   );
 }
@@ -174,6 +174,34 @@ describe('a block', () => {
     }
     expect(blocks).toBeGreaterThan(100);
     expect(through).toBeLessThan(2);
+  });
+
+  it('does not send the ball through the blocker, who may be flying sideways', () => {
+    let blocks = 0;
+    let through = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const game = liveGame({ seed, me: [-1.5, 5.8], foe: [-1.5, 4.5] });
+      const shoot = shootWith(0);
+      const seen = play(
+        game,
+        2,
+        (g, i) => (i * STEP < 0.8 ? { moveX: 1 } : shoot(g, i)),
+        (_, i) => ({ moveX: i * STEP < 0.8 ? 1 : 0, shoot: i * STEP > 0.3 && i * STEP < 0.82 }),
+        (_, s) => has(s, 'block'),
+      );
+      if (!has(seen, 'block')) continue;
+      blocks++;
+      const blocker = game.players[1];
+      let hit = false;
+      play(game, 0.6, undefined, undefined, ({ ball, players }) => {
+        const height = ball.pos.y - blocker.pos.y;
+        if (ball.pos.y > 0.2 && players[1].airborne) hit ||= flatDistance(ball.pos, blocker.pos) < 0.2 && height > 0.5 && height < MOVE.bodyHeight;
+        return hit || ball.owner !== null;
+      });
+      if (hit) through++;
+    }
+    expect(blocks).toBeGreaterThan(60);
+    expect(through).toBeLessThan(3);
   });
 
   it('is only possible while the ball is on its way up', () => {

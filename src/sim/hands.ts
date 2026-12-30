@@ -1,4 +1,4 @@
-import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, REVERSE, SHOT, SIM, SPIN, STEAL, STEP_BACK } from '../config.ts';
+import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, POST, REVERSE, SHOT, SIM, SPIN, STEAL, STEP_BACK } from '../config.ts';
 import { FENCE, RIM_CENTER } from './court.ts';
 import { beginBounce, onLegs, flourishHeight, flourishPhase, flourishRise, flourishSide, flourishTime } from './flair.ts';
 import { isHandMove, speedOf } from './movement.ts';
@@ -30,7 +30,7 @@ export const exposure = (p: PlayerState): number => exposureAt(p.dribblePhase);
 
 /** The ball is on the bounce, not held in the hands. */
 export const isDribbling = (p: PlayerState): boolean =>
-  !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'shoulder' || isHandMove(p));
+  !p.holding && !p.shot && !p.airborne && (p.action === 'free' || p.action === 'shoulder' || p.sits || isHandMove(p));
 
 /** How this bounce differs from an even one: 1 on the run and under pressure. */
 const rhythmOf = (p: PlayerState): number => {
@@ -75,6 +75,12 @@ function riseTo(p: PlayerState): number {
   return clamp(Math.sqrt((flourishHeight(p, p.coming) - BALL.radius) / (freeTop(p) - BALL.radius)), 0.75, 1.3);
 }
 
+/** 0..1: how far down on the ground somebody is who has lost what they leaned on. */
+export const sitting = (p: PlayerState): number => {
+  const t = p.actionTime / p.actionLength;
+  return p.sits ? smooth(t / POST.downBy) * (1 - smooth((t - POST.upFrom) / (1 - POST.upFrom))) : 0;
+};
+
 /** Height of the ball in the hand. A short bounce is a low one: it needs the time to get up there. */
 function dribbleTop(p: PlayerState): number {
   if (p.action === 'crossover') return onLegs(p, DRIBBLE.lowHeight);
@@ -90,7 +96,8 @@ function dribbleTop(p: PlayerState): number {
 function freeTop(p: PlayerState): number {
   const free = lerp(DRIBBLE.heightStanding, DRIBBLE.heightSprinting, clamp01(speedOf(p) / p.body.sprint));
   const top = lerp(free, DRIBBLE.heightGuarded, p.guarded);
-  return onLegs(p, Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2));
+  const high = Math.min(DRIBBLE.highest, BALL.radius + (top - BALL.radius) * rhythmOf(p) ** 2);
+  return onLegs(p, p.sits ? lerp(high, POST.sitHeight, sitting(p)) : high);
 }
 
 /**
@@ -128,6 +135,8 @@ const FINISHES: Record<Exclude<Form, 'jumper'>, Way> = {
   euro: [[0, 0.32, 0.24, 1.1], [0.2, 0.33, 0.28, 1.2], [0.45, 0.26, 0.32, 1.7], [0.67, 0.2, 0.32, 2.15], [0.88, 0.2, 0.3, 2.34], [1, 0.2, 0.29, 2.36], [1.4, 0.2, 0.29, 2.36]],
   // Low under the ring, then up on the far side of it, out to the side of the body.
   reverse: [[0, 0.34, 0.16, 1.05], [0.25, 0.32, 0.18, 1.15], [0.5, 0.28, 0.2, 1.35], [0.72, 0.17, 0.26, 1.55], [0.85, 0.1, 0.3, 1.78], [1, 0.07, 0.3, 2.34], [1.12, 0.07, 0.3, 2.4], [1.5, 0.07, 0.3, 2.4]],
+  // Out to the side on a long arm, and over the head in a half circle.
+  hook: [[0, 0.3, 0.26, 0.98], [0.2, 0.22, 0.4, 1.12], [0.42, 0.1, 0.56, 1.5], [0.62, 0.04, 0.5, 1.98], [0.82, 0.02, 0.28, 2.34], [1, 0.02, 0.1, 2.44], [1.5, 0.02, 0.06, 2.44]],
   // Straight up from the chin.
   power: [[0, 0.32, 0.05, 1.05], [0.22, 0.29, 0.04, 1.2], [0.45, 0.25, 0.05, 1.76], [0.67, 0.22, 0.06, 2.2], [0.88, 0.25, 0.07, 2.38], [1, 0.25, 0.07, 2.4], [1.4, 0.25, 0.07, 2.4]],
   // Behind the head first, and over the ring from there.
@@ -425,6 +434,17 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
           : lerp(lerp(middle, UNDER.behind, smooth(there / UNDER.from)), tucked, up);
     } else forward = middle > 0 ? Math.max(tucked, between) : between;
     side = lerp(DRIBBLE.side, DRIBBLE.sideGuarded, p.guarded) * p.handSide;
+    if (p.post > 0 && p.action !== 'spin') {
+      // With the back to the defender the far side of the body is the front.
+      const turned = smooth(p.post);
+      forward = lerp(forward, Math.max(forward, POST.forward), turned);
+      side = lerp(side, POST.side * p.handSide, turned);
+    }
+    if (p.sits) {
+      const down = sitting(p);
+      forward = lerp(forward, POST.sitForward, down);
+      side = lerp(side, POST.sitSide * p.handSide, down);
+    }
     if (p.action === 'spin') {
       const t = p.actionTime / SPIN.time;
       const holds = smooth((t - (p.spinCross ? SPIN.crossUntil * 0.75 : 0)) / 0.2) * (1 - smooth((t - SPIN.pullUntil) / (1 - SPIN.pullUntil)));
@@ -512,7 +532,7 @@ export function slamPoint(p: PlayerState, errorX: number, errorZ: number): Vec3 
 /** How far the arm of a jumping defender is out: up with the jump, and down again well before the landing. */
 function armOut(p: PlayerState): number {
   const [from, to] = BLOCK.armUp;
-  return Math.min(smooth(p.actionTime / from), 1 - smooth((p.actionTime - to) / BLOCK.armDown));
+  return Math.min(Math.max(p.hands * p.high, smooth(p.actionTime / from)), 1 - smooth((p.actionTime - to) / BLOCK.armDown));
 }
 
 /** The middle of a jumping defender's hand. It goes for the ball, as far as the arm gets and in front of the body. */

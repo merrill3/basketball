@@ -1,4 +1,4 @@
-import { BLOCK, CALL, CONTEST, JUMP, SHOT } from '../config.ts';
+import { BLOCK, CALL, CONTEST, HANDS_UP, JUMP, SHOT } from '../config.ts';
 import { overTheTop } from '../sim/body.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
@@ -30,7 +30,7 @@ export function guardOf(view: GameView, went = false): { covered: boolean; goesU
   const ready = you.action !== 'stumble' && you.action !== 'steal' && !late;
   const covered = ready && near * front * overTheTop(foe.body, you.body) >= CONTEST.smotheredAt;
   // Go now: by the time your feet leave the ground, a jump would carry you to the ball.
-  const soon = CALL.thumb + JUMP.gather;
+  const soon = CALL.thumb + JUMP.gather * lerp(1, HANDS_UP.bend, you.hands * you.high);
   const then = Math.hypot(you.x - foe.x + (you.vx - foe.vx) * soon, you.z - foe.z + (you.vz - foe.vz) * soon);
   const reaches = then < BLOCK.leapRange && (kind !== 'jumper' || front >= CALL.front);
   return { covered, goesUp: ready && !you.airborne && shoots && reaches };

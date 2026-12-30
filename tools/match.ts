@@ -57,13 +57,13 @@ export function playMatch(
 }
 
 /** The scripted player (side 0) against the computer opponent (side 1), who can be given another body. */
-export function scriptedMatch(seed: number, level: Rival | OpponentTuning, rules?: GameRules, build?: Build): MatchResult {
+export function scriptedMatch(seed: number, level: Rival | OpponentTuning, rules?: GameRules, build?: Build, onEvent?: (e: GameEvent, game: Game) => void): MatchResult {
   const body = build ? bodyOf(build) : typeof level === 'string' ? BODIES[level] : BODIES.bot;
   return playMatch(
     seed,
     [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)],
     (seed % 2) as PlayerId,
-    undefined,
+    onEvent,
     rules,
     ['calm', (typeof level === 'string' ? OPPONENT[level] : level).handle],
     [BODIES.you, body],

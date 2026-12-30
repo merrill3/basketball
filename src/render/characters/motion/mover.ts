@@ -223,6 +223,7 @@ export class Mover {
     for (const side of SIDES) this.setLeg(side, m, pose);
     this.look(m, pose);
     this.hands.guard = posture.guard * (1 - posture.open);
+    this.hands.onKnees = mood.onKnees;
     this.hands.update(body, m, pose, stride);
     this.cloth.update(body, m);
   }
@@ -445,7 +446,7 @@ export class Mover {
 
     const [l, r] = stride.feet;
     const apart = SQUAT.least + SQUAT.perMeter * Math.hypot(l.x - r.x, l.z - r.z);
-    const squats = grounded * (me.action === 'gather' ? 0 : 1) * upright;
+    const squats = grounded * (me.action === 'gather' ? 0 : 1 - me.sits) * upright;
     pose[P.crouch] -= this.tall.update(Math.max(0, pose[P.crouch] - apart) * squats, SQUAT.rate, dt);
 
     // The hips keep falling at the speed they had, so the landing starts without a jerk. The chest folds a moment later.
@@ -505,8 +506,8 @@ export class Mover {
     pose[P.chestRoll] += right * LEAN.chest;
     pose[P.chestPitch] += forward * LEAN.chest;
     // The chest goes on over feet that have stopped, and pulls the heels off the ground.
-    // Not with a shot on the way: the ball goes up right in front of it.
-    const rises = this.rises.update(m.me.shotKind !== null || m.me.airborne ? 1 : 0, 26, dt);
+    // Not with a shot on the way, or a fake: the ball goes up right in front of it.
+    const rises = this.rises.update(m.me.shotKind !== null || m.me.airborne || m.me.action === 'fake' ? 1 : 0, 26, dt);
     const own = (1 - this.posture.guard * 0.6) * (1 - rises);
     pose[P.chestRoll] += m.onward.x * own;
     pose[P.chestPitch] -= m.onward.z * own;

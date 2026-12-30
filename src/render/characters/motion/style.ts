@@ -28,6 +28,8 @@ export interface Style {
   /** How fast the head turns, in 1/seconds, and seconds between two changes of the leg they rest on. */
   look: number;
   rest: number;
+  /** Guards the hoop like a goal: arms out to both sides, and into every block with arms and legs apart. */
+  keeps?: true;
   /** After an own basket, after a big one, and after good defense that ended the play. They take turns. */
   pleased: readonly Show[];
   thrilled: readonly Show[];
@@ -61,6 +63,13 @@ export const STYLES: Record<Look, Style> = {
     pleased: [SHOWS.wave], thrilled: [SHOWS.plane, SHOWS.bow, SHOWS.flap], stuffed: [SHOWS.flap], beaten: SHOWS.headache,
     won: [SHOWS.flying, SHOWS.dance, SHOWS.bow, SHOWS.dance, SHOWS.cheer],
   },
+  /** Vasyl, old and in no hurry: a little bent, flat feet, short steps, and the left hand stays up until the ball is through. */
+  vasyl: {
+    hold: 0.85, kick: 0.02, low: -0.02, slouch: 0.13, wide: 0.03, bulk: 0.045,
+    bob: 0.55, roll: 1.35, twist: 0.75, swing: 0.6, quick: 0.8, loose: 0.6, sink: 0.4, sells: 0.6, look: 9, rest: 6,
+    pleased: [SHOWS.held], thrilled: [SHOWS.held, SHOWS.easy, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.winded,
+    won: [SHOWS.winded, SHOWS.held, SHOWS.easy, SHOWS.wave],
+  },
   /** Marko, on springs: up on the toes, a hop in every step, and the biggest show for the smallest man. */
   marko: {
     hold: 0.4, kick: 0.12, low: -0.01, slouch: 0.02, wide: 0.01, bulk: 0.03,
@@ -81,6 +90,20 @@ export const STYLES: Record<Look, Style> = {
     bob: 1.35, roll: 0.8, twist: 1.15, swing: 1.15, quick: 1.28, loose: 0.8, sink: 0.85, sells: 1.4, look: 22, rest: 1.3,
     pleased: [SHOWS.pump], thrilled: [SHOWS.sky, SHOWS.roar, SHOWS.slap], stuffed: [SHOWS.wag], beaten: SHOWS.clap,
     won: [SHOWS.cheer, SHOWS.dance, SHOWS.louder, SHOWS.pump],
+  },
+  /** Halyna, heavy and square: short steps, the weight on the heels, the shoulders do the steering, and nothing is worth a hurry. */
+  halyna: {
+    hold: 0.3, kick: 0, low: 0.015, slouch: 0.06, wide: 0.04, bulk: 0.045,
+    bob: 0.75, roll: 1.75, twist: 0.9, swing: 0.75, quick: 0.86, loose: 0.65, sink: 0.4, sells: 0.6, look: 10, rest: 4.6,
+    pleased: [SHOWS.wheel], thrilled: [SHOWS.wheel, SHOWS.easy], stuffed: [SHOWS.doors], beaten: SHOWS.sigh,
+    won: [SHOWS.wheel, SHOWS.doors, SHOWS.wave, SHOWS.wheel],
+  },
+  /** Ihor, a goalkeeper: long and loose, feet wide, arms out, and the head turns before the rest does. */
+  ihor: {
+    hold: 0.3, kick: 0.04, low: 0, slouch: 0.07, wide: 0.05, bulk: 0.02,
+    bob: 0.8, roll: 0.75, twist: 0.8, swing: 1.1, quick: 0.95, loose: 1.2, sink: 0.45, sells: 0.7, look: 17, rest: 2.4, keeps: true,
+    pleased: [SHOWS.point], thrilled: [SHOWS.sky, SHOWS.cheer], stuffed: [SHOWS.posts], beaten: SHOWS.sigh,
+    won: [SHOWS.posts, SHOWS.cheer, SHOWS.sky, SHOWS.wave],
   },
   /** Ostap, a wall: upright and wide, the shoulders roll from side to side, the arms never hang straight down. */
   ostap: {

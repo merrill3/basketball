@@ -36,6 +36,12 @@ const CATCH = { most: 0.75 };
 /** Someone who stands right in front of the one who falls holds them up: this much of the lean is left, and the knees take over, in meters. */
 const HELD_UP = { near: 0.8, far: 1.5, lean: 0.22, knees: 0.1 };
 
+/**
+ * With the back to somebody: every push goes through the back while the ball goes down. The hips go toward them by this
+ * many meters, the chest by so many radians, and the knees stretch by so many meters, once they have leaned this long.
+ */
+const LEAN = { hips: 0.1, chest: 0.2, knees: 0.06, after: 0.12 };
+
 /** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. It is over this many seconds before the end. */
 const FALL = { lean: 0.8, shift: 0.17, drop: 0.1, over: 0.12 };
 
@@ -51,6 +57,18 @@ const OPEN = { from: 3.5, stay: 2.7, after: 0.24, rate: 11, trunk: 0.62, arms: 0
 const LOW_BALL = { from: 1, over: 0.7, crouch: 0.12, bend: 0.4 };
 /** A slide leans into the way it goes, in radians at full pace, and the hand on that side reaches ahead, in meters. */
 const INTO = { hips: 0.05, chest: 0.08, hand: 0.12, pace: 2.6 };
+/**
+ * Hands up: the arms go first and fast, and are up after about 0.2 s. The hand toward the ball leads by this share of the way.
+ * Once up they are not stiff: in meters, how far they go along with the ball to the side, and how much every step shakes them.
+ */
+const HANDS_UP = { quick: 1.75, loose: 0.2, lead: 0.3, along: 0.13, step: 0.05, roll: 0.05 };
+/** Numbers in a pose that belong to one arm. */
+const ARM = legAt(0) - armAt(1);
+/**
+ * Arms out wide: sliding to a side, that arm goes out ahead of the body and lower by so many meters, and the other one comes in a little.
+ * The hands never hang still: they feel for the ball by this much, so many times a second.
+ */
+const WIDE = { ahead: 0.05, lower: 0.12, back: 0.08, pace: 2.6, feel: 0.035, rate: 1.9 };
 /** One arm goes up in front of a shooter this close, this fast, and stays up this long after the ball has left. Meters, 1/seconds, seconds. */
 const RAISE = { from: 2.3, to: 3, rate: 13, after: 0.4 };
 /** This close to a shooter the arm goes up beside the own head, seen from the shoulder in meters, and this share of the chest's lean is gone. */
@@ -95,8 +113,8 @@ const FADE = { near: 1.05, far: 1.55, chest: 0.21, hips: 0.1, knee: STANCES.fade
 const FAKE: Track = [
   [0, STANCES.dip],
   [0.36, STANCES.show],
-  [0.52, STANCES.show],
-  [0.95, STANCES.secure],
+  [0.68, STANCES.show],
+  [1, STANCES.secure],
 ];
 const LAYUP: Track = [
   [0.14, STANCES.gather],
@@ -173,7 +191,14 @@ const AROUND: Track = [
   [0.78, STANCES.soar],
   [0.98, STANCES.slam],
 ];
-const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, one: ONE, two: TWO, mill: MILL, tomahawk: TOMAHAWK, behind: BEHIND, around: AROUND };
+const HOOK: Track = [
+  [0.16, STANCES.hookStep],
+  [0.44, STANCES.hookReach],
+  [0.92, STANCES.hookOver],
+  [1.15, STANCES.hookOver],
+  [1.6, STANCES.drop],
+];
+const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, hook: HOOK, one: ONE, two: TWO, mill: MILL, tomahawk: TOMAHAWK, behind: BEHIND, around: AROUND };
 /**
  * Holding on to the ring: speed in m/s from which the swing grows, how far the body swings in radians, seconds for once
  * there and back, the legs a moment later and farther, and how long it goes on without holding on.
@@ -205,6 +230,21 @@ const BLOCK: Track = [
   [-0.03, STANCES.load],
   [0.17, STANCES.block],
   [0.55, STANCES.block],
+  [0.83, STANCES.drop],
+];
+/** The same for a goalkeeper: everything goes apart, and stays that way until late. */
+const STAR: Track = [
+  [-0.03, STANCES.load],
+  [0.15, STANCES.star],
+  [0.56, STANCES.star],
+  [0.83, STANCES.drop],
+];
+/** Only the arms, in a jump out of raised hands: they are up already, and stay there until the ball is past. */
+const FROM_HANDS_UP: Track = [
+  [0, STANCES.handsUp],
+  [0.14, STANCES.aloft],
+  [0.44, STANCES.aloft],
+  [0.6, STANCES.apart],
   [0.83, STANCES.drop],
 ];
 const REBOUND: Track = [
@@ -324,6 +364,9 @@ export class Posture {
       aim[P.crouch] += LOW_BALL.crouch * low;
       aim[P.hipPitch] += LOW_BALL.bend * low;
       rate = RATE.quick;
+    } else if (me.sits > 0) {
+      this.sitDown(m, hand);
+      rate = RATE.quick;
     } else if (me.action === 'stumble') {
       this.topple(m);
       rate = RATE.quick;
@@ -336,7 +379,7 @@ export class Posture {
       aim[P.crouch] += style.low * clamp01(aim[P.crouch] / 0.1);
       aim[P.chestPitch] += style.slouch;
       aim[P.feetWidth] += style.wide;
-      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) || me.flourish || me.coming ? RATE.snap : RATE.move;
+      rate = me.action === 'crossover' || me.action === 'shoulder' || isMove(me.action) || me.flourish || me.coming || me.hands > 0 ? RATE.snap : RATE.move;
       if (mood.apply(aim, m)) rate = RATE.calm;
     }
     const deep = this.pose[P.crouch];
@@ -344,7 +387,9 @@ export class Posture {
     if (rate === RATE.jump) settle(this.pose, this.speeds, aim, rate, m.dt);
     else {
       for (const { from, to, quick, loose } of PARTS) {
-        if (loose > 0) sway(this.pose, this.speeds, aim, rate * quick * this.style.quick, Math.min(0.6, loose * this.style.loose), m.dt, from, to);
+        const raises = from === armAt(0) && me.hands > 0;
+        if (raises) sway(this.pose, this.speeds, aim, rate * HANDS_UP.quick, HANDS_UP.loose, m.dt, from, to);
+        else if (loose > 0) sway(this.pose, this.speeds, aim, rate * quick * this.style.quick, Math.min(0.6, loose * this.style.loose), m.dt, from, to);
         else settle(this.pose, this.speeds, aim, rate * quick * this.style.quick, m.dt, from, to);
       }
     }
@@ -408,7 +453,7 @@ export class Posture {
       aim.set((me.dribbling ? STANCES.loose : STANCES.secure)[hand]);
       if (me.dribbling) blend(aim, STANCES.dribble[hand], this.alert);
       blend(aim, STANCES.drive[hand], pace);
-      if (me.dribbling) this.protect(m, hand, 1 - rush);
+      if (me.dribbling) this.protect(m, hand, (1 - rush) * (1 - me.post));
       if (me.dribbling && me.action === 'free') this.play(m, hand);
       if (me.action === 'crossover') blend(aim, CROSSES[me.cross][hand], 0.9);
       else if (isMove(me.action)) blend(aim, MOVES[me.action][hand], 0.92);
@@ -433,14 +478,18 @@ export class Posture {
     const deep = 1 - smooth((Seen.flat(m.foeAt) - DEPTH.deep) / (DEPTH.loose - DEPTH.deep));
     low.set(STANCES.wait[m.near]);
     blend(low, STANCES.guard[m.near], deep);
+    if (this.style.keeps) blend(low, STANCES.goal[m.near], 1 - deep * 0.45);
     this.leanInto(m, low);
     for (let i = 0; i < aim.length; i++) {
       const runs = i < armAt(0) ? OPEN.trunk : i < legAt(0) ? OPEN.arms : 0;
       aim[i] = lerp(aim[i], low[i], guard * (1 - this.open * runs));
     }
-    blend(aim, STANCES.contest[m.near], this.raised * (1 - rush));
+    if (me.hands > 0) this.raiseHands(m, stride);
+    // Hands that are up already do not change over for a shot.
+    const up = Math.max(this.raised * (1 - rush), me.hands * me.high);
+    blend(aim, STANCES.contest[m.near], this.raised * (1 - rush) * (1 - me.hands));
     // Right in front of a chest there is only room for a trunk and an arm that go straight up.
-    const close = this.raised * (1 - rush) * (1 - smooth((Seen.flat(m.foeAt) - CLOSE.from) / (CLOSE.to - CLOSE.from)));
+    const close = up * (1 - smooth((Seen.flat(m.foeAt) - CLOSE.from) / (CLOSE.to - CLOSE.from)));
     const arm = armAt(m.near);
     aim[arm + A.forward] = lerp(aim[arm + A.forward], CLOSE.forward, close);
     aim[arm + A.up] = lerp(aim[arm + A.up], CLOSE.up, close);
@@ -448,7 +497,71 @@ export class Posture {
     if (me.winded) blend(aim, STANCES.winded[hand], stand * (1 - guard) * (me.hasBall ? 0 : 1));
 
     this.turnHips(m, pace, hips);
+    if (me.hasBall && me.post > 0) this.backInto(m, hand);
     this.faceTheBall(m);
+  }
+
+  /** The back on somebody, the ball on the far side, and a push with every bounce. */
+  private backInto(m: Moment, hand: Side): void {
+    const { aim } = this;
+    const { me } = m;
+    low.set(STANCES.posted[hand]);
+    const push = Math.sin(Math.PI * me.ballDown) ** 2 * smooth(me.leaned / LEAN.after);
+    low[P.shiftZ] += LEAN.hips * push;
+    low[P.chestPitch] -= LEAN.chest * push;
+    low[P.crouch] -= LEAN.knees * push;
+    blend(aim, low, smooth(me.post));
+  }
+
+  /** The chair is gone: down backwards, a hand on the ground behind, and up again with the ball still going. */
+  private sitDown(m: Moment, hand: Side): void {
+    this.aim.set(STANCES.posted[hand]);
+    blend(this.aim, STANCES.sit[hand], m.me.sits);
+  }
+
+  /** Both arms in the way of the ball handler, out wide or up, whatever the game counts. The hands lead, the body follows them. */
+  private raiseHands(m: Moment, stride: Stride): void {
+    const { aim } = this;
+    const { hands } = m.me;
+    const { high } = m.me;
+    low.set(STANCES.armsWide[m.near]);
+    this.reachOut(m, low);
+    // The hand toward the ball goes up first here as well, and comes down first.
+    const rises = smooth(high);
+    for (const side of [0, 1] as const) {
+      const late = side === m.near ? 1 - (1 - high) ** 2 : high * high;
+      for (let i = armAt(side); i < armAt(side) + ARM; i++) low[i] = lerp(low[i], STANCES.handsUp[m.near][i], late);
+    }
+    for (let i = 0; i < POSE_SIZE; i++) if (i < armAt(0) || i >= legAt(0)) low[i] = lerp(low[i], STANCES.handsUp[m.near][i], rises);
+    this.leanInto(m, low);
+    const aside = clamp(m.ball.x, -1, 1) * HANDS_UP.along;
+    for (const side of [0, 1] as const) {
+      const arm = armAt(side);
+      const s = side === 1 ? 1 : -1;
+      const f = stride.feet[side];
+      const step = f.planted ? 0 : Math.sin(Math.PI * clamp01(f.swing));
+      low[arm + A.out] += s * aside * high;
+      low[arm + A.up] -= step * HANDS_UP.step * high;
+      low[P.chestRoll] += s * step * HANDS_UP.roll;
+      const left = 1 - clamp01((hands - (side === m.near ? 0 : HANDS_UP.lead)) / (1 - HANDS_UP.lead));
+      const share = 1 - left * left;
+      for (let i = arm; i < arm + ARM; i++) aim[i] = lerp(aim[i], low[i], share);
+    }
+    for (let i = 0; i < armAt(0); i++) aim[i] = lerp(aim[i], low[i], hands);
+    for (let i = legAt(0); i < POSE_SIZE; i++) aim[i] = lerp(aim[i], low[i], hands);
+  }
+
+  /** Wide arms bar the way the ball handler goes: that one reaches out ahead. Both feel for the ball all the time. */
+  private reachOut(m: Moment, pose: Float64Array): void {
+    const along = clamp(m.velocity.x / WIDE.pace, -1, 1);
+    for (const side of [0, 1] as const) {
+      const arm = armAt(side);
+      const into = along * (side === 1 ? 1 : -1);
+      const feel = Math.sin(Math.PI * 2 * WIDE.rate * m.view.time + side * 2.1) * WIDE.feel;
+      pose[arm + A.out] += into > 0 ? into * WIDE.ahead : into * WIDE.back;
+      pose[arm + A.up] += feel - Math.max(0, into) * WIDE.lower;
+      pose[arm + A.forward] += feel * 0.6;
+    }
   }
 
   /** Down into a change of hands that nobody asked for, and up again. */
@@ -551,7 +664,13 @@ export class Posture {
     }
     const time = (me.action === 'gather' ? me.actionTime - me.actionLength : m.inAir) + JUMP_LEAD;
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-    this.finish(contest ? BLOCK : REBOUND, time, m.near, knee);
+    this.finish(contest ? (this.style.keeps ? STAR : BLOCK) : REBOUND, time, m.near, knee);
+    // A jump out of raised hands does not take them down for a swing.
+    const up = me.hands * me.high;
+    if (up > 0) {
+      follow(low, FROM_HANDS_UP, time, m.near);
+      for (let i = armAt(0); i < legAt(0); i++) aim[i] = lerp(aim[i], low[i], up);
+    }
   }
 
   /** One foot throws the body up and the other knee goes with it, whichever hand has the ball. Off both feet the legs stay together. */

@@ -31,6 +31,7 @@ export function hairJoints(outfit: Outfit): Vector3[] {
 
 export function hair(sculpt: Sculpt, outfit: Outfit): void {
   if (outfit.headband !== undefined) headband(sculpt, outfit.headband);
+  if (outfit.mustache) mustache(sculpt, outfit);
   switch (outfit.hairstyle) {
     case 'crop':
       cap(sculpt, outfit.hair, [1.872, 1.873, 1.862, 1.79, 1.79, 1.748, 1.738], 0.013, 0.012);
@@ -43,11 +44,18 @@ export function hair(sculpt: Sculpt, outfit: Outfit): void {
       cap(sculpt, outfit.hair, [1.88, 1.872, 1.846, 1.806, 1.788, 1.758, 1.75], 0.014, 0.004);
       tail(sculpt, outfit);
       break;
+    case 'knot':
+      cap(sculpt, outfit.hair, [1.882, 1.876, 1.852, 1.806, 1.788, 1.756, 1.748], 0.011, 0.002);
+      knot(sculpt, outfit);
+      break;
     case 'flat':
       flat(sculpt, outfit.hair);
       break;
     case 'mop':
       mop(sculpt, outfit.hair);
+      break;
+    case 'ring':
+      ringed(sculpt, outfit.hair);
       break;
     case 'shaved':
       beard(sculpt, outfit);
@@ -80,6 +88,21 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
   sculpt.skin(rows, [paint, paint, paint, paint, paint], { end: true, relief: clumps, soft: 0.6 });
 }
 
+/** Twisted up and tied on top of the head, a little to the back. */
+function knot(sculpt: Sculpt, outfit: Outfit): void {
+  const place = new Matrix4();
+  const turn = new Quaternion();
+  const lump = (x: number, y: number, z: number, lean: number, size: readonly [number, number, number], paint: number): void => {
+    turn.setFromEuler(new Euler(-0.45, lean, 0));
+    place.compose(new Vector3(x, y, z), turn, new Vector3(...size));
+    sculpt.lump(place, sculpt.fine ? 2 : 1, paint, SKULL);
+  };
+  const [y, z] = [CROWN + 0.012, 0.055];
+  lump(0, y, z, 0, [0.026, 0.012, 0.026], outfit.trim);
+  lump(0, y + 0.03, z + 0.014, 0.3, [0.041, 0.031, 0.038], outfit.hair);
+  lump(0.012, y + 0.036, z + 0.01, 0.9, [0.034, 0.021, 0.027], darker(outfit.hair, 0.86));
+}
+
 /** Short at the sides, and level on top a good hand's width above the skull. */
 function flat(sculpt: Sculpt, paint: number): void {
   const line = [1.876, 1.874, 1.86, 1.79, 1.79, 1.75, 1.74];
@@ -95,6 +118,35 @@ function flat(sculpt: Sculpt, paint: number): void {
   };
   const rows = [side(0, 0.001), side(0.05, 0.007), side(0.55, 0.01), side(1, 0.013), box(top - 0.045, 1), box(top - 0.008, 1.1), lid(0.9), lid(0.5)];
   sculpt.skin(rows, rows.map(() => paint), { end: true, every: 0.014, relief: (at) => curls(at) * 0.35, soft: 0.4 });
+}
+
+/** Bare on top: what is left goes from ear to ear around the back. */
+function ringed(sculpt: Sculpt, paint: number): void {
+  const low = [1.84, 1.84, 1.835, 1.79, 1.786, 1.752, 1.742];
+  const high = [1.85, 1.85, 1.85, 1.868, 1.888, 1.892, 1.892];
+  // In front the strip runs on inside the head.
+  const row = (t: number, off: number): Corner[] =>
+    AROUND.map((_, i) => {
+      const step = Math.min(i, 12 - i);
+      return onHead(i, low[step] + (high[step] - low[step]) * t, step < 3 ? -0.02 : off);
+    });
+  const rows = [row(0, 0.001), row(0.08, 0.012), row(0.5, 0.017), row(0.85, 0.012), row(1, 0.001)];
+  sculpt.skin(rows, rows.map(() => paint), { every: 0.014, relief: clumps, soft: 0.6 });
+}
+
+/** Two thick halves that hang down past the corners of the mouth. */
+function mustache(sculpt: Sculpt, outfit: Outfit): void {
+  const place = new Matrix4();
+  const turn = new Quaternion();
+  for (const s of [-1, 1]) {
+    const part = (x: number, y: number, z: number, lean: number, size: readonly [number, number, number], paint: number): void => {
+      turn.setFromEuler(new Euler(0, -s * 0.45, -s * lean));
+      place.compose(new Vector3(s * x, y, z), turn, new Vector3(...size));
+      sculpt.lump(place, 1, paint, SKULL);
+    };
+    part(0.013, 1.7415, -0.124, 0.28, [0.019, 0.0095, 0.009], outfit.hair);
+    part(0.031, 1.732, -0.112, 0.75, [0.015, 0.008, 0.009], darker(outfit.hair, 0.93));
+  }
 }
 
 /** Sits level above the ears and a little lower at the back. */

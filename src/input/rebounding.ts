@@ -55,11 +55,13 @@ export class Rebounding {
   help(game: Scene, input: PlayerInput): void {
     const { ball } = game;
     const pressed = input.shoot && !this.was;
+    // With the hands up, letting go is what sends you up at their shot.
+    const letGo = !input.shoot && this.was;
     this.was = input.shoot;
     if (!input.shoot) this.spent = false;
     const loose = isUpForGrabs(game.phase, ball);
     const shot = game.phase === 'live' && (ball.owner === null ? ball.shot : game.players[other(this.me)].shot) !== null;
-    this.asked = shot && (this.asked || pressed);
+    this.asked = shot && (this.asked || pressed || letGo);
     const mine = loose && isMyKnock(ball, this.me);
     if (!loose) this.going = false;
     else if (pressed || (mine && !this.mine) || (this.asked && !this.loose)) {
