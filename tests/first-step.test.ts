@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonId } from '../src/config.ts';
-import { FIRST_STEP, FLAIR, OPPONENT } from '../src/config.ts';
+import { FIRST_STEP, OPPONENT } from '../src/config.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import type { PlayerId, PlayerInput } from '../src/sim/types.ts';
@@ -30,6 +30,16 @@ describe('the first step', () => {
     expect(steps({ moveZ: -1 })).toBe(0);
     expect(steps({ moveZ: 1 })).toBe(0);
     expect(steps({ moveX: 1 }, { foe: [0, 3.5] })).toBe(0);
+  });
+
+  it('is one as well out of a slow walk to that side, and with a thumb that takes its time', () => {
+    const walks = facing();
+    play(walks, 0.4, () => ({ moveX: 0.25 }));
+    play(walks, 0.2, () => ({ moveX: 1 }));
+    expect(walks.players[0].steps).toBe(1);
+    const slow = facing();
+    play(slow, 0.4, (_, i) => ({ moveX: Math.min(1, (i * STEP) / 0.3) }));
+    expect(slow.players[0].steps).toBe(1);
   });
 
   it('is none for somebody who runs already, or holds the stick there anyway', () => {
@@ -115,7 +125,56 @@ describe('Cross after a push to the side', () => {
     }
   });
 
-  /** The defender's own push to the side, 1 the way of the step, and what the crossover did to them. */
+  it('does so when the thumb has let go of the stick, and is no fake stop then', () => {
+    for (const push of [0.1, 0.2, 0.3]) {
+      for (const wait of [0.02, 0.1]) {
+        const game = facing();
+        const lifts = Math.round(push / STEP);
+        const at = lifts + Math.round(wait / STEP);
+        const seen = play(game, 0.6, (_, i) => ({ moveX: i < lifts ? 1 : 0, crossover: i === at }));
+        expect(find(seen, 'crossover')?.side, `${push} ${wait}`).toBe(-1);
+      }
+    }
+  });
+
+  it('goes against the run again once they really run the other way', () => {
+    for (const there of [0.08, 0.12, 0.2]) {
+      for (const back of [0.25, 0.3, 0.36]) {
+        const game = facing();
+        const turns = Math.round(there / STEP);
+        const at = turns + Math.round(back / STEP);
+        const seen = play(game, 0.9, (_, i) => ({ moveX: i < turns ? 1 : -1, crossover: i === at }));
+        const cross = find(seen, 'crossover');
+        expect(cross?.side, `${there} ${back}`).toBe(1);
+        expect(cross?.fake).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the ball in the same hand toward the side it is on, and it never jumps', () => {
+    for (const side of [1, -1]) {
+      for (const wait of [0, 0.05, 0.2]) {
+        const game = facing();
+        const [p] = game.players;
+        const hand = p.ballHand;
+        const at = Math.round(wait / STEP);
+        let before = p.handSide;
+        let inside = 1;
+        play(game, 0.6, (_, i) => ({ moveX: i <= at + 2 ? side : 0, crossover: i === at }), undefined, () => {
+          expect(Math.abs(p.handSide - before)).toBeLessThan(0.2);
+          before = p.handSide;
+          inside = Math.min(inside, p.handSide * hand);
+          return false;
+        });
+        // They face the hoop, so their right is the right of the court.
+        const keeps = -side === hand;
+        expect(p.ballHand, `${side} ${wait}`).toBe(keeps ? hand : -hand);
+        if (keeps) expect(inside).toBeGreaterThan(0.25);
+      }
+    }
+  });
+
+  /** The defender's own push to the side, 1 the way of the step, a moment late as people are, and what the crossover did to them. */
   const fool = (follows: number, wary = 0) => {
     const game = facing();
     const [, foe] = game.players;
@@ -124,30 +183,35 @@ describe('Cross after a push to the side', () => {
       game,
       0.62,
       (_, i) => ({ moveX: i < 30 ? 1 : 0, crossover: i === 26 }),
-      (_, i) => ({ moveX: i > 6 && i < 60 ? follows : 0 }),
+      (_, i) => ({ moveX: i > 26 && i < 60 ? follows : 0 }),
     );
-    return { bought: find(seen, 'crossover')!.bought!, x: foe.pos.x, wary: foe.wary };
+    return { bought: foe.bought!, fooled: seen.some((e) => e.type === 'fooled'), arms: seen.length && foe.armsMiss, x: foe.pos.x, wary: foe.wary };
   };
 
-  it('fools whoever went along with the step, and nobody who stayed', () => {
+  it('fools whoever goes along with the step, even if their eyes and legs are late, and nobody who stays', () => {
     const went = fool(1);
     const stayed = fool(0);
     expect(went.bought).toBeGreaterThan(0.6);
+    expect(went.fooled).toBe(true);
     expect(stayed.bought).toBe(0);
+    expect(stayed.fooled).toBe(false);
     expect(stayed.wary).toBeLessThan(0.01);
     expect(went.x).toBeGreaterThan(stayed.x + 0.5);
+    // A little drift to the side is not a mistake.
+    expect(fool(0.25).fooled).toBe(false);
   });
 
   it('fools them less the next time', () => {
     const first = fool(1);
     expect(first.wary).toBeGreaterThan(0.1);
-    expect(fool(1, 1).bought).toBeCloseTo(first.bought * FLAIR.least, 1);
+    expect(fool(1, 1).bought).toBeLessThan(first.bought * 0.75);
   });
 
   it('is an ordinary crossover without a step', () => {
     const game = facing();
     const seen = play(game, 0.2, (_, i) => ({ crossover: i === 0 }));
-    expect(find(seen, 'crossover')?.bought).toBeNull();
+    expect(find(seen, 'crossover')?.fake).toBe(false);
+    expect(game.players[1].bought).toBeNull();
   });
 });
 
@@ -161,7 +225,7 @@ describe('an opponent', () => {
       const foe = new Opponent(1, { ...OPPONENT[person], stealRate: 0, chanceRead: 0 }, seed);
       for (let i = 0; i < fakes; i++) {
         game.events.length = 0;
-        game.events.push({ type: 'crossover', player: 0, side: 1, caught: 0, bought: 0 });
+        game.events.push({ type: 'crossover', player: 0, side: 1, caught: 0, fake: true });
         foe.update(game);
       }
       game.events.length = 0;
@@ -190,7 +254,7 @@ describe('an opponent', () => {
         const game = facing({ seed, offense: 1, me: [0, 5.9], foe: [0, 7] });
         const foe = new Opponent(1, { ...OPPONENT.zlata, stepFake }, seed);
         const seen = play(game, 4, undefined, (g) => foe.update(g), (g) => g.phase !== 'live');
-        if (seen.some((e) => e.type === 'crossover' && e.player === 1 && e.bought !== null)) count++;
+        if (seen.some((e) => e.type === 'crossover' && e.player === 1 && e.fake)) count++;
       }
       return count;
     };

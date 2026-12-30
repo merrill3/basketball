@@ -867,6 +867,8 @@ export const FIRST_STEP = {
   over: 0.6,
   /** A defender who went along with the step at the first speed was not fooled at all, at the second one all the way. In m/s. */
   bought: [0.8, 2.6] as [number, number],
+  /** From this much on it counts as fallen for. */
+  fell: 0.5,
 };
 
 /** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
@@ -1216,6 +1218,8 @@ export const STEAL = {
 };
 
 export const CROSSOVER = {
+  /** Toward the side that has the ball already it stays in that hand, and comes in this far on the way: 1 is the middle of the body. */
+  keepsIn: 0.6,
   /** Length of the move, which ignores the stick, and its sideways speed. */
   time: 0.22,
   speed: 6.1,
@@ -1441,8 +1445,9 @@ export const TACTICS = {
    * First steps to the side. It reads yours within the first distance, in meters. One that turned out to be a fake makes it this
    * much more careful, one that was meant leaves this share of that. Careful means that for so many seconds only this share of its push goes
    * to the side. Its own fakes begin between `near` and `far`, last this long, and have to have worked after `most` seconds.
+   * Once slow enough it pushes for `pushes` seconds to get one, and it needs this much `time` on the clock.
    */
-  step: { within: 3, minds: 0.35, forgets: 0.8, waits: 0.3, share: 0.35, near: 1, far: 2.6, lasts: [0.16, 0.32] as [number, number], most: 0.8 },
+  step: { within: 3, minds: 0.35, forgets: 0.8, waits: 0.34, share: 0.2, near: 1, far: 2.6, lasts: [0.16, 0.32] as [number, number], most: 0.8, pushes: 0.16, time: 3 },
   /** How far ahead it looks for a line that will stop you. */
   lineLook: 0.35,
   /**

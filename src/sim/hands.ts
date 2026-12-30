@@ -560,6 +560,9 @@ function leadAcross(p: PlayerState, dt: number): void {
 }
 
 /** Advances the dribble. Returns true on the step where the ball hits the floor. */
+/** A crossover toward the side that has the ball already. */
+export const keepsHand = (p: PlayerState): boolean => p.crossFrom * p.ballHand > 0;
+
 export function dribble(p: PlayerState, dt: number): boolean {
   const { floorAt } = DRIBBLE;
   const before = p.dribblePhase;
@@ -573,7 +576,9 @@ export function dribble(p: PlayerState, dt: number): boolean {
     const t = clamp01(p.actionTime / CROSSOVER.time);
     const down = WAYS[p.cross].floorAt;
     p.dribblePhase = t < down ? lerp(0.1, floorAt, t / down) : lerp(floorAt, 0.92, (t - down) / (1 - down));
-    p.handSide = lerp(-p.ballHand, p.ballHand, smooth(t));
+    p.handSide = lerp(p.crossFrom, p.ballHand, smooth(t));
+    // Away from the free hand it stays in the same one: in, over the front, and out again.
+    if (keepsHand(p)) p.handSide -= p.ballHand * CROSSOVER.keepsIn * Math.sin(Math.PI * t);
   } else if (p.action === 'spin') {
     // Pulled along in one hand, and then across with one low bounce.
     const first = p.actionTime / SPIN.time / SPIN.crossUntil;

@@ -57,6 +57,7 @@ import {
   isShielded,
   putInHands,
   slamPoint,
+  keepsHand,
 } from './hands.ts';
 import {
   CONTACT_TIME,
@@ -553,6 +554,7 @@ export class Game {
     }
     p.catchPause = Math.max(0, p.catchPause - STEP);
     if (!p.airborne) p.catchCare = Math.max(0, p.catchCare - STEP);
+    if (p.cutTime > 0 && p.bought !== null && !hasBall) this.goesAlong(p, p.bought);
     if (p.cutTime > 0 && (p.cutTime -= STEP) <= 0 && !hasBall) this.checkBalance(p, input);
     if (hasBall && p.action === 'free' && (p.forDunk || (p.jumpBuffer > 0 && p.forFinish && this.shotAhead(p.id) === 'dunk'))) {
       // It is going to be a dunk: the run goes on by itself, and the thumb is free to pick which one.
@@ -1537,7 +1539,7 @@ export class Game {
   private startCrossover(p: PlayerState, input: PlayerInput): void {
     const axis = acrossAxis(p);
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z >= 0 ? 1 : -1;
-    const stepped = hasStepped(p);
+    const stepped = hasStepped(p, axis);
     const side = cutSide(p, input, axis);
 
     const toHoop = { x: axis.z, z: -axis.x };
@@ -1545,10 +1547,8 @@ export class Game {
     const foe = this.players[other(p.id)];
     const gap = flatDistance(p.pos, foe.pos);
     const caught = p.sinceOut < FLAIR.beat && this.phase === 'live' ? caughtBy(foe, gap) : 0;
-    const bought = stepped && this.phase === 'live' ? boughtBy(foe, axis, p.stepSide, gap) : 0;
-    const fooled = Math.max(caught, bought);
-    if (fooled > 0) foe.armsMiss = HANDS_UP.lane.missed;
-    const speed = CROSSOVER.speed * p.body.dash * (fooled > 0 ? 1 : 1 - HANDS_UP.lane.slow * p.hindered);
+    if (caught > 0) foe.armsMiss = HANDS_UP.lane.missed;
+    const speed = CROSSOVER.speed * p.body.dash * (caught > 0 ? 1 : 1 - HANDS_UP.lane.slow * p.hindered);
     p.dashX = axis.x * side * speed + toHoop.x * onward;
     p.dashZ = axis.z * side * speed + toHoop.z * onward;
     // Out of a full sprint the two add up to more than these legs can run.
@@ -1557,7 +1557,8 @@ export class Game {
     p.dashZ *= most;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
     p.holding = false;
-    p.cross = this.wayAcross(p);
+    p.crossFrom = p.handSide;
+    p.cross = keepsHand(p) ? 'front' : this.wayAcross(p);
     p.crosses++;
     p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
     spendStamina(p, STAMINA.crossoverCost);
@@ -1566,11 +1567,12 @@ export class Game {
     if (stepped) p.stepRest = FIRST_STEP.rest;
     beginCarry(this.ball, p, 0.07);
     p.sinceOut = Infinity;
-    this.events.push({ type: 'crossover', player: p.id, side, caught, bought: stepped ? bought : null });
+    this.events.push({ type: 'crossover', player: p.id, side, caught, fake: stepped });
     if (gap > CROSSOVER.range) return;
-    foe.caught = fooled;
+    foe.caught = caught;
+    foe.bought = stepped ? 0 : null;
     // In practice nobody gets wise to it, so that you can try it again and again.
-    if (fooled > 0 && !isPractice(this.rules)) foe.wary = Math.min(1, foe.wary + FLAIR.wary * (caught > 0 ? 1 : bought));
+    if (caught > 0 && !isPractice(this.rules)) foe.wary = Math.min(1, foe.wary + FLAIR.wary);
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = -axis.x * side;
     foe.cutZ = -axis.z * side;
@@ -1622,7 +1624,7 @@ export class Game {
     const spins = said === 'spin' && straight > SPIN.keepAim;
     const promised = spins && p.handMoveFor < SPIN.promise;
     if (p.leans && !promised) return 'shoulder';
-    if (pushed < 0.2) return p.sinceRun < HESITATION.within ? 'hesitation' : 'cross';
+    if (pushed < 0.2) return p.sinceRun < HESITATION.within && !hasStepped(p) ? 'hesitation' : 'cross';
     if (ahead.gap < SPIN.range + (spins ? SPIN.keep : 0) && (spins || straight > SPIN.aim) && !this.players[other(p.id)].airborne) return 'spin';
     if (backs && p.pulls < STEP_BACK.within && !p.backTurned) return 'stepBack';
     return 'cross';
@@ -1692,6 +1694,7 @@ export class Game {
     const foe = this.players[other(p.id)];
     if (flatDistance(p.pos, foe.pos) > CROSSOVER.range) return;
     foe.caught = 0;
+    foe.bought = null;
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = x;
     foe.cutZ = z;
@@ -1812,6 +1815,20 @@ export class Game {
       return closeWay(p);
     }
     return WAYS_ACROSS[p.crosses % WAYS_ACROSS.length];
+  }
+
+  /** The step was a fake. Whoever goes along with it now has heavy legs on the way back, until the time to read it is over. */
+  private goesAlong(p: PlayerState, before: number): void {
+    const now = boughtBy(p, flatDistance(p.pos, this.players[other(p.id)].pos));
+    if (now <= before) return;
+    p.bought = now;
+    p.caught = Math.max(p.caught, now);
+    // In practice nobody gets wise to it, as with a crossover on the beat.
+    if (!isPractice(this.rules)) p.wary = Math.min(1, p.wary + FLAIR.wary * (now - before));
+    if (now < FIRST_STEP.fell) return;
+    // Their arms are on the wrong side as well.
+    p.armsMiss = Math.max(p.armsMiss, p.cutTime);
+    if (before < FIRST_STEP.fell) this.events.push({ type: 'fooled', player: p.id });
   }
 
   /** A moment after the dribbler cut back: a defender who still runs the old way trips over their own feet. */

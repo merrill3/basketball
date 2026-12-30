@@ -9,7 +9,7 @@ describe('levels', () => {
   });
 
   it('make everybody better at everything, step by step', () => {
-    const lessIsBetter = new Set(['reaction', 'timingSpread', 'thinkTime', 'sag', 'mistakeChance', 'biteChance']);
+    const lessIsBetter = new Set(['reaction', 'timingSpread', 'thinkTime', 'sag', 'mistakeChance', 'biteChance', 'stepTrust']);
     const keys = [...Object.keys(LADDER.times), ...Object.keys(LADDER.chances)] as (keyof typeof LADDER.times | keyof typeof LADDER.chances)[];
     for (const person of NEIGHBORS) {
       const [easy, medium, hard] = LEVELS.map((level) => tuningOf(person, level));
