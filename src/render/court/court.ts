@@ -58,6 +58,11 @@ export class Court {
     this.ground.timingHelp = strength;
   }
 
+  /** Darker ground and fainter lines, for a page with something to read on it. 1 is as in the game. */
+  dim(ground: number, lines: number): void {
+    this.ground.dim(ground, lines);
+  }
+
   /** `dt` is real time. `gameDt` is game time: 0 while paused, slower in slow motion. */
   update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, gameDt: number): void {
     this.ground.update(view, events, gameDt);

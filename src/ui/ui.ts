@@ -1,5 +1,5 @@
 import type { Level, PersonId, Rival } from '../config.ts';
-import { GAMES, LEVELS } from '../config.ts';
+import { GAMES } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
@@ -9,12 +9,14 @@ import type { GameEvent } from '../sim/types.ts';
 import { byId, make, setText } from './dom.ts';
 import type { Call } from './hud.ts';
 import { Hud } from './hud.ts';
-import { LEVEL_NAMES, NEIGHBORS, nameOf, PEOPLE, sizeOf } from '../people.ts';
+import { nameOf } from '../people.ts';
 import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
 import { fillResults } from './results.ts';
+import { TitlePage } from './title.ts';
+import type { TitleFrame } from '../render/stage.ts';
 
-export type Screen = 'title' | 'settings' | 'playing' | 'paused' | 'results';
+export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results';
 
 /** What was chosen last time. */
 export interface Choices {
@@ -32,8 +34,13 @@ export interface UiActions {
   quit(): void;
   rematch(): void;
   choose(person: PersonId): void;
+  /** Opens the page of whoever is chosen. */
+  pick(): void;
   chooseLevel(level: Level): void;
+  how(): void;
   settings(): void;
+  /** The page of the title has a new shape, or the ball lies somewhere else. */
+  frame(frame: TitleFrame): void;
   chooseGame(name: GameName): void;
   toggleSound(): boolean;
   toggleGuarding(): boolean;
@@ -48,25 +55,8 @@ const RESULTS_DELAY = 900;
 /** Seconds that the Steal button stays lit after the ball was last in reach. */
 const LIT = 0.25;
 
-/** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu. */
-const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { paused: 350, results: RESULTS_DELAY };
-
-/** On the title the arrow keys climb the building: up and right for a higher floor. */
-const CLIMB: Partial<Record<string, number>> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
-
-/** One choice in a row on the title: a radio button that looks like a key. */
-function key(group: string, value: string, parts: HTMLElement[], pick: () => void): HTMLElement {
-  const label = make('label', 'key');
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = group;
-  input.id = `${group}-${value}`;
-  input.addEventListener('change', () => {
-    if (input.checked) pick();
-  });
-  label.append(input, ...parts);
-  return label;
-}
+/** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu, and a second tap on a box would press what comes up there. */
+const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { pick: 250, paused: 350, results: RESULTS_DELAY };
 
 /** One choice in the settings: big and short, with a small word that says what it counts. */
 function option<T extends string>(group: string, value: T, [big, small]: [string, string], on: boolean, pick: (value: T) => void): HTMLElement {
@@ -97,15 +87,12 @@ const nameGame = (name: GameName): [string, string] => {
 /** Inside another page, the keyboard may only be taken after a first click or key press. */
 const mayTakeFocus = (): boolean => window.top === window || navigator.userActivation?.hasBeenActive !== false;
 
-/** Whole pixels, so the text stays sharp while the camera drifts. */
-function pin(el: HTMLElement, name: string, at: number): void {
-  el.style.setProperty(name, `${Math.round(at)}px`);
-}
-
 /** Menus and the in-game display. All fixed text lives in index.html. */
 export class Ui {
   private readonly screens: Record<Exclude<Screen, 'playing'>, HTMLElement> = {
     title: byId('title'),
+    pick: byId('pick'),
+    how: byId('how'),
     settings: byId('settings'),
     paused: byId('paused'),
     results: byId('results'),
@@ -115,21 +102,28 @@ export class Ui {
   /** The Jump button calls for a jump. */
   private goesUp = false;
   private reachFor = 0;
-  private readonly people = byId('people');
-  private readonly card = byId('card');
   private readonly guardingButtons = document.querySelectorAll<HTMLButtonElement>('[data-guarding]');
   private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
 
   private focusTimer = 0;
   private deafUntil = 0;
-  private person: PersonId = 'lesia';
+  private readonly titlePage: TitlePage;
   private game: GameName;
   private readonly actions: UiActions;
 
   constructor(actions: UiActions, chosen: Choices) {
     this.actions = actions;
     this.game = chosen.game;
-    byId('start').addEventListener('click', () => actions.start(this.person));
+    this.titlePage = new TitlePage(
+      { choose: (person) => this.pick(person), open: () => actions.pick(), start: (person) => actions.start(person), chooseLevel: (level) => actions.chooseLevel(level) },
+      chosen.person,
+      chosen.level,
+    );
+    this.titlePage.onFrame = (frame) => actions.frame(frame);
+    byId('pick-back').addEventListener('click', () => actions.quit());
+    byId('open-how').addEventListener('click', () => actions.how());
+    byId('how-practice').addEventListener('click', () => actions.practice());
+    byId('how-done').addEventListener('click', () => actions.quit());
     // While the other thumb steers, a phone reports the touch but no click.
     byId('pause').addEventListener('pointerdown', () => actions.pause());
     byId('resume').addEventListener('click', () => actions.resume());
@@ -151,19 +145,6 @@ export class Ui {
     byId('games').append(...GAMES.map(({ name }) => option('game', name, nameGame(name), name === chosen.game, pickGame)));
     this.describeGame();
 
-    for (const each of NEIGHBORS) {
-      const { floor, name } = PEOPLE[each];
-      byId('floors').append(
-        key('person', each, [make('b', 'big', String(floor)), make('span', '', name)], () => this.pick(each)),
-      );
-    }
-    setText(byId('my-size'), sizeOf('you'));
-    for (const each of LEVELS) {
-      byId('levels').append(
-        key('level', each, [make('span', '', LEVEL_NAMES[each])], () => actions.chooseLevel(each)),
-      );
-    }
-    byId<HTMLInputElement>(`level-${chosen.level}`).checked = true;
     this.hearThumbs();
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
@@ -171,25 +152,12 @@ export class Ui {
       if (e.repeat) e.preventDefault();
       else if (document.activeElement === document.body) this.mainButton()?.click();
     });
-    this.people.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.repeat) return actions.start(this.person);
-      if (!byId('floors').contains(e.target as Node)) return;
-      const step = CLIMB[e.key];
-      if (step === undefined) return;
-      e.preventDefault();
-      const next = NEIGHBORS[NEIGHBORS.indexOf(this.person) + step];
-      if (!next) return;
-      this.input(next).focus();
-      this.input(next).click();
-    });
     for (const button of this.soundButtons) {
       button.addEventListener('click', () => this.showSound(actions.toggleSound()));
     }
     for (const button of this.guardingButtons) {
       button.addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
     }
-    this.input(chosen.person).checked = true;
-    this.pick(chosen.person);
   }
 
   /** Makes the menus work for two thumbs, one of which may still be on the screen. */
@@ -215,38 +183,31 @@ export class Ui {
     }, true);
   }
 
-  private input(person: PersonId): HTMLInputElement {
-    return byId<HTMLInputElement>(`person-${person}`);
-  }
-
   private pick(person: PersonId): void {
-    this.person = person;
-    const { name, style, strong, weak } = PEOPLE[person];
-    setText(byId('start'), `Play ${name}`);
-    setText(byId('card-name'), name);
-    setText(byId('card-style'), style);
-    setText(byId('card-size'), sizeOf(person));
-    setText(byId('card-strong'), strong);
-    setText(byId('card-weak'), weak);
     this.actions.choose(person);
+    this.titlePage.choose(person);
   }
 
-  /** Says on the title and in the settings what the game is played for. */
+  /** For a window with a new shape. */
+  resize(): void {
+    this.titlePage.resize();
+  }
+
+  /** How many neighbors you have ever beaten. */
+  showBeaten(count: number): void {
+    this.titlePage.setBeaten(count);
+  }
+
+  /** Says on every page what the game is played for. */
   private describeGame(): void {
     const rules = rulesOf(this.game);
     setText(byId('game-rules'), `${howItEnds(rules)}. Inside the arc counts ${rules.inside}, outside ${rules.outside}.`);
+    this.titlePage.setGame(rules.seconds === null ? `first to ${rules.target}` : inMinutes(rules.seconds).join(' '));
     setText(
       byId('settings-note'),
       `Inside counts ${rules.inside}, outside ${rules.outside}. ` +
         (rules.seconds === null ? `First to ${rules.target} wins, even by one point.` : 'After a tie, the next basket wins.'),
     );
-  }
-
-  /** Ties the card of whoever is chosen to their window in the block. */
-  pinCard({ x, y }: { x: number; y: number }): void {
-    pin(this.card, '--x', x);
-    pin(this.card, '--y', y);
-    document.body.dataset.ready = '';
   }
 
   showGuarding(on: boolean): void {
@@ -278,6 +239,7 @@ export class Ui {
         this.mainButton()?.focus({ preventScroll: true });
       }, wait);
     }
+    if (screen === 'pick') this.titlePage.fitCard();
     this.pad.rest();
     this.hud.setVisible(screen === 'playing' || screen === 'paused');
     if (screen === 'playing' && document.activeElement instanceof HTMLElement) {

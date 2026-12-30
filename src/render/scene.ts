@@ -1,8 +1,8 @@
 import type { Camera, Object3D } from 'three';
-import { Color, Fog, PCFShadowMap, Scene as ThreeScene, Vector3, WebGLRenderer } from 'three';
-import type { PersonId, Rival } from '../config.ts';
+import { Color, Fog, PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
+import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
-import { CameraRig } from './camera.ts';
+import { CameraRig, ease } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Chalk } from './court/chalk.ts';
 import { Gallery } from './court/gallery.ts';
@@ -12,9 +12,14 @@ import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
-import type { Shot, Stage } from './stage.ts';
+import type { Shot, Stage, TitleFrame } from './stage.ts';
+import { framedAbove, framedNear, TitleYard } from './title-yard.ts';
 import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
+
+/** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
+const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3] };
+const DIM_TIME = 0.5;
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
 export class Scene implements Stage {
@@ -33,7 +38,10 @@ export class Scene implements Stage {
   private readonly neighbors = new Map<Rival, Character>();
   private foe: Character;
   private readonly pixels = new Sharpness();
-  private readonly point = new Vector3();
+  private readonly titleYard = new TitleYard();
+  private shot: Shot = 'play';
+  private frame: TitleFrame | null = null;
+  private readonly dim = [1, 1];
   private width = 1;
   private height = 1;
   /** Screen pixels per CSS pixel. */
@@ -67,6 +75,7 @@ export class Scene implements Stage {
       this.chalk.group,
       this.you.group,
       this.foe.group,
+      this.titleYard.group,
     );
     this.warmUp();
   }
@@ -107,16 +116,27 @@ export class Scene implements Stage {
     this.foe = this.neighbor(rival);
     this.three.add(this.foe.group);
     this.gallery.setOpponent(rival);
-    // The bot has no window.
-    if (rival !== 'bot') this.world.setOpponent(rival);
+    // The bot lives nowhere.
+    if (rival === 'bot') return;
+    this.world.setOpponent(rival);
+    this.titleYard.setPerson(rival);
   }
 
   say(word: string, seconds: number): void {
     this.chalk.say(word, seconds);
   }
 
+  prepare(rival: Rival): boolean {
+    if (this.neighbors.has(rival)) return false;
+    this.neighbor(rival);
+    return true;
+  }
+
   setShot(shot: Shot): number {
-    this.world.setShot(shot);
+    this.shot = shot;
+    // From above nobody sees the windows, so the blocks keep them dark.
+    this.world.setShot(shot === 'results' ? shot : 'play');
+    this.titleYard.setNear(shot === 'pick');
     return this.rig.setShot(shot);
   }
 
@@ -126,6 +146,20 @@ export class Scene implements Stage {
     this.rig.resize(width, height);
     this.pixels.reset();
     this.applySize();
+    this.fitTitle();
+  }
+
+  frameTitle(frame: TitleFrame): void {
+    this.frame = frame;
+    this.fitTitle();
+  }
+
+  private fitTitle(): void {
+    const { frame, width, height } = this;
+    if (!frame) return;
+    this.rig.framings.title = framedAbove(frame, width, height);
+    this.rig.framings.pick = framedNear(frame, width, height);
+    this.titleYard.layBall(frame.ball.x, frame.ball.y, frame, width, height);
   }
 
   private applySize(): void {
@@ -142,15 +176,6 @@ export class Scene implements Stage {
     this.gallery.setBeaten(people);
   }
 
-  /** Where that neighbor's window is on screen, in CSS pixels. */
-  windowOnScreen(person: PersonId): { x: number; y: number } {
-    this.world.windowOf(person, this.point).project(this.rig.camera);
-    return {
-      x: ((this.point.x + 1) / 2) * this.width,
-      y: ((1 - this.point.y) / 2) * this.height,
-    };
-  }
-
   render(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
     if (this.density !== window.devicePixelRatio) {
       // Moved to another screen. Not every browser calls that a resize.
@@ -163,19 +188,44 @@ export class Scene implements Stage {
     this.draw();
   }
 
-  update(view: GameView, events: readonly GameEvent[], dt: number, gameDt: number): void {
+  update(game: GameView, gameEvents: readonly GameEvent[], dt: number, gameDt: number): void {
+    // On the title there is no game to see, only the ball, and maybe one neighbor.
+    const rests = this.shot === 'title' || this.shot === 'pick';
+    const view = rests ? this.titleYard.still(game, dt) : game;
+    const events = rests ? [] : gameEvents;
     const [me, foe] = view.players;
     this.steps.length = 0;
-    this.you.update(me, foe, view, events, gameDt, this.steps);
-    this.foe.update(foe, me, view, events, gameDt, this.steps);
-    this.court.update(view, events, this.steps, dt, gameDt);
+    this.you.group.visible = !rests;
+    this.foe.group.visible = this.shot !== 'title';
+    this.titleYard.group.visible = this.shot === 'pick';
+    this.gallery.group.visible = this.scuffs.mesh.visible = this.chalk.group.visible = !rests;
+    if (this.shot === 'pick') {
+      const show = this.titleYard.show(view, dt);
+      this.foe.update(show.view.players[1], show.view.players[0], show.view, show.events, dt);
+    } else if (!rests) {
+      this.you.update(me, foe, view, events, gameDt, this.steps);
+      this.foe.update(foe, me, view, events, gameDt, this.steps);
+    }
+    this.light(dt);
+    this.court.update(view, events, this.steps, dt, rests ? dt : gameDt);
     this.crowd.update(view, events, dt);
     this.world.update(view, events, dt);
     this.rig.react(events);
-    this.rig.update(view, dt);
-    this.gallery.update(view, events, gameDt);
-    this.scuffs.update(view, events, gameDt);
-    this.chalk.update(view, events, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
+    // The camera and the marks on the court stay with the game, ready for its first picture.
+    this.rig.update(game, dt);
+    this.gallery.update(game, gameEvents, gameDt);
+    this.scuffs.update(game, gameEvents, gameDt);
+    this.chalk.update(game, gameEvents, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
+  }
+
+  private light(dt: number): void {
+    const [ground, lines] = DIM[this.shot] ?? [1, 1];
+    const { dim } = this;
+    if (dim[0] === ground && dim[1] === lines) return;
+    const close = (from: number, to: number): number => (Math.abs(from - to) < 0.002 ? to : ease(from, to, DIM_TIME, dt));
+    dim[0] = close(dim[0], ground);
+    dim[1] = close(dim[1], lines);
+    this.court.dim(dim[0], dim[1]);
   }
 
   draw(camera: Camera = this.rig.camera): void {

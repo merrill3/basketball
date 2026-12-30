@@ -75,6 +75,7 @@ const spotless = (): Vector4 => new Vector4(0, 0, 1, 0);
 
 export class Ground {
   readonly mesh: Mesh;
+  private readonly material = new MeshLambertMaterial({ vertexColors: true });
   /** The ring under you calls for a jump. */
   private goesUp = false;
   private readonly uniforms = {
@@ -101,7 +102,7 @@ export class Ground {
   private flashFrom = 0;
 
   constructor() {
-    const material = new MeshLambertMaterial({ vertexColors: true });
+    const { material } = this;
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
@@ -115,6 +116,13 @@ export class Ground {
     };
     this.mesh = new Mesh(facets(), material);
     this.mesh.receiveShadow = true;
+  }
+
+  /** 1 is as in the game. */
+  dim(ground: number, lines: number): void {
+    this.material.color.setScalar(ground);
+    this.uniforms.chalk.value.set(PALETTE.lines).multiplyScalar(lines);
+    this.uniforms.chalkWorn.value.set(PALETTE.lineWear).multiplyScalar(lines);
   }
 
   /** `dt` is game time, so the marks hold still while the game is paused. */
