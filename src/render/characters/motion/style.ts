@@ -35,6 +35,8 @@ export interface Style {
   rest: number;
   /** Guards the hoop like a goal: arms out to both sides, and into every block with arms and legs apart. */
   keeps?: true;
+  /** A doll on loose strings: see doll.ts. */
+  strings?: true;
   /** After an own basket, after a big one, and after good defense that ended the play. They take turns. */
   pleased: readonly Show[];
   thrilled: readonly Show[];
@@ -57,7 +59,7 @@ export const STYLES: Record<Look, Style> = {
   /** The practice bot: stiff, no swagger, and polite about everything. */
   bot: {
     hold: 0.4, kick: 0, low: -0.03, slouch: 0, wide: 0.01, bulk: 0.03,
-    bob: 0.6, roll: 0.3, twist: 0.5, swing: 0.6, quick: 0.7, loose: 0.2, sink: 0.3, sells: 0.3, sway: 0.3, every: 2, look: 6, rest: 7,
+    bob: 0.6, roll: 0.3, twist: 0.5, swing: 0.6, quick: 0.7, loose: 0.2, sink: 0.3, sells: 0.3, sway: 0.3, every: 2, look: 6, rest: 7, strings: true,
     pleased: [SHOWS.wave], thrilled: [SHOWS.wave], stuffed: [SHOWS.wave], beaten: SHOWS.clap,
     won: [SHOWS.wave],
   },
