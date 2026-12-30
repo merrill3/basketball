@@ -45,7 +45,7 @@ if (require.main === module) {
     const browser = await chromium.launch();
     const page = await open(browser);
     if (process.argv[2] === 'cost') {
-      for (const who of ['you', 'bot', 'tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap']) console.log(JSON.stringify(await page.evaluate((w) => window.bodies.cost(w), who)));
+      for (const who of process.argv[3]?.split(',') ?? ['you', 'bot', 'tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap']) console.log(JSON.stringify(await page.evaluate((w) => window.bodies.cost(w), who)));
       await page.evaluate(() => window.bodies.pose('zlata', 'dribble'));
       console.log('whole picture', JSON.stringify(await page.evaluate(() => window.bodies.picture())));
     } else if (process.argv[2] === 'pages') {
@@ -54,7 +54,7 @@ if (require.main === module) {
       for (const each of process.argv.slice(4)) {
         const [who, seconds = 3] = each.split(':');
         await phone.evaluate(([w, s]) => window.bodies.page(w, s), [who, +seconds]);
-        await phone.screenshot({ path: `${process.argv[3]}/page-${who}-${seconds}.png` });
+        await phone.screenshot({ path: `${process.argv[3]}/page-${who.replace('/', '-')}-${seconds}.png` });
       }
     } else for (const each of JSON.parse(readFileSync(process.argv[2], 'utf8'))) await sheet(browser, page, each, process.argv[3] ?? '.');
     await browser.close();

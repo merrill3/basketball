@@ -1,5 +1,8 @@
 import type { Rival } from '../../../config.ts';
 import { PALETTE } from '../../palette.ts';
+import type { Face } from './face.ts';
+import type { Figure } from './figure.ts';
+import type { Coiffure } from './coiffure.ts';
 
 /** You, or whoever stands across from you. */
 export type Look = 'you' | Rival;
@@ -54,6 +57,11 @@ export interface Outfit {
   glasses?: number;
   /** Full, over the upper lip, in the color of the hair. */
   mustache?: boolean;
+
+  /** A body of their own under the clothes, a face and hair to match. Without them everybody's common ones are used. */
+  figure?: Figure;
+  portrait?: Face;
+  coiffure?: Coiffure;
 
   shirt: number;
   shirtDark: number;

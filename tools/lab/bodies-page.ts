@@ -7,10 +7,20 @@ import { BONE } from '../../src/render/characters/bones.ts';
 import { Character } from '../../src/render/characters/character.ts';
 import { OUTFITS } from '../../src/render/characters/shape/outfits.ts';
 import { bodyOf } from '../../src/render/characters/shape/body.ts';
+import { ZLATA } from './zlata-versions.ts';
 import { ViewBuffer } from '../../src/render/view.ts';
 import { liveGame, shootWith } from '../../tests/support/court.ts';
 
 const DT = 1 / 60;
+const today = { ...OUTFITS };
+/** `zlata/carved` is Zlata in one of the versions that are not in the game. Gives back the plain name. */
+function dressed(name) {
+  const [person, version] = name.split('/');
+  if (!version && OUTFITS[person] === today[person]) return person;
+  OUTFITS[person] = version ? { ...today[person], ...ZLATA[version] } : today[person];
+  stage.neighbors.delete(person);
+  return person;
+}
 const app = window.elevenFloors;
 const stage = app.stage;
 const draw = stage.draw.bind(stage);
@@ -58,6 +68,7 @@ function step(time) {
 
 /** Puts somebody into a moment. `seconds` plays on longer or shorter than usual. */
 export function pose(person, name, seconds) {
+  person = dressed(person);
   const moment = MOMENTS[name];
   const id = person === 'you' ? 0 : 1;
   stage.setOpponent(id === 0 ? 'tymko' : person);
@@ -142,6 +153,7 @@ export function shoot({ turn = 0, far = 4, up = 1.2, look = 0.95, fov = 30, widt
 
 /** The neighbor's page as the player sees it, some seconds in: they celebrate there. */
 export function page(person, seconds) {
+  person = dressed(person);
   if (app.state.screen !== 'pick') app.setScreen('pick');
   app.resize();
   app.ui.pick(person);
@@ -163,6 +175,7 @@ export function size(width = 780, height = 360) {
 
 /** What a body costs: triangles and corners, and milliseconds to build it here, the middle of several tries. */
 export function cost(person) {
+  person = dressed(person);
   const outfit = OUTFITS[person];
   const times = [];
   for (let i = 0; i < 9; i++) {

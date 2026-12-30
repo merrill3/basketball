@@ -1,0 +1,207 @@
+import { clamp01, smooth } from '../../../sim/vec.ts';
+import { BONE, JOINT, SIDES, signOf } from '../bones.ts';
+import type { Side } from '../bones.ts';
+import { darker } from './face.ts';
+import type { Girth, Hill } from './form.ts';
+import { Form, hills, trunkBones } from './form.ts';
+import type { Slice } from './limbs.ts';
+import { skinOf } from './limbs.ts';
+import type { Outfit } from './outfits.ts';
+import type { Corner, Paint, Sculpt, Skin } from './sculpt.ts';
+
+/** The body of one person, from the hips to the throat, and how their clothes are cut. Meters on a body 1.92 m tall. */
+export interface Figure {
+  trunk: readonly Girth[];
+  /** Bones and muscles on it. Clothes that are close to the body show them too. */
+  shape: readonly Hill[];
+  /** The chest under a sports bra: one wide form, not two. */
+  bust: readonly Hill[];
+  arm?: readonly Slice[];
+  leg?: readonly Slice[];
+  /** Lower edge, the dip of the neckline in front, the height under the arm, and how far out the straps sit. */
+  bra: { low: number; neck: number; side: number; strap: number };
+  /** Upper edge of the waistband, the hem, how loose the legs are at the hip and at the hem, and the thigh in them. */
+  shorts: { waist: number; hem: number; ease: number; flare: number };
+  /** 0 cut planes, 1 smooth. */
+  soft: number;
+  /** Fewer and larger planes, as if cut with a wide chisel. */
+  wide?: boolean;
+  /** Paint on the skin, 1 is as it is: tan lines, light on the ribs. */
+  tone?: readonly Hill[];
+}
+
+/** All the way around, from the breastbone by the right side. */
+const around = (columns: number): number[] => Array.from({ length: columns }, (_, i) => (i / columns) * Math.PI * 2).map((a) => (a > Math.PI ? a - Math.PI * 2 : a));
+const [NARROW, WIDE, ROUGH] = [around(36), around(24), around(12)];
+const turnsOf = ({ rough }: Sculpt, { wide }: Figure): readonly number[] => (rough ? ROUGH : wide ? WIDE : NARROW);
+/** How much higher the neckline is at the straps than in the middle. */
+const RISE = 0.05;
+const DEGREE = Math.PI / 180;
+/** Cloth over cloth, and shorts over the thigh, are drawn this far in front, in meters. */
+const OVER = { band: 0.012, bra: 0.012, shorts: 0.02 };
+
+export function figure(sculpt: Sculpt, outfit: Outfit, own: Figure): void {
+  const bare = hills(own.shape);
+  const bust = hills(own.bust);
+  const body = new Form(own.trunk, (x, y, z) => bare(x, y, z) + (z < 0 ? bust(x, y, z) : 0), trunkBones);
+  trunk(sculpt, outfit, own, body);
+  // It lies so close that the flat outline does without it.
+  if (!sculpt.rough) bra(sculpt, outfit, own, body);
+  shorts(sculpt, outfit, own, body);
+  for (const side of SIDES) shoulder(sculpt, side, outfit);
+}
+
+const levels = (from: number, to: number, every: number): number[] => {
+  const n = Math.max(1, Math.round((to - from) / every));
+  return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+};
+
+/** Skin from the hips to the chin, in one piece. */
+function trunk(sculpt: Sculpt, { skin }: Outfit, own: Figure, body: Form): void {
+  const TURNS = turnsOf(sculpt, own);
+  const k = own.wide ? 1.5 : 1;
+  const rows = [...levels(own.shorts.waist - 0.06, 1.3, 0.021 * k), ...levels(1.33, 1.53, 0.04), ...levels(1.55, 1.78, 0.0165 * k)];
+  const light = hills(own.tone ?? []);
+  sculpt.skin(
+    rows.map((y) => TURNS.map((turn) => body.at(turn, y))),
+    rows.map(() => skin),
+    {
+      across: 1, every: 1, soft: own.soft, hollows: 0.9,
+      // The jaw keeps the light off the throat, the bra off the ribs right below it.
+      tone: ({ x, y, z }) =>
+        (1 - 0.3 * smooth((y - 1.625) / 0.055) * (z < 0.02 ? 1 : 0.45)) *
+        (1 - 0.16 * smooth((y - own.bra.low + 0.045) / 0.04) * (y < own.bra.low + 0.02 && z < 0.02 ? 1 : 0)) *
+        (1 + light(x, y, z)),
+      flush: ({ x, y, z }) => 0.35 * Math.exp(-(((Math.abs(x) - 0.12) / 0.05) ** 2) - ((y - 1.58) / 0.04) ** 2 - ((z + 0.02) / 0.09) ** 2),
+    },
+  );
+}
+
+/** From inside the chest out over the joint: distance from the middle, top, bottom, depth, and the shares of chest and shoulder blade. */
+const SHOULDER: readonly (readonly [x: number, top: number, bottom: number, deep: number, chest: number, girdle: number])[] = [
+  [0.105, 1.583, 1.47, 0.054, 0.8, 0.2],
+  [0.14, 1.594, 1.478, 0.058, 0.5, 0.4],
+  [0.165, 1.59, 1.49, 0.055, 0.15, 0.55],
+  [0.186, 1.578, 1.5, 0.049, 0, 0.45],
+  [0.207, 1.562, 1.515, 0.036, 0, 0.3],
+];
+
+/** Fills what the arm leaves open: turns about half as far, so neither the armpit nor the top of the shoulder gapes. */
+function shoulder(sculpt: Sculpt, side: Side, { skin, limbs }: Outfit): void {
+  const s = signOf(side);
+  const n = sculpt.rough ? 7 : 14;
+  const rings = SHOULDER.map(([x, top, bottom, deep, chest, girdle]): Corner[] => {
+    const bones: Skin = [[BONE.chest, chest], ...skinOf(side, { girdle, upperArm: 1 - chest - girdle })];
+    return Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      return { x: s * x, y: (top + bottom) / 2 + (Math.cos(a) * (top - bottom)) / 2, z: JOINT.shoulder.z + Math.sin(a) * deep * limbs, skin: bones };
+    });
+  });
+  sculpt.skin(rings, rings.map(() => skin), { end: true, across: 1, every: 0.02, soft: 0.8 });
+}
+
+/** Close to the body, cut round in front and to a racer back, with two straps over the shoulders. */
+function bra(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: Figure, body: Form): void {
+  const TURNS = turnsOf(sculpt, own);
+  const { low, neck, side, strap } = own.bra;
+  const front = body.turnAt(strap + 0.012, neck + RISE);
+  const back = body.turnAt(strap * 0.62, 1.5, true);
+  /** Upper edge at a turn, 0 in front. */
+  const top = (turn: number): number => {
+    const a = Math.abs(turn);
+    if (a <= front) return neck + RISE * (a / front) ** 2.4;
+    if (a <= 1.5) return neck + RISE + (side - neck - RISE) * ((a - front) / (1.5 - front)) ** 0.8;
+    if (a <= back) return side + (1.5 - side) * smooth((a - 1.5) / (back - 1.5)) ** 1.5;
+    return 1.5;
+  };
+  /** A long top gets more rows, or the waist would shine through. */
+  const steps = levels(0.17, 0.95, Math.min(0.16, 0.033 / (neck - low)));
+  const at = (share: number, off: number) => (turn: number): Corner => ({ ...body.at(turn, low + 0.022 + (top(turn) - low - 0.022) * share, off), over: OVER.bra });
+  const flat = (y: number, off: number) => (turn: number): Corner => ({ ...body.at(turn, y, off), over: OVER.bra });
+  const rows = [flat(low + 0.012, -0.001), flat(low, 0.004), flat(low + 0.003, 0.009), flat(low + 0.02, 0.009), flat(low + 0.023, 0.006), ...steps.map((t) => at(t, 0.006)), at(0.96, 0.0068), at(1, 0.0062), at(0.99, -0.002)];
+  const paints: Paint[] = [dark, dark, dark, dark, ...steps.map(() => cloth), cloth, cloth, cloth];
+  sculpt.skin(rows.map((row) => TURNS.map(row)), paints, { across: 1, every: 1, soft: 0.62, hollows: 0.9 });
+
+  const wide = 0.021;
+  for (const s of [-1, 1]) {
+    const edge = (x: number): { x: number; y: number; behind: boolean }[] => {
+      const ridge = body.ridgeAt(x, 1.55, 1.66) - 0.0005;
+      const [f, b] = [neck + RISE - 0.03, 1.47];
+      const steps = [0, 0.2, 0.4, 0.6, 0.78, 0.92, 1];
+      return [
+        ...steps.map((t) => ({ x, y: f + (ridge - f) * t, behind: false })),
+        ...[...steps].reverse().slice(1).map((t) => ({ x: x * (0.62 + 0.38 * smooth(t)), y: b + (ridge - b) * t, behind: true })),
+      ];
+    };
+    const [inner, middle, outer] = [edge(strap - wide), edge(strap), edge(strap + wide)];
+    const point = (e: { x: number; y: number; behind: boolean }, off: number): Corner => ({ ...body.at(s * body.turnAt(e.x, e.y, e.behind), e.y, off), over: OVER.bra });
+    sculpt.skin(
+      inner.map((e, i) => [point(e, 0.0052), point(middle[i], 0.0062), point(outer[i], 0.0052), point(outer[i], -0.003), point(e, -0.003)]),
+      inner.map(() => cloth),
+      { across: 1, every: 1, soft: 0.7, hollows: 0 },
+    );
+  }
+}
+
+/** The seat is the body itself with cloth on it, and the legs hang on the thighs. */
+function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
+  const { shorts: cloth, shortsStripe: stripe } = outfit;
+  const TURNS = turnsOf(sculpt, own);
+  const { waist, hem, ease, flare } = own.shorts;
+  const dark = darker(cloth, 0.6);
+  const lined = (column: number): number => {
+    const turn = Math.abs(TURNS[column] + Math.PI / TURNS.length);
+    return turn > 80 * DEGREE && turn < 103 * DEGREE ? stripe : cloth;
+  };
+  const row = (y: number, off: number, over = 0): Corner[] => TURNS.map((turn) => ({ ...body.at(turn, y, off), skin: y < 1 ? [[BONE.hips, 1]] : body.at(turn, y).skin, over }));
+  const seat = [
+    row(waist - 0.012, -0.002), row(waist, 0.004, OVER.band), row(waist - 0.003, 0.009, OVER.band), row(waist - 0.028, 0.0095, OVER.band), row(waist - 0.031, 0.006),
+    row(0.975, 0.006), row(0.945, 0.007), row(0.915, 0.007), row(0.885, 0.004), row(0.862, -0.012),
+  ];
+  sculpt.skin(seat, [dark, stripe, stripe, stripe, ...Array.from({ length: 6 }, () => lined)], { end: true, across: 1, every: 1, soft: 0.6 });
+
+  const slices = own.leg;
+  if (!slices) return;
+  for (const side of SIDES) {
+    const s = signOf(side);
+    const n = sculpt.rough ? 8 : 24;
+    const line = (column: number): number => {
+      const turn = ((column + 0.5) / n) * 360;
+      return Math.abs(turn - (side === 1 ? 91 : 269)) < 14 ? stripe : cloth;
+    };
+    const at = (y: number, off: number, bones: Skin, over: number): Corner[] => {
+      const [w, f, b, x, z] = thighAt(slices, JOINT.hip.y - y);
+      return Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2;
+        const [u, v] = [Math.sin(a), -Math.cos(a)];
+        // Loose cloth folds, and lies against the leg on the inside.
+        const fold = off > 0.006 ? 1 + 0.2 * Math.sin(a * 5 + y * 9 + side) : 1;
+        const inside = s * u < 0 ? 1 - 0.55 * Math.abs(u) : 1;
+        const o = off * fold * inside;
+        return { x: s * (JOINT.hip.x + x) + u * (w + o), y, z: z + v * ((v < 0 ? f : b) + o), skin: bones, over };
+      });
+    };
+    const top = 0.955;
+    const rows: Corner[][] = [];
+    for (const y of levels(top, hem, -0.031 * Math.sign(top - hem))) {
+      const t = clamp01((top - y) / (top - hem));
+      const thigh = smooth((0.985 - y) / 0.11);
+      const loose = ease + (flare - ease) * t ** 1.5;
+      rows.push(at(y, loose, [[skinOf(side, { thigh: 1 })[0][0], thigh], [BONE.hips, 1 - thigh]], OVER.shorts * smooth(t * 2)));
+    }
+    const own1 = skinOf(side, { thigh: 1 });
+    rows.push(at(hem - 0.004, flare, own1, OVER.shorts), at(hem, flare - 0.006, own1, OVER.shorts), at(hem + 0.05, -0.004, own1, 0));
+    sculpt.skin(rows, rows.map((_, i) => (i >= rows.length - 3 ? dark : line)), { across: 1, every: 1, soft: 0.6 });
+  }
+}
+
+/** Half width, reach to the front and back, and offset of a leg at a distance below the hip. */
+function thighAt(slices: readonly Slice[], down: number): readonly [number, number, number, number, number] {
+  if (down <= slices[0].down) return slices[0].size;
+  const k = Math.max(1, slices.findIndex((s) => s.down >= down));
+  const [a, b] = [slices[k - 1], slices[k]];
+  const t = clamp01((down - a.down) / (b.down - a.down));
+  const mix = (i: number): number => a.size[i] + (b.size[i] - a.size[i]) * t;
+  return [mix(0), mix(1), mix(2), mix(3), mix(4)];
+}
+
