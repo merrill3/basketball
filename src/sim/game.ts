@@ -115,6 +115,8 @@ import type {
   ShotKind,
   Surface,
   Violation,
+  Round,
+  Try,
 } from './types.ts';
 import { emptyStats, idleInput, other } from './types.ts';
 import {
@@ -181,6 +183,7 @@ export interface GameOptions {
   bodies?: readonly [Body, Body];
   /** Hold both players on their marks until `begin` is called, for a title screen. */
   waitForStart?: boolean;
+  round?: { tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
 }
 
 /**
@@ -209,6 +212,7 @@ export class Game {
   shotClock = RULES.shotClock;
   winner: PlayerId | null = null;
   readonly rules: GameRules;
+  round: Round | null = null;
   /** Seconds left, in a game with a clock. */
   clock: number | null;
   /** The clock ran out on a tie: the next basket wins. */
@@ -238,6 +242,7 @@ export class Game {
     this.rng = new Rng(options.seed);
     this.whims = new Rng(options.seed ^ 0x2f6e2b1);
     this.waiting = options.waitForStart ?? false;
+    if (options.round) this.round = { tries: [], total: options.round.tries };
     this.rules = options.rules ?? STREET_RULES;
     this.clock = this.rules.seconds;
     this.firstBall = this.offense = options.firstBall ?? 0;

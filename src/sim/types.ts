@@ -393,6 +393,21 @@ export type Surface = 'floor' | 'rim' | 'board' | 'fence' | 'pole';
 /** What kept a reach from the ball: too far away, the ball still up in the dribbler's hand, their body in between, or they were on guard. */
 export type Missed = 'far' | 'hand' | 'body' | 'ready';
 
+/** One try of a practice in rounds: where it was let go, and how far from the right moment, in seconds. Below 0 is too early. */
+export interface Try {
+  x: number;
+  z: number;
+  off: number;
+  good: boolean;
+  /** Along the jump: 1 is the top. */
+  progress: number;
+}
+
+export interface Round {
+  tries: Try[];
+  total: number;
+}
+
 export type GameEvent =
   | { type: 'bounce'; surface: Surface; speed: number; x: number; y: number; z: number }
   | { type: 'dribble'; player: PlayerId; x: number; z: number; low: boolean }

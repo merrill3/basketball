@@ -6,7 +6,7 @@ import { dribblePeriod, exposure, isDribbling, sitting } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
 import type { GameRules } from '../sim/rules.ts';
 import { STREET_RULES } from '../sim/rules.ts';
-import type { Action, Cross, Finish, Flourish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
+import type { Action, Cross, Finish, Flourish, Form, HandMove, Phase, PlayerId, Round, ShotFlight, ShotKind } from '../sim/types.ts';
 import { lerp, rightX, rightZ, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, SHOULDER, STAMINA } from '../config.ts';
 
@@ -136,6 +136,8 @@ export interface GameView {
   rules: GameRules;
   score: [number, number];
   winner: PlayerId | null;
+  /** A practice in rounds: the tries so far. Null in every other game. */
+  round: Round | null;
 }
 
 /** A foot of a moving player that has just come down. Seen by the figures, heard by the shoes. */
@@ -229,6 +231,7 @@ const blankView = (): GameView => ({
   clock: null,
   overtime: false,
   rules: STREET_RULES,
+  round: null,
   score: [0, 0],
   winner: null,
 });
@@ -271,6 +274,7 @@ export class ViewBuffer {
     v.clock = game.clock;
     v.overtime = game.overtime;
     v.rules = game.rules;
+    v.round = game.round;
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];
     v.winner = game.winner;
@@ -372,6 +376,7 @@ export class ViewBuffer {
     out.clock = b.clock;
     out.overtime = b.overtime;
     out.rules = b.rules;
+    out.round = b.round;
     out.score[0] = b.score[0];
     out.score[1] = b.score[1];
     out.winner = b.winner;
