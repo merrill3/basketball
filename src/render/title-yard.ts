@@ -298,8 +298,10 @@ export class TitleYard {
     const canvas = document.createElement('canvas');
     const sheet = new ChalkSheet(canvas, side * 100, side * 100, DENSE / 100, 9);
     sheet.box(8, 8, side * 100 - 16, side * 100 - 16, 5.6, { color: YELLOW, rubs: 0.2, rough: 1.4 });
-    sheet.picture(person, side * 50, side * 66, side * 56, YELLOW);
-    sheet.word(String(PEOPLE[person].floor), 20, 57, 40, { color: YELLOW, weight: 900 });
+    sheet.picture(person, side * 50, side * 69, side * 52, YELLOW);
+    // Two digits are smaller, or the shoes stand on the second one.
+    const { floor } = PEOPLE[person];
+    sheet.word(String(floor), 18, 50, floor > 9 ? 28 : 38, { color: YELLOW, weight: 900 });
     const { material } = floorPaint(canvas);
     (material as MeshLambertMaterial).color.set('#ffffff');
     // The ground is darker around it. Without this the yellow would turn brown.

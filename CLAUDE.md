@@ -117,9 +117,10 @@ of the game, and nobody notices.
 - The yard gets a full court lying across, as background: the game stays on the half court in its middle, with the
   same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
   the new fence.
-- The yard: the court is painted with what was left over, and older layers show where it is worn. Around it the sun
-  goes down as the score goes up: a game starts in the late afternoon and ends at night under the lamp. Behind the
-  two towers stands a town, and the ground between the court and the town, at the sides too, is filled, not blank.
+- The yard: the light in the game follows the real time of day on the phone. The court can be chosen in Settings:
+  painted with what was left over (older layers show where it is worn), a new green rubber court, and the other
+  courts shown, with no difference in play. Behind the two towers stands a town, and the ground between the court,
+  the side buildings and the town is filled, not blank.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than
   rebound help, and fooled by a fake as an opponent is (being fooled up to a fifth less often than without it is fine). Guarding help and rebound help each have their own switch
