@@ -45,9 +45,11 @@ export interface Outfit {
   /** A round, soft face with smile lines and high brows, 1 is the roundest. */
   soft?: number;
 
+  /** A shop window mannequin: no face, no muscles, and joints in this color. */
+  dummy?: number;
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'knot' | 'shaved' | 'bob';
+  hairstyle: 'none' | 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'knot' | 'shaved' | 'bob';
   /** Reading glasses pushed up into the hair: the color of the frame. */
   glasses?: number;
   /** Full, over the upper lip, in the color of the hair. */
@@ -88,6 +90,9 @@ export interface Sleeve {
 
 const CHALK = PALETTE.lines;
 const UMBER = 0x3f3029;
+/** The practice bot: its shell, and what shows in the joints. */
+const SHELL = 0xe9e2d6;
+const JOINTS = 0x4a4442;
 
 /** The players. The jersey colors come from the palette and stay the first thing you see. */
 export const OUTFITS: Record<Look, Outfit> = {
@@ -122,33 +127,35 @@ export const OUTFITS: Record<Look, Outfit> = {
     headband: CHALK,
   },
 
-  // The practice bot: a dummy like the ones in a shop window, cut from flat faces, in a borrowed shirt.
+  // The practice bot: a dummy from a shop window, pale all over, in a borrowed shirt.
   bot: {
+    fine: true,
+    dummy: JOINTS,
     limbs: 1,
     trunk: 1,
     belly: 1,
     neck: 1,
-    muscle: 0.5,
+    muscle: 0,
     jaw: 1,
     eyes: 0,
     brows: 1,
     lips: 1,
     nose: 1,
-    skin: 0xb9ab94,
-    hair: 0xb9ab94,
-    hairstyle: 'shaved',
+    skin: SHELL,
+    hair: SHELL,
+    hairstyle: 'none',
     shirt: PALETTE.foe,
     shirtDark: PALETTE.foeDark,
-    trim: 0xb9ab94,
+    trim: JOINTS,
     cut: 'tank',
     sleeves: [null, null],
-    shorts: 0x6d655d,
-    shortsStripe: 0x6d655d,
+    shorts: SHELL,
+    shortsStripe: SHELL,
     socks: [
-      { color: 0xb9ab94, top: 0.16 },
-      { color: 0xb9ab94, top: 0.16 },
+      { color: SHELL, top: 0.16 },
+      { color: SHELL, top: 0.16 },
     ],
-    shoes: { upper: 0x8d8272, sole: 0x5c5349, accent: 0x8d8272 },
+    shoes: { upper: SHELL, sole: JOINTS, accent: SHELL },
   },
 
   // Tymko: all arms and legs, in a shirt from an older cousin.
