@@ -43,6 +43,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Zlata and Lesia have new bodies and faces, combined (bodies 693dc37 with characters c9c9a38):** a woman's trunk
+  of its own, Zlata's leg bones 3 cm longer and the trunk that much shorter (rules untouched). The other eight are
+  bit for bit as before. The outline behind others is heavier (about 2,000 against 1,400 triangles), not lowered
+  yet. Known rough: a crease under a raised arm; the shading on Lesia's jersey draws the chest as two points on the
+  neighbor's page. Waits for the owner's verdict. Then: the plan for the men. The owner: "short will be the most
+  muscular", which bodies reads as Marko and is asking about; not decided until they answer.
 - **Bodies (its own session since 30 December):** the people should look more like real people. Its look at all ten
   is done: one trunk for everybody (a tube from armpit to hem; Lesia was taken for a young man), arms hung beside the
   trunk with a notch at the shoulder, one face for everybody, hair like a swimming cap, shorts like a box, shirts
