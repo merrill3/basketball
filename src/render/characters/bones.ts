@@ -42,6 +42,9 @@ export const LENGTH = {
   /** From the wrist to the middle of the palm, and from there out to its skin. */
   palm: 0.078,
   palmDepth: 0.02,
+  /** From the wrist to the tip of the index finger, and how far that is off the middle of the hand, toward the thumb. */
+  index: 0.195,
+  indexAside: 0.051,
 } as const;
 
 /** Bones of the trunk come first, then one block per side, then loose hair. */
@@ -66,9 +69,12 @@ export const LIMB = {
   foot: 17,
   toes: 18,
   shorts: 19,
+  /** The index finger, which can point while the others are a fist. */
+  index: 20,
+  indexTip: 21,
 } as const;
 
-const LIMB_BONES = 14;
+const LIMB_BONES = 16;
 export const limbBone = (side: Side, name: keyof typeof LIMB): number => LIMB[name] + side * LIMB_BONES;
 
 /** A chain for a braid. Other hair uses only the first one. */
@@ -91,6 +97,8 @@ const REST_OF_LIMB: Record<keyof typeof LIMB, Readonly<Vector3>> = {
   foot: JOINT.ankle,
   toes: JOINT.toes,
   shorts: JOINT.hip,
+  index: JOINT.knuckles,
+  indexTip: JOINT.fingerJoint,
 };
 
 /**

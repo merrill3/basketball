@@ -43,7 +43,7 @@ export interface TitlePlan {
   back: Rect;
   before: Rect;
   after: Rect;
-  /** How to play and Settings: a drawing, and the strip below it that leads from one to the next. */
+  /** How to play: a drawing, and the strip below it that leads from one to the next. */
   art: Rect;
   pager: Rect;
   /** All numbers: the court with every shot on it. */
@@ -69,6 +69,17 @@ const THUMB = 46;
 /** Practice has three parts, with this much ground between their boxes. */
 const PARTS = 3;
 const BETWEEN = 12;
+
+/** That many boxes in the place of the parts of practice, or in what is left of it above the row. */
+export function divide({ parts, row, upright }: TitlePlan, count: number, aboveRow: boolean): Rect[] {
+  const [first] = parts;
+  const last = parts[parts.length - 1];
+  const wide = last.x + last.w - first.x;
+  const high = (aboveRow ? row.y - BETWEEN : last.y + last.h) - first.y;
+  const w = upright ? wide : (wide + BETWEEN) / count - BETWEEN;
+  const h = upright ? (high + BETWEEN) / count - BETWEEN : high;
+  return Array.from({ length: count }, (_, i) => ({ x: first.x + (upright ? 0 : i * (w + BETWEEN)), y: first.y + (upright ? i * (h + BETWEEN) : 0), w, h }));
+}
 
 export function planTitle(windowWidth: number, windowHeight: number, insets: Insets): TitlePlan {
   const upright = windowHeight > windowWidth;

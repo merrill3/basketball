@@ -1060,4 +1060,99 @@ export const STANCES = {
     feet: [0.12, 0.02, 0.2],
     arms: { hand: [0.05, -0.55, 0.12], elbow: [0.5, 0, -1], twist: 0.7, curl: 0.4 },
   }, stand),
+
+  /** With the ball after a win. A hunter and what they brought home: one foot on it, fists on the hips, chin up. */
+  trophy: stance({
+    crouch: 0.02,
+    shift: [-0.07, 0.03],
+    hips: [0, -0.04, -0.05],
+    chest: [0, -0.16, 0.05],
+    nod: -0.16,
+    feet: [0.13, 0, 0.2],
+    arms: { hand: [0.03, -0.44, 0.08], elbow: [1, 0.05, -0.45], twist: 1.1, bend: 0.75, curl: 0.95 },
+  }, stand),
+
+  /** The ball on the tip of a finger, the other fist on the hip: nothing to it. */
+  twirl: stance({
+    crouch: 0.02,
+    shift: [-0.05, 0.02],
+    hips: [0, -0.02, -0.06],
+    chest: [0.05, -0.06, 0.06],
+    nod: -0.04,
+    feet: [0.15, 0, 0.24],
+    right: { hand: [0.08, -0.1, 0.38], elbow: [0.6, -1, 0], twist: 0, curl: 0.9 },
+    left: { hand: [0.03, -0.44, 0.08], elbow: [1, 0.05, -0.45], twist: 1.1, bend: 0.75, curl: 0.95 },
+  }, stand),
+
+  /** On the ball as on a low stool: knees up, back round, hands on them. */
+  seat: stance({
+    crouch: 0.64,
+    shift: [0, 0.37],
+    hips: [0, 0.08, 0],
+    chest: [0, 0.42, 0],
+    nod: -0.18,
+    feet: [0.23, 0.03, 0.3],
+    arms: { hand: [0.12, -0.34, 0.38], elbow: [1, -0.2, -0.3], twist: 1, curl: 0.35 },
+  }, stand),
+
+  /** One ball in one hand, the other one behind the back: here you are. */
+  offer: stance({
+    crouch: 0.03,
+    hips: [0.06, 0, 0],
+    chest: [0.14, 0.05, -0.02],
+    nod: 0.1,
+    feet: [0.18, 0, 0.26],
+    right: { hand: [0.1, -0.2, 0.5], elbow: [0.5, -1, -0.2], twist: -1.3, curl: 0.2 },
+    left: { hand: [-0.09, -0.42, -0.2], elbow: [1, 0, -0.7], twist: 0.9, bend: 0.2, curl: 0.4 },
+  }, stand),
+  /** And up where nobody else gets it. */
+  tooHigh: stance({
+    crouch: 0,
+    hips: [-0.05, -0.02, -0.03],
+    chest: [-0.12, -0.1, -0.08],
+    nod: -0.05,
+    feet: [0.18, 0, 0.26],
+    right: { hand: [0.08, 0.5, 0.05], elbow: [1, 0, 0.2], twist: -1.3, curl: 0.2 },
+    left: { hand: [-0.09, -0.42, -0.2], elbow: [1, 0, -0.7], twist: 0.9, bend: 0.2, curl: 0.4 },
+  }, stand),
+
+  /** Down for a big throw, and what is left of it: arms open, looking after the ball. */
+  heave: stance({
+    crouch: 0.24,
+    shift: [0, 0.08],
+    hips: [0, 0.3, 0],
+    chest: [0, 0.4, 0],
+    nod: 0.1,
+    feet: [0.19, 0, 0.25],
+    arms: { hand: [0.02, -0.4, 0.3], elbow: [1, -0.3, -0.4], twist: 0.2, curl: 0.2 },
+  }, stand),
+  thrown: stance({
+    crouch: 0,
+    hips: [0, -0.04, 0],
+    chest: [0, -0.2, 0],
+    nod: -0.25,
+    feet: [0.19, 0, 0.25],
+    arms: { hand: [0.24, 0.46, 0.1], elbow: [1, -0.2, 0.2], twist: -0.7, bend: -0.1, curl: 0.1 },
+  }, stand),
+
+  /** Leaning over the ball before the kick, and back from it when the leg is up, arms out. */
+  overIt: stance({
+    crouch: 0.07,
+    shift: [-0.03, 0],
+    hips: [0, 0.12, 0],
+    chest: [0, 0.24, 0],
+    nod: 0.2,
+    feet: [0.11, 0.24, 0.1],
+    arms: { hand: [0.02, -0.33, 0.42], elbow: [1, -0.4, -0.3], twist: 0.2, curl: 0.2 },
+  }, stand),
+  punt: stance({
+    crouch: 0.01,
+    shift: [-0.05, 0.03],
+    hips: [0.1, -0.26, 0],
+    chest: [0.18, 0.04, 0],
+    nod: -0.15,
+    feet: [0.11, 0.2, 0.1],
+    right: { hand: [0.44, -0.16, -0.14], elbow: [0.3, 0.2, -1], twist: 1, curl: 0.15 },
+    left: { hand: [0.42, 0.06, 0.24], elbow: [0.6, -0.6, -0.2], twist: 1, curl: 0.15 },
+  }, stand),
 };

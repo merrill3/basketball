@@ -15,6 +15,7 @@ import { ViewBuffer } from '../src/render/view.ts';
 import { BODIES } from '../src/sim/body.ts';
 import { Game } from '../src/sim/game.ts';
 import type { PersonId } from '../src/config.ts';
+import { PRIZES } from '../src/config.ts';
 import { Opponent } from '../src/sim/opponent.ts';
 import { wrapAngle } from '../src/sim/vec.ts';
 import type { GameEvent, PlayerId, ShotFlight } from '../src/sim/types.ts';
@@ -198,7 +199,7 @@ const SEEDS = Number(process.env.SEEDS ?? 4);
 
 /** Plays from 8 to 8 to the end and twelve seconds on. Notes jumps of a body and turns that go the long way. */
 function ending(level: PersonId, seed: number, bad: string[]): number {
-  const game = new Game({ seed, firstBall: (seed % 2) as PlayerId, bodies: [BODIES.you, BODIES[level]] });
+  const game = new Game({ seed, firstBall: (seed % 2) as PlayerId, bodies: [BODIES.you, BODIES[level]], prizes: [PRIZES.you, PRIZES[level]] });
   game.score[0] = game.score[1] = 8;
   const players = [new ScriptedPlayer(0, seed * 7 + 1), new Opponent(1, level, seed * 13 + 5)] as const;
   const views = new ViewBuffer(game);

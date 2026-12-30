@@ -43,6 +43,14 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) built (b0add62 on claude/gameplay), waits on its branch until the release is out; combined and checked then. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Bodies (its own session since 30 December):** the people should look more like real people. Its look at all ten
+  is done: one trunk for everybody (a tube from armpit to hem; Lesia was taken for a young man), arms hung beside the
+  trunk with a notch at the shoulder, one face for everybody, hair like a swimming cap, shorts like a box, shirts
+  like sheet metal. In play a body is about 90 px tall and a head 13, so there the outline counts; faces count on the
+  neighbor's page. A body has about 20,000 triangles against a test limit of 22,000: better faces are paid for by
+  simpler shoes, shorts and shirts. It built a viewer for any body from four sides (tools/lab/bodies.cjs), free for
+  all sessions. Next: three versions of Zlata for the owner. Later, once the owner has said who they are: the looks
+  of three new neighbors for the empty hopscotch boxes.
 - **Yard (its own session since 30 December):** the owner finds the court floor plain and sky and buildings drab.
   Order: look, then three directions as pictures for the owner, then a plan in pieces, then one piece at a time.
   It leads the full court from now on.
@@ -117,10 +125,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
-- Celebrations with the ball, decided by the owner: after a win, half the time they celebrate without the ball as
-  now, half the time they go and get it and celebrate with it. A small step by characters after going live, one for
-  each person, looks only. Ideas shown, none picked: Zlata hugs it, Marko stands on it, Ihor punts it over the fence,
-  Halyna steers it like a wheel, Ostap holds it out in one hand, Vasyl sits on it.
+- **Celebrations with the ball: built and combined (characters feb387c).** After a win, half the time without the
+  ball as before, half the time the winner fetches it: Zlata spins it on a finger (the owner's wish; ceed66d), Marko puts a foot on it, Vasyl
+  sits on it, Halyna drives a lap with it as a wheel, Ihor kicks it over the fence, Ostap lifts it in one hand, the
+  player, Tymko and Lesia throw it up. The owner has judged them: "Otherwise, looking good!"
 
 - README win table measured on the release candidate (500 games a number): every level is harder than the one before
   for everybody. Ihor is clearly harder than the old table said: 35 % on Medium, 14 % on Hard. Ostap on Hard 18 %.
@@ -141,8 +149,15 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   toward the spot between ball and rim; late like eyes; it falls for a crossover and the shoulder fake about as often
   as opponents do; no stronger than rebound help. Measured before and after with the slow thumb and an exact one,
   steals included. Two switches in Settings, guarding help and rebound help (look and interface).
-- **The kind of game moves out of Settings (look and interface), agreed by the owner:** chosen on the neighbor's page
-  by swiping.
+- **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
+  neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes
+  that are on or off: Sound, Guarding help, Rebound help (look b27a96d; off, the big button says Jump on a loose
+  ball). The owner: "Swiping feels right". Not tried: how a game feels without rebound help.
+- Find: the pale edge of the ground runs behind the lower part of the boxes on the Settings and Practice pages.
+- Find by bodies: a dotted pattern on skin at grazing light, also on today's bodies; perhaps the shadow setting in
+  light.ts (yard). Cause not confirmed.
+- Bodies, a question that comes after Zlata is picked: the new faces have finer eyes, so Halyna, Vasyl and Tymko, who
+  keep their looks, will look simpler beside the other five.
 
 ## Seen in real games and still open
 

@@ -84,7 +84,7 @@ const LANDED: Figure = {
   head: [5, -84], neck: [2, -71], hip: [-4, -41],
   arms: [[[14, -84], [28, -91]], [[10, -56], [17, -45]]], legs: [[[8, -21], [2, 0]], [[1, -20], [-8, 0]]],
 };
-const RUN: Figure = {
+export const RUN: Figure = {
   head: [14, -87], neck: [9, -75], hip: [-3, -45],
   arms: [[[18, -60], [31, -66]], [[-5, -64], [-14, -50]]], legs: [[[16, -33], [13, -9]], [[-10, -23], [-29, -14]]],
 };
@@ -134,7 +134,7 @@ function under(p: ChalkPen, x: number, y: number, width: number, left = 1): void
 const ground = (y: number) => (p: ChalkPen): void => p.stroke([[8, y], [110, y + 1.5], [230, y - 1], [352, y + 1]], 3.4);
 
 /** Pole, board, ring and net, with the ring at the left of the board. */
-function hoop(p: ChalkPen, x: number, y: number, size: number, foot: number): void {
+export function hoop(p: ChalkPen, x: number, y: number, size: number, foot: number): void {
   const s = size / 100;
   p.stroke([[x + 58 * s, y + 6 * s], [x + 58 * s, foot]], 5.4 * s, { sharp: true });
   p.stroke([[x + 42 * s, y - 52 * s], [x + 42 * s, y + 8 * s]], 6 * s, { sharp: true });
@@ -358,6 +358,7 @@ export const LESSONS: readonly Lesson[] = [
     chapter: 1,
     name: 'Rebound',
     say: { touch: 'A shot missed? One tap on Rebound sends you after the ball.', keys: 'A shot missed? One tap on Space sends you after the ball.' },
+    also: 'That is Rebound help. Settings turn it off.',
     draw(b) {
       b.them((p) => {
         ground(238)(p);

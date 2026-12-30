@@ -1281,7 +1281,7 @@ export const REBOUND = {
 /* ------------------------------------------------------------------ */
 
 /**
- * The games the settings offer, one line each and in this order: points to win, or seconds on the clock,
+ * The games to choose from on the page of a neighbor, one line each and in this order: points to win, or seconds on the clock,
  * and what a basket from inside and from outside the arc counts. The name is what the browser remembers.
  */
 export const GAMES = [
@@ -1318,6 +1318,66 @@ export const RULES = {
   /** A ball nobody reaches for this long goes back to the offense. */
   deadBallTime: 7,
 };
+
+/** What a winner does with the ball once the game is over. Nothing of it counts for anything. */
+export type PrizeKind =
+  /** Up and away with it. */
+  | 'throw'
+  /** On the tip of the index finger, spinning. */
+  | 'spin'
+  /** On the ground, with one foot on it. */
+  | 'foot'
+  /** On the ground, and sits down on it. */
+  | 'seat'
+  /** A steering wheel for a lap. */
+  | 'wheel'
+  /** Kicked over the fence out of the hands. */
+  | 'punt'
+  /** Held out in one hand. */
+  | 'palm';
+
+/**
+ * Celebrating with the ball. Lengths are in meters for a player of the usual size, times are in seconds.
+ * Places are seen from the player: right, up and forward.
+ */
+export const PRIZE = {
+  /** How often the winner goes and gets the ball. In all other games they celebrate without it. */
+  share: 0.5,
+  /** Share of a run on the way to the ball, and on the way back with it once less than `far` is left. */
+  hurry: 0.62,
+  back: 0.42,
+  far: 2.5,
+  /** It is picked up from this near and below this height. */
+  reach: 0.62,
+  height: 1.25,
+  /** First they take it, for this long, and only then they turn around. After this long in both hands it is dribbled back. */
+  picks: 0.5,
+  firm: 0.75,
+  /** Whoever has not got it after this long celebrates without it. */
+  patience: 9,
+  /** Where it may happen: how far from the middle at most, and from where to where in front of the hoop. */
+  spotX: 2.4,
+  spotZ: [3.6, 5.6],
+  /** From the hold in front of the belt to where the ball goes, unless it says otherwise below. */
+  takes: 0.45,
+  /** Down with it, up with it, and there it goes. */
+  throw: { dips: 0.3, lets: 0.56, low: [0, 0.78, 0.36], high: [0, 2, 0.3] },
+  /**
+   * Twisted and tossed up with two hands from `low`, between `twists` and `lets`, at `rise` m/s, and caught on the finger at
+   * `high`, for a right hand. It turns `turns` radians per second, loses `tires` of that in every second, and gets it back from
+   * a brush of the other hand every `every` seconds, `brush` long, for which that hand sets out `reaches` seconds before.
+   */
+  spin: { twists: 0.55, lets: 0.75, rise: 2.9, low: [0, 1.2, 0.42], high: [0.3, 1.76, 0.38], turns: 22, tires: 0.12, every: 3.4, brush: 0.3, reaches: 0.3 },
+  foot: { right: 0.12, ahead: 0.34 },
+  /** The ball goes around the side of the body, this far out, down to behind the feet. */
+  seat: { behind: 0.36, around: 0.5, takes: 0.75 },
+  /** One lap: how wide it is, which way its middle is from the spot, 0 straight away from you, how long it takes, and the stop after it. */
+  wheel: { up: 1.14, ahead: 0.44, radius: 1.3, aside: 0.4, lap: 5.6, stop: 2.8 },
+  /** Let go of, struck, how fast it leaves, to the right, up and toward the hoop, in m/s, and how far right they stand at least to miss the board. */
+  punt: { up: 1, ahead: 0.52, drops: 0.85, strikes: 1.14, speed: [3.4, 10.3, -10.5], leastX: 0.8 },
+  /** Held out for you, and then up out of your reach: how long each, and where the ball is for a right hand. */
+  palm: { offers: 2, lifts: 1.7, places: [[0.26, 1.28, 0.66], [0.34, 2.2, 0.12]] },
+} as const;
 
 /** A round of practice: a row of shots, each from its own place. */
 export const ROUND = {
@@ -1563,6 +1623,20 @@ export const TACTICS = {
 
 /** Everybody who can stand on the court. */
 export type Who = 'you' | Rival;
+
+/** What everybody does with the ball after a win. */
+export const PRIZES: Record<Who, PrizeKind> = {
+  you: 'throw',
+  bot: 'throw',
+  tymko: 'throw',
+  vasyl: 'seat',
+  marko: 'foot',
+  lesia: 'throw',
+  halyna: 'wheel',
+  zlata: 'spin',
+  ihor: 'punt',
+  ostap: 'palm',
+};
 
 /** How tall and how heavy everybody is, and what they make of it. */
 export const BUILDS: Record<Who, Build> = {
@@ -2103,7 +2177,13 @@ export const CAMERA = {
    * words and Rematch stand on the right, as on every page.
    * On an upright phone nothing is beside them: the winner stands closer to the middle.
    */
-  results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: -17, tallWinnerSide: -3, blockSide: -7, fov: 34, sideFov: 56, drift: 0.05 },
+  results: {
+    /** Whoever gets the ball after a win is followed this far to the sides, and from here to there in front of the hoop, in meters. */
+    within: [4.5, 0.5, 6.5],
+    /** With the ball some of it happens on the ground: from farther away, and with the feet in the picture, also above the numbers on an upright phone. */
+    withBall: { distance: 5.6, tilt: 0.5, tallTilt: -11 },
+    distance: 4.1, height: 1.2, tilt: 4, winnerSide: -17, tallWinnerSide: -3, blockSide: -7, fov: 34, sideFov: 56, drift: 0.05,
+  },
 };
 
 /** Practice in parts. Only Shooting is there so far. */

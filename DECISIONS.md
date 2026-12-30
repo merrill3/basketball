@@ -330,7 +330,10 @@ are in [`src/config.ts`](src/config.ts).
   of its own and not a smaller size.
 - How to play is eleven drawings with a sentence or two each, one for every floor (`src/ui/lessons.ts`). The ball rolls along the
   dots to the one that is open. Opened from a pause it leads back to the same game.
-- Settings ring a number instead of ticking a box, and the court beside them shows what a basket counts in that kind of game.
+- The kind of game is chosen where you choose whom to play: a row of hopscotch boxes on the ground in front of them, squares for points
+  and rings for minutes. The yellow one is your game, and Play says it in words. Any swipe moves at least one box and a quick one up to
+  three more, a tap takes the box under it, so no thumb has to be exact. The list may grow (`GAMES`), the row only gets longer.
+- Settings are only what can be on or off: a box each, with a drawing. What is on is yellow and has a tick.
 - The pause shows the players from straight above, exactly as they stood, and four choices. The help and the switches that were
   there are in How to play and Settings, one tap away. After Resume nobody moves until the camera is back, about half a second.
 - The results keep the score as a yard does: a stroke for every point, the fifth across the other four. Everything that was
@@ -380,6 +383,13 @@ are in [`src/config.ts`](src/config.ts).
   needs both feet. After the last basket the winner does one after the other for as
   long as the results are on screen; on an upright phone the camera turns a little further to them, so wide
   arms fit in. All of them are in `motion/shows.ts`, and who does which in `style.ts`.
+- Half of the wins are celebrated with the ball. The winner fetches it, dribbles it back near the middle, and then: Zlata spins
+  it on a fingertip, Marko puts a foot on it, Vasyl sits down on it, Halyna drives a lap with it as a steering wheel,
+  Ihor kicks it over the fence, Ostap holds it up in one hand, and you, Tymko and Lesia throw it up. Who does what is in
+  `PRIZES`. The practice bot throws it up as well.
+- The ball is really fetched, carried and kicked by the rules' side of the game, not only drawn, so it never jumps from the
+  corner into somebody's hands. It has its own dice, so no score and no shot depends on it.
+- While somebody celebrates with the ball the camera after the game stands farther back, so the feet and the ball are in the picture.
 - You, Tymko, Lesia and Ostap each run, rest, stop and celebrate in their own way. This is
   only drawn. The numbers behind all four bodies are the same.
 - Between plays the ball handler dribbles to the mark and picks the ball up there.
@@ -425,8 +435,8 @@ are in [`src/config.ts`](src/config.ts).
 - A version is stored whole or not at all. Checksums turn down a mix of two.
 - It fills the whole screen on Android. iPhones keep the bar with the clock.
 - It turns with the phone and does not insist on sideways.
-- "Install the game" shows only where the browser can do it, and not in the app itself. It is the third
-  choice in the last row of the settings.
+- "Install the game" shows only where the browser can do it, and not in the app itself. It lies
+  below the switches in the settings.
 - The icon is the two blocks as an 11, chalked on the court, with the ball in front. The game draws it itself
   (`tools/lab/icon.cjs`). The app opens with the same picture on the same ground, so there is no dark page before the title.
 - A phone or browser without 3D says so, instead of opening for ever.

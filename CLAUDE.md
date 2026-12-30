@@ -10,7 +10,8 @@ say so to the orchestrator instead of working around it.
 | Session | Branch | Builds |
 | --- | --- | --- |
 | Orchestrator (was: audit) | `claude/audit` | Nothing in the game. Combines the branches, keeps this page and `NEXT.md`, checks, pushes back |
-| Characters | `claude/amazing-planck-ozkul1` | The neighbors: looks, bodies, motion |
+| Characters | `claude/amazing-planck-ozkul1` | The neighbors: who they are, motion, the crowd |
+| Bodies | `claude/brave-franklin-srm6fq` | How the people look: faces, bodies, skin, clothes |
 | Gameplay | `claude/gameplay` | Rules, movement, defense, opponent, camera, controls |
 | Look and interface | `claude/look-and-interface` | Screens, display during play, court paint, menus |
 | Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, buildings, what stands around; the full court lying across |
@@ -21,7 +22,9 @@ Home ground, so everybody knows whom to tell:
 - Look and interface: `src/ui/`, `index.html`, `public/`, `src/render/court/`, the interface parts of `src/app.ts`.
 - Yard: `src/render/world/` (without `neighbors.ts` and `lookouts.ts`), `src/render/light.ts`, `src/render/palette.ts`.
   It shares `src/render/court/` (floor, fence, wear, dust) with look and interface: each tells the other before a push.
-- Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/`,
+- Bodies: `src/render/characters/shape/` and the bodies' paint and outline in `src/render/see-through.ts`. The skeleton
+  stays where it is, a body keeps the size its person has in the rules, and hands and limbs are checked with the ball.
+- Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/` without `shape/`,
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
 
 You may change a file on somebody else's ground when your step needs it. Then:
@@ -87,6 +90,10 @@ of the game, and nobody notices.
 
 ## What the owner has decided
 
+- The people should look more like real people: faces, bodies, skin, clothes, inside the game's own painted style.
+  Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
+  Marko, Ostap and the player: a more muscular build. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
+  Tymko keep their looks as they are. Height and weight stay what the rules use.
 - Characters are looks, body and motion for now. Habits, specialties and weaknesses come later, for
   all of them in one step. Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.

@@ -139,6 +139,7 @@ Straight at the hoop stays a layup, and a dunk goes before all of them. Let go a
 
 After a good play everyone celebrates in their own way: short during a game, longer after a win. It is
 only for show. You keep full control, and it stops the moment play goes on.
+After a win it is heads or tails: they celebrate as they are, or they go and get the ball first and do their own thing with it.
 The opponents do all three as well.
 
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot
@@ -147,6 +148,7 @@ the ball. It sees a bounce as late as you would, so standing between the other p
 the hoop still decides who gets it. A press at their shot counts too, and pushing the stick
 roughly toward the ball is enough to run to the right spot. Pull the stick away for a moment to call it off.
 After your own block or a steal that knocks the ball loose you go after it by yourself.
+**Settings** turn all of this off, also in the middle of a game: then you run and jump yourself, and the button says Jump.
 
 **Steals and loose balls:** wait for an open ball. Whoever minds it often keeps it although you get a hand on it, and
 after a try they mind it even more for two seconds, so pressing Steal over and over gets you little. The Steal button is dim
@@ -218,7 +220,7 @@ the beat. With a keyboard a small Q does the same.
 ## Rules
 
 - A basket from inside the arc is worth 1, from outside 2. The first to 11 wins, even by one point.
-- **Settings** offer other games, from the next one on: first to 5, first to 20, 30 or 50 with baskets that count
+- The row of boxes in front of a neighbor offers other games, swiped or tapped: first to 5, first to 20, 30 or 50 with baskets that count
   2 and 3, or 1, 2.5 or 4 minutes on the clock. The clock runs only while the ball is in play. A shot in the air
   when it runs out still counts, and after a tie the next basket wins.
 - After a basket the other player gets the ball at the top.

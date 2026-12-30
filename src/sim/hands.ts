@@ -275,6 +275,13 @@ export function carryOn(ball: BallState, p: PlayerState): void {
   ball.carryOn = true;
 }
 
+/** Picks it up without any hurry: all of `length` for the way into the hands. */
+export function pickUp(ball: BallState, p: PlayerState, length: number): void {
+  holdOffset(p, target);
+  copy(ball.hold, target);
+  beginCarry(ball, p, length);
+}
+
 /** Puts the ball straight into a player's hands, before a game begins. */
 export function putInHands(ball: BallState, p: PlayerState): void {
   holdOffset(p, target);

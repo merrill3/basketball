@@ -8,8 +8,9 @@ import { find, flight, has, liveGame, looseBall, play, shootWith } from './suppo
 import { idleInput } from '../src/sim/types.ts';
 
 /** What a thumb does, with the rebound button behind it. */
-function withHelp(script: Script): Script {
+function withHelp(script: Script, on = true): Script {
   const help = new Rebounding(0);
+  help.on = on;
   return (game, i) => {
     const input = { ...idleInput(), ...script(game, i) };
     help.help(game, input);
@@ -24,6 +25,42 @@ function offTheRing(game: Game, vx: number, vy: number, vz: number): void {
 }
 
 const once = (from: number): Script => (_, i) => ({ shoot: i >= from && i < from + 8 });
+
+describe('rebound help that is turned off', () => {
+  const setUp = (): Game => {
+    const game = liveGame({ offense: 1, me: [0, 4.5], foe: [-6, 10] });
+    offTheRing(game, 1.5, 3, 2);
+    return game;
+  };
+
+  it('leaves every press and push as it is, and a tap is only a jump', () => {
+    const script: Script = (_, i) => ({ shoot: i >= 12 && i < 20, moveX: i < 40 ? 0.4 : 0, moveZ: 0.1 });
+    const [bare, off] = [setUp(), setUp()];
+    play(bare, 2, script);
+    play(off, 2, withHelp(script, false));
+    expect(off.players[0].pos).toEqual(bare.players[0].pos);
+    let jumped = false;
+    const game = setUp();
+    const from = { ...game.players[0].pos };
+    play(game, 1, withHelp(once(12), false), undefined, (g) => (jumped ||= g.players[0].airborne));
+    expect(jumped).toBe(true);
+    expect(Math.hypot(game.players[0].pos.x - from.x, game.players[0].pos.z - from.z)).toBeLessThan(0.3);
+  });
+
+  it('stops a run that is under way, and does not take a held button for a new press', () => {
+    const help = new Rebounding(0);
+    const game = setUp();
+    const press = { ...idleInput(), shoot: true };
+    help.help(game, press);
+    expect(help.active).toBe(true);
+    help.on = false;
+    help.help(game, { ...idleInput(), shoot: true });
+    expect(help.active).toBe(false);
+    help.on = true;
+    help.help(game, { ...idleInput(), shoot: true });
+    expect(help.active).toBe(false);
+  });
+});
 
 describe('the rebound button', () => {
   it('gets the ball with one tap, wherever it comes down', () => {
