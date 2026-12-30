@@ -17,10 +17,10 @@ the day. In hand: the tight dribble (gameplay with characters; the owner lets Ih
 like Zlata, until the difficulties step) and Zlata's celebration (characters, if it is still
 there). Not waited for: dribbling steps 2 and 3, building practice, Blender.
 
-**Blender, by the owner's word (30 December): "Lets use blender starting now."** First the owner asks outside advice
-with a prompt from the orchestrator. Nothing changes in the code or on the rules page until they have said what
-Blender is for; the rule "all art is made in code" stands until then. Open: who runs it (the owner plays on a phone;
-sessions would have to run it without a screen), and what it would replace.
+**Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
+by hand at a computer. Their wish behind it stands: more realistic characters, at a higher resolution. Ideas for
+that, none decided: a pose sheet (a tool that shows any moment of the real game from four sides, so that sessions
+see what they change); a look at how sharp the game is drawn on the owner's phone, in the phone audit.
 
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
@@ -96,6 +96,9 @@ sessions would have to run it without a screen), and what it would replace.
 - A game starts with empty ground and cut-off players while the camera comes down (camera, parked).
 - Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
+
+- A wish by the owner: celebrations with the ball, for a winner who holds it when a game on the clock ends. Throwing
+  it up stays. Proposed by characters as a small step after going live, one for each person, looks only.
 
 ## Seen in real games and still open
 
