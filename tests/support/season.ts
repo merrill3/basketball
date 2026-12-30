@@ -34,7 +34,8 @@ export const describeSeason = (level: Level, wins: readonly [number, number]): v
 
     it('leaves the strengths on the cards true', { timeout: 120_000 }, () => {
       for (const person of NEIGHBORS) {
-        if (person !== 'ostap') expect(of('ostap').blocks, person).toBeGreaterThan(of(person).blocks - CHANCE);
+        if (person !== 'ihor') expect(of('ihor').blocks, person).toBeGreaterThan(of(person).blocks - CHANCE);
+        if (person !== 'ihor' && person !== 'ostap') expect(of('ostap').blocks, person).toBeGreaterThan(of(person).blocks - CHANCE);
         if (person !== 'zlata') expect(of('zlata').steals, person).toBeGreaterThan(of(person).steals - CHANCE);
       }
     });

@@ -207,6 +207,7 @@ describe('an opponent who sees a chance', () => {
   };
 
   it('steps up and takes the ball from somebody who only stands there with it', () => {
+    // Ihor does not come out for it.
     for (const level of ['lesia', 'zlata', 'ostap'] as const) {
       const stands = gone(level, false);
       expect(stands.share, level).toBeGreaterThan(0.3);

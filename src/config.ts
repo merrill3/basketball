@@ -959,7 +959,7 @@ export const FLAIR = {
   forget: 24,
 };
 
-export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly' | 'springy' | 'thrifty';
+export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly' | 'springy' | 'thrifty' | 'lanky';
 
 /**
  * How somebody plays with the ball: what follows what, how many plain bounces there are in between, and how long and how high
@@ -1009,6 +1009,11 @@ export const HANDLES: Record<HandleName, Handle> = {
   thrifty: {
     routines: [['pound'], ['inOut'], ['behind'], ['pound', 'inOut'], ['front']],
     rest: [3, 6], pace: 1.08, height: 0.92, shoots: -1,
+  },
+  /** The floor is far away: slow bounces, way up high, and never in between those legs. */
+  lanky: {
+    routines: [['high'], ['behind'], ['high', 'behind'], ['inOut'], ['high', 'high']],
+    rest: [3, 5], pace: 1.12, height: 1.04, shoots: 1,
   },
 };
 
@@ -1150,7 +1155,7 @@ export const RULES = {
 /* Opponent                                                            */
 /* ------------------------------------------------------------------ */
 
-export type PersonId = 'tymko' | 'vasyl' | 'marko' | 'lesia' | 'zlata' | 'ostap';
+export type PersonId = 'tymko' | 'vasyl' | 'marko' | 'lesia' | 'zlata' | 'ihor' | 'ostap';
 /** Everybody who can stand across from you: the neighbors, and the dummy you practice against. */
 export type Rival = PersonId | 'bot';
 
@@ -1222,6 +1227,10 @@ export interface OpponentTuning {
   strongSide: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
+  /** It would rather not go farther out than this from the hoop to guard somebody, in meters. More than the court is long: it goes anywhere. */
+  staysWithin: number;
+  /** How much more a shot from far out seems worth to it than it is, 0 not at all. A sure basket from inside is 1. */
+  longShots: number;
   /**
    * How much it learns from what you keep doing, 0 to 1: closer to shooters, looser on drivers,
    * harder to fool with a second crossover.
@@ -1253,6 +1262,8 @@ export const TACTICS = {
   farFrom: 8.3,
   /** It gives up to this much less room to someone who only shoots from outside, once it has learned that. */
   crowdShooter: 0.6,
+  /** Somebody who stays near the hoop comes out this much farther, in meters, once it has learned that you only shoot from outside. */
+  comesOut: 4,
   /** It jumps at a shot that is this close: a jump shot, and a layup or dunk. */
   jumpAtShot: 1.75,
   jumpAtFinish: 1.9,
@@ -1360,6 +1371,8 @@ export const BUILDS: Record<Who, Build> = {
   lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85, hands: 0.5 },
   /** All engine: never tired, first to every ball, and hands that find it. Not much of a jump, and the ring is out of reach. */
   zlata: { height: 1.76, mass: 69, arms: 1.03, spring: 0.3, quick: 0.9, strength: 0.5, engine: 1, handling: 0.75, hands: 1 },
+  /** Kept goal in handball before the knees grew tired of the hall floor. All reach and no hurry: hardly a jump, slow to turn, and still the highest hands around. */
+  ihor: { height: 2.08, mass: 92, arms: 1.02, spring: 0.15, quick: 0.22, strength: 0.25, engine: 0.45, handling: 0.45, hands: 0.45 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
   ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7, hands: 0.5 },
 };
@@ -1369,7 +1382,7 @@ export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
 
 /** The level on which everybody plays exactly as written in OPPONENT. */
-export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', vasyl: 'medium', marko: 'medium', lesia: 'medium', zlata: 'medium', ostap: 'hard' };
+export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', vasyl: 'medium', marko: 'medium', lesia: 'medium', zlata: 'medium', ihor: 'medium', ostap: 'hard' };
 
 /**
  * What a level is: the usual skill on easy, medium and hard. src/levels.ts moves everybody along these,
@@ -1404,7 +1417,7 @@ export const LADDER = {
     pathRead: [0.6, 0.82, 0.9],
   },
   /** An eye for somebody who goes up to shoot, in seconds. It is what Ostap lives from, so it hardly fades when they play easier. */
-  shotEye: { tymko: [0.05, 0, 0], vasyl: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
+  shotEye: { tymko: [0.05, 0, 0], vasyl: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ihor: [0.1, 0.02, 0], ostap: [0.14, 0.035, 0] },
   /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;
@@ -1447,6 +1460,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0,
     strongSide: 0,
     sag: 0.9,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0,
     reboundRead: 0.3,
     pathRead: 0.4,
@@ -1487,6 +1502,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0.1,
     strongSide: 0,
     sag: 0.65,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.15,
     reboundRead: 0.5,
     pathRead: 0.72,
@@ -1527,6 +1544,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0.5,
     strongSide: 0.8,
     sag: 0.3,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.75,
     reboundRead: 0.9,
     pathRead: 0.95,
@@ -1567,6 +1586,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0.25,
     strongSide: 0,
     sag: 0.2,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.5,
     reboundRead: 0.9,
     pathRead: 0.9,
@@ -1607,6 +1628,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0.28,
     strongSide: 0,
     sag: 0.15,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.6,
     reboundRead: 0.86,
     pathRead: 0.9,
@@ -1647,9 +1670,53 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0.2,
     strongSide: 0,
     sag: 0.12,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.5,
     reboundRead: 0.85,
     pathRead: 0.95,
+  },
+  ihor: {
+    handle: 'lanky',
+    reaction: 0.21,
+    anticipation: 0.5,
+    timingSpread: 0.135,
+    thinkTime: 0.3,
+    patience: [0.8, 2.1],
+    mistakeChance: 0.26,
+    biteChance: 0.35,
+    shotEye: 0.02,
+    contestChance: 0.7,
+    jumpDelay: [0.17, 0.32],
+    stealRate: 0.7,
+    stealPatience: 0.92,
+    chanceRead: 0.1,
+    crossoverChance: 0.3,
+    showChance: 0.2,
+    onBeat: 0.1,
+    spinChance: 0.12,
+    stepBackChance: 0.05,
+    hesitationChance: 0.3,
+    layupShare: 0.55,
+    tricks: { tomahawk: 0.1, behind: 0, around: 0.1 },
+    floaterChance: 0.45,
+    euroChance: 0.5,
+    reverseChance: 0.45,
+    openingRead: 0.35,
+    finishRead: 0.8,
+    fakeRead: 0.4,
+    stepRead: 0.45,
+    fakeShare: 0.1,
+    fakesFrom: 1.75,
+    shoulderChance: 0.05,
+    braceChance: 0.1,
+    strongSide: 0,
+    sag: 0.15,
+    staysWithin: 3.3,
+    longShots: 0.45,
+    learning: 0.35,
+    reboundRead: 0.45,
+    pathRead: 0.62,
   },
   ostap: {
     handle: 'heavy',
@@ -1687,6 +1754,8 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     braceChance: 0.42,
     strongSide: 0,
     sag: 0.08,
+    staysWithin: 20,
+    longShots: 0,
     learning: 0.6,
     reboundRead: 0.7,
     pathRead: 0.75,

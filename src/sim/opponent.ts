@@ -501,7 +501,7 @@ export class Opponent {
 
     const rush = open ? 0 : this.rushing(me, foe, seen);
     const contest = this.expectedContest(me, foe, rush) * (open ? 0.35 : 1);
-    const shoot = this.shotWorth(game, me.pos.x, me.pos.z, contest);
+    const shoot = this.shotWorth(game, me.pos.x, me.pos.z, contest) + (d > TACTICS.shooterFrom ? tuning.longShots : 0);
 
     // A drive is worth more against someone too close, leaning away, or beaten.
     const side = this.driveSide(lane.off, seen, me);
@@ -1017,7 +1017,9 @@ export class Opponent {
     else room = TACTICS.roomInside;
     room += tuning.sag;
     if (d > TACTICS.shooterFrom) room -= tuning.learning * this.outsideHabit * TACTICS.crowdShooter;
-    const mark = Math.min(room, d - 0.3);
+    // Somebody who guards the hoop like a goal lets you come, until you have shown that you need not.
+    const within = tuning.staysWithin + tuning.learning * Math.max(0, this.outsideHabit) * TACTICS.comesOut;
+    const mark = Math.min(Math.max(room, d - within), d - 0.3);
 
     const beaten = myD > d - 0.25 && gap > 0.5;
     if (beaten) {

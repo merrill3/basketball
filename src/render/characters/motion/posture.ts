@@ -209,6 +209,13 @@ const BLOCK: Track = [
   [0.55, STANCES.block],
   [0.83, STANCES.drop],
 ];
+/** The same for a goalkeeper: everything goes apart, and stays that way until late. */
+const STAR: Track = [
+  [-0.03, STANCES.load],
+  [0.15, STANCES.star],
+  [0.56, STANCES.star],
+  [0.83, STANCES.drop],
+];
 const REBOUND: Track = [
   [-0.03, STANCES.load],
   [0.15, STANCES.rebound],
@@ -435,6 +442,7 @@ export class Posture {
     const deep = 1 - smooth((Seen.flat(m.foeAt) - DEPTH.deep) / (DEPTH.loose - DEPTH.deep));
     low.set(STANCES.wait[m.near]);
     blend(low, STANCES.guard[m.near], deep);
+    if (this.style.keeps) blend(low, STANCES.goal[m.near], 1 - deep * 0.45);
     this.leanInto(m, low);
     for (let i = 0; i < aim.length; i++) {
       const runs = i < armAt(0) ? OPEN.trunk : i < legAt(0) ? OPEN.arms : 0;
@@ -556,7 +564,7 @@ export class Posture {
     }
     const time = (me.action === 'gather' ? me.actionTime - me.actionLength : m.inAir) + JUMP_LEAD;
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
-    this.finish(contest ? BLOCK : REBOUND, time, m.near, knee);
+    this.finish(contest ? (this.style.keeps ? STAR : BLOCK) : REBOUND, time, m.near, knee);
     // A jump out of raised hands does not take them down for a swing.
     const kept = me.hands * (1 - smooth(m.inAir / KEPT));
     if (kept > 0) for (let i = armAt(0); i < legAt(0); i++) aim[i] = lerp(aim[i], STANCES.handsUp[m.near][i], kept);
