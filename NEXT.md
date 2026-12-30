@@ -72,6 +72,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   Medium only just; left in. For difficulties: layups, floaters, reverses and hooks still have a small step at the
   edge of "perfect" (the owner said "without steps"; only jump shots were changed). For traits: euro steps nearly
   never happen (5 of 30 chosen ones came out in 150 games).
+- **New faces for the player, Marko and Ihor, combined (bodies c3f7bb8):** picked by the owner from three each
+  (player friendly, Marko with a grin and a small chin beard, Ihor with a full red beard); new hair comes with the
+  heads. Ihor is at 21,828 triangles of 22,000. In before the freeze. The owner has seen the drafts, not yet the
+  finished faces in the game. Next question from bodies: finer eyes for Halyna, Vasyl, Tymko and Ostap.
 - **Freeze, by the owner's word (30 December, before going to sleep): "Lets automatically freeze it after
   dribbling practice ends."** When Dribbling practice is combined, the orchestrator names one commit, nothing more
   goes into it, full tests and the installed-app check run on it. Going live still needs the owner's yes to that
