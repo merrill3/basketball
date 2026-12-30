@@ -1,5 +1,5 @@
 import type { Camera, Object3D } from 'three';
-import { Color, Fog, PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
+import { PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
 import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { CameraRig, ease } from './camera.ts';
@@ -11,8 +11,8 @@ import { Scuffs } from './court/scuffs.ts';
 import { Court } from './court/court.ts';
 import { rowOf } from './court/row.ts';
 import { Crowd } from './crowd/crowd.ts';
-import { addLights } from './light.ts';
-import { PALETTE } from './palette.ts';
+import { Daylight } from './daylight/daylight.ts';
+import { sun } from './daylight/sunlit.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Call, Shot, Stage, TitleFrame } from './stage.ts';
 import { framedAbove, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
@@ -68,9 +68,9 @@ export class Scene implements Stage {
     this.rig.calm = lessMotion.matches;
     lessMotion.addEventListener('change', () => (this.rig.calm = lessMotion.matches));
 
-    this.three.background = new Color(PALETTE.skyLow);
-    this.three.fog = new Fog(PALETTE.haze, 45, 330);
-    addLights(this.three);
+    const light = new Daylight(this.three);
+    this.world.takeLight(light);
+    light.onChange((mood) => this.court.takeMood(mood));
     this.foe = this.neighbor('lesia');
     this.three.add(
       this.world.group,
@@ -143,6 +143,7 @@ export class Scene implements Stage {
     this.shot = shot;
     // From above nobody sees the windows, so the blocks keep them dark.
     this.world.setShot(shot === 'results' ? shot : 'play');
+    this.world.page = shot === 'title' || shot === 'pick' || shot === 'row';
     this.titleYard.setNear(shot === 'pick');
     // On its way to the page above the court and back, the camera still sees it.
     if (shot !== 'title') this.boardOn = shot !== 'results';
@@ -246,7 +247,10 @@ export class Scene implements Stage {
   }
 
   private light(dt: number): void {
-    const [ground, lines] = DIM[this.shot] ?? [1, 1];
+    const page = DIM[this.shot];
+    // Chalk on a page is always the same cream, so the ground behind it gives way when more light lies on it.
+    const less = page ? Math.min(1, 1 / sun.glare.value) : 1;
+    const [ground, lines] = page ? [page[0] * less, page[1] * less] : [1, 1];
     const { dim } = this;
     if (dim[0] === ground && dim[1] === lines) return;
     const close = (from: number, to: number): number => (Math.abs(from - to) < 0.002 ? to : ease(from, to, DIM_TIME, dt));

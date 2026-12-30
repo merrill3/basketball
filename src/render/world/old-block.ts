@@ -54,7 +54,7 @@ function oldWindow(f: Faces, rng: Rng, m: number, u: number, w: number, h: numbe
   f.block(a - 0.18, u - 0.24, 0, b + 0.18, u - 0.14, 0.22, shade(wall, 1.1), near);
 }
 
-const PANELS = [0x7d8a86, 0x8e8268, 0x7b6a5a, 0x6e7a68, 0xa39783, 0x86624a];
+const PANELS = [0x8fb0ac, 0xc4ae7c, 0xb98a68, 0x93a777, 0xd2c4a4, 0xb46f52, 0x7f9cb0, 0xcf9f6a];
 
 /** A balcony with a sheet-metal front and whatever does not fit in the flat. Says whether it is open, with room for a washing line. */
 function balcony(f: Faces, rng: Rng, m: number, floor: number, lamp: number): boolean {
@@ -187,7 +187,7 @@ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): Bu
   }
   for (const i of b.stairs) {
     const porch = lamps.add(0xe0a660);
-    lamps.set(porch, 0.85);
+    lamps.atDusk(porch, 0.85);
     stairs(f, (i + 0.5) * BAY, shade(b.wall, 0.95), b.trim, porch);
   }
   roof(f, rng, length, b.roof, b.trim);

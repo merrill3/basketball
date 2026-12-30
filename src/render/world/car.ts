@@ -4,7 +4,7 @@ import { PALETTE } from '../palette.ts';
 import type { Point } from './shapes.ts';
 import { facets, hull } from './shapes.ts';
 
-const BODY = 0x7c8a78;
+const BODY = 0xb9c4b2;
 const GLASS = 0x5a5550;
 const TRIM = 0x9d968a;
 
@@ -45,7 +45,7 @@ export function hatchback(x: number, z: number, turn: number): BufferGeometry {
     const rear = [wall(-1.42, 0.97), wall(-0.5, 0.97), wall(-0.5, 1.33), wall(-1.14, 1.33)];
     parts.push(facets(s > 0 ? [front, rear] : [[...front].reverse(), [...rear].reverse()], GLASS));
     // The door from the other car.
-    if (s > 0) parts.push(facets([[[-0.44, 0.34, 0.786], [0.66, 0.34, 0.786], [0.66, 0.9, 0.762], [-0.44, 0.9, 0.762]]], 0xa08e6c));
+    if (s > 0) parts.push(facets([[[-0.44, 0.34, 0.786], [0.66, 0.34, 0.786], [0.66, 0.9, 0.762], [-0.44, 0.9, 0.762]]], 0xc7ab78));
     parts.push(facets([s > 0 ? [[-1.7, 0.56, 0.79], [1.74, 0.56, 0.775], [1.74, 0.62, 0.775], [-1.7, 0.62, 0.79]] : [[1.74, 0.56, -0.775], [-1.7, 0.56, -0.79], [-1.7, 0.62, -0.79], [1.74, 0.62, -0.775]]], TRIM));
   }
   parts.push(

@@ -70,6 +70,8 @@ uniform vec4 stamina;
 uniform vec3 staminaColor;
 // Half the width of that ring.
 uniform float ringHalf;
+// How much light lies on the ground, 1 is late afternoon.
+uniform float glare;
 // Chalk circles that close in: where a loose ball comes down, and on you while you go up for a shot in practice.
 // Spot, size, and how clearly it shows.
 uniform vec4 circles[2];
@@ -195,8 +197,10 @@ vec3 markLight = vec3(0.0);
       vec2 out2 = (vSpot - ring.xy) / max(0.001, off);
       float px = abs(dot(stepX, out2)) + abs(dot(stepY, out2));
       float mark = min(1.0, stripe(off - ring.z, max(0.03, 0.8 * px), px)) * ring.w;
+      // A dark bed under it, and more light of its own when the ground is bright.
+      diffuseColor.rgb *= 1.0 - 0.34 * (1.0 - smoothstep(0.03, 0.1, abs(off - ring.z))) * ring.w;
       diffuseColor.rgb *= 1.0 - 0.8 * mark;
-      markLight += chalk * mark * 0.95;
+      markLight += chalk * mark * 0.95 * clamp(glare, 1.0, 1.4);
     }
   }
 
@@ -210,8 +214,10 @@ vec3 markLight = vec3(0.0);
     float band = min(1.0, stripe(ringAway - RING, max(ringHalf, 0.6 * ringPx), ringPx)) * stamina.w;
     // It empties toward both sides. The far side is behind your legs, and the near one can be below the edge of the screen.
     float left = inside((abs(abs(atan(fromYou.x, fromYou.y)) - 0.5 * PI) - 0.5 * PI * stamina.z) * RING, sidePx);
+    // The same here: at noon and under the lamp the ring would drown.
+    diffuseColor.rgb *= 1.0 - 0.42 * (1.0 - smoothstep(ringHalf, ringHalf + 0.075, abs(ringAway - RING))) * stamina.w;
     diffuseColor.rgb *= 1.0 - band * mix(0.45, 0.9, left);
-    markLight += staminaColor * band * max(left, gasping);
+    markLight += staminaColor * band * max(left, gasping) * clamp(glare, 1.0, 1.7);
   }
 }
 `;

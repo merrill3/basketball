@@ -534,3 +534,9 @@ are in [`src/config.ts`](src/config.ts).
   tucks the shirt in, so the three are told apart from behind too.
 - The ball seen through a body keeps its orange and shows its seams, turning as the real one does. As a flat orange disk it was taken for a
   stain on the yellow shirt. The owner picked it over a ball in chalk lines.
+- The sun shines from behind you, not from behind the houses as before: there it showed only the dark side of everything. A game
+  goes from five in the afternoon to ten at night with the score of whoever leads (or with the clock), and the shadow of the houses
+  climbs the towers. When it has covered the court, the lamp comes on. `DAYLIGHT` in `src/config.ts` holds the hour and the hours.
+- Between the last sun on the court and the lamp the shade is lit more than it would be outdoors, and warmer. Measured, lines and
+  jerseys would sink into the court there. No hour may read worse than the old fixed dusk (`tools/lab/yard/readable.cjs`).
+- The ground gets darker behind the words of a page as more light lies on it, since the chalk of a page is always the same cream.

@@ -44,9 +44,9 @@ const POSES = {
   for (const item of list.split(',')) {
     const [view, hour = '0'] = item.split('@');
     await page.evaluate(async ([pose, h]) => {
-      const hour = window.__hour;
-      if (hour) { hour.fixed = true; hour.value = h; }
       const a = window.elevenFloors;
+      // Hours of the day; the light stands still.
+      if (a.stage.world.clock) Object.assign(a.stage.world.clock, { start: h, hours: 0 });
       const c = a.stage.rig.camera;
       c.position.set(...pose[0]); c.fov = pose[2]; c.updateProjectionMatrix(); c.lookAt(...pose[1]);
       // Time stands still for the players, the yard gets a moment.

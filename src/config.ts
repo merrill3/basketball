@@ -2222,6 +2222,19 @@ export const PRACTICE = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Daylight: the hour in the yard. Nothing here changes the game        */
+/* ------------------------------------------------------------------ */
+
+export const DAYLIGHT = {
+  /** The hour at the first throw, 0..24. */
+  start: 17,
+  /** So many hours pass from the first throw to the last point. 0 lets the light stand still. */
+  hours: 5,
+  /** After a basket the light moves on to its new hour over about this many seconds. */
+  ease: 1.1,
+};
+
+/* ------------------------------------------------------------------ */
 /* Feel: short effects that sell what just happened                     */
 /* ------------------------------------------------------------------ */
 

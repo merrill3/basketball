@@ -20,7 +20,7 @@ const cells = JSON.parse(process.env.CELLS ?? 'null') ?? [
       const url = await page.evaluate(([h, c]) => {
         const s = window.elevenFloors.stage;
         if (h !== null) {
-          window.__hour.fixed = true; window.__hour.value = 0; window.__clock.start = h;
+          { const w = window.elevenFloors.stage.world; w.clock.start = h; w.clock.hours = 0; }
           const w = s.world; w.__up ??= w.update.bind(w); w.update = (v, e) => w.__up(v, e, 0.4);
           for (let k = 0; k < 4; k++) { const v = window.elevenFloors.stage.__view; window.bodies.on(1 / 60); }
         }

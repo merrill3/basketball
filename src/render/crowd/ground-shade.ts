@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial } from 'three';
-import { FLOODLIGHT } from '../light.ts';
+import { LAMP_AT } from '../daylight/sunlit.ts';
 import { GROUND } from './furniture.ts';
 
 /** Darkness right under the feet, and at the start of the long shadow away from the lamp. */
@@ -20,8 +20,8 @@ export class GroundShade {
   /** A patch under something of this size, stretched away from the lamp by its height. */
   add(x: number, z: number, radius: number, height = 1): void {
     const y = GROUND + 0.008;
-    const dx = x - FLOODLIGHT.x;
-    const dz = z - FLOODLIGHT.z;
+    const dx = x - LAMP_AT.x;
+    const dz = z - LAMP_AT.z;
     const far = Math.hypot(dx, dz);
     const [ux, uz] = [dx / far, dz / far];
     for (let i = 0; i < SIDES; i++) {
