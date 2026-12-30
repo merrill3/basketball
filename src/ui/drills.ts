@@ -1,14 +1,14 @@
 import type { ChalkPen, Figure } from '../render/court/chalk-pen.ts';
 import type { ChalkSheet } from '../render/court/chalk-sheet.ts';
 import { CHALK, YELLOW } from '../render/court/chalk-sheet.ts';
-import type { Round } from '../sim/types.ts';
+import type { Part as Drill, Round } from '../sim/types.ts';
 import { byId, setText } from './dom.ts';
 import type { Rect, TitlePlan } from './hopscotch.ts';
 import { BLOCKS, GUARDS, TOP } from './lessons.ts';
-import { drawArrow, drawSlab, measure, pieceOf, SMALL } from './page.ts';
+import { drawArrow, drawSlab, measure, pieceOf } from './page.ts';
 
-/** The parts of practice that are there. */
-export type Drill = 'shooting';
+/** The parts of practice that have rounds of their own. */
+export type { Drill };
 
 /** Low, with the ball between the legs. */
 const LOW: Figure = {
@@ -22,8 +22,6 @@ const HIGH = 256;
 /** Height of the letters of a name. */
 const NAME = 25;
 const HOW = { weight: 900, wild: 0.5 } as const;
-/** A part that is not there yet is as faint as a floor where nobody lives. */
-const FAINT = 0.3;
 /** Something that is off, still easy to see. */
 const OFF = 0.6;
 
@@ -39,10 +37,9 @@ export interface Part {
   you(p: ChalkPen): void;
 }
 
-const PARTS: readonly (Part & { there: boolean })[] = [
+const PARTS: readonly Part[] = [
   {
     name: 'Shooting',
-    there: true,
     white: (p) => {
       closing(p, 104);
       p.stroke([[136, 62], [166, 38], [198, 36]], 3.2, { dash: 7 });
@@ -56,7 +53,6 @@ const PARTS: readonly (Part & { there: boolean })[] = [
   {
     name: 'Dribbling',
     // For now the open game with the practice bot, where the Cross button shows the beat.
-    there: true,
     white: (p) => {
       closing(p, 82);
       p.figure(172, 204, 118, GUARDS);
@@ -69,7 +65,6 @@ const PARTS: readonly (Part & { there: boolean })[] = [
   },
   {
     name: 'Defense',
-    there: false,
     white: (p) => {
       closing(p, 132);
       p.figure(58, 196, 130, TOP);
@@ -82,22 +77,16 @@ const PARTS: readonly (Part & { there: boolean })[] = [
   },
 ];
 
-interface PartLook {
-  there?: boolean;
-  /** It is a switch, with a box to tick. */
-  on?: boolean;
-}
-
-/** One box: the drawing with its name below, or beside it where the box is wide. `all` are those that lie next to each other. */
-export function drawPart(s: ChalkSheet, { w, h }: Rect, { name, white, you }: Part, all: readonly Part[], { there = true, on }: PartLook): void {
+/** One box: the drawing with its name below, or beside it where the box is wide. `all` are those that lie next to each other. `on`: it is a switch, with a box to tick. */
+export function drawPart(s: ChalkSheet, { w, h }: Rect, { name, white, you }: Part, all: readonly Part[], on?: boolean): void {
   const beside = w > h * 1.4;
   const size = beside ? (h - 20) / HIGH : Math.min((w - 8) / WIDE, (h - 62) / HIGH);
   const left = beside ? 8 : (w - WIDE * size) / 2;
   const top = beside ? 6 : (h - 50 - HIGH * size) / 2;
-  const alpha = there ? 0.95 : FAINT;
+  const alpha = 0.95;
   s.box(2, 2, w - 4, h - 4, 3.4, { alpha });
   s.sketch(left, top, size, CHALK, white, on === false ? OFF : alpha);
-  s.sketch(left, top, size, there && on !== false ? YELLOW : CHALK, you, on === false ? OFF : alpha);
+  s.sketch(left, top, size, on !== false ? YELLOW : CHALK, you, on === false ? OFF : alpha);
   const from = beside ? left + WIDE * size + 8 : 0;
   const most = w - from - (beside ? 18 : 28);
   // Beside the drawing there is less room, so every word gets a line.
@@ -105,7 +94,6 @@ export function drawPart(s: ChalkSheet, { w, h }: Rect, { name, white, you }: Pa
   // The longest name decides, so that all are the same size.
   const longest = Math.max(...all.flatMap((each) => lines(each.name)).map((line) => measure(line, NAME, HOW)));
   const letters = NAME * Math.min(1, most / longest);
-  if (!there) s.word('Later', w - 13 - measure('Later', 14, SMALL), 25, 14, { ...SMALL, alpha: 0.55 });
   if (on !== undefined) s.tick(w - 24, 26, 24, on);
   lines(name).forEach((line, i, { length }) => {
     const y = beside ? h / 2 + 9 + (i - (length - 1) / 2) * letters * 1.15 : h - 22;
@@ -124,7 +112,7 @@ export class DrillsPage {
 
   draw(plan: TitlePlan): void {
     drawArrow(this.back, plan, plan.back, 60, false, true);
-    this.parts.forEach((piece, i) => piece.draw(plan, plan.parts[i], 150 + i, '', (s) => drawPart(s, plan.parts[i], PARTS[i], PARTS, PARTS[i])));
+    this.parts.forEach((piece, i) => piece.draw(plan, plan.parts[i], 150 + i, '', (s) => drawPart(s, plan.parts[i], PARTS[i], PARTS)));
   }
 
   ball = ballByHook;

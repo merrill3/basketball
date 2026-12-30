@@ -57,9 +57,27 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   simpler shoes, shorts and shirts. It built a viewer for any body from four sides (tools/lab/bodies.cjs), free for
   all sessions. Next: three versions of Zlata for the owner. Later, once the owner has said who they are: the looks
   of three new neighbors for the empty hopscotch boxes.
-- **Yard (its own session since 30 December):** the owner finds the court floor plain and sky and buildings drab.
-  Order: look, then three directions as pictures for the owner, then a plan in pieces, then one piece at a time.
-  It leads the full court from now on.
+- **Yard (its own session since 30 December):** looked, and showed the owner three yards as pictures with a playable
+  rough try of each; waits for the pick. Nothing committed. Main cause of the drab look: the sun sets behind the
+  houses, so everything shows its dark side, and 98 % of the picture lies between brown and olive.
+  Last Sun (its recommendation): the sun goes down as the score goes up, ending at night under the lamp; about
+  +10 % cost. Leftover Paint: a clear day, each point paints a floor of a tower; about +8 %. Sky on the Ground: after
+  the storm, the wet court mirrors the sky and dries; twice the cost. A town comes into each. It leads the full
+  court. Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
+  clothes, three stances at the sides): those are asked of their owners when the pick is made.
+- **Finds by the yard session's fresh readers.** Look: three of four did not see that the middle number on the
+  scoreboard is a clock; the end of practice was not understood and the caterpillar's circles tangle with the court
+  lines; the clean yellow frame around Resume and Again looks like a computer's selection; on the title 7, 9 and 11
+  touch their drawings, and court lines run through "Leave" and "PAUSED". Bodies or characters: the ball behind the
+  player's back shows as an orange glow on the yellow shirt and was taken for a stain; the crowd is one dull brown
+  band; from straight above the people at the side look as if they lie on the ground. Yard: the eleventh floor is in
+  the picture only 18 % of the time; the dotted skin is the lamp's own shadow in light.ts, mended with its first
+  light piece.
+- **Practice Defense: built and combined (look cf0659d with gameplay 39ca37a).** The bot shoots eleven times, you hold
+  Guard and let go as its feet leave; chalk at its feet says "Hold Guard", then "Let go", for the first tries. To
+  come from gameplay: the big button no longer lights up white when the opponent shoots (the owner's wish).
+- **The men (bodies), plan:** one man's body from real measures, tried on Marko if the owner confirms "short"; then
+  Ostap and the player; then handsomer faces for the player, Marko, Ihor. A lighter outline is part of step one.
 - **Full court lying across (the yard session leads), decided by the owner, after the release:** our half court is
   its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther
   out. Lines that count, bounds, rules and camera stay. It touches gameplay (the fence is also the wall for ball and

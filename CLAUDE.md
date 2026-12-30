@@ -117,6 +117,7 @@ of the game, and nobody notices.
 - The yard gets a full court lying across, as background: the game stays on the half court in its middle, with the
   same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
   the new fence.
+- Behind the two towers stands a town, so that the background no longer looks like a sky-colored dome.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than
   rebound help, and fooled by a fake as an opponent is (being fooled up to a fifth less often than without it is fine). Guarding help and rebound help each have their own switch

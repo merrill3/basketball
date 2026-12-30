@@ -20,8 +20,9 @@ export const RING_HALF = 0.02;
 /** How much larger the circle for the timing is as you leave the ground, and how small it gets when you hold the ball too long. */
 const CLOSES = 1.2;
 const SMALLEST = 0.14;
+const LARGEST = RING + CLOSES;
 /** Its radius along a jump: 0 as the shot starts, 1 at the top, where it meets the ring. */
-export const closingAt = (progress: number): number => Math.max(SMALLEST, RING + CLOSES * (1 - progress));
+export const closingAt = (progress: number): number => Math.min(LARGEST, Math.max(SMALLEST, RING + CLOSES * (1 - progress)));
 
 /** The arc turns into a straight line here, exactly as the rule does. */
 export const STRAIGHT_UNTIL = Math.sqrt(COURT.arcRadius ** 2 - COURT.cornerX ** 2);

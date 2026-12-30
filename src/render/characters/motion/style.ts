@@ -84,7 +84,7 @@ export const STYLES: Record<Look, Style> = {
   },
   /** Lesia, low and quick: nothing swings that does not have to, and nothing hangs around longer than it must. */
   lesia: {
-    hold: 0.16, kick: 0.05, low: 0.035, slouch: 0.05, wide: 0.02, bulk: 0,
+    hold: 0.16, kick: 0.05, low: 0.035, slouch: 0.05, wide: 0.02, legs: 0.04, bulk: 0,
     bob: 0.7, roll: 0.6, twist: 0.8, swing: 0.78, quick: 1.2, loose: 0.55, sink: 1, sells: 0.8, sway: 0.9, every: 1, look: 19, rest: 1.9,
     pleased: [SHOWS.pump], thrilled: [SHOWS.point, SHOWS.easy, SHOWS.slap], stuffed: [SHOWS.slap], beaten: SHOWS.clap,
     won: [SHOWS.pump, SHOWS.ear, SHOWS.easy, SHOWS.louder],
