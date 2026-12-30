@@ -28,9 +28,11 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title and the first five improvements are combined; the owner kept the pause
-  from above and has not judged the rest. Now: the stamina bar goes, since the ring under the player shows it, and
-  a second round of five improvements, with the same limits.
+- **Look and interface:** the hopscotch title and the first five improvements are accepted by the owner ("the screens
+  all stay"), with the half second after Resume and the winner on the left. Now: the stamina bar goes, since the ring
+  under the player shows it, and a second round of five improvements, with the same limits.
+- **Characters, a small step by the owner's word:** the practice bot must not look like Ostap. Either hair, or a plain
+  mannequin shape.
 
 ## To come back to
 
