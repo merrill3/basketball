@@ -201,17 +201,18 @@ says what was missing.
 **Guarding help:** near the ball handler your push works from where they are, so you
 run along with them instead of past them. A light push is enough to keep up, a run at them
 ends at arm's length, and your direction bends by at most 35 degrees. With no push it does
-nothing, except on guard: while you hold Guard and they come at you, your feet go straight back with them. To the side you
-always steer yourself. A hard push against their run switches it off for as long as you keep at it.
+nothing, except on guard: while you hold Guard your feet go back with them, and to the side, back between them and the hoop.
+They are a moment late, like eyes, and believe a fake and the old way of a crossover, so whoever steers well still guards
+far better. A push the other way wins. A hard push against their run switches it off for as long as you keep at it.
 The opponent has nothing like it. **Settings** turn it off, also in the middle of a game.
 
-**Practice:** the button below Play opens the parts of practice. So far there is **Shooting**; Dribbling and Defense come later.
-You shoot eleven times, one place after the other, and only have to press and let go. The circle that closes in on you stays on
+**Practice:** the button below Play opens the parts of practice. So far there is **Shooting**; Defense comes later, and
+**Dribbling** opens the open game with the practice bot below until it has rounds of its own. In Shooting you shoot eleven times, one place after the other, and only have to press and let go. The circle that closes in on you stays on
 the court as the mark of that try: larger than your ring was too early, smaller was too late, and one in time has the size of the
 ring and is filled in yellow. It is the moment that counts there, not whether the ball goes in. After the last one you see from
 above what they add up to.
 
-**Try it** in How to play starts an open game against a bot that is far easier than anybody from the block.
+**Dribbling**, and **Try it** in How to play, start an open game against a bot that is far easier than anybody from the block.
 There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the
 beat: a ring closes in on it while the ball is on its way down between the legs, and it lights up when a crossover would be on
 the beat. With a keyboard a small Q does the same.

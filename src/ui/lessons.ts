@@ -303,6 +303,7 @@ export const LESSONS: readonly Lesson[] = [
     chapter: 1,
     name: 'Guard',
     say: { touch: 'Hold Guard to stay with them. Let go when they shoot, and you jump.', keys: 'Hold Space to stay with them. Let go when they shoot, and you jump.' },
+    also: 'Your feet drift back between them and the hoop.',
     draw(b) {
       b.them((p) => {
         ground(214)(p);

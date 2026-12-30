@@ -21,7 +21,7 @@ type Skill = typeof SLOW;
 const J = STEP;
 
 /** Defends like a person: sees late, steers with a direction on the SCREEN that is off by some degrees, goes through the real help. */
-export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; chase?: boolean } , sink: any) {
+export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; rest?: boolean; chase?: boolean } , sink: any) {
   const game = new Game({ seed, firstBall: (seed % 2) as any, handles: ['calm', (OPPONENT as any)[who.id ?? who].handle], bodies: [BODIES.you, (BODIES as any)[who.id ?? who]] });
   const tuning = who.tuning ?? who;
   const foeCtl = new Opponent(1, tuning, seed * 13 + 5);
@@ -92,7 +92,8 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
         else if (holding && letAt < 0 && s.going) letAt = t + Math.max(0, rng.gauss() * skill.jumpSpread);
         else if (holding && letAt < 0 && ((quick && !opt.guard) || al < 0 || sg > 2.6)) letAt = t;
         if (letAt >= 0 && t >= letAt) { holding = false; letAt = -1; holdFrom = t + 0.3; }
-        if (holding) { out.shoot = true; jumpAt = -1; jumpHold = 0; }
+        // rest: whoever only holds Guard and leaves the feet to the help.
+        if (holding) { out.shoot = true; jumpAt = -1; jumpHold = 0; if (opt.rest) { out.moveX = out.moveZ = 0; out.sprint = false; } }
       } else { holding = false; letAt = -1; }
       // chase: once beaten (and noticed), one press runs to the spot in front of the ring and goes up with them.
       if (al < -0.05 && hd < 8.5) beat += J; else if (al > 0.3) beat = 0;

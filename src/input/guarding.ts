@@ -9,7 +9,8 @@ import { clamp, clamp01, lerp, radians } from '../sim/vec.ts';
 /**
  * Help for a person on defense: near the ball handler your push works from where they are, not from
  * where the court is. You run along with them, and what you push comes on top of that.
- * On guard you also give ground by yourself when they come at you, but never to the side.
+ * On guard you also give ground by yourself when they come at you, and your feet go back between them and the hoop. They
+ * are late, and fall for a crossover or a fake like anybody else.
  * It changes nothing but the push. The rules, the speeds and the jumps stay the same for both players.
  */
 export class Guarding {
@@ -18,6 +19,10 @@ export class Guarding {
   /** How the ball handler ran a moment ago: the help is no quicker than eyes are. */
   private readonly runs: { x: number; z: number }[] = [];
   private sinceCross = Infinity;
+  /** What the eyes have seen of them, the oldest first. */
+  private readonly seen: { x: number; z: number; vx: number; vz: number }[] = [];
+  /** How hard the feet went across the court on guard, from -1 to 1, as seen facing the hoop: to the right. */
+  private across = 0;
   /** Seconds that a full push against their run has gone on. */
   private insists = 0;
 
@@ -31,8 +36,12 @@ export class Guarding {
     const foe = game.players[other(this.me)];
     this.runs.push({ x: foe.vel.x, z: foe.vel.z });
     if (this.runs.length > GUARD_HELP.late / STEP) this.runs.shift();
+    this.seen.push({ x: foe.pos.x, z: foe.pos.z, vx: foe.vel.x, vz: foe.vel.z });
+    if (this.seen.length > GUARD_HELP.side.late / STEP) this.seen.shift();
     this.sinceCross = isHandMove(foe) ? foe.actionTime : this.sinceCross + STEP;
 
+    const { across: went } = this;
+    this.across = 0;
     const insisted = this.insists;
     this.insists = 0;
     const d = Math.hypot(foe.pos.x, foe.pos.z);
@@ -52,6 +61,9 @@ export class Guarding {
     // Whoever got beaten has to run after them alone.
     if (dx * ax + dz * az < -0.2) return;
     let strength = 1 - clamp01((Math.hypot(dx, dz) - GUARD_HELP.near) / (GUARD_HELP.far - GUARD_HELP.near));
+    // A thumb that rests, or still pushes the old way, has not read the crossover yet.
+    const believes = pushed < 0.2 || (input.moveX * sx + input.moveZ * sz) * went > 0.05 * Math.abs(went);
+    if (onGuard) this.across = this.backInFront(me.pos, believes ? went : 0, strength, input.sprint ? me.body.sprint : me.body.run);
     // Reading a crossover, a spin or a hesitation is up to you.
     if (this.sinceCross < CROSSOVER.readTime) strength *= GUARD_HELP.crossover;
     if (strength === 0) return;
@@ -81,9 +93,36 @@ export class Guarding {
       turnTo(input, (ax * along + sx * across) * k, (az * along + sz * across) * k, radians(GUARD_HELP.mostTurn));
     }
     if (onGuard) this.giveGround(input, ax, az, dx * ax + dz * az, Math.hypot(me.pos.x, me.pos.z), run.x * ax + run.z * az, strength, top);
+    if (onGuard) this.goAcross(input, sx, sz);
   }
 
-  /** They come at you while you are on guard: your feet go back with them. Only straight back, the side is up to you. */
+  /**
+   * How hard the feet want to go across, to be on the line between the ball handler and the hoop as the eyes saw it.
+   * `went` is what they did a moment ago, or 0 if the thumb has already read the crossover and stopped going along.
+   */
+  private backInFront(pos: { x: number; z: number }, went: number, near: number, top: number): number {
+    const { share, believes } = GUARD_HELP.side;
+    // They cut: for a moment the feet still believe the old way.
+    if (this.sinceCross < believes) return went;
+    const { x, z, vx, vz } = this.seen[0];
+    const d = Math.max(0.5, Math.hypot(x, z));
+    const sx = z / d;
+    const sz = -x / d;
+    const off = (pos.x - x) * sx + (pos.z - z) * sz;
+    return (clamp(vx * sx + vz * sz - off * GUARD_HELP.firm, -top, top) / top) * share * near;
+  }
+
+  private goAcross(input: PlayerInput, sx: number, sz: number): void {
+    const { across } = this;
+    const own = input.moveX * sx + input.moveZ * sz;
+    // The thumb has another opinion, or goes there already.
+    if ((own * across < 0 && Math.abs(own) > GUARD_HELP.side.own) || Math.abs(own) >= Math.abs(across)) return;
+    input.moveX += sx * (across - own);
+    input.moveZ += sz * (across - own);
+    atMostFull(input);
+  }
+
+  /** They come at you while you are on guard: your feet go back with them, straight toward the hoop. */
   private giveGround(input: PlayerInput, ax: number, az: number, ahead: number, fromHoop: number, coming: number, strength: number, top: number): void {
     const { room, share, from, hoop } = GUARD_HELP.back;
     const quick = clamp01((coming - from[0]) / (from[1] - from[0]));
@@ -92,11 +131,16 @@ export class Guarding {
     if (more <= 0) return;
     input.moveX += ax * more;
     input.moveZ += az * more;
-    const length = Math.hypot(input.moveX, input.moveZ);
-    if (length <= 1) return;
-    input.moveX /= length;
-    input.moveZ /= length;
+    atMostFull(input);
   }
+}
+
+/** Nobody pushes harder than all the way. */
+function atMostFull(input: PlayerInput): void {
+  const length = Math.hypot(input.moveX, input.moveZ);
+  if (length <= 1) return;
+  input.moveX /= length;
+  input.moveZ /= length;
 }
 
 /** Puts a push of your own and the run along with them together, in one direction. `stop` is the speed that ends at the right spot. */

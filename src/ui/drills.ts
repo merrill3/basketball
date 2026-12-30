@@ -55,7 +55,8 @@ const PARTS: readonly (Part & { there: boolean })[] = [
   },
   {
     name: 'Dribbling',
-    there: false,
+    // For now the open game with the practice bot, where the Cross button shows the beat.
+    there: true,
     white: (p) => {
       closing(p, 82);
       p.figure(172, 204, 118, GUARDS);

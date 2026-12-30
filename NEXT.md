@@ -63,8 +63,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   Open between gameplay and look: players keep today's limit at the sides, and what a ball does that flies toward
   the people. Advice on the order: practice Shooting, then the full court; the owner has not been asked yet.
 - **Practice (look and interface with gameplay):** Shooting is built and combined: eleven tries along a bow, the
-  closing circle stays as the mark of each try, a chalk caterpillar at the end. Open with the owner: until Dribbling
-  is built, should its box open the free game against the mannequin (today only behind "Try it" in How to play)?
+  closing circle stays as the mark of each try, a chalk caterpillar at the end. Until Dribbling practice is
+  built, its box opens the free game against the mannequin (the owner agreed; look 4ac42d7, combined); real Dribbling
+  practice later replaces what the box opens.
   Then Defense, then Dribbling. Small: pausing in the air lets go of the ball on resume, and in a round that counts
   as a try.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
@@ -145,10 +146,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - In games on the clock the time left is small digits above the big shot clock, too small on a phone; the owner
   missed it altogether. They keep it as it is for now. Idea: in clock games the time left is the big number.
 
-- **Guarding help to the side (gameplay), agreed by the owner, to build:** only while Guard is held you also slide
-  toward the spot between ball and rim; late like eyes; it falls for a crossover and the shoulder fake about as often
-  as opponents do; no stronger than rebound help. Measured before and after with the slow thumb and an exact one,
-  steals included. Two switches in Settings, guarding help and rebound help (look and interface).
+- **Guarding help to the side: built and combined (gameplay 59f47b0).** While Guard is held the feet drift back
+  between opponent and hoop, late like eyes, at up to 80 % of a run (70 was announced), and for 0.42 s after a
+  crossover, spin or hesitation they go on the old way. Simulated slow thumb, 600 games: in front 73/68/69 ->
+  77/72/72 %, wins 84/57/27 -> 88/61/26, steals unchanged; fooled 21/7/5 % less on Easy/Medium/Hard (the owner allows
+  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. Waits for the owner's
+  verdict on a real thumb. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
+  often as steering.
 - **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
   neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes
   that are on or off: Sound, Guarding help, Rebound help (look b27a96d; off, the big button says Jump on a loose
