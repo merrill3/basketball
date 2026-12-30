@@ -1413,6 +1413,13 @@ export const ROUND = {
     /** Least pause after a try. */
     pause: 0.4,
   },
+  /** Dribbling: you push to one side and press Cross, and the dummy goes the wrong way. All times in seconds. */
+  dribbling: {
+    /** It falls for a Cross from so long after the push until so long after. Sooner it has not gone along yet, later it is a run like any other (FIRST_STEP.fake). */
+    good: [0.2, 0.5],
+    /** Without a Cross the try is over so long after the push. */
+    late: 1,
+  },
 } as const;
 
 /* ------------------------------------------------------------------ */

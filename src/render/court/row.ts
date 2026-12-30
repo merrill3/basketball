@@ -27,6 +27,7 @@ const LATE = [0.36, 0.2] as const;
 /** Seconds from the right moment, early and late: where a mark that is not good begins, and how much farther off it has its last size. */
 const OFF: Record<Part, Record<'early' | 'late', readonly [from: number, over: number]>> = {
   shooting: { early: [SHOT.perfectWindow, 0.12], late: [SHOT.perfectWindow, 0.12] },
+  dribbling: { early: [(ROUND.dribbling.good[1] - ROUND.dribbling.good[0]) / 2, 0.2], late: [(ROUND.dribbling.good[1] - ROUND.dribbling.good[0]) / 2, 0.3] },
   // A fake comes a second and more before the shot.
   defense: { early: [-ROUND.defense.good[0], 0.5], late: [ROUND.defense.good[1], 0.2] },
 };

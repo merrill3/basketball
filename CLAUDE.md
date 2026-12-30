@@ -28,7 +28,9 @@ Home ground, so everybody knows whom to tell:
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
 
 When the characters session rests (the owner says when), its ground is shared out: motion, the skeleton and the
-crowd go to bodies, the people at the sides (`neighbors.ts`, `lookouts.ts`) to yard, who the people are to the
+crowd (`src/render/crowd/`, one mesh with the people at the sides in it) go to bodies; where the people at the sides
+stand (`cast.ts`, `places.ts`) is changed by yard for the full court, telling bodies first; the figures in the tower
+windows (`neighbors.ts`, `lookouts.ts`) go to yard, who the people are to the
 session for traits and difficulties, and bodies moves `main`.
 
 You may change a file on somebody else's ground when your step needs it. Then:
