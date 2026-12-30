@@ -1,7 +1,7 @@
 // How clearly everything on the ground can be read, and how dark or flat the yard gets, hour by hour.
 // Every picture is drawn once with a mark and once without it, so the numbers come from the pixels the player sees.
 // Run: node readable.cjs <url> <hours,hours,...|-> <out.json>      (- for a version that has no hours)
-// Contrast is the usual ratio of two brightnesses: 1 is invisible, 21 is black on white. `weak` is the weakest tenth of a mark.
+// Contrast is the usual ratio of two brightnesses: 1 is invisible, 21 is black on white. `weak` is the weakest tenth of a mark, on a page the weakest twentieth of the ground.
 const { open } = require('./drive.cjs');
 const fs = require('fs');
 const [url, hoursAsked = '-', out] = process.argv.slice(2);
@@ -31,10 +31,10 @@ function meter() {
   };
   const ratio = (p, q) => (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05);
   const off = (d, e, i) => Math.abs(d[i] - e[i]) + Math.abs(d[i + 1] - e[i + 1]) + Math.abs(d[i + 2] - e[i + 2]);
-  const sum = (list) => {
+  const sum = (list, part = 10) => {
     if (list.length < 40) return null;
     list.sort((p, q) => p - q);
-    return { mid: +list[list.length >> 1].toFixed(2), weak: +list[Math.floor(list.length / 10)].toFixed(2), n: list.length };
+    return { mid: +list[list.length >> 1].toFixed(2), weak: +list[Math.floor(list.length / part)].toFixed(2), n: list.length };
   };
   /** The mark is where the two pictures differ. Its thin edges are left out: they are half ground. */
   const between = (on, without, measure = (i) => ratio(Y(on, i), Y(without, i))) => {
@@ -114,7 +114,7 @@ function meter() {
       const cream = [0xea, 0xdf, 0xc8]; const yellow = [0xe6, 0xa6, 0x31];
       const cs = []; const ys = [];
       for (let k = 0; k < d.length / 4; k += 5) { if (k % w > w * 0.98) continue; const y = Y(d, k * 4); cs.push(ratio(Y(cream, 0), y)); ys.push(ratio(Y(yellow, 0), y)); }
-      return { cream: sum(cs), yellow: sum(ys) };
+      return { cream: sum(cs, 20), yellow: sum(ys, 20) };
     },
   };
 }
