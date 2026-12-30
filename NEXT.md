@@ -18,8 +18,9 @@ One step at a time, with a version to play after each.
 - **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
   at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Games run a little longer (to 11: 2.5
   minutes in the middle, to 50: 6.0), Easy is unchanged at 90 % won. Still to measure: the README's win table.
-- **Dribbling (gameplay with characters), next by the owner's word:** one shared plan first, shown to the owner
-  before anything more is built.
+- **Dribbling (gameplay with characters), three steps, each with a version to play:** (1) with a defender close the
+  dribble is lower and quicker, and the ball does not go through a leg (the owner said yes; in work); (2) first step,
+  shoulder fake by Cross right after it, crossover out of it; (3) a fake stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
@@ -27,8 +28,11 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title and the five improvements (How to play, Settings, pause, results, the
-  corners during play) are built and combined. The owner has not judged them yet.
+- **Look and interface:** the hopscotch title and the first five improvements are accepted by the owner ("the screens
+  all stay"), with the half second after Resume and the winner on the left. Now: the stamina bar goes, since the ring
+  under the player shows it, and a second round of five improvements, with the same limits.
+- **Characters, a small step by the owner's word:** the practice bot must not look like Ostap. Either hair, or a plain
+  mannequin shape.
 
 ## To come back to
 
@@ -68,8 +72,10 @@ One step at a time, with a version to play after each.
   part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
 
 - At the start of a game on 780 x 360 the opponent is cut off at the top edge while the camera comes down (gameplay).
-- An idea for the owner some day, from look and interface: stamina as the ring under your feet, which would empty
-  that corner of the glass. It goes against a decision on the rules page, so it is only an idea.
+
+- With a defender 1.3 m away, the ball passes through the dribbler's own leg in about one case in seven during
+  dribbles on the spot (worst Halyna, Ostap, Vasyl, Marko). The leg test only has the defender at 2.8 m, so it never
+  saw it. Looks only. To be mended in the tight-dribble step, with the close defender added to the test.
 
 ## Seen in real games and still open
 
