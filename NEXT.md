@@ -15,10 +15,11 @@ One step at a time, with a version to play after each.
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
-- **Shot chances (gameplay), chosen by the owner, built before dribbling:** a jump shot's chance follows smooth curves
-  for timing, distance and defender, at realistic heights (open and exactly at the top about 77 / 66 / 45 % from
-  3 / 4.5 / 7 m). "Perfect" grades the release and promises nothing. Not part of it: layups, floaters, hooks, shots on
-  the run, tiredness. Not before it is in: going live, and measuring the README's win table again.
+- **Shot chances (gameplay):** built and combined. Smooth curves for timing, distance and defender; open and exactly
+  at the top 77 / 67 / 43 % from 3 / 4.5 / 7 m. Waits for the owner to feel it. Still to measure: how long the eight
+  kinds of game run now, the Easy level, and the README's win table.
+- **Dribbling (gameplay with characters), next by the owner's word:** one shared plan first, shown to the owner
+  before anything more is built.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.

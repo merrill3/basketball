@@ -100,7 +100,7 @@ of the game, and nobody notices.
 - No single page that is too full. Against a generic look: the second or third idea, in the game's own style.
 - Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
 - Shots: realism before comfort. A perfect release shows that you shot well; it does not promise a basket.
-  Chances change smoothly with timing, without steps. The exact curve is still being worked out.
+  Chances change smoothly with timing, distance and defender, without steps, at heights like in real games.
 - Strong stealing does not come back by accident.
 
 A session that hears a new decision from the owner sends it to the orchestrator, who writes it here.
