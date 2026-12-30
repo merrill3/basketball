@@ -39,7 +39,8 @@ One step at a time, with a version to play after each.
 
 - For the step about difficulties, from the owner: on harder levels everybody punishes bad guarding with shots from
   outside the arc, and guards the owner's shots from outside the arc well. They are thinking about more than three
-  levels for each person. With softer shot timing a shot "does seem easy", so harder levels have to make up for it.
+  levels for each person. On hard levels the game must not turn into shooting from outside the arc only; on easy
+  levels it is fine if the owner wins that way. With softer shot timing a shot "does seem easy", so harder levels have to make up for it.
 - For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
   bots that lose their dribbles".
 - When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
