@@ -367,10 +367,11 @@ export class Chalk {
         const [you, bot] = view.players;
         if (part === 'dribbling') {
           this.note.write(crossWord(e.try));
-          // You come back from the side you pushed to, so the word lies there. Without a Cross you are still out there.
+          // You come back from the side you pushed to, so the word lies there. Without a Cross you are still out there, near
+          // the thumb, and it lies toward the middle.
           const back = events.some((each) => each.type === 'crossover' && each.player === 0);
-if (back) this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, e.try.side);
-          else this.note.placeBeside(you, [bot], picture);
+          if (back) this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, e.try.side);
+          else this.note.placeBeside(you, [bot], picture, e.try.side === 1 ? -1 : 1);
         } else {
           this.note.write(tryWord(e.try));
           this.note.placeBeside(bot, [you], picture);
