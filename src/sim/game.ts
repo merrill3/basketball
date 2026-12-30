@@ -2094,7 +2094,7 @@ export class Game {
     ball.vel.x -= 1.35 * into * nx;
     ball.vel.y -= 1.35 * into * ny;
     ball.vel.z -= 1.35 * into * nz;
-    // Away from the hand, but nobody knows exactly where to: past the shooter, and if it works out, not over a line.
+    // Away from the hand, but nobody knows exactly where to: past both bodies, and if it works out, not over a line.
     ball.vel.y = Math.min(ball.vel.y, this.rng.range(0.2, 1.6));
     const fall = (ball.vel.y + Math.sqrt(ball.vel.y ** 2 + 2 * SIM.gravity * ball.pos.y)) / SIM.gravity;
     const { x: vx, z: vz } = ball.vel;
@@ -2104,7 +2104,7 @@ export class Game {
       ball.vel.x = vx * 0.35 + forwardX(way) * swat;
       ball.vel.z = vz * 0.35 + forwardZ(way) * swat;
       const goesOut = !isInBounds(ball.pos.x + ball.vel.x * fall, ball.pos.z + ball.vel.z * fall);
-      if (!this.fliesThrough(shooter) && !(goesOut && i < BLOCK.tries)) break;
+      if (!this.fliesThrough(shooter) && !this.fliesThrough(blocker) && !(goesOut && i < BLOCK.tries)) break;
     }
     // The slap makes it tumble the way it flies.
     set(ball.spin, ball.vel.z / BALL.radius / 2, 0, -ball.vel.x / BALL.radius / 2);
