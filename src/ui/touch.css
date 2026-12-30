@@ -188,28 +188,3 @@ body[data-controls='touch'] {
   padding: var(--safe-top) var(--safe-right) 0 0;
   pointer-events: auto;
 }
-
-/* In the other corner, above everything the left thumb and its stick can cover. Its word goes below the line, off the reasons beside it. */
-body[data-controls='touch'] #stamina {
-  top: calc(9px + var(--safe-top));
-  bottom: auto;
-  left: calc(12px + var(--safe-left));
-  flex-direction: column-reverse;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-/* It only has a word to say when you are out of breath. */
-body[data-controls='touch'] #stamina:not(.winded) #stamina-name {
-  display: none;
-}
-
-/* Upright phones: the reasons go below both corners. */
-@media (max-width: 739px) and (max-aspect-ratio: 1) {
-  body[data-controls='touch'] .sky {
-    top: calc(var(--safe-top) + 54px);
-    right: 12px;
-    left: 12px;
-    padding-inline: 0;
-  }
-}

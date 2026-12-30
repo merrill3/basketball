@@ -49,6 +49,8 @@ const LEG: readonly Slice[] = [
   { down: 0.865, size: [0.032, 0.038, 0.038, 0, 0.002], bones: { shin: 0.2, foot: 0.8 } },
 ];
 
+/** Where a mannequin is put together, as distances below the shoulder and the hip. */
+const SEAMS = { arm: [[0.03, 0.05], [0.278, 0.325], [0.572, 0.592]], leg: [[0.417, 0.466], [0.79, 0.815]] } as const;
 const ARM_SHAPE = round(6);
 const LEG_SHAPE = round(7);
 /** Slices closer together than this would only make slivers. */
@@ -112,17 +114,25 @@ function rings(slices: Slice[], side: Side, joint: { x: number; y: number; z: nu
   });
 }
 
+const cutsOf = (outfit: Outfit, limb: keyof typeof SEAMS): number[] => (outfit.dummy === undefined ? [] : SEAMS[limb].flat());
+
+/** Skin, or the shell of a mannequin with its joints. */
+function shell({ skin, dummy }: Outfit, limb: keyof typeof SEAMS): (down: number) => number {
+  if (dummy === undefined) return () => skin;
+  return (down) => (SEAMS[limb].some(([from, to]) => down > from - 0.001 && down < to - 0.001) ? dummy : skin);
+}
+
 /** Shoulder to wrist, with a sleeve where the outfit has one. */
 export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
-  const { limbs: amount, skin } = outfit;
+  const { limbs: amount } = outfit;
   const sleeve = outfit.sleeves[side];
   const wrist = ARM[ARM.length - 1].down;
   // A T-shirt has its own shoulder, and the arm hangs out of the sleeve.
   const top = outfit.cut === 'tee' ? 0.09 : ARM[0].down;
   const cloth = sleeve ? Math.max(top, sleeve.from) : wrist;
   if (cloth > top) {
-    const bare = stretch(ARM, [top, sleeve ? cloth + 0.02 : wrist]);
-    sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, narrow: outfit.narrow, paint: () => skin }), {
+    const bare = stretch(ARM, [top, ...cutsOf(outfit, 'arm'), sleeve ? cloth + 0.02 : wrist]);
+    sculpt.loft(ARM_SHAPE, rings(bare, side, JOINT.shoulder, { amount, narrow: outfit.narrow, paint: shell(outfit, 'arm') }), {
       start: true,
       relief: armMuscles(outfit.muscle),
       flush: flushed,
@@ -146,14 +156,14 @@ export function arm(sculpt: Sculpt, side: Side, outfit: Outfit): void {
 
 /** Hip to ankle, with the sock and, for some, a knee pad. */
 export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
-  const { limbs: amount, skin } = outfit;
+  const { limbs: amount } = outfit;
   const muscles = legMuscles(outfit.muscle);
   const sock = outfit.socks[side];
   const cuff = JOINT.hip.y - sock.top;
   const ankle = LEG[LEG.length - 1].down;
   sculpt.loft(
     LEG_SHAPE,
-    rings(stretch(LEG, [LEG[0].down, cuff + 0.02]), side, JOINT.hip, { amount, paint: () => skin }),
+    rings(stretch(LEG, [LEG[0].down, ...cutsOf(outfit, 'leg').filter((down) => down < cuff), cuff + 0.02]), side, JOINT.hip, { amount, paint: shell(outfit, 'leg') }),
     // Dark up inside the shorts.
     { start: true, relief: muscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - 0.57) / 0.08)) },
   );

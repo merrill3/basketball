@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-title" content="Eleven Floors" />
     <meta name="theme-color" content="#2b211c" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./icon-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   </head>
   <body data-screen="title">
@@ -49,15 +49,12 @@
       <div id="beat-key" class="for-keys" aria-hidden="true">Q: Cross</div>
       <button id="pause" aria-label="Pause"></button>
 
-      <div id="stamina">
-        <span id="stamina-name">Stamina</span>
-        <div id="stamina-track" class="track"><span id="stamina-fill"></span></div>
-      </div>
     </div>
 
     <!-- Title: a hopscotch seen from above. The chalk is drawn by src/ui/title.ts, which also puts everything in its place. -->
     <section id="title" class="screen chalked" aria-labelledby="name">
       <h1 id="name" class="big">Eleven Floors</h1>
+      <p id="cannot-draw" role="alert" hidden>The yard needs 3D, and this browser has none right now. Close other tabs and open the game again, or try another browser.</p>
       <!-- A box for every floor. Whoever lives there comes from src/people.ts -->
       <div id="boxes" role="group" aria-label="Pick somebody to play"></div>
       <button id="start" data-play data-focus>Loading</button>
@@ -141,12 +138,16 @@
     <!-- Everything that was counted -->
     <section id="numbers" class="screen chalked" aria-label="All numbers of this game" hidden>
       <button id="numbers-back" data-focus>Back</button>
-      <table>
-        <thead>
-          <tr><th scope="col">You</th><td id="stat-level"></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
-        </thead>
-        <tbody id="stat-rows"></tbody>
-      </table>
+      <div id="numbers-court"></div>
+      <div id="numbers-table" class="words">
+        <table>
+          <thead>
+            <tr><th scope="col">You</th><td></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
+          </thead>
+          <tbody id="stat-rows"></tbody>
+        </table>
+      </div>
+      <div id="numbers-key"></div>
     </section>
 
     <script type="module" src="/src/main.ts"></script>

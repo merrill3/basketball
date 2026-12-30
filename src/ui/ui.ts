@@ -205,7 +205,7 @@ export class Ui {
     else if (screen === 'paused') this.pausePage.draw(plan, score ?? '');
     else this.resultsPage.draw(plan, howItEnds(rules));
     // The ball of the yard lies somewhere else on every page.
-    const ball = screen === 'how' ? this.howPage.ball(plan) : screen === 'settings' ? this.settingsPage.ball(plan) : null;
+    const ball = screen === 'how' ? this.howPage.ball(plan) : screen === 'settings' ? this.settingsPage.ball(plan) : screen === 'numbers' ? this.resultsPage.ball(plan) : null;
     if (ball) this.actions.frame({ ...this.titlePage.frame, ball: { x: ball.x * plan.unit, y: ball.y * plan.unit } });
   }
 

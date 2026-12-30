@@ -158,3 +158,12 @@ export function nameSize(name: string, plan: TitlePlan, most: number): number {
 
 /** Takes the text of a button of the page and writes it in chalk instead. */
 export const pieceOf = (id: string): Piece => new Piece(byId(id));
+
+/** Two strokes of chalk in the corner, during a game. Drawn once, and sharp on every phone. */
+export function drawPause(button: HTMLElement): void {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  const sheet = new ChalkSheet(canvas, 52, 46, 3, 3);
+  for (const x of [21, 33]) sheet.line([[x, 13], [x + 0.6, 33]], 6.5, { rubs: 0.2, rough: 0.8 });
+  button.prepend(canvas);
+}
