@@ -142,7 +142,7 @@ export class ChalkSheet {
     this.lay(layer, alpha);
   }
 
-  box(x: number, y: number, w: number, h: number, width: number, how: { color?: string; rubs?: number; rough?: number } = {}): void {
+  box(x: number, y: number, w: number, h: number, width: number, how: { color?: string; rubs?: number; rough?: number; alpha?: number } = {}): void {
     this.line([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], width, { closed: true, ...how });
   }
 
@@ -157,7 +157,7 @@ export class ChalkSheet {
   }
 
   /** A drawing in one color. It counts from this corner, in units times `size`. */
-  sketch(x: number, y: number, size: number, color: string, draw: (pen: ChalkPen) => void): void {
+  sketch(x: number, y: number, size: number, color: string, draw: (pen: ChalkPen) => void, alpha = 0.95): void {
     const layer = this.layer();
     layer.fillStyle = layer.strokeStyle = color;
     layer.save();
@@ -166,7 +166,7 @@ export class ChalkSheet {
     draw(new ChalkPen(layer, this.rng));
     layer.restore();
     this.rub(layer, 0.42);
-    this.lay(layer, 0.95);
+    this.lay(layer, alpha);
   }
 
   /** A small box to tick, around this middle. */

@@ -1,11 +1,12 @@
 import type { Level, PersonId, Rival } from './config.ts';
-import { FEEL, OPPONENT, RULES } from './config.ts';
+import { FEEL, OPPONENT, PRACTICE, RULES } from './config.ts';
 import { BackButton } from './input/back-button.ts';
 import { Guarding } from './input/guarding.ts';
 import { Rebounding } from './input/rebounding.ts';
 import { Keyboard } from './input/keyboard.ts';
 import { whenItHappened } from './input/event-time.ts';
 import { Touch } from './input/touch.ts';
+import { placeFor } from './render/court/row.ts';
 import type { Shot, Stage } from './render/stage.ts';
 import type { Footfall, GameView } from './render/view.ts';
 import { ViewBuffer } from './render/view.ts';
@@ -18,6 +19,7 @@ import type { GameEvent, PlayerId, PlayerInput } from './sim/types.ts';
 import { idleInput } from './sim/types.ts';
 import { hasTiming, noteOf } from './render/shot-note.ts';
 import { byId } from './ui/dom.ts';
+import type { Drill } from './ui/drills.ts';
 import { TimingHelp } from './ui/timing-help.ts';
 import { tuningOf } from './levels.ts';
 import { LEVEL_NAMES, levelFrom, NEIGHBORS, PEOPLE, personFrom } from './people.ts';
@@ -60,11 +62,11 @@ const stored = {
 
 
 /** The title, and the pages that open from it. */
-const isMenu = (screen: Screen): boolean => screen === 'title' || screen === 'pick' || screen === 'how' || screen === 'settings';
+const isMenu = (screen: Screen): boolean => screen === 'title' || screen === 'pick' || screen === 'how' || screen === 'settings' || screen === 'drills';
 
 /** What the camera shows behind each page. */
 const SHOTS: Record<Screen, Shot> = {
-  title: 'title', pick: 'pick', how: 'title', settings: 'title', playing: 'play', paused: 'pause', results: 'results', numbers: 'title',
+  title: 'title', pick: 'pick', how: 'title', settings: 'title', playing: 'play', paused: 'pause', results: 'results', numbers: 'title', drills: 'title', drilled: 'row',
 };
 
 /** Seconds of rest on the title before the next neighbor is built, so that their page opens at once. */
@@ -93,6 +95,8 @@ export class App {
   private level: Level;
   /** Who is on the court now: the neighbor you picked, or the practice bot. */
   private rival: Rival;
+  /** The part of practice that is on, or null in every other game. */
+  private drill: Drill | null = null;
   /** What is played for: see GAMES. */
   private chosen: GameName;
   private game: Game;
@@ -138,9 +142,14 @@ export class App {
       {
         start: (person) => this.start(person),
         practice: () => this.start('bot'),
+        drills: () => {
+          this.clear();
+          this.setScreen('drills');
+        },
+        drill: (which) => this.start('bot', which),
         pause: () => this.pause(),
         resume: () => this.resume(),
-        restart: () => this.start(this.rival),
+        restart: () => this.start(this.rival, this.drill),
         quit: () => this.toTitle(),
         pick: () => this.setScreen('pick'),
         how: () => this.setScreen('how'),
@@ -252,6 +261,7 @@ export class App {
       bodies: [BODIES.you, BODIES[this.rival]],
       rules: this.rival === 'bot' ? practiceRules(this.chosen) : rulesOf(this.chosen),
       waitForStart,
+      ...(this.drill && { round: { tries: PRACTICE.tries, placeFor } }),
     });
   }
 
@@ -294,8 +304,9 @@ export class App {
     return this.stage.setShot(SHOTS[screen]);
   }
 
-  private start(rival: Rival): void {
+  private start(rival: Rival, drill: Drill | null = null): void {
     this.sound.unlock();
+    this.drill = drill;
     const fromTitle = isMenu(this.screen);
     this.waits = false;
     this.backIn = 0;
@@ -315,7 +326,7 @@ export class App {
     this.overFor = 0;
     this.owed = 0;
     this.pace = 1 / 60;
-    this.ui.newGame(rival, this.timingHelp.strength > 0);
+    this.ui.newGame(rival, this.timingHelp.strength > 0, drill);
     this.stage.showTimingHelp(rival === 'bot' ? this.timingHelp.strength : 0);
     this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
     if (this.startIn === 0) this.game.begin();
@@ -344,13 +355,23 @@ export class App {
   }
 
   private howItStands(): string {
+    const { round, score } = this.game;
+    if (round) return `Shot ${round.tries.length} of ${round.total}`;
     if (this.rival === 'bot') return 'Practice';
-    const [mine, theirs] = this.game.score;
+    const [mine, theirs] = score;
     return `You ${mine}, ${PEOPLE[this.person].name} ${theirs}`;
   }
 
   private toTitle(): void {
+    this.clear();
+    this.setScreen('title');
+    this.onTitle();
+  }
+
+  /** Nothing is left of the last game, and the next one waits for somebody to begin it. */
+  private clear(): void {
     this.waits = false;
+    this.drill = null;
     this.backIn = 0;
     this.firstBall = 0;
     if (this.rival !== this.person) {
@@ -365,20 +386,27 @@ export class App {
     this.startIn = 0;
     this.owed = 0;
     this.stage.setOpponent(this.person);
-    this.setScreen('title');
-    this.onTitle();
   }
 
   /** Back pauses a running game. From a menu it goes to the title, and from there it leaves. */
   private back(): void {
     if (this.screen === 'playing') this.pause();
     else if (this.screen === 'numbers') this.setScreen('results');
+    else if (this.screen === 'drilled') {
+      this.clear();
+      this.setScreen('drills');
+    }
     else if (this.waits && this.screen !== 'paused') this.leave();
     else if (this.screen !== 'title') this.toTitle();
   }
 
   private finish(): void {
     const { game } = this;
+    if (game.round) {
+      this.ui.showRound(game.round);
+      this.setScreen('drilled');
+      return;
+    }
     const card = PEOPLE[this.person];
     this.ui.showResults({
       won: game.winner === 0,
@@ -460,6 +488,8 @@ export class App {
     this.touch.advanceTo(time, this.game.ball.owner === 0);
     this.keyboard.read(cameraYaw, this.mine);
     this.touch.addTo(cameraYaw, this.mine);
+    // Only Shoot counts there, and nobody has to be guarded.
+    if (this.drill) return this.mine;
     this.guarding.help(this.game, this.mine);
     this.rebounding.help(this.game, this.mine);
     return this.mine;

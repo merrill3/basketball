@@ -5,7 +5,7 @@ import { CHALK, grainMask, YELLOW } from '../render/court/chalk-sheet.ts';
 import type { TitleFrame } from '../render/stage.ts';
 import { FLOORS } from '../sim/rules.ts';
 import { byId, make, setText } from './dom.ts';
-import type { TitlePlan } from './hopscotch.ts';
+import type { Rect, TitlePlan } from './hopscotch.ts';
 import { drawArrow, drawRow, drawSlab, fitWords, lettersReady, measurePlan, nameSize, Piece } from './page.ts';
 
 export interface TitleActions {
@@ -17,6 +17,8 @@ export interface TitleActions {
   chooseLevel(level: Level): void;
 }
 
+const inPixels = ({ x, y, w, h }: Rect, unit: number): Rect => ({ x: x * unit, y: y * unit, w: w * unit, h: h * unit });
+
 const livesOn = (floor: number): PersonId | undefined => NEIGHBORS.find((each) => PEOPLE[each].floor === floor);
 
 /** The title and the page of one neighbor: what stands where, and everything written in chalk. */
@@ -25,7 +27,7 @@ export class TitlePage {
   private readonly name = new Piece(byId('name'));
   private readonly boxes: Piece[] = [];
   private readonly play = [byId('start'), byId('pick-start')].map((el) => new Piece(el));
-  private readonly row = ['practice', 'open-how', 'open-settings'].map((id) => new Piece(byId(id)));
+  private readonly row = ['open-drills', 'open-how', 'open-settings'].map((id) => new Piece(byId(id)));
   private readonly levels: Piece[];
   private readonly arrows = ['pick-back', 'pick-before', 'pick-after'].map((id) => new Piece(byId(id)));
   private readonly card = byId('card');
@@ -85,7 +87,7 @@ export class TitlePage {
 
   /** Where the yard has to be, in CSS pixels. */
   get frame(): TitleFrame {
-    const { unit, upright, line, person, ball, boxes, free } = this.plan;
+    const { unit, upright, line, person, ball, boxes, free, play, row, back } = this.plan;
     const box = boxes[PEOPLE[this.person].floor - 1];
     return {
       upright,
@@ -93,7 +95,8 @@ export class TitlePage {
       line: line * unit,
       person: { x: person.x * unit, head: person.head * unit, feet: person.feet * unit },
       ball: { x: (box.x + box.w - ball.right) * unit, y: (box.y + ball.top) * unit },
-      free: { x: free.x * unit, y: free.y * unit, w: free.w * unit, h: free.h * unit },
+      free: inPixels(free, unit),
+      covered: [{ ...play, h: row.y + row.h - play.y }, back].map((each) => inPixels(each, unit)),
     };
   }
 

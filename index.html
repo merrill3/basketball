@@ -58,7 +58,7 @@
       <!-- A box for every floor. Whoever lives there comes from src/people.ts -->
       <div id="boxes" role="group" aria-label="Pick somebody to play"></div>
       <button id="start" data-play data-focus>Loading</button>
-      <button id="practice">Practice</button>
+      <button id="open-drills">Practice</button>
       <button id="open-how">How to play</button>
       <button id="open-settings">Settings</button>
     </section>
@@ -77,6 +77,21 @@
       </div>
       <button id="pick-start" data-play data-focus>Play</button>
       <div id="levels" role="radiogroup" aria-label="How hard they play"></div>
+    </section>
+
+    <!-- Practice: which part of the game. Drawn by src/ui/drills.ts -->
+    <section id="drills" class="screen chalked" aria-label="Practice" hidden>
+      <button id="drills-back">Back</button>
+      <button id="drill-shooting" data-focus>Shooting</button>
+      <button id="drill-dribbling" disabled>Dribbling, not there yet</button>
+      <button id="drill-defense" disabled>Defense, not there yet</button>
+    </section>
+
+    <!-- The end of a practice: the row of all tries, seen from above -->
+    <section id="drilled" class="screen chalked" aria-label="Practice" hidden>
+      <button id="drilled-back">Back</button>
+      <p id="drilled-count" class="unseen" role="status"></p>
+      <button id="again" data-focus>Again</button>
     </section>
 
     <!-- How to play: one thing at a time. The words and drawings come from src/ui/lessons.ts -->

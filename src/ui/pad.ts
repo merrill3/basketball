@@ -51,11 +51,12 @@ export class PadView {
     // The same word for a fake as for a shot, or the button would give the fake away.
     const goingUp = them.shotKind !== null || them.action === 'fake';
     const defense = view.upForGrabs ? 'rebound' : goingUp ? 'jump' : 'guard';
-    const big = you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
+    // In a round of practice there is only one thing to do, and the rest of the controls sleeps.
+    const big = view.round ? 'shoot' : you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
     this.show('shoot', big);
-    this.show('hand', !you.hasBall ? 'steal' : view.handMove);
+    this.show('hand', view.round ? 'cross' : !you.hasBall ? 'steal' : view.handMove);
     // Nothing counts before the ball has been back past the arc, so the button waits as well.
-    const early = you.hasBall && view.needsClear && view.phase === 'live';
+    const early = view.round ? !you.hasBall : you.hasBall && view.needsClear && view.phase === 'live';
     this.buttons.shoot.classList.toggle('idle', early);
     // Brick red, so that you see it on the run: one tap now, and it goes down.
     this.buttons.shoot.classList.toggle('hot', big === 'dunk' && !early);
@@ -63,9 +64,9 @@ export class PadView {
     this.buttons.shoot.classList.toggle('now', jumpNow);
     this.buttons.shoot.classList.toggle('loose', big === 'rebound');
     this.buttons.hand.classList.toggle('held', touch.held.hand);
-    this.buttons.hand.classList.toggle('idle', !handHelps);
+    this.buttons.hand.classList.toggle('idle', !handHelps || view.round !== null);
     // Only while you practice: a ring closes in as the ball is about to come out, and the button lights up on the beat.
-    const beat = isPractice(view.rules) ? view.beat : 0;
+    const beat = isPractice(view.rules) && !view.round ? view.beat : 0;
     for (const el of [this.buttons.hand, this.beatKey]) {
       el.classList.toggle('beat', beat >= 1);
       el.classList.toggle('soon', beat > 0 && beat < 1);

@@ -10,7 +10,8 @@ export class LooseBall {
   private left = 0;
 
   watch(view: GameView, dt: number): boolean {
-    if (view.phase !== 'live') this.left = 0;
+    // In a round of practice it comes back by itself, and nobody runs for it.
+    if (view.phase !== 'live' || view.round) this.left = 0;
     else if (view.ball.owner !== null) this.left -= dt;
     else if (view.upForGrabs && view.ball.y < BELOW) this.left = LEAST;
     return this.left > 0;

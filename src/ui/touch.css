@@ -106,6 +106,11 @@ body[data-controls='touch'] {
   color: rgb(234 223 200 / 45%);
 }
 
+/* A round of practice needs only one button. */
+body[data-drill] :is(#pad-stick, #pad-hand) {
+  opacity: 0.35;
+}
+
 /* Practice: the ball is about to come out from between the legs, and a ring closes in. When it is there, the crossover is on the beat. */
 #pad-hand::after,
 #beat-key::after {

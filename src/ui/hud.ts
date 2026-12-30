@@ -4,6 +4,7 @@ import { clockText, secondsLeft } from '../render/clocks.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
 import { LooseBall } from '../render/loose.ts';
 import type { GameView } from '../render/view.ts';
+import type { Drill } from './drills.ts';
 import { drawPause } from './page.ts';
 import { byId, setText } from './dom.ts';
 
@@ -69,11 +70,12 @@ export class Hud {
   }
 
   /** Clears everything a finished game left behind. */
-  newGame(opponent: string, practice: boolean, circle: boolean): void {
+  newGame(opponent: string, practice: boolean, circle: boolean, drill: Drill | null): void {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.takeBack.hidden = true;
     if (practice && circle) this.announce('The circle', 'Let go of the shot when the circle meets your ring', HINT_TIME);
+    else if (drill === 'shooting') this.announce('The jump', 'Let go of the shot at the top of your jump', HINT_TIME);
     else if (practice) this.announce('On the beat', 'Press Cross when it lights up', HINT_TIME);
     // Here the line at the top says it all.
     this.called = null;
@@ -82,7 +84,8 @@ export class Hud {
   update(view: GameView, events: readonly GameEvent[], dt: number): void {
     setText(this.myScore, String(view.score[0]));
     setText(this.foeScore, String(view.score[1]));
-    setText(this.clock, isPractice(view.rules) ? 'Practice' : `${secondsLeft(view)} ${clockText(view)}`.trim());
+    const { round } = view;
+    setText(this.clock, round ? `${round.tries.length} of ${round.total}` : isPractice(view.rules) ? 'Practice' : `${secondsLeft(view)} ${clockText(view)}`.trim());
 
     // The word itself lies on the court. This one is for those who listen instead of looking.
     const loose = this.ball.watch(view, dt);

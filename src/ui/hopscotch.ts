@@ -53,6 +53,8 @@ export interface TitlePlan {
   /** The pause: a word above Resume, and the part that is left to the players. */
   paused: Rect;
   free: Rect;
+  /** Practice: a large box for every part of it, side by side or one above the other. */
+  parts: Rect[];
 }
 
 /** Floors that share a hop, as chalked on every sidewalk. */
@@ -64,6 +66,9 @@ const UP = { width: 390, height: 740 };
 const GROWS_FROM = 1.12;
 /** The least size of anything to press. */
 const THUMB = 46;
+/** Practice has three parts, with this much ground between their boxes. */
+const PARTS = 3;
+const BETWEEN = 12;
 
 export function planTitle(windowWidth: number, windowHeight: number, insets: Insets): TitlePlan {
   const upright = windowHeight > windowWidth;
@@ -103,6 +108,8 @@ function sidePlan(width: number, height: number, inside: Insets): Places {
   const reach = Math.min(182, (play.x - left) * 0.4);
   // Beside the hook that leads back.
   const art = left + Math.min(44, width * 0.05);
+  const part = (right - art - 2 * BETWEEN) / PARTS;
+  const partTop = inside.top + 16;
   return {
     boxes,
     play,
@@ -121,6 +128,7 @@ function sidePlan(width: number, height: number, inside: Insets): Places {
     wideRow: { x: left, y: row.y, w: right - left, h: THUMB },
     paused: { x: play.x + 2, y: inside.top + 16, w: wide - 4, h: play.y - inside.top - 24 },
     free: { x: inside.left, y: inside.top, w: play.x - inside.left, h: row.y - inside.top - 8 },
+    parts: Array.from({ length: PARTS }, (_, i) => ({ x: art + i * (part + BETWEEN), y: partTop, w: part, h: row.y + THUMB - partTop })),
   };
 }
 
@@ -143,6 +151,8 @@ function uprightPlan(width: number, height: number, inside: Insets): Places {
     hop.forEach((_, k) => boxes.push({ x: margin + (hop.length > 1 ? k : 0.5) * w, y: top + (HOPS.length - 1 - i) * h, w, h }));
   });
   const words = small ? 142 : 186;
+  const partTop = inside.top + (small ? 56 : 66);
+  const part = (row.y + row.h - partTop - 2 * BETWEEN) / PARTS;
   return {
     boxes,
     play,
@@ -161,5 +171,6 @@ function uprightPlan(width: number, height: number, inside: Insets): Places {
     wideRow: row,
     paused: { x: margin + 2, y: play.y - 84, w: wide - 4, h: 76 },
     free: { x: 0, y: inside.top, w: width, h: play.y - 92 - inside.top },
+    parts: Array.from({ length: PARTS }, (_, i) => ({ x: margin, y: partTop + i * (part + BETWEEN), w: wide, h: part })),
   };
 }

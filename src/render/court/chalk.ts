@@ -83,6 +83,9 @@ function inTwo(text: string): string {
   return best;
 }
 
+/** So many tries in a round of practice also get a word. */
+const EXPLAINED = 3;
+
 /** Where a dunker comes down. */
 const LANDING: Place = { x: 0, z: 0.7 };
 
@@ -322,6 +325,8 @@ export class Chalk {
     for (const e of events) {
       // A block says enough by itself.
       if (e.type !== 'shot' || e.player !== 0 || e.shot.blocked) continue;
+      // In a round of practice the marks say it, once you have seen what they mean.
+      if (view.round && view.round.tries.length > EXPLAINED) continue;
       this.callLeft = this.loose = 0;
       this.note.write(floorWord(e.shot));
       this.note.placeBeside(e.shot.kind === 'dunk' ? LANDING : view.players[0], [view.players[1]], picture);

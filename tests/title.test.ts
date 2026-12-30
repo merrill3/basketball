@@ -26,14 +26,16 @@ const apart = (a: Rect, b: Rect): boolean =>
   a.x + a.w <= b.x + 0.01 || b.x + b.w <= a.x + 0.01 || a.y + a.h <= b.y + 0.01 || b.y + b.h <= a.y + 0.01;
 
 const frameOf = (width: number, height: number, insets: typeof NONE): TitleFrame => {
-  const { unit, upright, line, person, boxes, ball, free } = planTitle(width, height, insets);
+  const { unit, upright, line, person, boxes, ball, free, play, row, back } = planTitle(width, height, insets);
+  const inPixels = ({ x, y, w, h }: Rect): Rect => ({ x: x * unit, y: y * unit, w: w * unit, h: h * unit });
   return {
     upright,
     unit,
     line: line * unit,
     person: { x: person.x * unit, head: person.head * unit, feet: person.feet * unit },
     ball: { x: (boxes[6].x + boxes[6].w - ball.right) * unit, y: (boxes[6].y + ball.top) * unit },
-    free: { x: free.x * unit, y: free.y * unit, w: free.w * unit, h: free.h * unit },
+    free: inPixels(free),
+    covered: [{ ...play, h: row.y + row.h - play.y }, back].map(inPixels),
   };
 };
 
@@ -62,18 +64,18 @@ describe('the hopscotch', () => {
   });
 
   it.each(SCREENS)('on %i by %i leaves everything inside, apart, and big enough for a thumb', (width, height, insets) => {
-    const { unit, boxes, play, row, words, back, before, after, name, art, pager, wideRow, paused } = planTitle(width, height, insets);
+    const { unit, boxes, play, row, words, back, before, after, name, art, pager, wideRow, paused, parts } = planTitle(width, height, insets);
     // Two lines of capitals, each a little under 0.7 of the size high.
     const named = { x: name.x, y: name.y - name.size * 1.56, w: name.size * 6.35, h: name.size * 1.56 };
     // The levels are as many boxes in one row as there are levels.
     const level = { ...row, w: (row.w - 8 * (LEVELS.length - 1)) / LEVELS.length };
     // The pause has four, and the shortest word needs no less than its fifth.
     const choice = { ...wideRow, w: wideRow.w / 5 };
-    for (const pressed of [...boxes, play, level, back, before, after, pager, choice]) {
+    for (const pressed of [...boxes, play, level, back, before, after, pager, choice, ...parts]) {
       expect(Math.min(pressed.w, pressed.h) * unit).toBeGreaterThanOrEqual(THUMB);
     }
-    // The title, a neighbor, How to play with Settings, and the pause.
-    for (const page of [[...boxes, play, row, named], [play, row, words, back, before, after], [play, row, words, art, pager], [play, wideRow, paused]]) {
+    // The title, a neighbor, How to play with Settings, the pause, and Practice.
+    for (const page of [[...boxes, play, row, named], [play, row, words, back, before, after], [play, row, words, art, pager], [play, wideRow, paused], parts]) {
       page.forEach((a, i) => {
         expect(a.x * unit).toBeGreaterThanOrEqual(-0.01);
         expect(a.y * unit).toBeGreaterThanOrEqual(insets.top - 0.01);

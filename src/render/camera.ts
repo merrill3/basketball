@@ -68,11 +68,12 @@ export class CameraRig {
   private glide = CAMERA.glideTime;
   private clock = 0;
   private readonly from = pose();
-  /** The title, the page of a neighbor and the pause. Whoever lays out the page sets them: see title-yard.ts. */
-  readonly framings: Record<'title' | 'pick' | 'pause', Framing> = {
+  /** The title, the page of a neighbor, the pause and the end of a practice. Whoever lays out the page sets them: see title-yard.ts. */
+  readonly framings: Record<'title' | 'pick' | 'pause' | 'row', Framing> = {
     title: { from: [0, 7, 9], at: [0, 0, 8.9999], fov: 30, drift: 0 },
     pick: { from: [0, 3, 14.5], at: [0, 0.8, 9], fov: 27, drift: 0 },
     pause: { from: [0, 9, 6.0001], at: [0, 0, 6], fov: 30, drift: 0 },
+    row: { from: [0, 14, 4.0001], at: [0, 0, 4], fov: 30, drift: 0 },
   };
 
   constructor() {
@@ -118,8 +119,8 @@ export class CameraRig {
   update(view: GameView, dt: number): void {
     this.clock += dt;
     this.follow(view, dt);
-    if (this.shot === 'title' || this.shot === 'pick' || this.shot === 'pause') this.fixed(this.framings[this.shot]);
-    else if (this.shot === 'results') this.results(view);
+    if (this.shot === 'results') this.results(view);
+    else if (this.shot !== 'play') this.fixed(this.framings[this.shot]);
     if (this.blend < 1) {
       this.blend = Math.min(1, this.blend + dt / this.glide);
       const k = smooth(this.blend);

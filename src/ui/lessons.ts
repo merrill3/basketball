@@ -2,6 +2,7 @@ import type { Figure, Point } from '../render/court/chalk-pen.ts';
 import type { ChalkPen } from '../render/court/chalk-pen.ts';
 import type { ChalkSheet } from '../render/court/chalk-sheet.ts';
 import { CHALK, YELLOW } from '../render/court/chalk-sheet.ts';
+import type { Drill } from './drills.ts';
 
 /** The same words for thumbs and for keys, or one for each. */
 type Words = string | { touch: string; keys: string };
@@ -13,6 +14,8 @@ export interface Lesson {
   say: Words;
   /** Something smaller that is also good to know. */
   also?: Words;
+  /** The part of practice that is made for it. Everything else is tried in an open game with the practice bot. */
+  drill?: Drill;
   draw(b: Board): void;
 }
 
@@ -73,7 +76,7 @@ const DIP: Figure = {
   head: [9, -76], neck: [5, -64], hip: [-6, -36],
   arms: [[[17, -52], [23, -66]], [[13, -49], [18, -62]]], legs: [[[10, -20], [0, 0]], [[3, -18], [-9, 0]]],
 };
-const TOP: Figure = {
+export const TOP: Figure = {
   head: [2, -92], neck: [0, -79], hip: [-2, -47],
   arms: [[[14, -92], [9, -113]], [[9, -96], [13, -116]]], legs: [[[1, -24], [-6, -3]], [[5, -25], [3, -4]]],
 };
@@ -85,11 +88,11 @@ const RUN: Figure = {
   head: [14, -87], neck: [9, -75], hip: [-3, -45],
   arms: [[[18, -60], [31, -66]], [[-5, -64], [-14, -50]]], legs: [[[16, -33], [13, -9]], [[-10, -23], [-29, -14]]],
 };
-const GUARDS: Figure = {
+export const GUARDS: Figure = {
   head: [0, -76], neck: [0, -63], hip: [0, -35],
   arms: [[[20, -61], [36, -72]], [[-20, -61], [-36, -72]]], legs: [[[15, -21], [16, 0]], [[-15, -21], [-20, 0]]],
 };
-const BLOCKS: Figure = {
+export const BLOCKS: Figure = {
   head: [0, -92], neck: [0, -79], hip: [2, -47],
   arms: [[[-9, -98], [-13, -121]], [[8, -96], [4, -119]]], legs: [[[6, -24], [12, -4]], [[-2, -24], [3, -2]]],
 };
@@ -193,6 +196,7 @@ export const LESSONS: readonly Lesson[] = [
   {
     chapter: 0,
     name: 'Shoot',
+    drill: 'shooting',
     say: { touch: 'Hold Shoot, let go at the top of your jump. A quick tap only fakes.', keys: 'Hold Space, let go at the top of your jump. A quick tap only fakes.' },
     also: 'In practice a circle helps.',
     draw(b) {

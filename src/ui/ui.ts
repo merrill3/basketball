@@ -4,8 +4,10 @@ import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameName, GameRules } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
-import type { GameEvent } from '../sim/types.ts';
+import type { GameEvent, Round } from '../sim/types.ts';
 import { byId, setText } from './dom.ts';
+import type { Drill } from './drills.ts';
+import { DrilledPage, DrillsPage } from './drills.ts';
 import type { Call } from './hud.ts';
 import { Hud } from './hud.ts';
 import { nameOf } from '../people.ts';
@@ -19,7 +21,7 @@ import { SettingsPage } from './settings.ts';
 import { TitlePage } from './title.ts';
 import type { TitleFrame } from '../render/stage.ts';
 
-export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results' | 'numbers';
+export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results' | 'numbers' | 'drills' | 'drilled';
 
 /** What was chosen last time. */
 export interface Choices {
@@ -30,7 +32,11 @@ export interface Choices {
 
 export interface UiActions {
   start(person: PersonId): void;
+  /** An open game with the practice bot, for as long as you like. */
   practice(): void;
+  /** The page with the parts of practice, and one of them. */
+  drills(): void;
+  drill(which: Drill): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -65,7 +71,7 @@ const RESULTS_DELAY = 900;
 const LIT = 0.25;
 
 /** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu, and a second tap on a box would press what comes up there. */
-const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { pick: 250, paused: 350, results: RESULTS_DELAY };
+const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { pick: 250, drills: 250, paused: 350, results: RESULTS_DELAY, drilled: RESULTS_DELAY };
 
 const howItEnds = ({ target, seconds }: GameRules): string =>
   seconds === null ? `First to ${target}` : `${seconds / 60} ${seconds === 60 ? 'minute' : 'minutes'}`;
@@ -83,6 +89,8 @@ export class Ui {
     paused: byId('paused'),
     results: byId('results'),
     numbers: byId('numbers'),
+    drills: byId('drills'),
+    drilled: byId('drilled'),
   };
   private readonly hud = new Hud();
   private readonly pad = new PadView();
@@ -96,6 +104,8 @@ export class Ui {
   private readonly settingsPage: SettingsPage;
   private readonly pausePage = new PausePage();
   private readonly resultsPage = new ResultsPage();
+  private readonly drillsPage = new DrillsPage();
+  private readonly drilledPage = new DrilledPage();
   private readonly pace = byId('pace');
   private screen: Screen = 'title';
   private ready = false;
@@ -124,7 +134,12 @@ export class Ui {
     for (const id of ['open-how', 'paused-how']) byId(id).addEventListener('click', () => actions.how());
     for (const id of ['open-settings', 'paused-settings']) byId(id).addEventListener('click', () => actions.settings());
     for (const id of ['how-back', 'settings-back', 'settings-done']) byId(id).addEventListener('click', () => actions.leave());
-    byId('how-go').addEventListener('click', () => (actions.score() === null ? actions.practice() : actions.resume()));
+    byId('how-go').addEventListener('click', () => {
+      const { drill } = this.howPage;
+      if (actions.score() !== null) actions.resume();
+      else if (drill) actions.drill(drill);
+      else actions.practice();
+    });
     byId('open-numbers').addEventListener('click', () => actions.numbers(true));
     byId('numbers-back').addEventListener('click', () => actions.numbers(false));
     // While the other thumb steers, a phone reports the touch but no click.
@@ -134,7 +149,10 @@ export class Ui {
     byId('quit').addEventListener('click', () => actions.quit());
     byId('rematch').addEventListener('click', () => actions.rematch());
     byId('change').addEventListener('click', () => actions.quit());
-    byId('practice').addEventListener('click', () => actions.practice());
+    for (const id of ['open-drills', 'drilled-back']) byId(id).addEventListener('click', () => actions.drills());
+    byId('drills-back').addEventListener('click', () => actions.quit());
+    byId('drill-shooting').addEventListener('click', () => actions.drill('shooting'));
+    byId('again').addEventListener('click', () => actions.restart());
     byId('settings').addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.repeat && e.target instanceof HTMLInputElement) actions.leave();
     });
@@ -203,9 +221,11 @@ export class Ui {
     if (screen === 'how') this.howPage.draw(plan, points, score !== null);
     else if (screen === 'settings') this.settingsPage.draw(plan, points, game, this.sound, this.guarding, score !== null);
     else if (screen === 'paused') this.pausePage.draw(plan, score ?? '');
+    else if (screen === 'drills') this.drillsPage.draw(plan);
+    else if (screen === 'drilled') this.drilledPage.draw(plan);
     else this.resultsPage.draw(plan, howItEnds(rules));
     // The ball of the yard lies somewhere else on every page.
-    const ball = screen === 'how' ? this.howPage.ball(plan) : screen === 'settings' ? this.settingsPage.ball(plan) : screen === 'numbers' ? this.resultsPage.ball(plan) : null;
+    const ball = screen === 'how' ? this.howPage.ball(plan) : screen === 'settings' ? this.settingsPage.ball(plan) : screen === 'numbers' ? this.resultsPage.ball(plan) : screen === 'drills' ? this.drillsPage.ball(plan) : null;
     if (ball) this.actions.frame({ ...this.titlePage.frame, ball: { x: ball.x * plan.unit, y: ball.y * plan.unit } });
   }
 
@@ -240,7 +260,7 @@ export class Ui {
       const active = name === screen;
       el.hidden = !active;
       if (!active) continue;
-      const wait = screen === 'results' ? RESULTS_DELAY : 0;
+      const wait = screen === 'results' || screen === 'drilled' ? RESULTS_DELAY : 0;
       this.focusTimer = window.setTimeout(() => {
         // Unless they already picked a button with the Tab key.
         if (el.contains(document.activeElement) || !mayTakeFocus()) return;
@@ -263,9 +283,10 @@ export class Ui {
   }
 
   /** Clears everything a finished game left on the display. */
-  newGame(rival: Rival, circle: boolean): void {
-    document.body.toggleAttribute('data-practice', rival === 'bot');
-    this.hud.newGame(nameOf(rival), rival === 'bot', circle);
+  newGame(rival: Rival, circle: boolean, drill: Drill | null): void {
+    document.body.toggleAttribute('data-practice', rival === 'bot' && !drill);
+    document.body.toggleAttribute('data-drill', drill !== null);
+    this.hud.newGame(nameOf(rival), rival === 'bot', circle, drill);
   }
 
   /** The middle of a touch button on the page. */
@@ -307,5 +328,9 @@ export class Ui {
 
   showResults(r: Results): void {
     this.resultsPage.fill(r);
+  }
+
+  showRound(round: Round): void {
+    this.drilledPage.fill(round);
   }
 }

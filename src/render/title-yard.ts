@@ -122,6 +122,52 @@ export function framedPause({ players: [me, foe], ball }: GameView, yaw: number,
   return { from: [x + sin * 0.0001, heightFor(meters), z + cos * 0.0001], at: [x, 0, z], fov: ABOVE_FOV, drift: 0 };
 }
 
+/** The row of a finished practice: the most pixels for a meter, for a layout of one pixel per unit, and the ground that its feet and feelers need, in meters. */
+const ROW = { largest: 50, around: 0.42, edge: 8 };
+
+interface Circle {
+  x: number;
+  z: number;
+  r: number;
+}
+
+/** Straight down on the whole row, as large as it can be with nothing of the page on top of it. */
+export function framedRow(row: readonly Circle[], { covered, unit }: TitleFrame, width: number, height: number): Framing {
+  const most = (side: 1 | -1, of: 'x' | 'z'): number => side * Math.max(...row.map((each) => side * each[of] + each.r + ROW.around));
+  const box = { left: most(-1, 'x'), right: most(1, 'x'), top: most(-1, 'z'), bottom: most(1, 'z') };
+  const edge = ROW.edge * unit;
+  const hides = (per: number, x: number, y: number): boolean =>
+    row.some((each) => {
+      const at = [x + each.x * per, y + each.z * per];
+      return covered.some((c) => Math.hypot(at[0] - clamp(at[0], c.x, c.x + c.w), at[1] - clamp(at[1], c.y, c.y + c.h)) < (each.r + ROW.around) * per);
+    });
+  // Where the hoop is on the screen. Nothing fits: then all of it, in the middle.
+  let per = Math.min(width / (box.right - box.left), height / (box.bottom - box.top));
+  let best = [width / 2 - ((box.left + box.right) / 2) * per, height / 2 - ((box.top + box.bottom) / 2) * per];
+  for (let size = ROW.largest * unit; size > 8; size *= 0.96) {
+    const free = [width - 2 * edge - (box.right - box.left) * size, height - 2 * edge - (box.bottom - box.top) * size];
+    if (Math.min(...free) < 0) continue;
+    const steps = 24;
+    let least = Infinity;
+    for (let i = 0; i <= steps; i++) {
+      for (let k = 0; k <= steps; k++) {
+        const x = edge - box.left * size + (free[0] * i) / steps;
+        const y = edge - box.top * size + (free[1] * k) / steps;
+        const off = Math.hypot(free[0] * (i / steps - 0.5), free[1] * (k / steps - 0.5));
+        if (off >= least || hides(size, x, y)) continue;
+        least = off;
+        best = [x, y];
+      }
+    }
+    if (least === Infinity) continue;
+    per = size;
+    break;
+  }
+  const x = (width / 2 - best[0]) / per;
+  const z = (height / 2 - best[1]) / per;
+  return { from: [x, heightFor(height / per), z + 0.0001], at: [x, 0, z], fov: ABOVE_FOV, drift: 0 };
+}
+
 /** What the title shows instead of the game: the ball in a box, seen from above, or a neighbor who shows off in theirs. */
 export class TitleYard {
   /** The box on the ground, with the painting and the floor of whoever stands in it. */

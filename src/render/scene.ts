@@ -4,21 +4,23 @@ import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { CameraRig, ease } from './camera.ts';
 import { Character } from './characters/character.ts';
+import { Caterpillar } from './court/caterpillar.ts';
 import { Chalk } from './court/chalk.ts';
 import { Gallery } from './court/gallery.ts';
 import { Scuffs } from './court/scuffs.ts';
 import { Court } from './court/court.ts';
+import { rowOf } from './court/row.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Shot, Stage, TitleFrame } from './stage.ts';
-import { framedAbove, framedNear, framedPause, TitleYard } from './title-yard.ts';
+import { framedAbove, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
 import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
 /** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
-const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8] };
+const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.7, 0.5] };
 const DIM_TIME = 0.5;
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
@@ -33,6 +35,7 @@ export class Scene implements Stage {
   private readonly chalk = new Chalk();
   private readonly gallery = new Gallery();
   private readonly scuffs = new Scuffs();
+  private readonly caterpillar = new Caterpillar();
   private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Rival, Character>();
@@ -41,8 +44,9 @@ export class Scene implements Stage {
   private readonly titleYard = new TitleYard();
   private shot: Shot = 'play';
   private frame: TitleFrame | null = null;
-  /** The pause has just begun: the next picture decides where the camera goes. */
-  private pausing = false;
+  /** The pause or the end of a practice has just begun: the next picture decides where the camera goes. */
+  private settles = false;
+  private boardOn = true;
   private readonly dim = [1, 1];
   private width = 1;
   private height = 1;
@@ -74,6 +78,7 @@ export class Scene implements Stage {
       this.court.group,
       this.gallery.group,
       this.scuffs.mesh,
+      this.caterpillar.group,
       this.chalk.group,
       this.you.group,
       this.foe.group,
@@ -140,8 +145,8 @@ export class Scene implements Stage {
     this.world.setShot(shot === 'results' ? shot : 'play');
     this.titleYard.setNear(shot === 'pick');
     // On its way to the page above the court and back, the camera still sees it.
-    if (shot !== 'title') this.court.scoreboardOn = shot !== 'results';
-    this.pausing = shot === 'pause';
+    if (shot !== 'title') this.boardOn = shot !== 'results';
+    this.settles = true;
     return this.rig.setShot(shot);
   }
 
@@ -164,7 +169,7 @@ export class Scene implements Stage {
     if (!frame) return;
     this.rig.framings.title = framedAbove(frame, width, height);
     this.rig.framings.pick = framedNear(frame, width, height);
-    this.pausing = this.shot === 'pause';
+    this.settles = true;
     this.titleYard.layBall(frame.ball.x, frame.ball.y, frame, width, height);
   }
 
@@ -205,6 +210,8 @@ export class Scene implements Stage {
     this.foe.group.visible = this.shot !== 'title';
     this.titleYard.group.visible = this.shot === 'pick';
     this.gallery.group.visible = this.scuffs.mesh.visible = this.chalk.group.visible = !rests;
+    // Nothing is counted in a round of practice.
+    this.court.scoreboardOn = this.boardOn && game.round === null;
     if (this.shot === 'pick') {
       const show = this.titleYard.show(view, dt);
       this.foe.update(show.view.players[1], show.view.players[0], show.view, show.events, dt);
@@ -217,14 +224,20 @@ export class Scene implements Stage {
     this.crowd.update(view, events, dt);
     this.world.update(view, events, dt);
     this.rig.react(events);
-    if (this.pausing && this.frame) {
-      this.rig.framings.pause = framedPause(game, this.rig.yaw, this.frame, this.width, this.height);
-      this.pausing = false;
+    if (this.settles && this.frame) {
+      if (this.shot === 'pause') this.rig.framings.pause = framedPause(game, this.rig.yaw, this.frame, this.width, this.height);
+      if (this.shot === 'row' && game.round) {
+        const { links, head } = rowOf(game.round.tries);
+        this.rig.framings.row = framedRow([...links, head], this.frame, this.width, this.height);
+      }
+      this.settles = false;
     }
     // The camera and the marks on the court stay with the game, ready for its first picture.
     this.rig.update(game, dt);
     this.gallery.update(game, gameEvents, gameDt);
     this.scuffs.update(game, gameEvents, gameDt);
+    this.caterpillar.update(game, gameDt);
+    if (rests) this.caterpillar.group.visible = false;
     this.chalk.update(game, gameEvents, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
   }
 

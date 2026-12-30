@@ -1,5 +1,6 @@
 import { CHALK } from '../render/court/chalk-sheet.ts';
 import { byId, make, setText } from './dom.ts';
+import type { Drill } from './drills.ts';
 import type { Rect, TitlePlan } from './hopscotch.ts';
 import type { Points } from './lessons.ts';
 import { Board, CHAPTERS, LESSONS, wordsOf } from './lessons.ts';
@@ -40,6 +41,11 @@ export class HowPage {
     });
   }
 
+  /** The part of practice for the lesson that is open. */
+  get drill(): Drill | null {
+    return LESSONS[this.at].drill ?? null;
+  }
+
   /** Where the ball lies, in units. */
   ball(plan: TitlePlan): { x: number; y: number } {
     const { x, w, y, h } = dotsIn(plan);
@@ -48,7 +54,7 @@ export class HowPage {
 
   /** `running` is on while a game waits behind this page. */
   draw(plan: TitlePlan, points: Points, running: boolean): void {
-    const { name, say, also, chapter, draw } = LESSONS[this.at];
+    const { name, say, also, chapter, drill, draw } = LESSONS[this.at];
     const kind = document.body.dataset.controls === 'keys' ? 'keys' : 'touch';
     setText(byId('lesson-name'), name);
     setText(byId('lesson-say'), wordsOf(say, kind, points));
@@ -67,7 +73,7 @@ export class HowPage {
     drawArrow(this.after, plan, hook(plan.pager.x + plan.pager.w - HOOK), 72, true);
     drawArrow(this.back, plan, plan.back, 60, false, true);
     if (running) drawSlab(this.go, plan, 'Resume', 'Back into the game');
-    else drawSlab(this.go, plan, 'Try it', 'Alone with the practice bot');
+    else drawSlab(this.go, plan, 'Try it', drill ? 'Eleven shots in a row' : 'Alone with the practice bot');
     drawRow(this.chapters, CHAPTERS, plan, plan.row, 80, { chosen: chapter });
     this.chapters.forEach(({ el }, i) => el.setAttribute('aria-pressed', String(i === chapter)));
   }

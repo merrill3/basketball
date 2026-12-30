@@ -2086,6 +2086,16 @@ export const CAMERA = {
   results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: -17, tallWinnerSide: -3, blockSide: -7, fov: 34, sideFov: 56, drift: 0.05 },
 };
 
+/** Practice in parts. Only Shooting is there so far. */
+export const PRACTICE = {
+  /** Tries in a row, as many as there are floors. */
+  tries: 11,
+  /** Meters from the hoop to the places you shoot from. They lie side by side on a bow around it: src/render/court/row.ts. */
+  shotsFrom: 5.2,
+  /** The first of them, in radians from straight in front of the hoop. Below 0 is left: the row grows to the right. */
+  firstShot: -1.2,
+};
+
 /* ------------------------------------------------------------------ */
 /* Feel: short effects that sell what just happened                     */
 /* ------------------------------------------------------------------ */

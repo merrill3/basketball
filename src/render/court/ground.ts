@@ -26,11 +26,11 @@ import {
   FRAGMENT_HEAD,
   FRAGMENT_LIGHT,
   FRAGMENT_SHADE,
-  RING,
   RING_HALF,
   STRAIGHT_UNTIL,
   VERTEX_BODY,
   VERTEX_HEAD,
+  closingAt,
 } from './ground-shader.ts';
 import { PATCHES, wear } from './wear.ts';
 
@@ -64,9 +64,6 @@ const HANDS = 1.6;
 const LANDING = [0.24, 0.85];
 /** On defense the ring gets this thick, in meters, the moment your feet are set and a shoulder cannot move you. */
 const SET_HALF = 0.052;
-/** In practice a circle closes in on that ring while you go up, by this many meters over the whole jump, and is never smaller than this. */
-const CLOSES = 1.2;
-const SMALLEST = 0.14;
 const ACT_NOW = new Color(PALETTE.lines);
 
 const TEAM = [new Color(PALETTE.you), new Color(PALETTE.foe)];
@@ -158,7 +155,7 @@ export class Ground {
     if (goesUp) {
       circle.x = you.x;
       circle.y = you.z;
-      circle.z = Math.max(SMALLEST, RING + CLOSES * (1 - you.shotProgress));
+      circle.z = closingAt(you.shotProgress);
     }
     circle.w = ease(circle.w, goesUp ? this.timingHelp : 0, goesUp ? 0.03 : 0.25, dt);
     if (circle.w < 0.01) circle.w = 0;

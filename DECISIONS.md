@@ -459,6 +459,15 @@ are in [`src/config.ts`](src/config.ts).
 - A stumble after your crossover scrapes a streak into the paint, as long as they slide, and it stays for the game. Only
   yours count, so the court remembers your best moves. The streaks are pale: dark ones looked like shadows.
 - The circle for the timing is only there in practice, and it fades. On Easy it would teach the circle, which is gone on Medium.
+- In Shooting practice the circle that closed in on you stays on the court as the mark of that try, and moves up to the one before.
+  It says early or late and how much, without a word or a number, and all eleven can be compared at a glance. After the
+  third try the words early, perfect and late stay away, because by then the marks say it.
+- A mark counts the moment and not the basket: a perfect release may miss, and that is no reason to change anything.
+- You are walked from place to place, and only Shoot does something there. The stick and the small button are dim, and the
+  scoreboard is dark, because nothing is counted.
+- The row bends a little, and the next place is dotted, so that nobody takes the circles for lines of the court. The dots
+  come once the ball is gone: before that, nobody knows how large the mark in between will be.
+- At the end the row gets feet and a face. The head is a circle of its own, because the last try may be too small for a face.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.
 - Only a dunk of theirs says what your defense was missing. After every shot it was too much to read.
