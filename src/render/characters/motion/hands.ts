@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { BLOCK, DRIBBLE, JUMP } from '../../../config.ts';
+import { BLOCK, DRIBBLE, JUMP, PRIZE } from '../../../config.ts';
 import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
 import type { Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
@@ -10,7 +10,7 @@ import { GRIPS, Hold, square } from './grips.ts';
 import type { Moment } from './moment.ts';
 import type { Pose } from './pose.ts';
 import { A, P, armAt } from './pose.ts';
-import { gripFor, handAt, showOf } from './prize.ts';
+import { gripFor, handAt, pointing, showOf } from './prize.ts';
 import { Spring } from './spring.ts';
 import type { Stride } from './stride.ts';
 import type { Style } from './style.ts';
@@ -93,6 +93,8 @@ const TRACE = { near: 1.9, far: 0.64, low: 0.72, high: 0.9, rate: 11 };
 const SOON = 0.4;
 /** And it does not follow a ball that is already this close to going past, in meters. */
 const BESIDE = 0.1;
+/** How fast a hand gets to work when nobody is in a hurry, in 1/seconds. */
+const CALM = 14;
 
 const shoulder = new Vector3();
 const free = new Vector3();
@@ -233,6 +235,10 @@ export class Hands {
     h.sinks = changed ? (h.job === 'swat' && job === 'free' ? SINK.time : 0) : Math.max(0, h.sinks - dt);
     let react = h.sinks > 0 ? SINK.rate : job === 'ball' || job === 'swat' ? lerp(REACT, GRAB, m.me.hands > 0 ? 1 : h.busy.value) : REACT;
     h.job = job;
+    // No hurry with a ball that spins on a finger.
+    const prize = showOf(m);
+    if (prize?.kind === 'spin' && prize.time > PRIZE.spin.lets + 1) react = CALM;
+    const points = pointing(prize, m.me.ballHand === s);
     goal.copy(free);
     if (job !== 'free') {
       this.jobGoal(side, job, body, m, wanted);
@@ -244,6 +250,12 @@ export class Hands {
       this.tipOver(h, body.arms[side].lower, job, m);
       // From the middle of the palm back to the wrist.
       goal.addScaledVector(h.fingers, -LENGTH.palm).addScaledVector(h.palm, -LENGTH.palmDepth);
+      if (points > 0) {
+        // One finger under the ball. It does not go up after a ball in the air, it waits where that comes down.
+        elbow.crossVectors(h.palm, h.fingers).multiplyScalar(s * LENGTH.indexAside);
+        turned.copy(m.ball).setY(Math.min(m.ball.y, PRIZE.spin.high[1]) - m.units.ball);
+        goal.lerp(turned.addScaledVector(h.fingers, -LENGTH.index).add(elbow), points);
+      }
     }
 
     if (this.started && dt > 0) {
@@ -304,7 +316,7 @@ export class Hands {
       square(palm, fingers);
     }
     const curl = h.curl.update(lerp(pose[at + A.curl], h.hold.curl, busy), REACT, dt);
-    body.setHand(side, fingers, palm, curl);
+    body.setHand(side, fingers, palm, curl, points);
   }
 
   /** How the hand lies on its job, with a wrist that can only bend so far. The middle of the palm stays where it is. */
@@ -550,7 +562,7 @@ export class Hands {
     const mix = (a: Grip, b: Grip, share: number): void => hold.mix(a, b, share, s);
     const prize = showOf(m);
     if (prize) {
-      gripFor(prize, side, hold);
+      gripFor(prize, side, main, hold);
       return;
     }
     if (me.shotKind && !main && me.shotForm === 'behind') mix(GRIPS.hold, GRIPS.dunkBack, smooth((t - 0.4) / 0.4));

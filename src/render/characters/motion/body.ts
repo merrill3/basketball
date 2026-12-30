@@ -56,6 +56,7 @@ const y = new Vector3();
 const z = new Vector3();
 const at = new Vector3();
 const ankle = new Vector3();
+const knuckles = new Vector3();
 const reach = new Vector3();
 
 /** Yaw turns left, pitch leans forward, roll leans right. */
@@ -160,8 +161,8 @@ export class Body {
     arm.reach = ARM.reach * longer;
   }
 
-  /** `fingers` is where the fingers point and `palm` where the palm looks. Both have length 1. */
-  setHand(side: Side, fingers: Vector3, palm: Vector3, curl: number): void {
+  /** `fingers` is where the fingers point and `palm` where the palm looks. Both have length 1. `points` stretches the index finger. */
+  setHand(side: Side, fingers: Vector3, palm: Vector3, curl: number, points = 0): void {
     const { rig, hand } = this;
     const s = signOf(side);
     const { end, hinge, lower } = this.arms[side];
@@ -184,13 +185,17 @@ export class Body {
     rig.place(limbBone(side, 'wrist'), end, x, lower, z);
 
     at.copy(end).addScaledVector(hand.y, JOINT.knuckles.y - JOINT.wrist.y);
-    this.setFingers(side, 'fingers', curl * FIST[0]);
-    at.addScaledVector(y, JOINT.fingerJoint.y - JOINT.knuckles.y);
-    this.setFingers(side, 'fingertips', curl * (FIST[0] + FIST[1]));
+    knuckles.copy(at);
+    for (const [base, tip, bent] of [['fingers', 'fingertips', curl], ['index', 'indexTip', curl * (1 - points)]] as const) {
+      at.copy(knuckles);
+      this.setFingers(side, base, bent * FIST[0]);
+      at.addScaledVector(y, JOINT.fingerJoint.y - JOINT.knuckles.y);
+      this.setFingers(side, tip, bent * (FIST[0] + FIST[1]));
+    }
   }
 
   /** Curls a row of finger joints toward the palm. Leaves the direction back up the finger in `y`. */
-  private setFingers(side: Side, name: 'fingers' | 'fingertips', angle: number): void {
+  private setFingers(side: Side, name: 'fingers' | 'fingertips' | 'index' | 'indexTip', angle: number): void {
     const { hand } = this;
     const c = Math.cos(angle);
     const n = Math.sin(angle) * signOf(side);

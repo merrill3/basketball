@@ -63,9 +63,9 @@ export function hand(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   if (sculpt.rough) return;
   if (gloves) cuff(sculpt, side, gloves);
 
-  const base = skinOf(side, { fingers: 1 });
-  const tip = skinOf(side, { fingertips: 1 });
   FINGERS.forEach(([across, length, thick], i) => {
+    const base = skinOf(side, i === 0 ? { index: 1 } : { fingers: 1 });
+    const tip = skinOf(side, i === 0 ? { indexTip: 1 } : { fingertips: 1 });
     const taped = outfit.tapedFingers !== undefined && (i === 1 || i === 2);
     const at = (down: number, k: number, skin: Skin, paint: number) => ({
       x: s * x,

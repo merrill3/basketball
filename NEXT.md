@@ -126,9 +126,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
 - **Celebrations with the ball: built and combined (characters feb387c).** After a win, half the time without the
-  ball as before, half the time the winner fetches it: Zlata hugs it and turns away, Marko puts a foot on it, Vasyl
+  ball as before, half the time the winner fetches it: Zlata spins it on a finger (the owner's wish; ceed66d), Marko puts a foot on it, Vasyl
   sits on it, Halyna drives a lap with it as a wheel, Ihor kicks it over the fence, Ostap lifts it in one hand, the
-  player, Tymko and Lesia throw it up. The owner agreed to all seven and has not judged them yet; some may go.
+  player, Tymko and Lesia throw it up. The owner has judged them: "Otherwise, looking good!"
 
 - README win table measured on the release candidate (500 games a number): every level is harder than the one before
   for everybody. Ihor is clearly harder than the old table said: 35 % on Medium, 14 % on Hard. Ostap on Hard 18 %.
