@@ -11,6 +11,11 @@ One step at a time, with a version to play after each.
 
 ## Open steps of the sessions
 
+**Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
+combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
+the day. In hand: the tight dribble (gameplay with characters) and Zlata's celebration (characters, if it is still
+there). Not waited for: dribbling steps 2 and 3, building practice.
+
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; building practice in three parts (below).
@@ -24,8 +29,9 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Practice plan (look and interface): drawn and with the owner, nothing built.** One idea for all three parts: the
   closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
-  caterpillar. Order if the owner says yes: Shooting, Defense, Dribbling. Needs large work on gameplay's ground (a
-  round of eleven tries; a mannequin that does one thing per part), which gameplay has not confirmed. Where it sits
+  caterpillar. Order if the owner says yes: Shooting, Defense, Dribbling. Gameplay checked its half: medium work (a round of
+  eleven tries; a mannequin that does one thing per part); the hard part is knowing the moment for Cross a second
+  ahead, possible in practice only. Built after going live. Where it sits
   against dribbling and going live is the owner's to say. Weak spot: on defense the filled ring already means covered.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
@@ -86,6 +92,10 @@ One step at a time, with a version to play after each.
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
 ## Seen in real games and still open
+
+- The owner against Zlata on Hard, live version, lost 31:43. Zlata made 17 of 21 layups, 3 of 3 from mid-range,
+  1 of 2 outside, with 10 rebounds and 5 steals. The owner made 7 of 17 outside with 19 perfect releases, 6 rebounds,
+  no steal, 1 block. Almost all of Zlata's points are layups: for the difficulties step, how to stop a drive.
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
 - The ball comes back by itself for the next play, and both players stand around for a moment after a basket.
