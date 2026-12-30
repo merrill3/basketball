@@ -63,8 +63,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   Open between gameplay and look: players keep today's limit at the sides, and what a ball does that flies toward
   the people. Advice on the order: practice Shooting, then the full court; the owner has not been asked yet.
 - **Practice (look and interface with gameplay):** Shooting is built and combined: eleven tries along a bow, the
-  closing circle stays as the mark of each try, a chalk caterpillar at the end. Open with the owner: until Dribbling
-  is built, should its box open the free game against the mannequin (today only behind "Try it" in How to play)?
+  closing circle stays as the mark of each try, a chalk caterpillar at the end. Until Dribbling practice is
+  built, its box opens the free game against the mannequin (the owner agreed; look 4ac42d7, combined); real Dribbling
+  practice later replaces what the box opens.
   Then Defense, then Dribbling. Small: pausing in the air lets go of the ball on resume, and in a round that counts
   as a try.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
