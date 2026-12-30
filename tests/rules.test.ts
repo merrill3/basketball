@@ -359,6 +359,21 @@ describe('other games', () => {
     expect(find(seen, 'over')?.winner).toBe(1);
   });
 
+  it('frees the hands of whoever had the ball at the end', () => {
+    for (const winner of [0, 1] as const)
+      for (const owner of [0, 1] as const) {
+        const game = liveGame({ offense: owner, rules: rulesOf('2:30') });
+        game.score[winner] = 1;
+        game.clock = 0.5;
+        nextStop(game);
+        expect(game.phase).toBe('over');
+        play(game, 4);
+        expect(game.ball.owner, `${owner} had it, ${winner} won`).toBe(null);
+        const { pos } = game.players[winner];
+        expect(Math.hypot(game.ball.pos.x - pos.x, game.ball.pos.z - pos.z), `${owner} had it, ${winner} won`).toBeGreaterThan(1);
+      }
+  });
+
   it('counts a shot that was in the air in time', () => {
     const game = liveGame({ offense: 0, rules: rulesOf('2:30') });
     game.score[1] = 1;
