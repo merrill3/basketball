@@ -360,7 +360,7 @@ are in [`src/config.ts`](src/config.ts).
   and does not call for attention. How closely a shot was guarded can be seen, and practice is where the timing is learned.
 - Each neighbor's painting says who they are without a word: Tymko a podium with three first places, Marko a grasshopper,
   Lesia a thread through a needle, Zlata a magpie with the ball, Ostap a wardrobe, Vasyl two left house shoes, Ihor an
-  octopus in goal. It lies beside the paint, because in the middle both players stand in front of it. It is gone soon
+  octopus in goal, Halyna a trolleybus from behind. It lies beside the paint, because in the middle both players stand in front of it. It is gone soon
   after play begins, so that the words for your shots have the floor to themselves.
 - The small ones beside the court show whom you have beaten. The level does not matter.
 - A stumble after your crossover scrapes a streak into the paint, as long as they slide, and it stays for the game. Only

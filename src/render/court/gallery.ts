@@ -23,6 +23,7 @@ const SPOTS: Readonly<Record<string, readonly [x: number, z: number]>> = {
   vasyl: [8.45, 1.0],
   marko: [-8.4, 0.9],
   lesia: [8.45, 2.8],
+  halyna: [8.45, 6.4],
   zlata: [-8.45, 7.9],
   ihor: [-8.4, -0.8],
   ostap: [8.45, 4.6],

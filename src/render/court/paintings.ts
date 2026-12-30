@@ -116,6 +116,26 @@ const PAINTERS: Readonly<Record<string, (b: Brush) => void>> = {
     b.stroke([[4, 36], [14, 20], [32, 22], [36, 42], [27, 73], [44, 90], [64, 88], [74, 72], [62, 62], [56, 76], [72, 94], [95, 82]], 2.6);
   },
 
+  /** A trolleybus from behind, with one of its poles off the wire. */
+  halyna(b) {
+    b.stroke([[4, 7], [96, 4]], 2, false);
+    b.stroke([[42, 36], [36, 8]], 2.6, false);
+    b.stroke([[58, 36], [72, 24], [90, 21]], 2.6);
+    b.shape([[20, 40], [26, 34], [74, 34], [80, 40], [83, 86], [17, 86]]);
+    b.shape([[22, 87], [34, 87], [34, 96], [22, 96]]);
+    b.shape([[66, 87], [78, 87], [78, 96], [66, 96]]);
+    b.bare(true);
+    b.shape([[27, 42], [73, 42], [75, 59], [25, 59]]);
+    b.dot(25.5, 74, 3.4);
+    b.dot(74.5, 74, 3.4);
+    b.stroke([[40, 71], [60, 71]], 2, false);
+    b.stroke([[40, 77], [60, 77]], 2, false);
+    b.bare(false);
+    // The driver looks back at you out of the rear window.
+    b.dot(50, 50, 4.6);
+    b.shape([[41, 60], [44, 55], [56, 55], [59, 60]]);
+  },
+
   /** A magpie that has got away with the ball. */
   zlata(b) {
     b.shape([[31, 27], [40, 18], [50, 22], [55, 34], [68, 48], [72, 60], [62, 74], [46, 74], [35, 60], [33, 42]], true);
