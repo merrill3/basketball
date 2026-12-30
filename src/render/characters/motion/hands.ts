@@ -20,6 +20,13 @@ type Job = 'free' | 'ball' | 'ready' | 'ring' | 'swat' | 'poke' | 'trace' | 'kne
 /** The hand rides down on a dribble this far, then stops following and waits this far below its top. */
 const DRIBBLE_PUSH = 0.1;
 const DRIBBLE_WAIT = 0.2;
+/**
+ * A dribbling wrist, in radians. Pushing the ball it bends back no farther than `most`: beyond that the hand comes up off its
+ * heel, by `cup` at most, and the fingers lie down along the ball. Once the ball is gone it hangs loose, bent over by `flick`,
+ * from this gap to the ball on, in meters, and it opens up again over this share of a bounce while the ball comes back.
+ * `soft` is how gently it gets to those ends, `rate` how fast it follows, in 1/seconds.
+ */
+const WRIST = { most: 0.7, cup: 0.65, flick: 0.35, gap: 0.09, opens: 0.36, soft: 0.2, rate: 38 };
 /** Above this height it goes down after the ball, by this share of what is above it. */
 const HIGH = { from: 1.1, share: 1.3 };
 /** A ball farther than this from the shoulder is still on its way to the hands. */
@@ -100,6 +107,9 @@ class Hand {
   job: Job = 'free';
   /** Where palm, fingers and elbow of the current job point. */
   readonly hold = new Hold();
+  /** Where palm and fingers really point: the wrist may not get as far as the job asks. */
+  readonly palm = new Vector3(0, -1, 0);
+  readonly fingers = new Vector3(0, 0, -1);
   /** 0 the arm follows the pose, 1 it follows the job. */
   readonly busy = new Spring();
   /** Distance to a new goal when the job changes. It closes quickly, so the hand never jumps. */
@@ -112,6 +122,8 @@ class Hand {
   readonly goalSpeed = new Vector3();
   known = false;
   readonly curl = new Spring(0.4);
+  /** How far a dribbling hand is tipped over its fingers, in radians. */
+  readonly tip = new Spring();
   /** Seconds in which the arm still comes down slowly. */
   sinks = 0;
   /** On its way around the shoulder. */
@@ -228,8 +240,9 @@ export class Hands {
         goal.copy(m.ball).addScaledVector(h.hold.from, m.units.ball);
         if (m.me.dribbling) goal.y += this.above(m);
       }
+      this.tipOver(h, body.arms[side].lower, job, m);
       // From the middle of the palm back to the wrist.
-      goal.addScaledVector(h.hold.fingers, -LENGTH.palm).addScaledVector(h.hold.from, LENGTH.palmDepth);
+      goal.addScaledVector(h.fingers, -LENGTH.palm).addScaledVector(h.palm, -LENGTH.palmDepth);
     }
 
     if (this.started && dt > 0) {
@@ -285,12 +298,33 @@ export class Hands {
     palm.multiplyScalar(Math.cos(bend)).addScaledVector(fingers, -Math.sin(bend));
     fingers.copy(turned);
     if (busy > 0.001) {
-      palm.lerp(turned.copy(h.hold.from).negate(), busy).normalize();
-      fingers.lerp(h.hold.fingers, busy);
+      palm.lerp(h.palm, busy).normalize();
+      fingers.lerp(h.fingers, busy);
       square(palm, fingers);
     }
     const curl = h.curl.update(lerp(pose[at + A.curl], h.hold.curl, busy), REACT, dt);
     body.setHand(side, fingers, palm, curl);
+  }
+
+  /** How the hand lies on its job, with a wrist that can only bend so far. The middle of the palm stays where it is. */
+  private tipOver(h: Hand, lower: Vector3, job: Job, m: Moment): void {
+    const { me, dt } = m;
+    h.palm.copy(h.hold.from).negate();
+    h.fingers.copy(h.hold.fingers);
+    let tip = 0;
+    if (job === 'ball' && me.dribbling && this.sinceCatch > TWO_HANDS) {
+      const back = Math.atan2(-lower.dot(h.palm), -lower.dot(h.fingers));
+      const off = smooth(this.above(m) / WRIST.gap);
+      const gone = off * (1 - smooth((me.dribblePhase - DRIBBLE.floorAt) / WRIST.opens));
+      const most = lerp(WRIST.most, -WRIST.flick, gone);
+      const over = WRIST.soft * Math.log1p(Math.exp((back - most) / WRIST.soft));
+      tip = Math.min(over, lerp(WRIST.cup, 2, off));
+    }
+    if (this.started) h.tip.update(tip, WRIST.rate, dt);
+    else h.tip.reset(tip);
+    turned.copy(h.fingers);
+    h.fingers.multiplyScalar(Math.cos(h.tip.value)).addScaledVector(h.palm, Math.sin(h.tip.value));
+    h.palm.multiplyScalar(Math.cos(h.tip.value)).addScaledVector(turned, -Math.sin(h.tip.value));
   }
 
   /** Moves a goal that is too close to the shoulder out to `near`, and the closer it is the more to the front. True if it was too close. */
@@ -327,7 +361,10 @@ export class Hands {
     const { me, view, foe } = m;
     const s = signOf(side);
     const main = me.ballHand === s;
-    const far = toBall.copy(m.ball).sub(shoulder).length();
+    toBall.copy(m.ball).sub(shoulder);
+    // A dribble goes down to the floor and comes back: what counts is where the hand waits for it.
+    if (me.hasBall && me.dribbling) toBall.y += this.above(m);
+    const far = toBall.length();
 
     // The one without the ball looks for the ground.
     if (me.sits > SIT.from && !main) return 'floor';
