@@ -21,6 +21,17 @@ const stand = stance({
 export const STANCES = {
   stand,
 
+  /** After a basket: that arm is still up, with the wrist bent over, and the other hand rests on the hip. */
+  held: stance({
+    crouch: 0.03,
+    hips: [0, 0.02, 0],
+    chest: [0.08, 0.02, -0.06],
+    nod: -0.06,
+    feet: [0.15, 0.05, 0.22],
+    right: { hand: [-0.03, 0.5, 0.27], elbow: [0.4, -0.5, 0.9], twist: 1.5, bend: 1.15, curl: 0.35 },
+    left: { hand: [0.02, -0.38, 0.03], elbow: [1, 0, -0.4], twist: 0.9, bend: 0.3, curl: 0.6 },
+  }, stand),
+
   /** Waiting for play to start, loose but awake. */
   ready: stance({
     crouch: 0.055,

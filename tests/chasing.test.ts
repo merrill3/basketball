@@ -22,7 +22,7 @@ function caught(level: PersonId): number {
 }
 
 describe('a rebound that goes off to the side', () => {
-  it.each(['tymko', 'marko', 'lesia', 'zlata', 'ostap'] as const)('is run down by the %s opponent', (level) => {
+  it.each(['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ostap'] as const)('is run down by the %s opponent', (level) => {
     expect(caught(level)).toBeGreaterThan(30);
   });
 });

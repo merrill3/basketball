@@ -61,6 +61,13 @@ export const STYLES: Record<Look, Style> = {
     pleased: [SHOWS.wave], thrilled: [SHOWS.plane, SHOWS.bow, SHOWS.flap], stuffed: [SHOWS.flap], beaten: SHOWS.headache,
     won: [SHOWS.flying, SHOWS.dance, SHOWS.bow, SHOWS.dance, SHOWS.cheer],
   },
+  /** Vasyl, old and in no hurry: a little bent, flat feet, short steps, and the left hand stays up until the ball is through. */
+  vasyl: {
+    hold: 0.85, kick: 0.02, low: -0.02, slouch: 0.13, wide: 0.03, bulk: 0.045,
+    bob: 0.55, roll: 1.35, twist: 0.75, swing: 0.6, quick: 0.8, loose: 0.6, sink: 0.4, sells: 0.6, look: 9, rest: 6,
+    pleased: [SHOWS.held], thrilled: [SHOWS.held, SHOWS.easy, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.winded,
+    won: [SHOWS.winded, SHOWS.held, SHOWS.easy, SHOWS.wave],
+  },
   /** Marko, on springs: up on the toes, a hop in every step, and the biggest show for the smallest man. */
   marko: {
     hold: 0.4, kick: 0.12, low: -0.01, slouch: 0.02, wide: 0.01, bulk: 0.03,

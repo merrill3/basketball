@@ -39,7 +39,9 @@ export interface Outfit {
 
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'shaved';
+  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'shaved';
+  /** Full, over the upper lip, in the color of the hair. */
+  mustache?: boolean;
 
   shirt: number;
   shirtDark: number;
@@ -163,6 +165,38 @@ export const OUTFITS: Record<Look, Outfit> = {
     shoes: { upper: 0x3b3431, sole: 0xd9ccb2, accent: 0xd9ccb2 },
   },
 
+  // Vasyl: the old club jersey, thin on top, and a sweatband on the hand that matters.
+  vasyl: {
+    fine: true,
+    limbs: 1.04,
+    trunk: 1.07,
+    belly: 1.27,
+    neck: 1.06,
+    muscle: 0.8,
+    jaw: 1.06,
+    eyes: 0.88,
+    brows: 1.6,
+    lips: 0.8,
+    nose: 1.3,
+    skin: 0xcb9478,
+    hair: 0xb5aea3,
+    hairstyle: 'ring',
+    mustache: true,
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'tank',
+    number: '4',
+    sleeves: [{ color: CHALK, from: 0.475 }, null],
+    shorts: PALETTE.foeDark,
+    shortsCut: 0.82,
+    shortsStripe: CHALK,
+    socks: [
+      { color: CHALK, top: 0.3 },
+      { color: CHALK, top: 0.3 },
+    ],
+    shoes: { upper: 0xb9ad99, sole: 0x6d5a4b, accent: 0x6d5a4b },
+  },
   // Marko: small and all legs, in tights, with the hair standing up as high as it goes.
   marko: {
     fine: true,

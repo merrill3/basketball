@@ -334,7 +334,7 @@ describe.each([
 
   it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
     const seen = new Set<string>();
-    for (const look of ['you', 'tymko', 'marko', 'lesia', 'zlata', 'ostap'] as const) {
+    for (const look of ['you', 'tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ostap'] as const) {
       const handle = look === 'you' ? 'calm' : OPPONENT[look].handle;
       HANDLES[handle].routines.forEach((routine, i) => {
         for (const jog of [0, 0.5]) {
@@ -485,7 +485,7 @@ describe.each([
     expect(nearest).toBeGreaterThan(0.2);
   });
 
-  it.each(['marko', 'lesia', 'zlata', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
+  it.each(['vasyl', 'marko', 'lesia', 'zlata', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
     const game = new Game({ seed: 3, firstBall: 0, bodies: first === USUAL_BODY ? [BODIES.you, BODIES[level]] : [first, second] });
     const me = new ScriptedPlayer(0, 5);
     const foe = new Opponent(1, level, 6);

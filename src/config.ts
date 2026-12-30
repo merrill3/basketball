@@ -937,7 +937,7 @@ export const FLAIR = {
   forget: 24,
 };
 
-export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly' | 'springy';
+export type HandleName = 'calm' | 'showy' | 'quick' | 'heavy' | 'sly' | 'springy' | 'thrifty';
 
 /**
  * How somebody plays with the ball: what follows what, how many plain bounces there are in between, and how long and how high
@@ -982,6 +982,11 @@ export const HANDLES: Record<HandleName, Handle> = {
   springy: {
     routines: [['high', 'between'], ['pound', 'high'], ['high', 'behind', 'behind'], ['high', 'inOut'], ['front', 'pound', 'high']],
     rest: [1, 3], pace: 0.92, height: 1.1, shoots: 1,
+  },
+  /** Nothing that does not have to be: long stretches of plain, low bounces, and then one old trick. With the left hand. */
+  thrifty: {
+    routines: [['pound'], ['inOut'], ['behind'], ['pound', 'inOut'], ['front']],
+    rest: [3, 6], pace: 1.08, height: 0.92, shoots: -1,
   },
 };
 
@@ -1123,7 +1128,7 @@ export const RULES = {
 /* Opponent                                                            */
 /* ------------------------------------------------------------------ */
 
-export type PersonId = 'tymko' | 'marko' | 'lesia' | 'zlata' | 'ostap';
+export type PersonId = 'tymko' | 'vasyl' | 'marko' | 'lesia' | 'zlata' | 'ostap';
 /** Everybody who can stand across from you: the neighbors, and the dummy you practice against. */
 export type Rival = PersonId | 'bot';
 
@@ -1185,11 +1190,14 @@ export interface OpponentTuning {
   fakeRead: number;
   /** Chance to see through the first step of a euro step, and to go up only with the second. */
   stepRead: number;
-  /** Chance that it fakes first, with you right in front of its shot. */
+  /** Chance that it fakes first, with you in front of its shot, and how near you have to be for that. */
   fakeShare: number;
+  fakesFrom: number;
   /** Chance that it uses its shoulder when it gets to you on a drive, and that it sets its feet when you come at it. */
   shoulderChance: number;
   braceChance: number;
+  /** How much rather it goes past you on the side of the hand it shoots with, 0 not at all to 1. */
+  strongSide: number;
   /** Extra distance it leaves you on defense. */
   sag: number;
   /**
@@ -1320,6 +1328,8 @@ export const BUILDS: Record<Who, Build> = {
   bot: USUAL,
   /** All arms and legs, and nothing to push with yet. */
   tymko: { height: 1.86, mass: 68, arms: 1.02, spring: 0.45, quick: 0.5, strength: 0.2, engine: 0.45, handling: 0.6, hands: 0.5 },
+  /** Played here before the others were born. The legs are gone, the hands and the shoulders are not. */
+  vasyl: { height: 1.88, mass: 94, arms: 1, spring: 0.12, quick: 0.25, strength: 0.75, engine: 0.3, handling: 0.95, hands: 0.65 },
   /** The smallest of all, on springs: more than the scale has room for. Real dunkers of this height leave the ground like that. */
   marko: { height: 1.7, mass: 69, arms: 1.06, spring: 1.15, quick: 0.75, strength: 0.45, engine: 0.4, handling: 0.65, hands: 0.5 },
   /** Not tall, and gone before you have turned. The ring is out of reach, even on the run. */
@@ -1335,7 +1345,7 @@ export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
 
 /** The level on which everybody plays exactly as written in OPPONENT. */
-export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', marko: 'medium', lesia: 'medium', zlata: 'medium', ostap: 'hard' };
+export const OWN_LEVEL: Record<PersonId, Level> = { tymko: 'easy', vasyl: 'medium', marko: 'medium', lesia: 'medium', zlata: 'medium', ostap: 'hard' };
 
 /**
  * What a level is: the usual skill on easy, medium and hard. src/levels.ts moves everybody along these,
@@ -1370,7 +1380,7 @@ export const LADDER = {
     pathRead: [0.6, 0.82, 0.9],
   },
   /** An eye for somebody who goes up to shoot, in seconds. It is what Ostap lives from, so it hardly fades when they play easier. */
-  shotEye: { tymko: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
+  shotEye: { tymko: [0.05, 0, 0], vasyl: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
   /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;
@@ -1408,8 +1418,10 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0,
     stepRead: 0,
     fakeShare: 0,
+    fakesFrom: 1.75,
     shoulderChance: 0,
     braceChance: 0,
+    strongSide: 0,
     sag: 0.9,
     learning: 0,
     reboundRead: 0.3,
@@ -1446,12 +1458,54 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.2,
     stepRead: 0.05,
     fakeShare: 0,
+    fakesFrom: 1.75,
     shoulderChance: 0.15,
     braceChance: 0.1,
+    strongSide: 0,
     sag: 0.65,
     learning: 0.15,
     reboundRead: 0.5,
     pathRead: 0.72,
+  },
+  vasyl: {
+    handle: 'thrifty',
+    reaction: 0.25,
+    anticipation: 0.6,
+    timingSpread: 0.034,
+    thinkTime: 0.32,
+    patience: [1, 2.4],
+    mistakeChance: 0.13,
+    biteChance: 0.3,
+    shotEye: 0,
+    contestChance: 0.78,
+    jumpDelay: [0.02, 0.13],
+    stealRate: 2.6,
+    stealPatience: 0.93,
+    chanceRead: 0.75,
+    crossoverChance: 0.3,
+    showChance: 0.1,
+    onBeat: 0.12,
+    spinChance: 0.05,
+    stepBackChance: 0.25,
+    hesitationChance: 0.6,
+    layupShare: 1,
+    tricks: { tomahawk: 0, behind: 0, around: 0 },
+    floaterChance: 0.65,
+    euroChance: 0.15,
+    reverseChance: 0.25,
+    openingRead: 0.75,
+    finishRead: 0.85,
+    fakeRead: 0.75,
+    stepRead: 0.45,
+    fakeShare: 0.5,
+    fakesFrom: 2.8,
+    shoulderChance: 0.45,
+    braceChance: 0.5,
+    strongSide: 0.8,
+    sag: 0.3,
+    learning: 0.75,
+    reboundRead: 0.9,
+    pathRead: 0.95,
   },
   marko: {
     handle: 'springy',
@@ -1484,8 +1538,10 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.35,
     stepRead: 0.25,
     fakeShare: 0.1,
+    fakesFrom: 1.75,
     shoulderChance: 0.1,
     braceChance: 0.25,
+    strongSide: 0,
     sag: 0.2,
     learning: 0.5,
     reboundRead: 0.9,
@@ -1522,8 +1578,10 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.58,
     stepRead: 0.3,
     fakeShare: 0.12,
+    fakesFrom: 1.75,
     shoulderChance: 0.25,
     braceChance: 0.28,
+    strongSide: 0,
     sag: 0.15,
     learning: 0.6,
     reboundRead: 0.86,
@@ -1560,8 +1618,10 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.45,
     stepRead: 0.3,
     fakeShare: 0.1,
+    fakesFrom: 1.75,
     shoulderChance: 0.1,
     braceChance: 0.2,
+    strongSide: 0,
     sag: 0.12,
     learning: 0.5,
     reboundRead: 0.85,
@@ -1598,8 +1658,10 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     fakeRead: 0.65,
     stepRead: 0.5,
     fakeShare: 0.22,
+    fakesFrom: 1.75,
     shoulderChance: 0.3,
     braceChance: 0.42,
+    strongSide: 0,
     sag: 0.08,
     learning: 0.6,
     reboundRead: 0.7,

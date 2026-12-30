@@ -82,7 +82,7 @@ learn when you do it all the time. The hard one fakes back.
 | Straight into a defender who touches you | **Shoulder** | does not stand still |
 
 All of them cost stamina, and a defender who falls for one stumbles. The opponents have the same
-moves: Tymko and Marko like the fake stop, Lesia steps back, Zlata stops and goes, Ostap spins.
+moves: Tymko, Marko and Vasyl like the fake stop, Lesia steps back, Zlata stops and goes, Ostap spins.
 
 **Fancy dribbles:** with a little room, players play with the ball by themselves: between the legs, behind the back,
 low from hand to hand, in and out, hard pounds, way up high. There is no button for them, they never hold up a press,
@@ -90,7 +90,7 @@ and by themselves they do nothing to a defender. But press Cross just as the bal
 behind the back or out of an in-and-out, and you are **on the beat**: a defender on the move pushes off about 0.2 s
 later than usual. Feet that are set hardly fall for it, and the same defender falls for it less right after.
 The ball is a little easier to steal while it is on such a way, so they stop when somebody comes close. The same goes for the opponents, and each has
-their own habits: Tymko shows off, Marko bounces it high, Lesia is low and quick, Zlata fakes one way and goes the other, Ostap pounds.
+their own habits: Tymko shows off, Vasyl does no more than needed, Marko bounces it high, Lesia is low and quick, Zlata fakes one way and goes the other, Ostap pounds.
 
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
 is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
@@ -153,6 +153,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | --- | --: | --: | --- |
 | You | 1.92 m | 88 kg | The usual size, and all your timing is made for it |
 | Tymko | 1.86 m | 68 kg | Light: a shoulder sends them far, and they stop and turn quickly |
+| Vasyl | 1.88 m | 94 kg | Strong shoulders and sure hands, but slow to start and to turn, soon tired, and hardly any jump: no dunks, few blocks |
 | Marko | 1.70 m | 69 kg | The smallest, with the best jump of all: a good 1.3 m off a run, enough to dunk. The reach stays short, so blocks need a good moment |
 | Lesia | 1.80 m | 70 kg | Gone before you have turned, and a low dribble that is hard to steal. Too short to dunk, and your shot goes over their hands more easily |
 | Zlata | 1.76 m | 69 kg | The quickest hands, back sooner after a miss, and legs that do not tire. Little spring: no dunks, few blocks |
@@ -163,6 +164,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | | Floor | Style | Good at | Can be beaten |
 | --- | --: | --- | --- | --- |
 | Tymko | 2 | Show-off | Fancy dunks, long arms, fake stops | Easy to push, goes for fakes |
+| Vasyl | 3 | Old lefty | Left-handed. Fakes a shot in front of you about every other time, floaters, shoulders | Slow, and goes past you on their left about two times in three: stay down on the fake and wait there |
 | Marko | 5 | High flyer | Dunks at 1.70 m, in many ways | Bites on fakes, short arms, and whoever waits at the hoop and jumps early blocks the dunk |
 | Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
@@ -231,15 +233,16 @@ With the values as they are:
 
 The arc is 6.75 m from the hoop.
 
-| Scripted player of fixed skill wins against (500 games per number) | Easy | Medium | Hard |
+| Scripted player of fixed skill wins against (500 games per number, Vasyl 200) | Easy | Medium | Hard |
 | --- | --: | --: | --: |
 | Tymko | 95% | 71% | 51% |
+| Vasyl | 87% | 64% | 39% |
 | Marko | 93% | 71% | 55% |
 | Lesia | 90% | 67% | 45% |
 | Zlata | 93% | 69% | 43% |
 | Ostap | 97% | 59% | 25% |
 
-All 7500 games finished, in 2.4 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
+All these games finished, in 2.4 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
 The opponent presses the same inputs as you, plays by the same rules and sees you only after
 its reaction time. Two things make one harder than another: how quickly they notice, decide and
