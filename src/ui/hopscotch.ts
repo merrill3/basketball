@@ -46,6 +46,8 @@ export interface TitlePlan {
   /** How to play and Settings: a drawing, and the strip below it that leads from one to the next. */
   art: Rect;
   pager: Rect;
+  /** All numbers: the court with every shot on it. */
+  floor: Rect;
   /** The row as wide as the page, for more choices than fit below Play. */
   wideRow: Rect;
   /** The pause: a word above Resume, and the part that is left to the players. */
@@ -115,6 +117,7 @@ function sidePlan(width: number, height: number, inside: Insets): Places {
     after: { x: middle + reach - 30, y: height * 0.47 - 38, w: 60, h: 76 },
     art: { x: art, y: inside.top + 12, w: play.x - 22 - art, h: row.y - 22 - inside.top - 12 },
     pager: { x: art, y: row.y, w: play.x - 22 - art, h: THUMB },
+    floor: { x: left + 44, y: inside.top + 12, w: play.x - 22 - left - 44, h: row.y + THUMB - inside.top - 12 },
     wideRow: { x: left, y: row.y, w: right - left, h: THUMB },
     paused: { x: play.x + 2, y: inside.top + 16, w: wide - 4, h: play.y - inside.top - 24 },
     free: { x: inside.left, y: inside.top, w: play.x - inside.left, h: row.y - inside.top - 8 },
@@ -154,6 +157,7 @@ function uprightPlan(width: number, height: number, inside: Insets): Places {
     after: { x: Math.min(width - 60, width - margin - 46), y: inside.top + height * 0.2 - 38, w: 60, h: 76 },
     art: { x: margin, y: inside.top + (small ? 48 : 58), w: wide, h: play.y - words - inside.top - (small ? 48 : 58) - 60 },
     pager: { x: margin, y: play.y - words - 54, w: wide, h: THUMB },
+    floor: { x: margin, y: inside.top + (small ? 48 : 58), w: wide, h: play.y - words - inside.top - (small ? 48 : 58) - 14 },
     wideRow: row,
     paused: { x: margin + 2, y: play.y - 84, w: wide - 4, h: 76 },
     free: { x: 0, y: inside.top, w: width, h: play.y - 92 - inside.top },

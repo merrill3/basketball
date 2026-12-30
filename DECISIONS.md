@@ -450,6 +450,9 @@ are in [`src/config.ts`](src/config.ts).
   the shirt in front, and nobody could tell who was who.
 - Only a dunk of theirs says what your defense was missing. After every shot it was too much to read.
 - After the game the winner walks to the middle, in front of their lit block.
+- All numbers is the court itself with a mark for every shot, where it was let go: filled if it went in, an empty ring if it
+  missed. As a table it was sixteen numbers that could belong to any game. Marks at the hoop push each other aside, but never
+  across the arc. What a place cannot show stays in words: dunks, perfect releases, rebounds, steals, blocks.
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On
   defense it stands higher and more to the side, so you do not hide the ball handler.

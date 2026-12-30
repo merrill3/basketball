@@ -138,12 +138,16 @@
     <!-- Everything that was counted -->
     <section id="numbers" class="screen chalked" aria-label="All numbers of this game" hidden>
       <button id="numbers-back" data-focus>Back</button>
-      <table>
-        <thead>
-          <tr><th scope="col">You</th><td id="stat-level"></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
-        </thead>
-        <tbody id="stat-rows"></tbody>
-      </table>
+      <div id="numbers-court"></div>
+      <div id="numbers-table" class="words">
+        <table>
+          <thead>
+            <tr><th scope="col">You</th><td></td><th scope="col" id="stat-foe-name">Lesia</th></tr>
+          </thead>
+          <tbody id="stat-rows"></tbody>
+        </table>
+      </div>
+      <div id="numbers-key"></div>
     </section>
 
     <script type="module" src="/src/main.ts"></script>
