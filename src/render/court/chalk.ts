@@ -1,13 +1,13 @@
-import type { Camera } from 'three';
-import { CanvasTexture, Mesh, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
+import type { Camera, CanvasTexture, MeshLambertMaterial } from 'three';
+import { Mesh, PlaneGeometry, Vector3 } from 'three';
 import { COURT, FEEL } from '../../config.ts';
 import { isBeyondArc } from '../../sim/court.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import { clamp, clamp01 } from '../../sim/vec.ts';
-import { PALETTE } from '../palette.ts';
 import { floorWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
+import { floorPaint, wear } from './floor-paint.ts';
 import { FREE_THROW_CIRCLE } from './ground-shader.ts';
 
 const WIDE = 1024;
@@ -70,10 +70,7 @@ export class Chalk {
     this.canvas.width = WIDE;
     this.canvas.height = TALL;
     this.ink = this.canvas.getContext('2d')!;
-    this.texture = new CanvasTexture(this.canvas);
-    this.texture.colorSpace = SRGBColorSpace;
-    this.texture.anisotropy = 8;
-    this.material = new MeshLambertMaterial({ map: this.texture, color: PALETTE.lines, transparent: true, depthWrite: false });
+    ({ texture: this.texture, material: this.material } = floorPaint(this.canvas));
     const plane = new PlaneGeometry(1, 1);
     plane.rotateX(-Math.PI / 2);
     this.mesh = new Mesh(plane, this.material);
@@ -194,28 +191,7 @@ export class Chalk {
     const width = ink.measureText(text).width;
     if (width > room) set((LETTERS * room) / width);
     ink.fillText(text, WIDE / 2, TALL - 45);
-    this.wear();
+    wear(ink, this.rng);
     this.texture.needsUpdate = true;
-  }
-
-  /** Worn like the lines: thin in broad patches where people walk, with small chips missing. */
-  private wear(): void {
-    const { ink, rng } = this;
-    ink.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 16; i++) {
-      const x = rng.range(0, WIDE);
-      const y = rng.range(0, TALL);
-      const size = rng.range(50, 130);
-      const patch = ink.createRadialGradient(x, y, 0, x, y, size);
-      patch.addColorStop(0, `rgb(0 0 0 / ${rng.range(0.25, 0.5)})`);
-      patch.addColorStop(1, 'rgb(0 0 0 / 0%)');
-      ink.fillStyle = patch;
-      ink.fillRect(x - size, y - size, size * 2, size * 2);
-    }
-    ink.fillStyle = '#000';
-    for (let i = 0; i < 260; i++) {
-      const size = rng.range(2, 8);
-      ink.fillRect(rng.range(0, WIDE), rng.range(0, TALL), size * rng.range(1, 2.5), size);
-    }
   }
 }

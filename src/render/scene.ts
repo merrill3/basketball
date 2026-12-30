@@ -5,6 +5,7 @@ import type { GameEvent } from '../sim/types.ts';
 import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Chalk } from './court/chalk.ts';
+import { Gallery } from './court/gallery.ts';
 import { Court } from './court/court.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
@@ -24,6 +25,7 @@ export class Scene implements Stage {
   private readonly world = new World();
   private readonly court = new Court();
   private readonly chalk = new Chalk();
+  private readonly gallery = new Gallery();
   private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Rival, Character>();
@@ -58,6 +60,7 @@ export class Scene implements Stage {
       this.world.group,
       this.crowd.group,
       this.court.group,
+      this.gallery.group,
       this.chalk.mesh,
       this.you.group,
       this.foe.group,
@@ -100,6 +103,7 @@ export class Scene implements Stage {
     this.three.remove(this.foe.group);
     this.foe = this.neighbor(rival);
     this.three.add(this.foe.group);
+    this.gallery.setOpponent(rival);
     // The bot has no window.
     if (rival !== 'bot') this.world.setOpponent(rival);
   }
@@ -125,6 +129,10 @@ export class Scene implements Stage {
 
   showTimingHelp(strength: number): void {
     this.court.timingHelp = strength;
+  }
+
+  showBeaten(people: readonly string[]): void {
+    this.gallery.setBeaten(people);
   }
 
   /** Where that neighbor's window is on screen, in CSS pixels. */
@@ -158,6 +166,7 @@ export class Scene implements Stage {
     this.world.update(view, events, dt);
     this.rig.react(events);
     this.rig.update(view, dt);
+    this.gallery.update(view, events, gameDt);
     this.chalk.update(view, events, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
   }
 

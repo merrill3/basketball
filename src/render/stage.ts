@@ -23,6 +23,8 @@ export interface Stage {
   setShot(shot: Shot): number;
   /** How clearly the circle for the timing of your shot shows, 0..1. */
   showTimingHelp(strength: number): void;
+  /** Whose paintings stay beside the court: everybody you have ever beaten. */
+  showBeaten(people: readonly string[]): void;
   /** Where that neighbor's window is on screen, in CSS pixels. */
   windowOnScreen(person: PersonId): { x: number; y: number };
   /**
