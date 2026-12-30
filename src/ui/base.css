@@ -92,20 +92,6 @@ button {
   outline-offset: 3px;
 }
 
-/* Motion. Everything is over in under 200 ms, so the display never hides what it says. */
-@media (prefers-reduced-motion: no-preference) {
-  #call,
-  #take-back {
-    animation: unroll 110ms ease-out;
-  }
-}
-
-@keyframes unroll {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-}
-
 /* Only for screen readers. */
 .unseen {
   position: absolute;

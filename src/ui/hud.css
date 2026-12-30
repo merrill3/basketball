@@ -1,7 +1,6 @@
 /*
- * In-game display: chalk and line paint, without anything behind it but a soft
- * shade, so that it reads against the sky as well. Yellow is yours, or says what
- * to do now.
+ * In-game display: only Pause and the buttons, chalk without anything behind it but a
+ * soft shade, so that it reads against the sky as well. Every word lies on the court.
  */
 
 #hud {
@@ -22,34 +21,6 @@
   inset: auto auto 0 0;
   width: 52px;
   height: 46px;
-}
-
-/* The top edge, off the corner with Pause: the ball never comes this far up. */
-.sky {
-  position: absolute;
-  inset: calc(var(--safe-top) + 6 * var(--u)) calc(var(--safe-right) + 54px) auto calc(var(--safe-left) + 54px);
-  display: grid;
-  justify-items: center;
-  color: #f1e7d2;
-  font-size: max(15px, calc(18 * var(--u)));
-  font-weight: 700;
-  line-height: 1.2;
-  text-align: center;
-  text-wrap: balance;
-}
-
-#take-back,
-#call span {
-  display: block;
-  padding: 0.3em 2em 0.5em;
-  margin-inline: -2em;
-  background: radial-gradient(closest-side, rgb(30 24 17 / 78%) 40%, transparent);
-  text-shadow: 0 1px 2px rgb(30 24 17 / 80%);
-}
-
-/* Something to do now, not only a reason. */
-#take-back {
-  color: var(--you-light);
 }
 
 /* Practice with a keyboard: the key for a crossover, with a light for the beat. */

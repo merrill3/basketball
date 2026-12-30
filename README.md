@@ -151,7 +151,7 @@ After your own block or a steal that knocks the ball loose you go after it by yo
 **Steals and loose balls:** wait for an open ball. Whoever minds it often keeps it although you get a hand on it, and
 after a try they mind it even more for two seconds, so pressing Steal over and over gets you little. The Steal button is dim
 then. The ball is easy to take from somebody who stands around with it or is out of breath. That includes you: the opponents look for
-exactly that, so keep moving. After a try that failed, and after losing the ball, a short line says why. Three of four steals land in your hands at once. The others knock the
+exactly that, so keep moving. After a try that failed, and after losing the ball, a word or two of chalk in front of the hoop say why. Three of four steals land in your hands at once. The others knock the
 ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
 your knees already bent for a jump. For a taller player that arm is longer.
 

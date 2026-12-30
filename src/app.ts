@@ -409,7 +409,7 @@ export class App {
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.learnTiming();
     const call = this.ui.takeCall();
-    if (call) this.stage.say(call.word, call.seconds);
+    if (call) this.stage.say(call);
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.waits ? 'paused' : isMenu(this.screen) ? 'title' : this.screen);
     this.prepare(dt);

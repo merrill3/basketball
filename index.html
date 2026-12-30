@@ -27,17 +27,12 @@
         clock <output id="clock" aria-live="off">14</output>
       </p>
 
-      <!-- On the top edge: what to do, and the reason for what happened. The word itself lies on the court. -->
-      <div class="sky">
-        <div id="take-back" hidden>Take it back past the arc</div>
-
-        <!-- One message at a time: a short call -->
-        <div id="call" role="status" hidden>
-          <strong id="call-what" class="unseen"></strong>
-          <span id="call-then"></span>
-        </div>
-        <strong id="loose" class="unseen" role="status" hidden>Loose ball</strong>
+      <!-- Every word of a game lies on the court in chalk. Here they are again for screen readers. -->
+      <div id="call" class="unseen" role="status" hidden>
+        <strong id="call-what"></strong>
+        <span id="call-then"></span>
       </div>
+      <strong id="loose" class="unseen" role="status" hidden>Loose ball</strong>
 
       <!-- Thumbs, on phones and tablets: src/input/touch.ts -->
       <div id="pad" aria-hidden="true">

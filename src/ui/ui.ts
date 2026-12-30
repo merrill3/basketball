@@ -6,7 +6,6 @@ import type { GameName, GameRules } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { byId, setText } from './dom.ts';
-import type { Call } from './hud.ts';
 import { Hud } from './hud.ts';
 import { nameOf } from '../people.ts';
 import { PadView } from './pad.ts';
@@ -17,7 +16,7 @@ import { lettersReady, measurePlan } from './page.ts';
 import { PausePage } from './pause.ts';
 import { SettingsPage } from './settings.ts';
 import { TitlePage } from './title.ts';
-import type { TitleFrame } from '../render/stage.ts';
+import type { Call, TitleFrame } from '../render/stage.ts';
 
 export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results' | 'numbers';
 
