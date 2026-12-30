@@ -58,7 +58,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
-The two bars below the other score pause the game. The pause screen also shows how
+The two bars in the corner pause the game. The pause screen also shows how
 many pictures per second the game reaches on your device.
 
 ### On both

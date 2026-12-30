@@ -320,8 +320,8 @@ are in [`src/config.ts`](src/config.ts).
   with it, Jump and Steal without it, Rebound while nobody has it. The small one does what it said when you
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
-  tiny and stay above the thumbs. The stamina is a strip at the foot
-  of your score, where neither thumb nor stick gets.
+  tiny and stay above the thumbs. The stamina is a strip in the
+  upper left corner, where neither thumb nor stick gets.
 - The buttons stay plain and round, with a word and no picture.
 - The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. It stays ochre while you hold it on defense, so that this moment still shows.
 - On defense the big one says Guard, and Jump once they go up. A fake gets the same word as a shot, or the button would give it away.
@@ -354,6 +354,11 @@ are in [`src/config.ts`](src/config.ts).
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
+- The scores stand at the two blocks, on top of the highest lit floor, and climb with it: how far it is to the eleventh
+  shows without reading. A number whose block is out of the picture waits at that edge. It gives way to signs and
+  buttons. Points past the eleventh floor light a lamp on the roof each, and the number counts on.
+- The shot clock is small until its last four seconds. Your name and theirs only show until the first basket.
+- "Loose ball" is the one large sign. That you were blocked can be seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered
   your own lit block, far from where you look. It lies on the side with more room, off the thumbs and never behind the
   fence. It is always the worn white of the court lines, under the same light and shadows, so that it belongs to the floor

@@ -200,7 +200,7 @@ kbd {
   }
 
   #call,
-  #blocked,
+  #loose,
   #take-back {
     animation: unroll 110ms ease-out;
   }

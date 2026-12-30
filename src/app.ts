@@ -369,6 +369,7 @@ export class App {
     this.learnTiming();
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
+    if (this.screen === 'playing' || this.screen === 'paused') this.ui.pinScores(view, this.stage, dt);
     if (this.screen === 'title') this.ui.pinCard(this.stage.windowOnScreen(this.person));
     this.events.length = 0;
 
