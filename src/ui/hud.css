@@ -185,11 +185,11 @@
   text-wrap: balance;
 }
 
-:is(#call-then, #feedback-slight):empty {
+#call-then:empty {
   display: none;
 }
 
-/* Shot feedback */
+/* The name of a dunk, or a block */
 #feedback {
   --fit: 1;
   width: 100%;
@@ -222,7 +222,6 @@
   font-size: calc(34 * var(--u));
 }
 
-[data-timing='perfect'] .timing,
 [data-timing='dunk'] .timing {
   background: var(--you-light);
   color: var(--umber);
@@ -232,53 +231,14 @@
   background: var(--foe);
 }
 
-:is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+[data-timing='dunk'] #feedback-word {
   font-size: calc(var(--fit) * 40 * var(--u));
-}
-
-.scale {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: calc(10 * var(--u));
-  margin-top: calc(13 * var(--u));
-  font-size: max(13px, calc(14 * var(--u)));
-  line-height: 1;
 }
 
 .track {
   position: relative;
   height: calc(10 * var(--u));
   background: var(--seam);
-}
-
-.scale i {
-  position: absolute;
-}
-
-#feedback-zone {
-  inset: 0;
-  margin: 0 calc((1 - var(--zone)) * 50%);
-  background: var(--you-light);
-}
-
-#feedback-mark {
-  inset: calc(-5 * var(--u)) auto calc(-5 * var(--u)) calc((1 + var(--at)) * 50%);
-  width: calc(5 * var(--u));
-  margin-left: calc(-2.5 * var(--u));
-  background: var(--chalk);
-}
-
-[data-timing='perfect'] .track {
-  background: var(--you);
-}
-
-[data-timing='perfect'] #feedback-zone {
-  background: var(--umber);
-}
-
-:is([data-timing='dunk'], [data-timing='blocked']) .scale {
-  display: none;
 }
 
 #feedback-pressure {
@@ -292,7 +252,6 @@
   background: var(--foe-dark);
 }
 
-/* Even perfect timing often misses from here, so this has to be seen. */
 [data-pressure='smothered'] #feedback-pressure {
   background: var(--foe);
   font-size: max(15px, calc(21 * var(--u)));
@@ -365,12 +324,8 @@
   }
 
   #feedback-word,
-  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+  [data-timing='dunk'] #feedback-word {
     font-size: calc(var(--fit) * 17px);
-  }
-
-  .scale {
-    font-size: 11px;
   }
 
   #feedback-pressure {
@@ -394,14 +349,11 @@
   }
 
   #feedback-word,
-  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+  [data-timing='dunk'] #feedback-word {
     font-size: calc(var(--fit) * 15px);
     font-stretch: 100%;
   }
 
-  #feedback-timing {
-    gap: 0.35em;
-  }
 }
 
 /* Narrow windows: no room beside the clock, but the sky is higher. Messages start below the scores. */

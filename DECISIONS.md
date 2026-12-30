@@ -323,7 +323,7 @@ are in [`src/config.ts`](src/config.ts).
   tiny and stay above the thumbs. The stamina is a strip at the foot
   of your score, where neither thumb nor stick gets.
 - The buttons stay plain and round, with a word and no picture.
-- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot.
+- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. Jump stays ochre while you hold it, so that this moment still shows.
   While the ball is loose it only gets a light edge, and turns white once you are on your way to the ball.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.
@@ -353,10 +353,12 @@ are in [`src/config.ts`](src/config.ts).
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
+- The timing of your own shot is chalked on the court beside you instead. Up there it covered your own lit block, far
+  from where you look. It lies on the side with more room, off the thumbs and never behind the fence, and gives only one reason.
+- The circle for the timing is only there in practice, and it fades. On Easy it would teach the circle, which is gone on Medium.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.
 - A jump before they even begin to shoot is named as what it is, also when they dunk.
-- "Smothered" is written large: it is why a perfect shot misses.
 - After the game the winner walks to the middle, in front of their lit block.
 - A slow computer draws fewer pixels, and gets them back when it can.
 - When the ball changes hands the camera swings over gently instead of at once. On

@@ -209,7 +209,7 @@ kbd {
     animation: open 150ms ease-out;
   }
 
-  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
+  [data-timing='dunk'] #feedback-word {
     animation: stamp 190ms ease-out;
   }
 }

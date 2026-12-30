@@ -1,8 +1,6 @@
-import { FEEL, SHOT, STAMINA } from '../config.ts';
+import { FEEL, STAMINA } from '../config.ts';
 import { isPractice } from '../sim/rules.ts';
-import { perfectWindowOf } from '../sim/shooting.ts';
 import type { Form, GameEvent, Missed, ShotFlight } from '../sim/types.ts';
-import { clamp } from '../sim/vec.ts';
 import { BEHIND, LastJump, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
@@ -17,8 +15,7 @@ const asClock = (time: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
-/** Layups with a name of their own. */
-const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse' };
+/** Dunks with a name of their own. */
 const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** What to do about it next time. */
@@ -43,8 +40,6 @@ const LOST_TIME = 2.2;
 const MISS_TIME = 1;
 /** And the one that greets you in practice. */
 const HINT_TIME = 5;
-/** Seconds from the middle of the timing scale to either end. */
-const SCALE_REACH = 0.25;
 
 /** Who a message is good news for. */
 type Tone = 'good' | 'bad';
@@ -72,7 +67,7 @@ class Counter {
   }
 }
 
-/** The in-game display: score, shot clock, stamina, short messages and shot feedback. */
+/** The in-game display: score, shot clock, stamina and short messages. */
 export class Hud {
   private readonly el = byId('hud');
   private readonly myScore = new Counter('my-score');
@@ -89,7 +84,6 @@ export class Hud {
   private readonly callWhat = byId('call-what');
   private readonly callThen = byId('call-then');
   private readonly feedback = byId('feedback');
-  private readonly feedbackSlight = byId('feedback-slight');
   private readonly feedbackWord = byId('feedback-word');
   private readonly feedbackPressure = byId('feedback-pressure');
   private readonly lastJump = new LastJump();
@@ -110,11 +104,12 @@ export class Hud {
   }
 
   /** Clears everything a finished game left behind. */
-  newGame(opponent: string, practice: boolean): void {
+  newGame(opponent: string, practice: boolean, circle: boolean): void {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.takeBack.hidden = true;
-    if (practice) this.announce('On the beat', 'Press Cross when it lights up', 'good', HINT_TIME);
+    if (practice && circle) this.announce('Watch the circle', 'Let go of Shoot when it meets your ring', 'good', HINT_TIME);
+    else if (practice) this.announce('On the beat', 'Press Cross when it lights up', 'good', HINT_TIME);
   }
 
   update(view: GameView, events: readonly GameEvent[], dt: number): void {
@@ -240,34 +235,17 @@ export class Hud {
     if (good || shot.kind !== 'dunk') this.announce(good ? 'Smothered' : open ? 'Open shot' : 'Contested', why, good ? 'good' : 'bad');
   }
 
-  /** Why the shot did what it did: timing, pressure, and range when it was too far. */
+  /** The name of your dunk. The timing of every other shot is chalked on the court: src/render/court/chalk.ts. */
   private showShot(shot: ShotFlight): void {
-    const window = perfectWindowOf(shot.kind, shot.form);
-    this.feedback.style.setProperty('--at', String(clamp(shot.timingError / SCALE_REACH, -1, 1)));
-    this.feedback.style.setProperty('--zone', String(window / SCALE_REACH));
-
+    if (shot.kind !== 'dunk') return this.clearMessage();
     const pressure = { open: 'Open', contested: 'Contested', smothered: 'Smothered' }[shot.pressure];
-    const far = shot.kind === 'jumper' && shot.distance > SHOT.farOut;
-    const against = far ? `${pressure}, long range` : shot.kind === 'layup' ? `${pressure} ${NAMES[shot.form] ?? 'layup'}` : pressure;
     this.feedback.dataset.pressure = shot.pressure;
-
-    if (shot.kind === 'dunk') this.showFeedback(DUNKS[shot.form] ?? 'Dunk', against, 'dunk');
-    else if (shot.timing === 'perfect') this.showFeedback('Perfect', against, 'perfect');
-    else {
-      const slight = Math.abs(shot.timingError) < window + (SHOT.closeWindow - SHOT.perfectWindow);
-      this.showFeedback(shot.timing, against, shot.timing, slight);
-    }
+    this.showFeedback(DUNKS[shot.form] ?? 'Dunk', pressure, 'dunk');
   }
 
-  private showFeedback(
-    word: string,
-    pressure: string,
-    kind: ShotFlight['timing'] | 'dunk' | 'blocked',
-    slight = false,
-  ): void {
+  private showFeedback(word: string, pressure: string, kind: 'dunk' | 'blocked'): void {
     setText(this.feedbackWord, word);
     this.feedback.toggleAttribute('data-long', kind === 'dunk' && word.split(' ').some((part) => part.length > 6));
-    setText(this.feedbackSlight, slight ? 'A touch' : '');
     setText(this.feedbackPressure, pressure);
     if (kind === 'blocked') this.feedback.dataset.pressure = 'smothered';
     this.feedback.dataset.timing = kind;

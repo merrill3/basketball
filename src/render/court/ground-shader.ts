@@ -13,7 +13,7 @@ const LINE_GONE = [0.06, 0.4];
 const PAINT_FADED = 0.41;
 const PAINT_SPREAD = 0.3;
 /** The ring under you: radius and half its width. */
-const RING = 0.47;
+export const RING = 0.47;
 export const RING_HALF = 0.02;
 
 /** The arc turns into a straight line here, exactly as the rule does. */
@@ -62,8 +62,9 @@ uniform vec4 stamina;
 uniform vec3 staminaColor;
 // Half the width of that ring.
 uniform float ringHalf;
-// Where a loose ball comes down: spot, size of the ring around it, and how clearly it shows.
-uniform vec4 landing;
+// Chalk circles that close in: where a loose ball comes down, and on you while you go up for a shot in practice.
+// Spot, size, and how clearly it shows.
+uniform vec4 circles[2];
 // How strongly the empty part of the ring glows.
 uniform float gasping;
 // How well you cover the neighbor: the inside of the ring fills with light.
@@ -179,13 +180,16 @@ vec3 markLight = vec3(0.0);
     markLight += staminaColor * disc * covering;
   }
 
-  float landingAway = length(vSpot - landing.xy);
-  if (landing.w > 0.0 && abs(landingAway - landing.z) < 0.25) {
-    vec2 out2 = (vSpot - landing.xy) / max(0.001, landingAway);
-    float px = abs(dot(stepX, out2)) + abs(dot(stepY, out2));
-    float mark = min(1.0, stripe(landingAway - landing.z, max(0.03, 0.8 * px), px)) * landing.w;
-    diffuseColor.rgb *= 1.0 - 0.8 * mark;
-    markLight += chalk * mark * 0.95;
+  for (int i = 0; i < 2; i++) {
+    vec4 ring = circles[i];
+    float off = length(vSpot - ring.xy);
+    if (ring.w > 0.0 && abs(off - ring.z) < 0.25) {
+      vec2 out2 = (vSpot - ring.xy) / max(0.001, off);
+      float px = abs(dot(stepX, out2)) + abs(dot(stepY, out2));
+      float mark = min(1.0, stripe(off - ring.z, max(0.03, 0.8 * px), px)) * ring.w;
+      diffuseColor.rgb *= 1.0 - 0.8 * mark;
+      markLight += chalk * mark * 0.95;
+    }
   }
 
   vec2 fromYou = vSpot - stamina.xy;

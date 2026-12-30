@@ -49,6 +49,11 @@ export class Court {
     });
   }
 
+  /** How clearly the circle for the timing of your shot shows, 0..1. */
+  set timingHelp(strength: number) {
+    this.ground.timingHelp = strength;
+  }
+
   /** `dt` is real time. `gameDt` is game time: 0 while paused, slower in slow motion. */
   update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, gameDt: number): void {
     this.ground.update(view, events, gameDt);

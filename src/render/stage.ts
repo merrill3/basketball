@@ -21,6 +21,8 @@ export interface Stage {
   setOpponent(rival: Rival): void;
   /** Changes the picture and returns how many seconds the camera needs to get there. */
   setShot(shot: Shot): number;
+  /** How clearly the circle for the timing of your shot shows, 0..1. */
+  showTimingHelp(strength: number): void;
   /** Where that neighbor's window is on screen, in CSS pixels. */
   windowOnScreen(person: PersonId): { x: number; y: number };
   /**
