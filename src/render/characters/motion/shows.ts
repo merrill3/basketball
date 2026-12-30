@@ -267,13 +267,24 @@ const winded: Show = {
   stands: true,
 };
 
+/** This post, that post, and a hop up to the bar: the goal is still where it was. */
+const posts: Show = {
+  length: 2.3,
+  keys: [[0, STANCES.post], [0.62, [STANCES.post[1], STANCES.post[0]]], [1.22, STANCES.cheer]],
+  live: (pose, t) => {
+    pose[armAt(1) + A.out] += 0.07 * between(t, 0.3, 0.5, 0.07);
+    pose[armAt(0) + A.out] += 0.07 * between(t, 0.92, 1.12, 0.07);
+  },
+  hops: { from: 1.45, count: 1, rate: 1.7, height: 0.16 },
+};
+
 const wide: Show = { length: 3, keys: [[0, STANCES.wide]] };
 const folded: Show = { ...crossed, length: 3.2 };
 const flying: Show = { ...plane, length: 3.2, spin: { from: 0.3, to: 2.7, turns: -1 } };
 
 export const SHOWS = {
   pump, roar, roof, sky, wag, slowWag, wave, plane, flap, bow, point, easy, slap, clap, crossed, small, brush,
-  cheer, dance, ear, louder, wide, folded, flying, held, winded,
+  cheer, dance, ear, louder, wide, folded, flying, held, winded, posts,
   sigh: { length: 1.35, keys: [[0, STANCES.sigh]] },
   headache: { length: 1.35, keys: [[0, STANCES.headache]] },
 } satisfies Record<string, Show>;

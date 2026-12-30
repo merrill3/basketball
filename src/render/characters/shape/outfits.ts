@@ -10,6 +10,8 @@ export interface Sock {
   top: number;
   /** Rings around the cuff in a second color. */
   stripes?: { color: number; count: number };
+  /** How far the cloth stands off the leg, in meters. */
+  loose?: number;
 }
 
 export interface Outfit {
@@ -39,7 +41,7 @@ export interface Outfit {
 
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'shaved';
+  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'ring' | 'knot' | 'shaved';
   /** Full, over the upper lip, in the color of the hair. */
   mustache?: boolean;
 
@@ -295,6 +297,40 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: CHALK, top: 0.42, stripes: { color: PALETTE.foe, count: 2 } },
     ],
     shoes: { upper: 0x2f3438, sole: CHALK, accent: PALETTE.foe },
+  },
+
+  // Ihor: long sleeves and long trousers, as in front of a goal, the number one, and the hair in a knot out of the way.
+  ihor: {
+    fine: true,
+    limbs: 0.91,
+    trunk: 0.93,
+    belly: 0.98,
+    neck: 0.96,
+    muscle: 0.65,
+    jaw: 0.98,
+    eyes: 1,
+    brows: 1.1,
+    lips: 0.95,
+    nose: 1.2,
+    skin: 0xe3b699,
+    hair: 0x8c4a26,
+    hairstyle: 'knot',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'jersey',
+    number: '1',
+    sleeves: [
+      { color: PALETTE.foeDark, from: -0.05 },
+      { color: PALETTE.foeDark, from: -0.05 },
+    ],
+    shorts: 0x5b574f,
+    shortsStripe: 0x5b574f,
+    socks: [
+      { color: 0x5b574f, top: 0.66, loose: 0.017 },
+      { color: 0x5b574f, top: 0.66, loose: 0.017 },
+    ],
+    shoes: { upper: PALETTE.foeDark, sole: 0xb08a5c, accent: CHALK },
   },
 
   // Ostap: a wall with a beard.

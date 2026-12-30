@@ -169,7 +169,7 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
     const inside = band >= 0 && band < stripes.count * 2 && Math.abs(first + band * STRIPE - down) < 0.001;
     return inside && band % 2 === 0 ? stripes.color : sock.color;
   };
-  sculpt.loft(LEG_SHAPE, rings(stretch(LEG, cuts), side, JOINT.hip, { amount, off: 0.006, paint }), {
+  sculpt.loft(LEG_SHAPE, rings(stretch(LEG, cuts), side, JOINT.hip, { amount, off: sock.loose ?? 0.006, paint }), {
     start: true,
     relief: (at) => muscles(at) + sockRolls(at.y),
   });

@@ -126,6 +126,16 @@ export const STANCES = {
     left: { hand: [0.4, 0.13, 0.22], elbow: [0.5, -1, -0.1], twist: 0.7, bend: -0.35, curl: 0.1 },
   }, stand),
 
+  /** In the way of everything, like in front of a goal: feet wide, chest up, both arms out to the sides with the palms ahead. */
+  goal: stance({
+    crouch: 0.17,
+    shift: [0, 0.07],
+    hips: [0, 0.2, 0],
+    chest: [0, 0.18, 0],
+    feet: [0.34, 0.03, 0.42],
+    arms: { hand: [0.4, 0.2, 0.2], elbow: [0.55, -1, -0.15], twist: 1.1, bend: -0.2, curl: 0.04 },
+  }, stand),
+
   /** The same with the ball still a few meters away: higher, and the hands not up yet. */
   wait: stance({
     crouch: 0.15,
@@ -532,6 +542,27 @@ export const STANCES = {
     arms: { hand: [-0.04, 0.52, 0.2], elbow: [0.9, -0.1, 0.7], twist: 0.7, bend: -0.1, curl: 0.1 },
     rightLeg: { foot: [0.05, 0.72, -0.18], point: 0.9 },
     leftLeg: { foot: [0.05, 0.78, -0.02], point: 0.9 },
+  }, stand),
+
+  /** A goalkeeper's block: arms and legs fly apart, and one hand goes for the ball. */
+  star: stance({
+    crouch: -0.05,
+    shift: [0, -0.02],
+    hips: [0, 0, 0],
+    chest: [0.06, 0.02, -0.05],
+    right: { hand: [0.02, 0.52, 0.2], elbow: [0.6, -0.2, 0.9], twist: 1.5, bend: -0.1, curl: 0.04 },
+    left: { hand: [0.44, 0.27, 0.12], elbow: [0.4, -1, 0.1], twist: 1.2, bend: -0.2, curl: 0.04 },
+    legs: { foot: [0.36, 0.72, 0.02], point: 0.55 },
+  }, stand),
+
+  /** One arm straight out to the side, the other hand on the hip, and the eyes go along: here is the post. */
+  post: stance({
+    crouch: 0.05,
+    hips: [-0.1, 0.02, 0],
+    chest: [-0.3, 0.02, -0.08],
+    feet: [0.22, 0, 0.3],
+    right: { hand: [0.54, 0.1, 0.08], elbow: [0, -1, -0.4], twist: 1.3, bend: -0.7, curl: 0.05 },
+    left: { hand: [0.02, -0.38, 0.03], elbow: [1, 0, -0.4], twist: 0.9, bend: 0.3, curl: 0.6 },
   }, stand),
 
   /** Coming down with empty hands: arms out for balance, feet looking for the ground. */
