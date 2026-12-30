@@ -57,6 +57,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   simpler shoes, shorts and shirts. It built a viewer for any body from four sides (tools/lab/bodies.cjs), free for
   all sessions. Next: three versions of Zlata for the owner. Later, once the owner has said who they are: the looks
   of three new neighbors for the empty hopscotch boxes.
+- **Being fooled has no picture (find by characters):** a crossover on the beat or a believed first step only makes
+  the defender's legs slower; nothing shows that it worked. Matters for real Dribbling practice; characters gave look
+  an idea for the mannequin. The owner has not chosen it.
+- Handovers written: tools/lab/HANDOVER-look.md, HANDOVER-characters.md (with tools/lab/hands-and-legs.ts for hand to
+  ball and ball in a leg for any person). Gameplay's is asked for.
 - **The owner's plan for the sessions (30 December, no rush):** approach a freeze; after it Bodies and Yard go on,
   Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
   (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a
