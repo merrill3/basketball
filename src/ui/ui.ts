@@ -147,6 +147,7 @@ export class Ui {
     for (const id of ['open-drills', 'drilled-back']) byId(id).addEventListener('click', () => actions.drills());
     byId('drills-back').addEventListener('click', () => actions.quit());
     byId('drill-shooting').addEventListener('click', () => actions.drill('shooting'));
+    byId('drill-dribbling').addEventListener('click', () => actions.practice());
     byId('again').addEventListener('click', () => actions.restart());
 
     this.hearThumbs();
