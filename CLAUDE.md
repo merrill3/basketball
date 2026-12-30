@@ -27,6 +27,10 @@ Home ground, so everybody knows whom to tell:
 - Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/` without `shape/`,
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
 
+When the characters session rests (the owner says when), its ground is shared out: motion, the skeleton and the
+crowd go to bodies, the people at the sides (`neighbors.ts`, `lookouts.ts`) to yard, who the people are to the
+session for traits and difficulties, and bodies moves `main`.
+
 You may change a file on somebody else's ground when your step needs it. Then:
 tell its owner what and why before you push, keep the change small, and name it in the commit message.
 The owner may ask for it another way.
@@ -44,8 +48,8 @@ The owner may ask for it another way.
 5. **When two changes clash,** the two sessions settle it by message, and the orchestrator decides if
    they cannot. A clash about taste goes to the owner as one question.
 6. **Live:** `main` changes only from the combined version, only when the owner says yes, and only
-   when every test passes there. The characters session moves `main` forward to the commit the
-   orchestrator names, and changes nothing else on the way.
+   when every test passes there. The characters session (after it rests: bodies) moves `main` forward to the
+   commit the orchestrator names, after reading the owner's yes itself, and changes nothing else on the way.
 7. `NEXT.md` and this page are changed by the orchestrator alone. Send it what should go in.
    `README.md` and `DECISIONS.md`: add your own lines; do not rewrite others'.
 

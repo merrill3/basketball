@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { SIDES } from '../bones.ts';
 import { coiffure } from './coiffure.ts';
+import { crop } from './crop.ts';
 import { portrait } from './face.ts';
 import { figure } from './figure.ts';
 import { FineSculpt } from './fine.ts';
@@ -25,6 +26,7 @@ export function bodyOf(outfit: Outfit, rough = false): BufferGeometry {
   if (outfit.portrait) {
     portrait(sculpt, outfit.portrait, outfit.skin);
     if (outfit.coiffure) coiffure(sculpt, outfit, outfit.portrait, outfit.coiffure);
+    if (outfit.crop) crop(sculpt, outfit, outfit.portrait, outfit.crop);
   } else {
     head(sculpt, outfit);
     hair(sculpt, outfit);

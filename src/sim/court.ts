@@ -17,9 +17,12 @@ export function isInBounds(x: number, z: number): boolean {
   return Math.abs(x) <= COURT.halfWidth && z >= COURT.baselineZ && z <= COURT.topZ;
 }
 
+/** How far to the sides people run, and whatever they have in their hands. The fence there may stand farther out. */
+export const FEET_X = COURT.halfWidth + COURT.fenceMargin;
+
 /** The fence. Nothing gets past it. */
 export const FENCE = {
-  x: COURT.halfWidth + COURT.fenceMargin,
+  x: COURT.halfWidth + COURT.sideMargin,
   minZ: COURT.baselineZ - COURT.fenceMargin,
   maxZ: COURT.topZ + COURT.fenceMargin,
 };

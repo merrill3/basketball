@@ -1,5 +1,5 @@
 import { BALL, BLOCK, CROSSOVER, DRIBBLE, EURO, FINISH, HOOP, MOVE, POST, REVERSE, SHOT, SIM, SPIN, STEAL, STEP_BACK } from '../config.ts';
-import { FENCE, RIM_CENTER } from './court.ts';
+import { FEET_X, FENCE, RIM_CENTER } from './court.ts';
 import { beginBounce, onLegs, flourishHeight, flourishPhase, flourishRise, flourishSide, flourishTime } from './flair.ts';
 import { isHandMove, speedOf } from './movement.ts';
 import type { BallState, BounceLeft, Cross, Form, PlayerState, ShotAttempt } from './types.ts';
@@ -326,7 +326,7 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
   strayFrom(ball, p, target, dt);
   set(
     ball.pos,
-    clamp(p.pos.x + target.x, -FENCE.x + BALL.radius, FENCE.x - BALL.radius),
+    clamp(p.pos.x + target.x, -FEET_X + BALL.radius, FEET_X - BALL.radius),
     Math.max(BALL.radius, p.pos.y + target.y),
     clamp(p.pos.z + target.z, FENCE.minZ + BALL.radius, FENCE.maxZ - BALL.radius),
   );

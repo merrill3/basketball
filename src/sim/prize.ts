@@ -1,6 +1,6 @@
 import { BALL, PRIZE, RULES, SIM } from '../config.ts';
 import type { PrizeKind } from '../config.ts';
-import { FENCE } from './court.ts';
+import { FEET_X } from './court.ts';
 import type { BallState, PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { lerp, rightX, rightZ, smooth, yawOf } from './vec.ts';
 
@@ -137,7 +137,7 @@ export function placeBall(prize: Prize, ball: BallState, p: PlayerState, dt: num
   const ahead = lerp(from[2], place[2], k);
   const up = falls ? Math.max(BALL.radius, from[1] - 0.5 * SIM.gravity * t * t) : lerp(from[1], place[1], k);
   const { pos, vel } = ball;
-  const x = clampTo(FENCE.x, p.pos.x + right * rightX(p.facing) + ahead * rightZ(p.facing));
+  const x = clampTo(FEET_X, p.pos.x + right * rightX(p.facing) + ahead * rightZ(p.facing));
   const z = p.pos.z + right * rightZ(p.facing) - ahead * rightX(p.facing);
   vel.x = (x - pos.x) / dt;
   vel.y = (p.pos.y + up - pos.y) / dt;
