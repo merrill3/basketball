@@ -18,6 +18,7 @@ import {
   JUMP,
   MOVE,
   POST,
+  PRIZE,
   REBOUND,
   REVERSE,
   ROUND,
@@ -31,9 +32,12 @@ import {
   STEP_BACK,
   TRICKS,
 } from '../config.ts';
+import type { PrizeKind } from '../config.ts';
 import { createBall, hitBody, stepLooseBall } from './ball.ts';
 import type { Body } from './body.ts';
 import { girth, shoveOf, USUAL_BODY } from './body.ts';
+import { createPrize, facingFor, goTo, leaves, placeBall, steerLap, stepKicked } from './prize.ts';
+import type { Prize } from './prize.ts';
 import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import {
   beginCarry,
@@ -56,6 +60,7 @@ import {
   isBehindBoard,
   isDribbling,
   isShielded,
+  pickUp,
   putInHands,
   slamPoint,
   keepsHand,
@@ -187,6 +192,8 @@ export interface GameOptions {
    * given the tries so far. It must be inside the lines and at least 4 m from the hoop.
    */
   round?: { tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
+  /** What each does with the ball after a win, in some of the games. Without it they leave it where it is. */
+  prizes?: readonly [PrizeKind, PrizeKind];
   /** Hold both players on their marks until `begin` is called, for a title screen. */
   waitForStart?: boolean;
 }
@@ -199,6 +206,8 @@ export class Game {
   readonly rng: Rng;
   /** Decides how the two play with the ball, and nothing else. */
   private readonly whims: Rng;
+  /** What the winner is doing with the ball. Null while the game is on, and for whoever celebrates without it. */
+  prize: Prize | null = null;
   readonly players: [PlayerState, PlayerState] = [createPlayer(0), createPlayer(1)];
   readonly ball: BallState;
   readonly score: [number, number] = [0, 0];
@@ -262,7 +271,10 @@ export class Game {
     this.firstBall = this.offense = options.firstBall ?? 0;
     this.nextOffense = this.offense;
     this.ball = createBall(this.offense);
-    for (const p of this.players) p.handle = options.handles?.[p.id] ?? 'calm';
+    for (const p of this.players) {
+      p.handle = options.handles?.[p.id] ?? 'calm';
+      p.prize = options.prizes?.[p.id] ?? null;
+    }
     this.startCheck(this.offense);
     for (const p of this.players) {
       const mark = this.markFor(p.id);
@@ -388,6 +400,8 @@ export class Game {
 
   /** After the game the winner walks to the middle, where the hoop does not hide their block. After a round both leave the row. */
   private leaveCourt(p: PlayerState): PlayerInput {
+    const { prize } = this;
+    if (prize?.by === p.id) return this.goForPrize(prize, p);
     const won = p.id === this.winner;
     const spots = won ? [0, 1.7] : [-5.2, 5.2];
     const to = this.round ? this.markFor(p.id) : { x: spots[p.id], z: won ? 4.6 : 2.2 };
@@ -493,10 +507,97 @@ export class Game {
       this.phase = 'over';
       this.phaseTime = 0;
       this.events.push({ type: 'over', winner: this.winner });
-      this.letGo(this.winner);
+      this.pickPrize(this.winner);
       return;
     }
     this.startCheck(this.nextOffense);
+  }
+
+  /** Heads or tails: celebrate as they are, or with the ball. Whoever has it already gets rid of it for the first one. */
+  private pickPrize(winner: PlayerId): void {
+    const kind = this.players[winner].prize;
+    const has = this.ball.owner === winner && !this.players[winner].shot;
+    if (kind && this.whims.next() < PRIZE.share) {
+      this.prize = createPrize(winner, kind, has);
+      if (has) this.setSpot(this.prize, this.players[winner]);
+    }
+    if (!this.prize || !has) this.letGo(winner);
+  }
+
+  /** Not at the fence and not under the hoop: near the middle, where everybody sees it. */
+  private setSpot(prize: Prize, p: PlayerState): void {
+    prize.spot.x = clamp(p.pos.x, prize.kind === 'punt' ? PRIZE.punt.leastX : -PRIZE.spotX, PRIZE.spotX);
+    prize.spot.z = clamp(p.pos.z, PRIZE.spotZ[0], PRIZE.spotZ[1]);
+  }
+
+  /** Right where they are. */
+  private setSpotHere(prize: Prize, p: PlayerState): void {
+    prize.spot.x = p.pos.x;
+    prize.spot.z = p.pos.z;
+  }
+
+  /** Has brought the ball to where it is going to happen, and has it in the hand and not on the ground. */
+  private nearSpot(p: PlayerState, near = 0.7): boolean {
+    const { prize } = this;
+    return prize?.by === p.id && (prize.stage === 'show' || (prize.stage === 'bring' && Math.hypot(p.pos.x - prize.spot.x, p.pos.z - prize.spot.z) < near && exposure(p) < 0.2));
+  }
+
+  /** The way to the ball, back with it, and whatever steps their thing needs. */
+  private goForPrize(prize: Prize, p: PlayerState): PlayerInput {
+    const { ball, walk } = this;
+    walk.moveX = walk.moveZ = 0;
+    prize.time += STEP;
+    if (prize.stage === 'show') {
+      if (prize.kind === 'wheel') steerLap(prize, p, topSpeed(p, true), walk);
+      return walk;
+    }
+    if (prize.stage === 'done') return walk;
+    const fetches = prize.stage === 'fetch';
+    if (!fetches && prize.time < PRIZE.picks) return walk;
+    // To where a rolling ball is going to be.
+    const x = fetches ? ball.pos.x + ball.vel.x * 0.25 : prize.spot.x;
+    const z = fetches ? ball.pos.z + ball.vel.z * 0.25 : prize.spot.z;
+    const gap = Math.hypot(x - p.pos.x, z - p.pos.z);
+    const free = p.action === 'free' && !p.airborne;
+    if (fetches) {
+      if (free && !ball.inNet && ball.owner === null && ball.pos.y < PRIZE.height && flatDistance(p.pos, ball.pos) < PRIZE.reach) {
+        ball.owner = p.id;
+        ball.shot = null;
+        set(ball.spin, 0, 0, 0);
+        p.holding = true;
+        pickUp(ball, p, 0.45);
+        goTo(prize, 'bring', ball, p);
+        this.setSpot(prize, p);
+      } else if (prize.time > PRIZE.patience) prize.stage = 'done';
+    } else if (free && p.holding && gap < 0.3 && speedOf(p) < 0.35 && prize.time > 0.5 && ball.carryTime >= ball.carryLength) {
+      this.setSpotHere(prize, p);
+      goTo(prize, 'show', ball, p);
+      return walk;
+    }
+    // Somebody is in the way: then right here.
+    if (!fetches && prize.time > PRIZE.patience) this.setSpotHere(prize, p);
+    const stop = fetches ? 0.3 : 0.12;
+    const pace = gap < stop ? 0 : Math.min(fetches || gap > PRIZE.far ? PRIZE.hurry : PRIZE.back, gap * 0.5) / gap;
+    walk.moveX = (x - p.pos.x) * pace;
+    walk.moveZ = (z - p.pos.z) * pace;
+    return walk;
+  }
+
+  /** The ball while a winner shows what they do with it. */
+  private showPrize(prize: Prize, p: PlayerState): void {
+    const { ball } = this;
+    placeBall(prize, ball, p, STEP);
+    const gone = leaves(prize);
+    if (!gone) return;
+    set(ball.vel, gone[0], gone[1], gone[2]);
+    ball.owner = null;
+    ball.freeTime = 0;
+    p.holding = false;
+    prize.stage = 'done';
+    if (prize.kind !== 'punt') return;
+    prize.kicked = true;
+    set(ball.spin, 9, 0, 0);
+    this.events.push({ type: 'bounce', surface: 'floor', speed: 7, x: ball.pos.x, y: ball.pos.y, z: ball.pos.z });
   }
 
   /** Nobody dribbles through their own celebration: the winner throws the ball up, the loser drops it. */
@@ -561,6 +662,7 @@ export class Game {
     const stands = p.action === 'free' && speedOf(p) < SHOULDER.setSpeed && Math.hypot(input.moveX, input.moveZ) < 0.2;
     p.setFor = stands ? p.setFor + STEP : 0;
     p.touched = Math.max(0, p.touched - STEP);
+    const kept = p.holding;
     if (this.phase === 'dead') {
       // The whistle: the ball is picked up as soon as the bounce brings it back to the hand.
       if (hasBall && isDribbling(p) && exposure(p) < 0.2) p.holding = true;
@@ -568,6 +670,7 @@ export class Game {
       const steps = Math.hypot(input.moveX, input.moveZ) > 0.2;
       p.holding = this.phase === 'live' && !steps && this.phaseTime < RULES.checkHold;
     }
+    if (this.phase === 'over') p.holding = hasBall && (this.nearSpot(p) || (kept && this.prize !== null && (this.prize.stage !== 'bring' || this.prize.time < PRIZE.firm || this.nearSpot(p, 1.6))));
     const threat = hasBall ? this.threatTo(p) : 0;
     // A bounce that a move has caught on its way stays where it is, beside the hip.
     const shows = p.holding || (p.action !== 'free' && p.action !== 'shoulder' && !comesBack(p));
@@ -621,7 +724,7 @@ export class Game {
         turnBack(p, this.players[other(p.id)], input, hasBall && !p.holding && this.phase === 'live' && !this.needsClear, STEP);
         steer(p, this.runsOut(p, input), hasBall, STEP);
         this.faceNaturally(p, hasBall);
-        if (hasBall) this.switchHandNaturally(p);
+        if (hasBall && !this.prize) this.switchHandNaturally(p);
         this.lean(p, hasBall);
         this.sayMove(p, hasBall ? this.pickMove(p, input) : 'cross');
         this.sayFinish(p, hasBall ? this.pickFinish(p, input) : 'layup');
@@ -821,6 +924,10 @@ export class Game {
   }
 
   private faceNaturally(p: PlayerState, hasBall: boolean): void {
+    if (this.prize?.by === p.id) {
+      turnToward(p, facingFor(this.prize, p, this.ball), STEP, false, 5);
+      return;
+    }
     const foe = this.players[other(p.id)];
     if (hasBall) {
       const look = this.lookOf(p);
@@ -2156,11 +2263,19 @@ export class Game {
     const { ball } = this;
     if (ball.owner !== null) {
       const p = this.players[ball.owner];
+      if (this.prize?.stage === 'show') {
+        this.showPrize(this.prize, p);
+        return;
+      }
       this.carry(p);
       this.tryBlock();
       return;
     }
     ball.freeTime += STEP;
+    if (this.prize?.kicked) {
+      stepKicked(ball, STEP);
+      return;
+    }
     stepLooseBall(ball, STEP, this.listener);
     this.unstick();
     if (this.phase !== 'live') {

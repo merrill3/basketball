@@ -373,6 +373,13 @@ are in [`src/config.ts`](src/config.ts).
   needs both feet. After the last basket the winner does one after the other for as
   long as the results are on screen; on an upright phone the camera turns a little further to them, so wide
   arms fit in. All of them are in `motion/shows.ts`, and who does which in `style.ts`.
+- Half of the wins are celebrated with the ball. The winner fetches it, dribbles it back near the middle, and then: Zlata hugs
+  it and turns away from you, Marko puts a foot on it, Vasyl sits down on it, Halyna drives a lap with it as a steering wheel,
+  Ihor kicks it over the fence, Ostap holds it up in one hand, and you, Tymko and Lesia throw it up. Who does what is in
+  `PRIZES`. The practice bot throws it up as well.
+- The ball is really fetched, carried and kicked by the rules' side of the game, not only drawn, so it never jumps from the
+  corner into somebody's hands. It has its own dice, so no score and no shot depends on it.
+- While somebody celebrates with the ball the camera after the game stands farther back, so the feet and the ball are in the picture.
 - You, Tymko, Lesia and Ostap each run, rest, stop and celebrate in their own way. This is
   only drawn. The numbers behind all four bodies are the same.
 - Between plays the ball handler dribbles to the mark and picks the ball up there.

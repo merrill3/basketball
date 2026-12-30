@@ -1,4 +1,4 @@
-import type { Flourish, HandleName } from '../config.ts';
+import type { Flourish, HandleName, PrizeKind } from '../config.ts';
 import type { Body } from './body.ts';
 import type { Vec3 } from './vec.ts';
 
@@ -154,6 +154,8 @@ export interface PlayerState {
   crosses: number;
   /** Plays with the ball like this. */
   handle: HandleName;
+  /** What they do with the ball after a win. */
+  prize: PrizeKind | null;
   /** How tall and strong they are, and how fast, high and far that takes them. */
   body: Body;
   /** What this bounce is, if it is more than a bounce, for how many seconds it has been on its way, and what the next one is going to be. */

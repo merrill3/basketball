@@ -4,6 +4,7 @@ import { acrossAxis } from '../sim/first-step.ts';
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling, sitting } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
+import type { Prize } from '../sim/prize.ts';
 import type { GameRules } from '../sim/rules.ts';
 import { STREET_RULES } from '../sim/rules.ts';
 import type { Action, Cross, Finish, Flourish, Form, HandMove, Phase, PlayerId, Round, ShotFlight, ShotKind } from '../sim/types.ts';
@@ -138,6 +139,8 @@ export interface GameView {
   round: Round | null;
   score: [number, number];
   winner: PlayerId | null;
+  /** What the winner is doing with the ball. */
+  prize: Prize | null;
 }
 
 /** A foot of a moving player that has just come down. Seen by the figures, heard by the shoes. */
@@ -234,6 +237,7 @@ const blankView = (): GameView => ({
   round: null,
   score: [0, 0],
   winner: null,
+  prize: null,
 });
 
 /**
@@ -278,6 +282,7 @@ export class ViewBuffer {
     v.score[0] = game.score[0];
     v.score[1] = game.score[1];
     v.winner = game.winner;
+    v.prize = game.prize;
 
     const { ball } = game;
     const b = v.ball;
@@ -380,6 +385,7 @@ export class ViewBuffer {
     out.score[0] = b.score[0];
     out.score[1] = b.score[1];
     out.winner = b.winner;
+    out.prize = b.prize;
     Object.assign(out.ball, b.ball);
     out.ball.x = lerp(a.ball.x, b.ball.x, t);
     out.ball.y = lerp(a.ball.y, b.ball.y, t);

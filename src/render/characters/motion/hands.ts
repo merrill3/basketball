@@ -10,6 +10,7 @@ import { GRIPS, Hold, square } from './grips.ts';
 import type { Moment } from './moment.ts';
 import type { Pose } from './pose.ts';
 import { A, P, armAt } from './pose.ts';
+import { gripFor, handAt, showOf } from './prize.ts';
 import { Spring } from './spring.ts';
 import type { Stride } from './stride.ts';
 import type { Style } from './style.ts';
@@ -366,6 +367,9 @@ export class Hands {
     if (me.hasBall && me.dribbling) toBall.y += this.above(m);
     const far = toBall.length();
 
+    const prize = showOf(m);
+    if (prize) return handAt(prize, main);
+
     // The one without the ball looks for the ground.
     if (me.sits > SIT.from && !main) return 'floor';
     if (me.hasBall) {
@@ -544,6 +548,11 @@ export class Hands {
     const main = me.ballHand === s;
     const t = me.shotProgress;
     const mix = (a: Grip, b: Grip, share: number): void => hold.mix(a, b, share, s);
+    const prize = showOf(m);
+    if (prize) {
+      gripFor(prize, side, hold);
+      return;
+    }
     if (me.shotKind && !main && me.shotForm === 'behind') mix(GRIPS.hold, GRIPS.dunkBack, smooth((t - 0.4) / 0.4));
     else if (me.shotKind && !main) mix(GRIPS.hold, GRIPS.guide, smooth(t / 0.4));
     else if (me.shotKind === 'jumper') mix(GRIPS.shotLow, GRIPS.shotHigh, smooth((t - 0.1) / 0.4));

@@ -149,21 +149,28 @@ export class CameraRig {
   private results(view: GameView): void {
     const s = CAMERA.results;
     const winner = view.players[view.winner ?? 0];
+    // Not through the fence after somebody who fetches the ball, and not around in circles with somebody on a lap.
+    const { prize } = view;
+    const distance = prize ? s.withBall.distance : s.distance;
+    const tilt = prize ? lerp(s.withBall.tilt, s.withBall.tallTilt, this.tall) : s.tilt;
+    const at = prize?.stage === 'show' ? prize.spot : winner;
+    const x = prize ? clamp(at.x, -s.within[0], s.within[0]) : at.x;
+    const z = prize ? clamp(at.z, s.within[1], s.within[2]) : at.z;
     // Angles along the ground: 0 looks toward the hoop, positive turns right.
-    const block = Math.atan2(winner.id === 0 ? -TOWER.x : TOWER.x, winner.z - TOWER.z);
+    const block = Math.atan2(winner.id === 0 ? -TOWER.x : TOWER.x, z - TOWER.z);
     const ahead = block - s.blockSide * DEG;
     const toWinner = ahead + s.winnerSide * DEG;
     this.stand(
-      winner.x - Math.sin(toWinner) * s.distance,
+      x - Math.sin(toWinner) * distance,
       s.height,
-      winner.z + Math.cos(toWinner) * s.distance,
+      z + Math.cos(toWinner) * distance,
       s.drift,
     );
     // From the same spot, turned a little further to the winner on an upright phone.
     const facing = ahead + (s.winnerSide - s.tallWinnerSide) * DEG * this.tall;
     look.copy(this.camera.position);
     look.x += Math.sin(facing);
-    look.y += Math.tan(s.tilt * DEG);
+    look.y += Math.tan(tilt * DEG);
     look.z -= Math.cos(facing);
     this.camera.lookAt(look);
     this.camera.fov = this.lens(s.fov, s.sideFov);
