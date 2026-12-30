@@ -139,6 +139,7 @@ Straight at the hoop stays a layup, and a dunk goes before all of them. Let go a
 
 After a good play everyone celebrates in their own way: short during a game, longer after a win. It is
 only for show. You keep full control, and it stops the moment play goes on.
+After a win it is heads or tails: they celebrate as they are, or they go and get the ball first and do their own thing with it.
 The opponents do all three as well.
 
 **Rebounds:** when a shot comes off the ring, a circle on the court closes in on the spot

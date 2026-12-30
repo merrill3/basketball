@@ -28,6 +28,7 @@ export function createPlayer(id: PlayerId): PlayerState {
     cross: 'front',
     crosses: 0,
     handle: 'calm',
+    prize: null,
     body: USUAL_BODY,
     flourish: null,
     flourishFor: 0,

@@ -7,6 +7,7 @@ import { STANCES } from './stances.ts';
 import { stanceOf } from './shows.ts';
 import type { Show } from './shows.ts';
 import type { Style } from './style.ts';
+import { PRIZE_SHOWS, carryAlong, prizeOf, showOf } from './prize.ts';
 
 /** Seconds between a play and the reaction, how fast it comes, and how it goes: at its end, and when play goes on. */
 const DELAY = 0.12;
@@ -96,6 +97,17 @@ export class Mood {
     // Whoever still hangs on the ring has no hands for it.
     if (me.airborne && !this.won) this.time = 0;
     else this.time += dt;
+    const prize = prizeOf(m);
+    const busy = showOf(m);
+    if (busy) {
+      const own = PRIZE_SHOWS[busy.kind];
+      if (this.show !== own && busy.stage === 'show') {
+        this.begin(own);
+        this.round = -1;
+      }
+      if (this.show === own) this.time = busy.time + DELAY;
+    } else if (prize && prize.stage !== 'done') this.show = null;
+    else if (prize && !this.show) this.begin(this.style.won[0]);
     this.goOn(me.speed);
 
     const { show } = this;
@@ -114,7 +126,8 @@ export class Mood {
     const spin = this.share > 0 ? show?.spin : undefined;
     this.spin = spin ? spin.turns * Math.PI * 2 * smooth((t - spin.from) / (spin.to - spin.from)) : 0;
     // On the way back they face it anyway.
-    this.turned = this.won || (show?.turns === true && this.share > 0.2 && view.phase === 'dead' && me.speed < 1.5);
+    // With the ball the game itself turns them.
+    this.turned = (this.won && !prize) || (show?.turns === true && this.share > 0.2 && view.phase === 'dead' && me.speed < 1.5);
   }
 
   /** Changes a standing or walking pose. Returns false when there is nothing to show. */
@@ -127,6 +140,8 @@ export class Mood {
     if (this.share <= 0 || !this.show) return false;
     stanceOf(this.show, Math.max(0, this.time - DELAY), this.pose);
     if (this.show.near) blend(this.pose, this.show.near[1], 1 - this.room);
+    const busy = showOf(m);
+    if (busy) carryAlong(busy, me.ballHand > 0 ? 1 : 0, this.pose);
     blend(pose, this.pose, this.share);
     return true;
   }
