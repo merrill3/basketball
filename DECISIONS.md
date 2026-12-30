@@ -57,9 +57,9 @@ are in [`src/config.ts`](src/config.ts).
 - After a jump shot the shooter watches the ball for 0.4 s before chasing it.
 - Shooters cannot catch their own shot unless it has hit something.
 - A ball from behind the board cannot go through it.
-- A shot let go 0.09 s off the top of the jump goes in about twice as often as before, for both players: 38 instead of 16 of
-  100 from 4.5 m, late and unguarded. A perfect one is worth what it was, and still far more. Before, a thumb that was
-  almost right felt the same as one that was wrong.
+- A shot let go 0.09 s off the top of the jump goes in 28 instead of 16 times in 100 from 4.5 m, late and unguarded, for
+  both players. Before, a thumb that was almost right felt the same as one that was wrong. A first try gave 38, and
+  that felt too easy, so this is halfway. A perfect one is worth what it was, and still a clear step above.
 
 ## Defense
 
