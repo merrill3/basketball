@@ -66,10 +66,6 @@ export const windowSpot = (at: Lookout, out: Vector3): Vector3 =>
     front - REVEAL,
   );
 
-/** On the outer edge of a block's front, at the top of its highest lit floor. `side` is -1 for yours. */
-export const scoreSpot = (side: 1 | -1, floors: number, out: Vector3): Vector3 =>
-  out.set(side * (TOWER.x + half), TOWER.base + Math.min(floors, TOWER.floors) * TOWER.floorHeight, front);
-
 /** Digits cut from straight strips, as if painted through a stencil. Each strip is left, bottom, right, top. */
 const DIGITS: Record<string, { wide: number; strips: [number, number, number, number][] }> = {
   '1': { wide: 0.38, strips: [[0.14, 0, 0.38, 1], [0, 0.72, 0.14, 0.9]] },

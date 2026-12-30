@@ -354,11 +354,12 @@ are in [`src/config.ts`](src/config.ts).
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
-- The scores stand at the two blocks, on top of the highest lit floor, and climb with it: how far it is to the eleventh
-  shows without reading. A number whose block is out of the picture waits at that edge. It gives way to signs and
-  buttons. Points past the eleventh floor light a lamp on the roof each, and the number counts on.
+- The scores stand still in the upper corners, without boxes, in the same chalk as the words on the court. For a
+  while they climbed the two blocks and moved with the camera, which was restless. The lit floors still show the
+  score as well. Points past the eleventh floor light a lamp on the roof each, and the number counts on.
 - The shot clock is small until its last four seconds. Your name and theirs only show until the first basket.
-- "Loose ball" is the one large sign. That you were blocked can be seen, but not always that the ball is still in play.
+- "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
+  seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered
   your own lit block, far from where you look. It lies on the side with more room, off the thumbs and never behind the
   fence. It is always the worn white of the court lines, under the same light and shadows, so that it belongs to the floor

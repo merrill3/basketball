@@ -184,15 +184,8 @@ kbd {
     animation: arrive 130ms ease-out backwards;
   }
 
-  .plate output:has(.old) span {
-    animation: rise 170ms ease-out;
-  }
-
-  .plate output span.old {
-    position: absolute;
-    inset: 0;
-    display: block;
-    animation: leave 170ms ease-out forwards;
+  .score canvas.new {
+    animation: written 320ms ease-out;
   }
 
   #clock.low span {
@@ -200,7 +193,6 @@ kbd {
   }
 
   #call,
-  #loose,
   #take-back {
     animation: unroll 110ms ease-out;
   }
@@ -212,17 +204,10 @@ kbd {
   }
 }
 
-@keyframes rise {
+@keyframes written {
   from {
-    transform: translateY(130%);
-  }
-}
-
-@keyframes leave {
-  to {
-    transform: translateY(-130%);
-    /* Below a status bar the plate is taller, and the old number would stay in sight. */
-    visibility: hidden;
+    opacity: 0;
+    transform: scale(1.18);
   }
 }
 

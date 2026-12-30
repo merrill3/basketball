@@ -2,7 +2,6 @@ import type { Level, PersonId, Rival } from '../config.ts';
 import { GAME_LENGTHS, LEVELS, SCORING } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
-import type { Stage } from '../render/stage.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameLength, GameRules, Scoring } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
@@ -263,11 +262,6 @@ export class Ui {
     pin(this.card, '--x', x);
     pin(this.card, '--y', y);
     document.body.dataset.ready = '';
-  }
-
-  /** After the picture is drawn, so that the numbers stay with their blocks. */
-  pinScores(view: GameView, stage: Pick<Stage, 'scoreOnScreen'>, dt: number): void {
-    this.hud.pinScores(view, stage, dt);
   }
 
   showGuarding(on: boolean): void {

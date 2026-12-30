@@ -19,15 +19,16 @@
     <script>document.body.dataset.controls = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';</script>
     <canvas id="court" aria-label="The basketball court"></canvas>
 
-    <!-- In-game display. The scores stand at the two blocks: see pinScores in src/ui/hud.ts -->
+    <!-- In-game display. -->
     <div id="hud" hidden>
-      <div id="room"></div>
-      <div class="plate mine">
-        <output id="my-score" class="big">0</output>
+      <div class="score mine">
+        <output id="my-score" class="unseen">0</output>
+        <canvas aria-hidden="true"></canvas>
         <span class="who">You</span>
       </div>
-      <div class="plate theirs">
-        <output id="foe-score" class="big">0</output>
+      <div class="score theirs">
+        <output id="foe-score" class="unseen">0</output>
+        <canvas aria-hidden="true"></canvas>
         <span class="who" id="foe-name">Lesia</span>
       </div>
 
@@ -44,7 +45,7 @@
           <strong id="call-what" class="big"></strong>
           <span id="call-then"></span>
         </div>
-        <strong id="loose" class="big" role="status" hidden>Loose ball</strong>
+        <strong id="loose" class="unseen" role="status" hidden>Loose ball</strong>
       </div>
 
       <!-- Thumbs, on phones and tablets: src/input/touch.ts -->

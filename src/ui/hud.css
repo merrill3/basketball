@@ -10,55 +10,49 @@
   pointer-events: none;
 }
 
-/* The part of the screen that no notch or home bar covers. */
-#room {
+/* Scores: in the upper corners, without a box, in the chalk of the court (see hud.ts). */
+.score {
   position: absolute;
-  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  top: calc(var(--safe-top) + 6 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
 }
 
-/* Scores: each at the outer wall of its own block, on top of the highest lit floor (see hud.ts). */
-.plate {
-  position: absolute;
-  top: 0;
-  left: 0;
-  padding: calc(9 * var(--u)) calc(13 * var(--u)) calc(6 * var(--u));
-  overflow: hidden;
-  text-align: center;
-  will-change: transform;
+.score.mine {
+  left: calc(var(--safe-left) + 6 * var(--u));
+  color: var(--you-light);
 }
 
-.plate.mine {
-  background: var(--you);
-  color: var(--umber);
+.score.theirs {
+  right: calc(var(--safe-right) + 6 * var(--u));
+  flex-direction: row-reverse;
+  color: #ffb79c;
 }
 
-.plate.theirs {
-  background: var(--foe);
-}
-
-.plate output {
-  position: relative;
+.score canvas {
   display: block;
-  font-size: calc(62 * var(--u));
+  width: auto;
+  height: calc(88 * var(--u));
+  /* Rubbed into the dark: the sky behind it can be as light as the chalk. */
+  filter: drop-shadow(0 0 calc(5 * var(--u)) rgb(43 33 28 / 85%)) drop-shadow(0 0 calc(12 * var(--u)) rgb(43 33 28 / 55%));
 }
 
-/* Boxes, so that they can move: see the counters in hud.ts. The motion in base.css brings the old number back. */
-:where(.plate output, #clock) span {
-  display: block;
-}
-
-:where(.plate output, #clock) .old {
-  display: none;
-}
-
-.plate .who {
-  display: block;
-  margin-top: calc(4 * var(--u));
+.score .who {
   font-weight: 600;
   line-height: 1.2;
+  text-shadow: 0 0 6px var(--umber);
 }
 
 #hud:not(.fresh) .who {
+  display: none;
+}
+
+#clock span {
+  display: block;
+}
+
+#clock .old {
   display: none;
 }
 
@@ -194,17 +188,6 @@
 
 #call-then:empty {
   display: none;
-}
-
-/* Nobody has the ball, and it can be picked up: the one sign that has to reach you while you look elsewhere. */
-#loose {
-  grid-area: 2 / 1 / 3 / 4;
-  justify-self: center;
-  padding: calc(13 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u));
-  background: var(--chalk);
-  color: var(--umber);
-  font-size: calc(46 * var(--u));
-  line-height: 1;
 }
 
 .track {

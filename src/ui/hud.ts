@@ -1,9 +1,10 @@
 import { STAMINA } from '../config.ts';
-import { FLOORS, floorsFor, isPractice } from '../sim/rules.ts';
-import type { GameEvent, Missed, PlayerId, ShotFlight } from '../sim/types.ts';
-import { clamp01 } from '../sim/vec.ts';
+import { Rng } from '../sim/rng.ts';
+import { isPractice } from '../sim/rules.ts';
+import type { GameEvent, Missed, ShotFlight } from '../sim/types.ts';
+import { loadLetters, writeInChalk } from '../render/court/chalk-letters.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
-import type { Stage } from '../render/stage.ts';
+import { LooseBall } from '../render/loose.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -67,57 +68,51 @@ class Counter {
   }
 }
 
-/** How fast a number climbs to a new floor, and moves out of the way of a sign, per second. */
-const CLIMB = 7;
-const YIELD = 12;
-/** So near to a sign, in pixels, a number begins to go below it. */
-const NEAR = 28;
-/** A ball that nobody has counts as loose below this height: above it, it is still on its way to the hoop. */
-const LOOSE_BELOW = 2.6;
-/** The sign stays at least this long, so that it never only flashes. */
-const LOOSE_TIME = 0.4;
+/** Pixels in the picture of a score. The page shows it smaller, which keeps the chalk soft. */
+const CHALK = { digit: 190, height: 220, letters: 230 };
 
-/** A score that stands at its block, as high as the block is lit. */
-class ScorePlate {
+/** A score, written in the same chalk as the words on the court. */
+class ChalkScore {
   private readonly el: HTMLElement;
-  private readonly player: PlayerId;
-  private floors = 0;
-  private lowered = 0;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly rng = new Rng(3);
+  private shown = NaN;
 
-  constructor(id: string, player: PlayerId) {
-    this.el = byId(id).parentElement!;
-    this.player = player;
+  constructor(id: string) {
+    this.el = byId(id);
+    this.canvas = this.el.parentElement!.querySelector('canvas')!;
+    this.canvas.height = CHALK.height;
+    void loadLetters().then(() => this.write());
   }
 
-  /** `signs` are the boxes it must not cover. Off the picture it waits at the edge, still as high as the block is lit. */
-  pin(view: GameView, stage: Pick<Stage, 'scoreOnScreen'>, signs: readonly DOMRect[], room: DOMRect, dt: number): void {
-    const width = this.el.offsetWidth;
-    const height = this.el.offsetHeight;
-    const goal = Math.min(FLOORS, floorsFor(view.score[this.player], view.rules));
-    this.floors += (goal - this.floors) * (1 - Math.exp(-CLIMB * dt));
-    const at = stage.scoreOnScreen(this.player, this.floors);
-    const mine = this.player === 0;
-    // Yours always stays left of theirs, also when both blocks are out of the picture on the same side.
-    const left = room.left + (mine ? 0 : width + NEAR);
-    const right = room.right - width - (mine ? width + NEAR : 0);
-    const x = Math.max(left, Math.min(right, mine ? at.x - width : at.x));
-    const y = Math.max(room.top, at.y - height);
-    let below = y;
-    for (const sign of signs) {
-      if (sign.width === 0 || y > sign.bottom) continue;
-      const gap = Math.max(sign.left - x - width, x - sign.right);
-      below = Math.max(below, y + (sign.bottom + 4 - y) * clamp01(1 - gap / NEAR));
-    }
-    this.lowered += (below - y - this.lowered) * (1 - Math.exp(-YIELD * dt));
-    this.el.style.transform = `translate(${x.toFixed(1)}px, ${(y + this.lowered).toFixed(1)}px)`;
+  set(value: number): void {
+    if (value === this.shown) return;
+    const first = Number.isNaN(this.shown);
+    this.shown = value;
+    // For those who listen instead of looking.
+    setText(this.el, String(value));
+    this.write();
+    if (first || value === 0) return;
+    this.canvas.classList.remove('new');
+    // Reading the size here makes the browser start the motion again.
+    void this.canvas.offsetWidth;
+    this.canvas.classList.add('new');
+  }
+
+  private write(): void {
+    if (Number.isNaN(this.shown)) return;
+    const text = String(this.shown);
+    this.canvas.width = CHALK.digit * text.length + 40;
+    const color = getComputedStyle(this.canvas).color;
+    writeInChalk(this.canvas.getContext('2d')!, text, CHALK.letters, CHALK.height * 0.87, color, this.rng);
   }
 }
 
 /** The in-game display: score, shot clock, stamina and short messages. */
 export class Hud {
   private readonly el = byId('hud');
-  private readonly myScore = new Counter('my-score');
-  private readonly foeScore = new Counter('foe-score');
+  private readonly myScore = new ChalkScore('my-score');
+  private readonly foeScore = new ChalkScore('foe-score');
   private readonly foeName = byId('foe-name');
   private readonly clock = new Counter('clock');
   private readonly clockBox = byId('clock');
@@ -130,11 +125,7 @@ export class Hud {
   private readonly callWhat = byId('call-what');
   private readonly callThen = byId('call-then');
   private readonly loose = byId('loose');
-  private readonly plates = [new ScorePlate('my-score', 0), new ScorePlate('foe-score', 1)];
-  /** What the scores must not cover. */
-  private readonly signs = ['stamina', 'pause', 'call', 'take-back', 'loose'].map(byId).concat(document.querySelector<HTMLElement>('.shot-clock')!);
-  private readonly room = byId('room');
-  private looseLeft = 0;
+  private readonly ball = new LooseBall();
   private readonly lastJump = new LastJump();
   /** What was missing when they went for a dunk. Said once it is in. */
   private dunkedBecause = '';
@@ -189,9 +180,8 @@ export class Hud {
 
     // The names are only needed until somebody has scored.
     this.el.classList.toggle('fresh', view.score[0] + view.score[1] === 0);
-    if (view.phase !== 'live' || view.ball.owner !== null) this.looseLeft = view.phase === 'live' ? this.looseLeft - dt : 0;
-    else if (view.upForGrabs && view.ball.y < LOOSE_BELOW) this.looseLeft = LOOSE_TIME;
-    const loose = this.looseLeft > 0;
+    // The word itself lies on the court. This one is for those who listen instead of looking.
+    const loose = this.ball.watch(view, dt);
     if (this.loose.hidden === loose) this.loose.hidden = !loose;
 
     const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
@@ -203,13 +193,6 @@ export class Hud {
       this.messageLeft -= dt;
       if (this.messageLeft <= 0) this.clearMessage();
     }
-  }
-
-  /** After the picture is drawn, so that the numbers stay with their blocks. */
-  pinScores(view: GameView, stage: Pick<Stage, 'scoreOnScreen'>, dt: number): void {
-    const signs = this.signs.map((sign) => sign.getBoundingClientRect());
-    const room = this.room.getBoundingClientRect();
-    for (const plate of this.plates) plate.pin(view, stage, signs, room, dt);
   }
 
   private react(e: GameEvent, view: GameView): void {
