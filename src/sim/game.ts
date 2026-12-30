@@ -1353,7 +1353,8 @@ export class Game {
 
   /** On the way to a dunk: the reach for the ring slows the flight, so that the body hangs there at the top. */
   private brakeAtRing(p: PlayerState, left: number): void {
-    const speed = speedOf(p);
+    // Somebody shoved in under the ring gets back out, even from a stand.
+    const speed = Math.max(speedOf(p), hoopDistance(p.pos) < FINISH.dunkGap ? 1 : 0);
     if (speed < 0.01) return;
     const to = finishSpot(p.pos, 'dunk', this.spot);
     const way = flatDistance(p.pos, to);
