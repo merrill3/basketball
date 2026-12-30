@@ -99,7 +99,7 @@ const SHOULDER: readonly (readonly [x: number, top: number, bottom: number, deep
 ];
 
 /** Fills what the arm leaves open: turns about half as far, so neither the armpit nor the top of the shoulder gapes. */
-function shoulder(sculpt: Sculpt, side: Side, { skin, limbs, sleeves }: Outfit): void {
+function shoulder(sculpt: Sculpt, side: Side, { skin, limbs, sleeves, narrow = 0 }: Outfit): void {
   const sleeve = sleeves[side];
   const paint = sleeve && sleeve.from < 0 ? sleeve.color : skin;
   const s = signOf(side);
@@ -108,10 +108,43 @@ function shoulder(sculpt: Sculpt, side: Side, { skin, limbs, sleeves }: Outfit):
     const bones: Skin = [[BONE.chest, chest], ...skinOf(side, { girdle, upperArm: 1 - chest - girdle })];
     return Array.from({ length: n }, (_, i) => {
       const a = (i / n) * Math.PI * 2;
-      return { x: s * x, y: (top + bottom) / 2 + (Math.cos(a) * (top - bottom)) / 2, z: JOINT.shoulder.z + Math.sin(a) * deep * limbs, skin: bones };
+      return { x: s * (x - Math.max(0, narrow - 0.004) * smooth((x - 0.12) / 0.05)), y: (top + bottom) / 2 + (Math.cos(a) * (top - bottom)) / 2, z: JOINT.shoulder.z + Math.sin(a) * deep * limbs, skin: bones };
     });
   });
   sculpt.skin(rings, rings.map(() => paint), { end: true, across: 1, every: 0.02, soft: 0.8 });
+}
+
+/** How far cloth stands off the body when it is held at the waist and at the collarbones and hangs in between. Cloth makes no sharp corner. */
+function bridge(body: Form, turn: number, waist: number): (y: number) => number {
+  const step = 0.012;
+  const skin = Array.from({ length: Math.round((1.52 - waist) / step) + 1 }, (_, i) => {
+    const y = waist + i * step;
+    const { x, z } = body.at(turn, y);
+    return { y, far: Math.hypot(x, z) };
+  });
+  const held: typeof skin = [];
+  for (const p of skin) {
+    for (; held.length > 1; held.pop()) {
+      const [a, b] = held.slice(-2);
+      if ((b.far - a.far) * (p.y - a.y) > (p.far - a.far) * (b.y - a.y)) break;
+    }
+    held.push(p);
+  }
+  const straight = skin.map(({ y }) => {
+    const k = Math.max(1, held.findIndex((p) => p.y >= y - 1e-9));
+    const [a, b] = [held[k - 1], held[k]];
+    return a.far + ((b.far - a.far) * (y - a.y)) / (b.y - a.y);
+  });
+  const off = skin.map(({ far }, i) => {
+    if (i === 0 || i === skin.length - 1) return 0;
+    const near = [-3, -2, -1, 0, 1, 2, 3].map((d) => straight[Math.min(skin.length - 1, Math.max(0, i + d))]);
+    return Math.max(-0.004, near.reduce((sum, v) => sum + v, 0) / near.length - far);
+  });
+  return (y) => {
+    const at = Math.min(skin.length - 1, Math.max(0, (y - waist) / step));
+    const i = Math.min(skin.length - 2, Math.floor(at));
+    return off[i] + (off[i + 1] - off[i]) * (at - i);
+  };
 }
 
 /** Falls from the chest to the waistband instead of clinging to every hollow, and bunches up a little above it. */
@@ -130,19 +163,21 @@ function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: 
     // On the slope of the shoulder a finger's width of trim is only a little height.
     return [turn, { top: to, trim: 0.015 - 0.009 * smooth((to - 1.59) / 0.035) }];
   }));
+  // Cloth does not follow the body back in below the chest: it hangs from there to the waistband. The same behind, over the small of the back.
+  const hangs = new Map(TURNS.map((turn) => [turn, bridge(body, turn, own.shorts.waist)]));
   /** `share` goes from the hem to the trim, and `up` from there to the edge. */
   const row = (share: number, off = 0, up = 0) => (turn: number): Corner => {
     const { top, trim: wide } = collar.get(turn)!;
     const y = low + (top - wide - low) * share + wide * up;
-    const front = Math.max(0, Math.cos(turn));
-    const hang = 0.009 * front * Math.exp(-(((y - 1.295) / 0.04) ** 2)) + 0.002 * Math.exp(-(((y - 1.2) / 0.06) ** 2));
+    const c = Math.cos(turn);
+    const hang = hangs.get(turn)!(y) * (c > 0 ? 0.55 * smooth((c - 0.1) / 0.45) : 0.4 * smooth((-c - 0.3) / 0.5));
     const bunch = 0.007 * Math.exp(-(((y - own.shorts.waist - 0.026) / 0.02) ** 2));
     const fold = sculpt.fine ? 0.0035 * Math.sin(turn * 7 + y * 26) * smooth((1.3 - y) / 0.12) + 0.0025 * Math.sin(Math.abs(turn) * 3 - y * 38) * smooth((1.36 - y) / 0.1) : 0;
     // The collar lies on the skin, and the hem inside the shorts.
     const near = smooth((1.02 - share) / 0.13) * smooth((y - own.shorts.waist + 0.004) / 0.018);
     return { ...body.at(turn, y, (y < own.shorts.waist ? 0.002 : 0.005) + (loose + hang + bunch + fold) * near + off), over: y < own.shorts.waist ? 0 : OVER.bra };
   };
-  const steps = sculpt.rough ? [0, 0.12, 0.3, 0.5, 0.65, 0.8, 0.9, 1] : [...levels(0, 0.84, 0.05), 0.88, 0.92, 0.96, 1];
+  const steps = sculpt.rough ? [0, 0.12, 0.3, 0.5, 0.65, 0.8, 0.9, 1] : [...levels(0, 0.84, 0.042), 0.88, 0.92, 0.96, 1];
   const panel = (column: number): number => {
     const turn = Math.abs(TURNS[column] + Math.PI / TURNS.length);
     return turn > 78 * DEGREE && turn < 105 * DEGREE ? dark : cloth;
@@ -150,7 +185,7 @@ function jersey(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: 
   const rows = [...steps.map((t) => row(t)), ...(sculpt.rough ? [] : [row(1, 0.002, 0.1), row(1, 0.0025, 0.55), row(1, 0.002, 1), row(1, -0.007, 0.8)])];
   sculpt.skin(rows.map((r) => TURNS.map(r)), rows.map((_, i) => (i < steps.length ? panel : i < rows.length - 1 ? trim : dark)), {
     across: 1, every: 1, soft: 0.7, hollows: 0.9,
-    tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - 1.325) / 0.03) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
+    tone: ({ x, y, z }) => 1 - 0.7 * own.shade * Math.exp(-(((y - 1.3) / 0.035) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
   });
 }
 
