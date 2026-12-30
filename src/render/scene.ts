@@ -268,6 +268,8 @@ export class Scene implements Stage {
     dim[0] = close(dim[0], ground);
     dim[1] = close(dim[1], lines);
     this.court.dim(dim[0], dim[1]);
+    // The sand beyond the fence is far paler than the court, so it has to give way more.
+    this.world.ground = dim[0] ** 2.5;
   }
 
   draw(camera: Camera = this.rig.camera): void {

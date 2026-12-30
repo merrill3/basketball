@@ -41,6 +41,8 @@ function partOf({ rules: { target, seconds }, score, clock, winner }: GameView):
   return seconds === null || clock === null ? 0 : MathUtils.clamp(1 - clock / seconds, 0, 1);
 }
 
+const paint = (name: string): MeshLambertMaterial => new MeshLambertMaterial({ vertexColors: true, flatShading: true, name });
+
 /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
 export class World {
   readonly group = new Group();
@@ -54,6 +56,7 @@ export class World {
   private readonly scoreboard: Scoreboard;
   private readonly homes: HomeLights;
   private readonly cat: Cat;
+  private readonly earth = paint('earth');
   private light: Daylight | null = null;
   /** The hour at the first throw, and how many pass until the last point. */
   readonly clock = { start: DAYLIGHT.start, hours: DAYLIGHT.hours };
@@ -76,8 +79,8 @@ export class World {
     this.viewpoints = yard.viewpoints;
     this.homes = new HomeLights(lamps, yard.homes, new Rng(55));
     this.cat = new Cat(yard.garages);
-    const paint = (name: string): MeshLambertMaterial => new MeshLambertMaterial({ vertexColors: true, flatShading: true, name });
-    const [earth, props] = [paint('earth'), paint('props')];
+    const { earth } = this;
+    const props = paint('props');
     lamps.material.name = 'walls';
     this.breeze.material.name = 'breeze';
     underTheSun(earth, 'ground');
@@ -121,6 +124,11 @@ export class World {
     // Clear of the foot and of the roof, or a stripe of light would stay.
     const line = shaded <= 0 ? base - 9 : base + shaded * floors * floorHeight + (shaded >= 1 ? 9 : 0);
     this.light?.set(hour, line, this.page);
+  }
+
+  /** How bright the ground outside the fence is, 1 as in the game. Words of a page can reach that far. */
+  set ground(share: number) {
+    this.earth.color.setScalar(share);
   }
 
   /** The middle of that neighbor's window, which the title screen labels. */
