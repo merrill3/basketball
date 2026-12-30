@@ -142,7 +142,7 @@ export class Hud {
         else if (e.caught > 0 && isPractice(view.rules)) this.announce('On the beat', 'It bites more once they move');
         break;
       case 'stumble':
-        if (e.cause === 'chair') this.announce('Nobody there', e.player === 0 ? '' : 'Go for the ball', e.player === 0 ? 'bad' : 'good');
+        if (e.cause === 'chair') this.announce('Nobody there', e.player === 0 ? '' : 'Go for the ball');
         break;
       case 'shoulder':
         if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '');
