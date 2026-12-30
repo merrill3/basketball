@@ -27,7 +27,7 @@ describe('levels', () => {
     for (const person of NEIGHBORS) {
       for (const level of LEVELS) {
         const tuning = tuningOf(person, level);
-        expect(tuning.reaction).toBeGreaterThan(0.17);
+        expect(tuning.reaction - tuning.shotEye).toBeGreaterThan(0.17);
         for (const key of Object.keys(LADDER.chances) as (keyof typeof LADDER.chances)[]) {
           expect(tuning[key], `${person} ${level} ${key}`).toBeGreaterThanOrEqual(0);
           expect(tuning[key], `${person} ${level} ${key}`).toBeLessThan(1);

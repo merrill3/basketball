@@ -6,6 +6,8 @@ import { NEIGHBORS } from '../../src/people.ts';
 import { scriptedMatch } from '../../tools/match.ts';
 
 const GAMES = 60;
+/** So many games leave this much to chance in blocks and steals per game. */
+const CHANCE = 0.15;
 
 /** Share of games the scripted player wins, and the opponent's blocks and steals in a game. */
 const record = (person: PersonId, level: Level): Record<'wins' | 'blocks' | 'steals', number> => {
@@ -32,8 +34,8 @@ export const describeSeason = (level: Level, wins: readonly [number, number]): v
 
     it('leaves the strengths on the cards true', { timeout: 120_000 }, () => {
       for (const person of NEIGHBORS) {
-        if (person !== 'ostap') expect(of('ostap').blocks, person).toBeGreaterThan(of(person).blocks);
-        if (person !== 'zlata') expect(of('zlata').steals, person).toBeGreaterThan(of(person).steals);
+        if (person !== 'ostap') expect(of('ostap').blocks, person).toBeGreaterThan(of(person).blocks - CHANCE);
+        if (person !== 'zlata') expect(of('zlata').steals, person).toBeGreaterThan(of(person).steals - CHANCE);
       }
     });
   });

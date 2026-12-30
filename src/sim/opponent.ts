@@ -166,6 +166,8 @@ export class Opponent {
   private crossoverHabit = 0;
   /** 0..1: how often the other player has only faked lately. */
   private fakeHabit = 0;
+  /** How sure it is, from 0 to 1, that its next dunk would end in your hand as well. */
+  private stuffed = 0;
 
   constructor(id: PlayerId, level: Rival | OpponentTuning, seed: number) {
     this.id = id;
@@ -228,6 +230,12 @@ export class Opponent {
         this.fakeHabit = Math.min(1, this.fakeHabit + 0.35);
       } else if (e.type === 'stumble' && e.player === this.id && e.cause === 'crossover') {
         this.crossoverHabit = Math.min(1, this.crossoverHabit + 0.4);
+      } else if (e.type === 'shot' && e.shot.kind === 'dunk') {
+        // Every dunk that gets away makes it bolder again. A block comes in the same moment or after this.
+        this.stuffed *= TACTICS.forgetsStuff;
+      } else if (e.type === 'block' && e.player !== this.id && game.ball.shot?.kind === 'dunk') {
+        this.stuffed = Math.min(1, this.stuffed + TACTICS.minds);
+        this.laysUp = this.prefersLayup();
       }
     }
   }
@@ -774,12 +782,18 @@ export class Opponent {
     this.out.shoot = true;
     this.pressUntil = this.clock + 0.3;
     this.seesBlocker = this.rng.chance(this.tuning.finishRead);
-    this.laysUp = this.rng.chance(this.tuning.layupShare);
+    this.laysUp = this.prefersLayup();
     if (this.shotOffset === null) {
       this.shotOffset = clamp(this.rng.gauss() * this.tuning.timingSpread, -0.28, 0.3);
     }
     this.plan = 'sizeUp';
     this.legEnds = 0;
+  }
+
+  /** Whoever had a dunk or two blocked lays the next ones up. */
+  private prefersLayup(): boolean {
+    const { layupShare, learning } = this.tuning;
+    return this.rng.chance(layupShare + (1 - layupShare) * this.stuffed * lerp(TACTICS.stubborn, 1, learning));
   }
 
   private holdShot(me: PlayerState): void {

@@ -163,7 +163,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | | Floor | Style | Good at | Can be beaten |
 | --- | --: | --- | --- | --- |
 | Tymko | 2 | Show-off | Fancy dunks, long arms, fake stops | Easy to push, goes for fakes |
-| Marko | 5 | High flyer | Dunks at 1.70 m, in many ways | Bites on fakes, short arms, seldom shoots well from outside |
+| Marko | 5 | High flyer | Dunks at 1.70 m, in many ways | Bites on fakes, short arms, and whoever waits at the hoop and jumps early blocks the dunk |
 | Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
 | Ostap | 11 | The wall | Blocks, rebounds, spins | Turns slowly, tires soon |
@@ -213,10 +213,10 @@ After a change to shooting, defense or the opponent, check the balance:
 
 ```sh
 npm run sim            # 100 games against everybody on every level, and the shot table
-npm run sim -- 1000    # more games, steadier numbers
+npm run sim -- 500     # more games, steadier numbers
 ```
 
-With the values as they are, `npm run sim` says:
+With the values as they are:
 
 | Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
 | --- | --: | --: | --: | --: | --: |
@@ -231,15 +231,15 @@ With the values as they are, `npm run sim` says:
 
 The arc is 6.75 m from the hoop.
 
-| Scripted player of fixed skill wins against | Easy | Medium | Hard |
+| Scripted player of fixed skill wins against (500 games per number) | Easy | Medium | Hard |
 | --- | --: | --: | --: |
-| Tymko | 94% | 73% | 46% |
-| Marko | 85% | 70% | 47% |
-| Lesia | 86% | 68% | 44% |
-| Zlata | 93% | 58% | 44% |
-| Ostap | 99% | 57% | 26% |
+| Tymko | 95% | 71% | 51% |
+| Marko | 93% | 71% | 55% |
+| Lesia | 90% | 67% | 45% |
+| Zlata | 93% | 69% | 43% |
+| Ostap | 97% | 59% | 25% |
 
-All 1500 games finished, in 2.4 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
+All 7500 games finished, in 2.4 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
 The opponent presses the same inputs as you, plays by the same rules and sees you only after
 its reaction time. Two things make one harder than another: how quickly they notice, decide and

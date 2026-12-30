@@ -231,6 +231,32 @@ describe('the opponent plays basketball', () => {
     expect(room(6, false)).toBeGreaterThan(fresh + 0.2);
   });
 
+  it('lays the ball up more often after a dunk was blocked', () => {
+    /** Share of dunks among the finishes at an open hoop, with or without a block before. */
+    const dunks = (blocked: boolean): number => {
+      let count = 0;
+      let all = 0;
+      for (let seed = 1; seed <= 60; seed++) {
+        const game = liveGame({ seed, offense: 1, me: [0, 10.5], foe: [0, 6.5], who: ['you', 'marko'] });
+        const marko = new Opponent(1, 'marko', seed);
+        if (blocked) {
+          game.ball.shot = flight(1, { kind: 'dunk' });
+          game.events.push({ type: 'block', player: 0, x: 0, y: 3, z: 0 });
+          marko.update(game);
+          game.ball.shot = null;
+        }
+        const shot = find(play(game, 4, () => ({}), (g) => marko.update(g), (_, s) => has(s, 'shot')), 'shot')?.shot;
+        if (shot?.kind !== 'dunk' && shot?.kind !== 'layup') continue;
+        all++;
+        if (shot.kind === 'dunk') count++;
+      }
+      expect(all).toBeGreaterThan(30);
+      return count / all;
+    };
+    expect(dunks(false)).toBeGreaterThan(0.75);
+    expect(dunks(true)).toBeLessThan(0.5);
+  });
+
   it('takes the ball back past the arc after winning it', () => {
     const game = liveGame({ offense: 0, me: [6, 9], foe: [0.5, 2] });
     const foe = new Opponent(1, 'lesia', 8);

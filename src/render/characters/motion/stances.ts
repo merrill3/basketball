@@ -693,7 +693,7 @@ export const STANCES = {
     chest: [0, -0.02, 0],
     nod: 0.1,
     feet: [0.11, 0.05, 0.2],
-    arms: { hand: [-0.06, 0.2, 0.04], elbow: [1, 0.35, 0.1], twist: 0, bend: 0.4, curl: 0.3 },
+    arms: { hand: [-0.08, 0.32, -0.03], elbow: [1, 0.35, 0.1], twist: 0, bend: 0.4, curl: 0.3 },
   }, stand),
 
   /** Lesia points straight at the hoop that did it. */

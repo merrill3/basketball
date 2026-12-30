@@ -1271,6 +1271,13 @@ export const TACTICS = {
   settles: 0.35,
   /** How long it goes at an opening after you miss a steal or lose your balance. */
   openingTime: 0.5,
+  /**
+   * A dunk that you blocked makes it this sure that the next one would be blocked, too, and each dunk after that leaves this share of it.
+   * Then it lays the ball up instead: always, if it learns fast, and this often at least.
+   */
+  minds: 1,
+  forgetsStuff: 0.75,
+  stubborn: 0.4,
   /** Shortest and longest wait at the top before its first step, so nobody can time a steal by the clock. */
   firstStep: [0.05, 0.95] as [number, number],
   /** Shortest and longest time it stands and watches after misreading a rebound. */
@@ -1363,7 +1370,7 @@ export const LADDER = {
     pathRead: [0.6, 0.82, 0.9],
   },
   /** An eye for somebody who goes up to shoot, in seconds. It is what Ostap lives from, so it hardly fades when they play easier. */
-  shotEye: { tymko: [0.05, 0, 0], marko: [0.05, 0, 0.02], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
+  shotEye: { tymko: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], ostap: [0.14, 0.035, 0] },
   /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;

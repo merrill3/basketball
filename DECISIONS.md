@@ -125,7 +125,7 @@ are in [`src/config.ts`](src/config.ts).
   stays looser on a driver, and is harder to fool with a second crossover. It jumps at
   a shot a moment after it sees it, as people do.
 - Opponents jump at shots they can reach on purpose. How many blocks that makes depends on who it is: Ostap about two a game
-  on Hard, more than one on Medium and one every other game on Easy, everybody else fewer. What beats a
+  on Hard, more than one on Medium and two in three games on Easy, everybody else fewer. What beats a
   shot blocker is a fake, so there is one: a tap on Shoot that ends before the take-off. A press
   that short used to be a hopeless shot.
 - Whoever goes up at a fake is committed: that jump cannot block the shot after it and bothers it less.
@@ -252,7 +252,8 @@ are in [`src/config.ts`](src/config.ts).
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.
 - Marko is 1.70 m and dunks. With their arms that takes a jump of about 1.3 m off a run and 0.9 m from a stand. That is the edge of what the best small
   dunkers do, so `spring` in `BUILDS` goes above 1 for them alone. The rest pays for it: short reach, not much endurance, and an
-  eagerness to jump that a fake punishes.
+  eagerness to jump that a fake punishes. Their dunks can be blocked by somebody who waits in front of the hoop and jumps early.
+  After such a block Marko, like everybody who dunks, lays the next ones up more often.
 - The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
   you picked, on a line to their window. Your own size stands on the card, to compare.
 
