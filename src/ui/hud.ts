@@ -1,5 +1,5 @@
 import { isPractice } from '../sim/rules.ts';
-import type { GameEvent, Missed, ShotFlight } from '../sim/types.ts';
+import type { GameEvent, Missed, Part, ShotFlight } from '../sim/types.ts';
 import { clockText, secondsLeft } from '../render/clocks.ts';
 import { BEHIND, LastJump, missingFrom } from '../render/guard.ts';
 import { LooseBall } from '../render/loose.ts';
@@ -75,11 +75,12 @@ export class Hud {
   }
 
   /** Clears everything a finished game left behind. */
-  newGame(opponent: string, practice: boolean, circle: boolean): void {
+  newGame(opponent: string, practice: boolean, circle: boolean, part: Part | null): void {
     setText(this.foeName, opponent);
     this.clearMessage();
     this.called = null;
-    if (!practice) this.hint = null;
+    // In Defense the hints lie at the shooter's feet, each when it is time for it.
+    if (!practice || part === 'defense') this.hint = null;
     else if (circle) this.hint = ['Let go at the top', 'Let go of the shot when the circle meets your ring'];
     else this.hint = ['Cross when it lights up', 'Press Cross when it lights up'];
   }

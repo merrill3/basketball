@@ -275,7 +275,7 @@ export class Ui {
   newGame(rival: Rival, circle: boolean, drill: Drill | null): void {
     document.body.toggleAttribute('data-practice', rival === 'bot' && !drill);
     document.body.toggleAttribute('data-drill', drill !== null);
-    this.hud.newGame(nameOf(rival), rival === 'bot', circle);
+    this.hud.newGame(nameOf(rival), rival === 'bot', circle, drill);
   }
 
   /** The middle of a touch button on the page. */
