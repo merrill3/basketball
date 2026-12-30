@@ -10,7 +10,7 @@ export const PALETTE = {
 
   // Court
   court: 0x54807b,
-  key: 0x3b6764,
+  key: 0x305654,
   apron: 0x8b857b,
   lines: 0xfbf5e8,
   lineWear: 0xe0d8c4,
@@ -33,7 +33,7 @@ export const PALETTE = {
   brick: 0x8a4a35,
 
   // Yard
-  asphalt: 0x6b6a6d,
+  asphalt: 0x545358,
   dirt: 0xb7a484,
   grass: 0x7b8449,
   leaf: 0x73843f,
