@@ -64,6 +64,9 @@ One step at a time, with a version to play after each.
   characters session to remove: the figures in `src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title
   part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
 
+- The phone still remembers the old "scoring" value, which nobody reads any more (look and interface, with the
+  settings). On a neighbor's page Ihor's raised hands may touch the top edge.
+
 ## Seen in real games and still open
 
 - After a missed steal the body stands still for about 0.7 s, which can feel like a frozen game.
