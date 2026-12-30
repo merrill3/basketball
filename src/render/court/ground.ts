@@ -26,6 +26,7 @@ import {
   FRAGMENT_HEAD,
   FRAGMENT_LIGHT,
   FRAGMENT_SHADE,
+  RING,
   RING_HALF,
   STRAIGHT_UNTIL,
   VERTEX_BODY,
@@ -63,6 +64,9 @@ const HANDS = 1.6;
 const LANDING = [0.24, 0.85];
 /** On defense the ring gets this thick, in meters, the moment your feet are set and a shoulder cannot move you. */
 const SET_HALF = 0.052;
+/** In practice a circle closes in on that ring while you go up, by this many meters over the whole jump, and is never smaller than this. */
+const CLOSES = 1.2;
+const SMALLEST = 0.14;
 const ACT_NOW = new Color(PALETTE.lines);
 
 const TEAM = [new Color(PALETTE.you), new Color(PALETTE.foe)];
@@ -85,12 +89,14 @@ export class Ground {
     stamina: { value: spotless() },
     ringHalf: { value: RING_HALF },
     staminaColor: { value: new Color() },
-    landing: { value: spotless() },
+    circles: { value: [spotless(), spotless()] },
     gasping: { value: 0 },
     covering: { value: 0 },
     takeBackColor: { value: new Color() },
     takeBack: { value: new Vector4(0, 0, 0, 0) },
   };
+  /** How clearly the circle for the timing of your shot shows: 0 not at all. */
+  timingHelp = 0;
   private clock = 0;
   private flashFrom = 0;
 
@@ -118,11 +124,12 @@ export class Ground {
     this.showStamina(view, dt);
     this.showTakeBack(view, events, dt);
     this.showLanding(view, dt);
+    this.showTiming(view, dt);
   }
 
   /** Off the ring, a chalk circle closes in on the spot where the ball comes down to your hands. */
   private showLanding(view: GameView, dt: number): void {
-    const mark = this.uniforms.landing.value;
+    const mark = this.uniforms.circles.value[0];
     const { ball } = view;
     const falls = view.upForGrabs && hasHit(ball.shot) ? fallTime(ball.y - HANDS, ball.vy) : 0;
     const shows = falls > 0.06;
@@ -133,6 +140,20 @@ export class Ground {
     }
     mark.w = ease(mark.w, shows ? 1 : 0, shows ? 0.03 : 0.12, dt);
     if (mark.w < 0.01) mark.w = 0;
+  }
+
+  /** It meets the ring under you at the top of the jump. Once the ball is gone it holds still: outside the ring was early, inside was late. */
+  private showTiming(view: GameView, dt: number): void {
+    const circle = this.uniforms.circles.value[1];
+    const you = view.players[0];
+    const goesUp = this.timingHelp > 0 && you.hasBall && you.shotKind !== null && you.shotKind !== 'dunk' && !you.released && you.shotProgress > 0;
+    if (goesUp) {
+      circle.x = you.x;
+      circle.y = you.z;
+      circle.z = Math.max(SMALLEST, RING + CLOSES * (1 - you.shotProgress));
+    }
+    circle.w = ease(circle.w, goesUp ? this.timingHelp : 0, goesUp ? 0.03 : 0.25, dt);
+    if (circle.w < 0.01) circle.w = 0;
   }
 
   private shade(view: GameView): void {

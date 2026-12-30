@@ -861,8 +861,8 @@ export class Game {
   }
 
   private startGather(p: PlayerState): void {
-    // With the hands up the knees are bent already.
-    this.setAction(p, 'gather', JUMP.gather * lerp(1, HANDS_UP.bend, p.hands));
+    // With the hands high the knees are loaded for a jump already. Low and wide they are set for a slide.
+    this.setAction(p, 'gather', JUMP.gather * lerp(1, HANDS_UP.bend, p.hands * p.high));
     p.shot = null;
     const foe = this.players[other(p.id)];
     const since = foe.action === 'shoot' && foe.shot ? foe.shot.steps + foe.shot.bend + foe.actionTime : foe.actionTime;

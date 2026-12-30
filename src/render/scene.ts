@@ -4,6 +4,7 @@ import type { PersonId, Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { CameraRig } from './camera.ts';
 import { Character } from './characters/character.ts';
+import { Chalk } from './court/chalk.ts';
 import { Court } from './court/court.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
@@ -22,6 +23,7 @@ export class Scene implements Stage {
 
   private readonly world = new World();
   private readonly court = new Court();
+  private readonly chalk = new Chalk();
   private readonly crowd = new Crowd(this.world.viewpoints);
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Rival, Character>();
@@ -56,6 +58,7 @@ export class Scene implements Stage {
       this.world.group,
       this.crowd.group,
       this.court.group,
+      this.chalk.mesh,
       this.you.group,
       this.foe.group,
     );
@@ -120,6 +123,10 @@ export class Scene implements Stage {
     this.renderer.setSize(this.width, this.height, false);
   }
 
+  showTimingHelp(strength: number): void {
+    this.court.timingHelp = strength;
+  }
+
   /** Where that neighbor's window is on screen, in CSS pixels. */
   windowOnScreen(person: PersonId): { x: number; y: number } {
     this.world.windowOf(person, this.point).project(this.rig.camera);
@@ -151,6 +158,7 @@ export class Scene implements Stage {
     this.world.update(view, events, dt);
     this.rig.react(events);
     this.rig.update(view, dt);
+    this.chalk.update(view, events, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
   }
 
   draw(camera: Camera = this.rig.camera): void {

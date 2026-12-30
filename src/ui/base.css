@@ -200,17 +200,9 @@ kbd {
   }
 
   #call,
-  #feedback,
+  #blocked,
   #take-back {
     animation: unroll 110ms ease-out;
-  }
-
-  :is([data-timing='perfect'], [data-timing='dunk']) .timing {
-    animation: open 150ms ease-out;
-  }
-
-  :is([data-timing='perfect'], [data-timing='dunk']) #feedback-word {
-    animation: stamp 190ms ease-out;
   }
 }
 
@@ -243,18 +235,6 @@ kbd {
 @keyframes unroll {
   from {
     clip-path: inset(0 0 100% 0);
-  }
-}
-
-@keyframes open {
-  from {
-    clip-path: inset(0 50%);
-  }
-}
-
-@keyframes stamp {
-  from {
-    transform: scale(1.5);
   }
 }
 

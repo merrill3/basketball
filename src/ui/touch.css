@@ -136,8 +136,8 @@ body[data-controls='touch'] {
   transform: scale(0.92);
 }
 
-/* Holding Jump on defense: it stays ochre, because white says "now". */
-#pad #pad-shoot.held[data-move='jump']:not(.now) {
+/* Holding it on defense: the button stays ochre, because white says "now". */
+#pad #pad-shoot.held:is([data-move='guard'], [data-move='jump']):not(.now) {
   background: var(--you);
 }
 
