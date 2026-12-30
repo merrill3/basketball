@@ -118,4 +118,19 @@ describe('hands up', () => {
     );
     expect(bit).toBe(true);
   });
+
+  it('go wide for a drive and high for somebody who stops, and take a moment to change over', () => {
+    const game = liveGame({ me: [0, 7], foe: [0, 5] });
+    play(game, 0.6, undefined, () => ({ shoot: true }));
+    expect(game.players[1].high).toBe(1);
+    let changed = 0;
+    play(game, 0.9, () => ({ moveX: 1 }), (g) => {
+      if (g.players[1].high > 0 && g.players[1].high < 1) changed += STEP;
+      return { shoot: true };
+    });
+    expect(game.players[1].high).toBe(0);
+    expect(changed).toBeCloseTo(HANDS_UP.change, 1);
+    play(game, 1);
+    expect(game.players[1].high).toBe(1);
+  });
 });

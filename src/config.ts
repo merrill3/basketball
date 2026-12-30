@@ -895,6 +895,10 @@ export const HANDS_UP = {
   early: 0.1,
   /** Whoever lets go this soon after a fake began, in seconds, went for it: eyes and thumb come that much later. */
   fooled: 0.5,
+  /** Seconds the arms take from wide and low to high, or back. */
+  change: 0.25,
+  /** They go high for a dribbler slower than this, in m/s, and stay there until that one is faster than the second. */
+  highFor: [1.4, 2.2],
 };
 
 /** The ring under you and the Jump button turn white when a jump at their shot would get there. */
