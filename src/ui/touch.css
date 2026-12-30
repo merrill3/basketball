@@ -178,39 +178,25 @@ body[data-controls='touch'] {
   background: var(--you);
 }
 
-/* In the corner, out of reach of both thumbs. */
+/* In the corner, out of reach of both thumbs: two strokes of chalk. */
 #pause {
   position: absolute;
   top: 0;
   right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
   width: calc(52px + var(--safe-right));
-  min-height: 46px;
+  height: calc(46px + var(--safe-top));
   padding: var(--safe-top) var(--safe-right) 0 0;
   pointer-events: auto;
 }
 
-#pause i {
-  width: 5px;
-  height: 17px;
-  background: var(--chalk);
-}
-
-/* A strip in the other corner, above everything the left thumb and its stick can cover. */
+/* In the other corner, above everything the left thumb and its stick can cover. Its word goes below the line, off the reasons beside it. */
 body[data-controls='touch'] #stamina {
-  top: 0;
+  top: calc(9px + var(--safe-top));
   bottom: auto;
-  display: flex;
-  gap: 9px;
-  padding: calc(8px + var(--safe-top)) 10px 8px calc(12px + var(--safe-left));
-}
-
-body[data-controls='touch'] #stamina .track {
-  width: min(120px, 27cqw);
-  height: 8px;
+  left: calc(12px + var(--safe-left));
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 /* It only has a word to say when you are out of breath. */
@@ -218,10 +204,14 @@ body[data-controls='touch'] #stamina:not(.winded) #stamina-name {
   display: none;
 }
 
-body[data-controls='touch'] #stamina-name {
-  order: 1;
-  font-size: 13px;
-  line-height: 1;
+/* Upright phones: the reasons go below both corners. */
+@media (max-width: 739px) and (max-aspect-ratio: 1) {
+  body[data-controls='touch'] .sky {
+    top: calc(var(--safe-top) + 54px);
+    right: 12px;
+    left: 12px;
+    padding-inline: 0;
+  }
 }
 
 /* The thumbs have nothing to do while a menu is up. */
@@ -238,20 +228,6 @@ body[data-screen='paused'] :is(#pad, #pause) {
 #paused .thumbs {
   padding: 14px 16px 16px var(--edge);
   background: var(--umber);
-}
-
-/* Upright phones: the word goes below the bar, off the clock. */
-@media (max-width: 739px) and (max-aspect-ratio: 1) {
-  body[data-controls='touch'] #stamina {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  /* Below stamina and pause */
-  body[data-controls='touch'] .sky {
-    top: calc(var(--safe-top) + 54px);
-  }
 }
 
 /* Less picture between name and menu, so that the help fits as well. */

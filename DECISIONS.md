@@ -409,6 +409,8 @@ are in [`src/config.ts`](src/config.ts).
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - What can be drawn in the yard is drawn there: words in chalk, numbers on the scoreboard. The upper edge only keeps stamina, pause and one line that
   says why something happened: that is too long for the court.
+- Stamina and Pause are strokes of chalk without a box around them. Stamina is a line of yellow paint that wears off from the
+  right; the faint line under it shows how much is gone, and a stroke across it where sprinting starts again.
 - Scores and clock stand together on the backboard: an old electronic scoreboard, yours on the left, theirs on the
   right. You look there when you shoot, and the clock never left the picture in tests. Drab metal, rust and dull lamps
   of one color; a faded stripe of paint under each score says whose it is. Its lamps get dim but never go out, because
