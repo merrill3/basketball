@@ -1,12 +1,13 @@
 import type { Body } from '../sim/body.ts';
 import { USUAL_BODY } from '../sim/body.ts';
+import { acrossAxis } from '../sim/first-step.ts';
 import type { Game } from '../sim/game.ts';
 import { dribblePeriod, exposure, isDribbling, sitting } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
 import type { GameRules } from '../sim/rules.ts';
 import { STREET_RULES } from '../sim/rules.ts';
 import type { Action, Cross, Finish, Flourish, Form, HandMove, Phase, PlayerId, ShotFlight, ShotKind } from '../sim/types.ts';
-import { lerp, wrapAngle } from '../sim/vec.ts';
+import { lerp, rightX, rightZ, wrapAngle } from '../sim/vec.ts';
 import { DRIBBLE, SHOULDER, STAMINA } from '../config.ts';
 
 /**
@@ -41,6 +42,11 @@ export interface PlayerView {
   dribbling: boolean;
   /** 0..1: turned sideways to keep the ball away from a close defender. */
   guarded: number;
+  /**
+   * -1..1: how far shoulders and weight are in a first step to the side, 1 to their own right. It goes smoothly through 0 when
+   * a crossover takes them back the other way. Nobody can see from it whether the step is meant.
+   */
+  firstStep: number;
   /** 1 right, -1 left. handSide moves smoothly between them during a crossover. */
   ballHand: 1 | -1;
   handSide: number;
@@ -164,6 +170,7 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   hasBall: false,
   dribbling: false,
   guarded: 0,
+  firstStep: 0,
   ballHand: 1,
   handSide: 1,
   ballDown: 0,
@@ -303,6 +310,8 @@ export class ViewBuffer {
       o.hasBall = ball.owner === p.id;
       o.dribbling = o.hasBall && isDribbling(p);
       o.guarded = p.guarded;
+      const axis = acrossAxis(p);
+      o.firstStep = p.firstStep * (rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z);
       o.ballHand = p.ballHand;
       o.handSide = p.handSide;
       o.dribblePhase = p.dribblePhase;

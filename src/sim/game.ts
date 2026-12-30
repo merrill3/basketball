@@ -7,6 +7,7 @@ import {
   DRIBBLE,
   EURO,
   FINISH,
+  FIRST_STEP,
   FLAIR,
   FINISH_MOVES,
   FLOATER,
@@ -79,6 +80,7 @@ import {
   topSpeed,
 } from './movement.ts';
 import { beatAhead, careOf, caughtBy, comesOut, handleOf, holdsOn, looseFrom, planBounce, stopPlaying } from './flair.ts';
+import { acrossAxis, boughtBy, cutSide, hasStepped, stepAside, swing } from './first-step.ts';
 import { leanBack, turnBack } from './post.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
@@ -402,6 +404,7 @@ export class Game {
       p.sprinting = false;
       p.stealCooldown = 0;
       p.crossoverCooldown = p.shoulderCooldown = 0;
+      swing(p, 0, FIRST_STEP.fall, STEP);
       p.leans = false;
     }
     separate(this.players[0], this.players[1], this.offense, STEP);
@@ -479,6 +482,7 @@ export class Game {
   private setAction(p: PlayerState, action: Action, length = 0): void {
     p.action = action;
     p.sits = false;
+    p.stepBack = false;
     p.bounceLeft = null;
     p.actionTime = 0;
     p.actionLength = length;
@@ -508,6 +512,8 @@ export class Game {
       p.heldX = input.moveX;
       p.heldZ = input.moveZ;
     }
+    const inPlay = hasBall && this.phase === 'live';
+    stepAside(p, input, acrossAxis(p), inPlay ? flatDistance(p.pos, this.players[other(p.id)].pos) : Infinity, STEP);
     p.shoulderCooldown = Math.max(0, p.shoulderCooldown - STEP);
     p.noGrab = Math.max(0, p.noGrab - STEP);
     if (!p.airborne) p.comesAround = Math.max(0, p.comesAround - STEP);
@@ -813,14 +819,6 @@ export class Game {
     }
   }
 
-  /** The direction across the court from this player, as seen facing the hoop. +1 is to the right. */
-  private acrossAxis(p: PlayerState): { x: number; z: number } {
-    const d = Math.max(0.01, hoopDistance(p.pos));
-    const fx = -p.pos.x / d;
-    const fz = -p.pos.z / d;
-    return { x: -fz, z: fx };
-  }
-
   /**
    * Picks the dribbling hand: the one farther from a close defender, then the
    * outside hand while moving across, otherwise the hand away from the baseline.
@@ -828,7 +826,7 @@ export class Game {
   private switchHandNaturally(p: PlayerState): void {
     // Busy with it already.
     if (p.flourish || (p.routine.length > 0 && p.guarded <= 0.4)) return;
-    const axis = this.acrossAxis(p);
+    const axis = acrossAxis(p);
     const across = p.vel.x * axis.x + p.vel.z * axis.z;
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z;
     const threatened = p.guarded > 0.4;
@@ -1127,7 +1125,7 @@ export class Game {
     let sideX = 0;
     let sideZ = 0;
     if (finish === 'euro') {
-      const axis = this.acrossAxis(p);
+      const axis = acrossAxis(p);
       // Not the stick of this very moment: the thumb may be on its way up.
       const side = p.finishSide;
       sideX = axis.x * side;
@@ -1536,21 +1534,21 @@ export class Game {
   /* Crossover and steal                                               */
   /* ---------------------------------------------------------------- */
 
-  private startCrossover(p: PlayerState): void {
-    const axis = this.acrossAxis(p);
-    const across = p.vel.x * axis.x + p.vel.z * axis.z;
+  private startCrossover(p: PlayerState, input: PlayerInput): void {
+    const axis = acrossAxis(p);
     const bodyRight = rightX(p.facing) * axis.x + rightZ(p.facing) * axis.z >= 0 ? 1 : -1;
-    // Cut back against the current direction, or from a standstill toward the free hand. A ball on its way across is not in the other one yet.
-    const holds = p.handSide * p.ballHand < 0 ? -p.ballHand : p.ballHand;
-    const side: 1 | -1 = Math.abs(across) > 1.5 ? (across > 0 ? -1 : 1) : holds * bodyRight > 0 ? -1 : 1;
+    const stepped = hasStepped(p);
+    const side = cutSide(p, input, axis);
 
     const toHoop = { x: axis.z, z: -axis.x };
     const onward = Math.max(0, p.vel.x * toHoop.x + p.vel.z * toHoop.z) * CROSSOVER.keepForward;
     const foe = this.players[other(p.id)];
     const gap = flatDistance(p.pos, foe.pos);
     const caught = p.sinceOut < FLAIR.beat && this.phase === 'live' ? caughtBy(foe, gap) : 0;
-    if (caught > 0) foe.armsMiss = HANDS_UP.lane.missed;
-    const speed = CROSSOVER.speed * p.body.dash * (caught > 0 ? 1 : 1 - HANDS_UP.lane.slow * p.hindered);
+    const bought = stepped && this.phase === 'live' ? boughtBy(foe, axis, p.stepSide, gap) : 0;
+    const fooled = Math.max(caught, bought);
+    if (fooled > 0) foe.armsMiss = HANDS_UP.lane.missed;
+    const speed = CROSSOVER.speed * p.body.dash * (fooled > 0 ? 1 : 1 - HANDS_UP.lane.slow * p.hindered);
     p.dashX = axis.x * side * speed + toHoop.x * onward;
     p.dashZ = axis.z * side * speed + toHoop.z * onward;
     // Out of a full sprint the two add up to more than these legs can run.
@@ -1564,13 +1562,15 @@ export class Game {
     p.crossoverCooldown = CROSSOVER.cooldown + CROSSOVER.time;
     spendStamina(p, STAMINA.crossoverCost);
     this.setAction(p, 'crossover', CROSSOVER.time);
+    p.stepBack = stepped;
+    if (stepped) p.stepRest = FIRST_STEP.rest;
     beginCarry(this.ball, p, 0.07);
     p.sinceOut = Infinity;
-    this.events.push({ type: 'crossover', player: p.id, side, caught });
+    this.events.push({ type: 'crossover', player: p.id, side, caught, bought: stepped ? bought : null });
     if (gap > CROSSOVER.range) return;
-    foe.caught = caught;
+    foe.caught = fooled;
     // In practice nobody gets wise to it, so that you can try it again and again.
-    if (caught > 0 && !isPractice(this.rules)) foe.wary = Math.min(1, foe.wary + FLAIR.wary);
+    if (fooled > 0 && !isPractice(this.rules)) foe.wary = Math.min(1, foe.wary + FLAIR.wary * (caught > 0 ? 1 : bought));
     foe.cutTime = CROSSOVER.readTime;
     foe.cutX = -axis.x * side;
     foe.cutZ = -axis.z * side;
@@ -1670,7 +1670,7 @@ export class Game {
   private startMove(p: PlayerState, input: PlayerInput): void {
     const move = this.pressGives(p.id);
     if (move === 'shoulder') this.startShoulder(p);
-    else if (move === 'cross') this.startCrossover(p);
+    else if (move === 'cross') this.startCrossover(p, input);
     else {
       // On the way to the other hand, but not out of this one yet: then it stays here.
       if (canSwitch(p) && p.handSide * p.ballHand < 0) p.ballHand = p.ballHand > 0 ? -1 : 1;

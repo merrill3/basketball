@@ -88,6 +88,10 @@ learn when you do it all the time. The hard one fakes back.
 All of them cost stamina, and a defender who falls for one stumbles. The opponents have the same
 moves: Tymko, Marko and Vasyl like the fake stop, Lesia steps back, Zlata stops and goes, Ostap spins.
 
+**Shoulder fake:** a firm push to one side, out of a slow dribble, always looks like the start of a drive that way. Keep
+pushing and it is one. Press Cross right after it and you cut the other way: a defender who went along with the step has to
+come all the way back. Fake a lot and opponents wait to see whether you mean it, and then the real drive gets easier. They fake as well.
+
 **Fancy dribbles:** with a little room, players play with the ball by themselves: between the legs, behind the back,
 low from hand to hand, in and out, hard pounds, way up high. There is no button for them, they never hold up a press,
 and by themselves they do nothing to a defender. But press Cross just as the ball comes up from between the legs, from

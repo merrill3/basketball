@@ -30,7 +30,8 @@ function cross(game: Game, id: PlayerId, side: 1 | -1): { caught: number; follow
   const other = id === 0 ? 1 : 0;
   const foe = game.players[other];
   const from = foe.pos.x;
-  const press = (_: Game, i: number): object => ({ moveX: side, crossover: i < 3 });
+  // From a standstill to the free hand: a push that is there already would send them the other way.
+  const press = (_: Game, i: number): object => ({ moveX: i < 3 ? 0 : side, crossover: i < 3 });
   const follow = (_: Game, i: number): object => (i * STEP < 0.12 ? {} : { moveX: side });
   const seen = play(game, 0.42, id === 0 ? press : follow, id === 0 ? follow : press);
   return { caught: find(seen, 'crossover')?.caught ?? -1, followed: (foe.pos.x - from) * side };
