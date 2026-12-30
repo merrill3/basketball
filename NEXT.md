@@ -13,8 +13,8 @@ One step at a time, with a version to play after each.
 
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
-the day. **Frozen:** the release is the game code of the merge of 609be6d (the scoreboard repair) into claude/audit; only
-NEXT.md and this page may change after it. Open: the release check by look and interface, then the owner's yes.
+the day. **Going live: the owner said yes on 30 December ("Lets go with the release!")** to the frozen version, game code of
+8505d9c; checked by look and interface as an installed app. The characters session moves main.
 Not part of it: dribbling steps 2 and 3, the full court, and practice (the owner: "Go out without it, practice in
 the next one").
 
@@ -125,6 +125,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   of the crossovers the ball touches a leg, and in about 1 of 10 it goes through one for a frame or a few. One small
   joint piece after the release: characters let the leg make way, gameplay puts the ball a little farther out in
   front, with steals measured.
+
+- In games on the clock the time left is small digits above the big shot clock, too small on a phone; the owner
+  missed it altogether. They keep it as it is for now. Idea: in clock games the time left is the big number.
 
 ## Seen in real games and still open
 
