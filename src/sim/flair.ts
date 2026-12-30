@@ -76,6 +76,8 @@ export function careOf(p: PlayerState): number {
   const [from, to] = STEAL.idle;
   const idle = lerp(1, STEAL.idleCare, clamp01((p.idle - from) / (to - from)));
   const move = isHandMove(p) ? STEAL.moving : 1;
+  // Both hands are busy finding the ground.
+  if (p.sits) return STEAL.idleCare;
   // A scare does not help somebody who goes on standing there.
   return p.alert > 0 ? STEAL.alertCare * idle : Math.min(move, idle, p.winded ? STEAL.windedCare : 1);
 }
@@ -86,7 +88,7 @@ export const holdsOn = (p: PlayerState, by: PlayerState): number =>
 
 /** There is no time for it, or no need. `gap` is the distance to the defender. */
 const mayPlay = (p: PlayerState): boolean =>
-  p.action === 'free' && !p.holding && !p.sprinting && !p.winded && !p.backTurned && !p.leans && p.burst <= 0;
+  p.action === 'free' && !p.holding && !p.sprinting && !p.winded && !p.backTurned && !p.leans && p.post === 0 && p.burst <= 0;
 
 const fits = (p: PlayerState, kind: Flourish, gap: number): boolean =>
   speedOf(p) < FLAIR.kinds[kind].most && gap > FLAIR.kinds[kind].room;

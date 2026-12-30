@@ -1,3 +1,4 @@
 import { describeSeason } from './support/season.ts';
 
-describeSeason('hard', [0.1, 0.62]);
+// Wide on purpose: how hard each of them is gets its own step later.
+describeSeason('hard', [0.1, 0.78]);

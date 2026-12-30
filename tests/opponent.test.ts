@@ -31,7 +31,7 @@ describe('the opponent plays fair', () => {
   });
 
   it('is held to the top speed and the jump that its body has', () => {
-    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ihor', 'ostap'] as const) {
+    for (const level of ['tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const) {
       const fastest = [0, 0];
       const body = BODIES[level];
       let highest = 0;

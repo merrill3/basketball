@@ -299,6 +299,37 @@ export const OUTFITS: Record<Look, Outfit> = {
     shoes: { upper: 0x2f3438, sole: CHALK, accent: PALETTE.foe },
   },
 
+  // Halyna: straight from the last round of the day, in the road vest and the gloves for the trolley ropes.
+  halyna: {
+    fine: true,
+    limbs: 1.13,
+    trunk: 1.1,
+    belly: 1.14,
+    neck: 0.98,
+    muscle: 0.6,
+    bust: true,
+    jaw: 1,
+    eyes: 1.08,
+    brows: 0.8,
+    lips: 1.1,
+    nose: 1,
+    skin: 0xdcab8e,
+    hair: 0x8d8379,
+    hairstyle: 'crop',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'tee',
+    sleeves: [null, null],
+    shorts: 0x3a4148,
+    shortsStripe: CHALK,
+    socks: [
+      { color: 0x3a4148, top: 0.3 },
+      { color: 0x3a4148, top: 0.3 },
+    ],
+    shoes: { upper: 0x3b3431, sole: 0x8d8272, accent: CHALK },
+  },
+
   // Ihor: long sleeves and long trousers, as in front of a goal, the number one, and the hair in a knot out of the way.
   ihor: {
     fine: true,

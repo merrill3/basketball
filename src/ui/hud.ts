@@ -1,7 +1,9 @@
-import { FEEL, STAMINA } from '../config.ts';
-import { isPractice } from '../sim/rules.ts';
-import type { GameEvent, Missed, ShotFlight } from '../sim/types.ts';
+import { STAMINA } from '../config.ts';
+import { FLOORS, floorsFor, isPractice } from '../sim/rules.ts';
+import type { GameEvent, Missed, PlayerId, ShotFlight } from '../sim/types.ts';
+import { clamp01 } from '../sim/vec.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
+import type { Stage } from '../render/stage.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
 
@@ -65,6 +67,52 @@ class Counter {
   }
 }
 
+/** How fast a number climbs to a new floor, and moves out of the way of a sign, per second. */
+const CLIMB = 7;
+const YIELD = 12;
+/** So near to a sign, in pixels, a number begins to go below it. */
+const NEAR = 28;
+/** A ball that nobody has counts as loose below this height: above it, it is still on its way to the hoop. */
+const LOOSE_BELOW = 2.6;
+/** The sign stays at least this long, so that it never only flashes. */
+const LOOSE_TIME = 0.4;
+
+/** A score that stands at its block, as high as the block is lit. */
+class ScorePlate {
+  private readonly el: HTMLElement;
+  private readonly player: PlayerId;
+  private floors = 0;
+  private lowered = 0;
+
+  constructor(id: string, player: PlayerId) {
+    this.el = byId(id).parentElement!;
+    this.player = player;
+  }
+
+  /** `signs` are the boxes it must not cover. Off the picture it waits at the edge, still as high as the block is lit. */
+  pin(view: GameView, stage: Pick<Stage, 'scoreOnScreen'>, signs: readonly DOMRect[], room: DOMRect, dt: number): void {
+    const width = this.el.offsetWidth;
+    const height = this.el.offsetHeight;
+    const goal = Math.min(FLOORS, floorsFor(view.score[this.player], view.rules));
+    this.floors += (goal - this.floors) * (1 - Math.exp(-CLIMB * dt));
+    const at = stage.scoreOnScreen(this.player, this.floors);
+    const mine = this.player === 0;
+    // Yours always stays left of theirs, also when both blocks are out of the picture on the same side.
+    const left = room.left + (mine ? 0 : width + NEAR);
+    const right = room.right - width - (mine ? width + NEAR : 0);
+    const x = Math.max(left, Math.min(right, mine ? at.x - width : at.x));
+    const y = Math.max(room.top, at.y - height);
+    let below = y;
+    for (const sign of signs) {
+      if (sign.width === 0 || y > sign.bottom) continue;
+      const gap = Math.max(sign.left - x - width, x - sign.right);
+      below = Math.max(below, y + (sign.bottom + 4 - y) * clamp01(1 - gap / NEAR));
+    }
+    this.lowered += (below - y - this.lowered) * (1 - Math.exp(-YIELD * dt));
+    this.el.style.transform = `translate(${x.toFixed(1)}px, ${(y + this.lowered).toFixed(1)}px)`;
+  }
+}
+
 /** The in-game display: score, shot clock, stamina and short messages. */
 export class Hud {
   private readonly el = byId('hud');
@@ -81,7 +129,12 @@ export class Hud {
   private readonly call = byId('call');
   private readonly callWhat = byId('call-what');
   private readonly callThen = byId('call-then');
-  private readonly blocked = byId('blocked');
+  private readonly loose = byId('loose');
+  private readonly plates = [new ScorePlate('my-score', 0), new ScorePlate('foe-score', 1)];
+  /** What the scores must not cover. */
+  private readonly signs = ['stamina', 'pause', 'call', 'take-back', 'loose'].map(byId).concat(document.querySelector<HTMLElement>('.shot-clock')!);
+  private readonly room = byId('room');
+  private looseLeft = 0;
   private readonly lastJump = new LastJump();
   /** What was missing when they went for a dunk. Said once it is in. */
   private dunkedBecause = '';
@@ -90,9 +143,6 @@ export class Hud {
 
   constructor() {
     this.stamina.style.setProperty('--again', `${(100 * STAMINA.sprintAgainAt) / STAMINA.max}%`);
-    // The strip of stamina below your score on a phone is as wide as the score.
-    const plate = byId('my-score').parentElement!;
-    new ResizeObserver(() => this.el.style.setProperty('--mine', `${plate.offsetWidth}px`)).observe(plate);
   }
 
   setVisible(on: boolean): void {
@@ -135,7 +185,14 @@ export class Hud {
     const me = view.players[0];
     this.staminaFill.style.transform = `scaleX(${me.stamina.toFixed(3)})`;
     this.stamina.classList.toggle('winded', me.winded);
-    setText(this.staminaName, me.winded ? 'Winded' : 'Stamina');
+    setText(this.staminaName, me.winded ? 'Out of breath' : 'Stamina');
+
+    // The names are only needed until somebody has scored.
+    this.el.classList.toggle('fresh', view.score[0] + view.score[1] === 0);
+    if (view.phase !== 'live' || view.ball.owner !== null) this.looseLeft = view.phase === 'live' ? this.looseLeft - dt : 0;
+    else if (view.upForGrabs && view.ball.y < LOOSE_BELOW) this.looseLeft = LOOSE_TIME;
+    const loose = this.looseLeft > 0;
+    if (this.loose.hidden === loose) this.loose.hidden = !loose;
 
     const mustClear = view.phase === 'live' && view.needsClear && view.ball.owner === 0;
     if (this.takeBack.hidden === mustClear) this.takeBack.hidden = !mustClear;
@@ -148,17 +205,19 @@ export class Hud {
     }
   }
 
+  /** After the picture is drawn, so that the numbers stay with their blocks. */
+  pinScores(view: GameView, stage: Pick<Stage, 'scoreOnScreen'>, dt: number): void {
+    const signs = this.signs.map((sign) => sign.getBoundingClientRect());
+    const room = this.room.getBoundingClientRect();
+    for (const plate of this.plates) plate.pin(view, stage, signs, room, dt);
+  }
+
   private react(e: GameEvent, view: GameView): void {
     switch (e.type) {
       case 'shot':
         // The word for your own shot lies on the court: src/render/court/chalk.ts.
         if (e.player === 0) this.clearMessage();
-        // A block has its own message.
         else if (!e.shot.blocked) this.dunkedBecause = this.whyOpen(e.shot, view);
-        break;
-      case 'block':
-        if (e.player === 1) this.showMessage(this.blocked, FEEL.feedbackTime);
-        else this.announce('Blocked it', '', 'good');
         break;
       case 'steal':
         if (e.player === 0) this.announce('Steal', '', 'good');
@@ -180,6 +239,9 @@ export class Hud {
         if (e.caught > 0.5) this.announce('On the beat', 'Caught them leaning', 'good');
         // Whoever practices wants to know that the press was right, even if it did not do much.
         else if (e.caught > 0 && isPractice(view.rules)) this.announce('On the beat', 'It bites more once they move', 'good');
+        break;
+      case 'stumble':
+        if (e.cause === 'chair') this.announce('Nobody there', e.player === 0 ? '' : 'Go for the ball', e.player === 0 ? 'bad' : 'good');
         break;
       case 'shoulder':
         if (e.held) this.announce(e.player === 0 ? 'They held' : 'You held', e.player === 0 ? 'Their feet were set' : '', e.player === 0 ? 'bad' : 'good');
@@ -240,6 +302,5 @@ export class Hud {
     this.messageLeft = 0;
     this.stays = false;
     this.call.hidden = true;
-    this.blocked.hidden = true;
   }
 }

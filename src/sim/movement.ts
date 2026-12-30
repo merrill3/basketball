@@ -1,4 +1,4 @@
-import { BODY, COURT, FLAIR, HANDS_UP, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
+import { BODY, COURT, FLAIR, HANDS_UP, HESITATION, HOOP, JUMP, MOVE, POST, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
 import { USUAL_BODY } from './body.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
@@ -105,6 +105,12 @@ export function createPlayer(id: PlayerId): PlayerState {
     armsMiss: 0,
     raising: false,
     raisedFor: 0,
+    posting: false,
+    post: 0,
+    leaned: 0,
+    unheld: 0,
+    sits: false,
+    spinBy: 0,
     letGoFor: 0,
   };
 }
@@ -119,6 +125,7 @@ export const speedOf = (p: PlayerState): number => Math.hypot(p.vel.x, p.vel.z);
 export function topSpeed(p: PlayerState, hasBall: boolean): number {
   let speed = p.sprinting ? p.body.sprint : p.body.run;
   if (p.hands > 0 && !hasBall) speed = lerp(speed, p.body.run * lerp(HANDS_UP.speedWide, HANDS_UP.speed, p.high), p.hands);
+  if (hasBall && p.post > 0) speed = lerp(speed, p.body.run * POST.speed, p.post);
   if (hasBall) speed *= p.burst > 0 ? HESITATION.withBall : MOVE.withBallFactor;
   if (hasBall) speed *= 1 - HANDS_UP.lane.slow * p.hindered;
   if (p.action === 'stumble') speed = p.body.run * STUMBLE.speedFactor;
@@ -433,8 +440,9 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   const vz = a.vel.z - b.vel.z;
   const closing = vx * nx + vz * nz;
 
+  // Backwards the steps are short, and they are a push all the same.
   const pushes = (p: PlayerState): boolean =>
-    !p.airborne && (p.wantX * nx + p.wantZ * nz) * (p === a ? 1 : -1) > MOVE.standingSpeed;
+    !p.airborne && (p.wantX * nx + p.wantZ * nz) * (p === a ? 1 : -1) > (p.posting ? MOVE.standingSpeed * POST.speed : MOVE.standingSpeed);
   // Slow, and not because the other one stops their push.
   const stands = (p: PlayerState): boolean =>
     !p.airborne && p.action !== 'stumble' && speedOf(p) < MOVE.standingSpeed && !pushes(p);
@@ -475,8 +483,8 @@ export function separate(a: PlayerState, b: PlayerState, owner: PlayerId | null,
   b.vel.x += nx * change * giveB;
   b.vel.z += nz * change * giveB;
 
-  // Chest to chest, whoever is stronger gains ground slowly.
-  const gains = (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
+  // Chest to chest, whoever is stronger gains ground slowly. A back that leans on somebody has its own way, see leanBack.
+  const gains = a.posting || b.posting ? 0 : (BODY.gainsGround * (strongA - strongB)) / (strongA + strongB);
   if (pushes(a) && pushes(b)) {
     // Both with all they have.
     const drift = ((a.vel.x + b.vel.x) * nx + (a.vel.z + b.vel.z) * nz) / 2;

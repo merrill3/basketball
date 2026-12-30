@@ -176,9 +176,16 @@
   }
 }
 
-/* The narrowest: seven names side by side need some air between them. */
-@media (max-width: 379px) {
+/* The narrowest: eight names side by side need some air between them. */
+@media (max-width: 739px) and (min-aspect-ratio: 5/6), (max-width: 439px) {
   #floors label span {
     font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (max-width: 379px) {
+  #floors label span {
+    font-size: 11px;
   }
 }

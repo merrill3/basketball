@@ -11,6 +11,7 @@ const WORDS = {
   floater: 'Floater',
   euro: 'Euro step',
   reverse: 'Reverse',
+  hook: 'Hook',
   dunk: 'Dunk',
   guard: 'Guard',
   jump: 'Jump',
@@ -25,7 +26,7 @@ const WORDS = {
 
 type Move = keyof typeof WORDS;
 
-const isFinish = (form: Form): form is Form & Finish => form === 'floater' || form === 'euro' || form === 'reverse';
+const isFinish = (form: Form): form is Form & Finish => form === 'floater' || form === 'euro' || form === 'reverse' || form === 'hook';
 
 /** Draws the stick and the two buttons, and says what each button does right now. */
 export class PadView {

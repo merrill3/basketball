@@ -21,6 +21,25 @@ const stand = stance({
 export const STANCES = {
   stand,
 
+  /** Both hands on a steering wheel as wide as the shoulders, and nearly flat. */
+  steer: stance({
+    crouch: 0.09,
+    shift: [0, 0.05],
+    hips: [0, 0.08, 0],
+    chest: [0, 0.1, 0],
+    feet: [0.2, 0, 0.24],
+    arms: { hand: [0.09, -0.2, 0.4], elbow: [0.8, -0.7, -0.3], twist: 0.6, bend: 0.1, curl: 0.85 },
+  }, stand),
+
+  /** Two flat hands far apart: a pair of doors that is about to close. */
+  doors: stance({
+    crouch: 0.04,
+    hips: [0, 0.03, 0],
+    chest: [0, 0.03, 0],
+    feet: [0.19, 0, 0.22],
+    arms: { hand: [0.3, 0.02, 0.36], elbow: [0.9, -0.6, 0], twist: 0, bend: -0.1, curl: 0.05 },
+  }, stand),
+
   /** After a basket: that arm is still up, with the wrist bent over, and the other hand rests on the hip. */
   held: stance({
     crouch: 0.03,
@@ -74,6 +93,30 @@ export const STANCES = {
     feet: [0.3, 0.3, 0.3],
     right: { hand: [0.16, -0.4, 0.14], elbow: [0.8, 0.1, -1], twist: 1.4, curl: 0.2 },
     left: { hand: [0.12, -0.05, 0.36], elbow: [1, -0.25, 0.1], twist: 1.1, bend: 0.1, curl: 0.6 },
+  }, stand),
+
+  /** The back on the defender: low and wide, the ball on the long arm on the far side, the other elbow feels for them. */
+  posted: stance({
+    crouch: 0.21,
+    shift: [-0.03, 0.08],
+    hips: [0.1, 0.3, -0.04],
+    chest: [0.16, 0.4, -0.1],
+    nod: -0.1,
+    feet: [0.29, 0.04, 0.32],
+    right: { hand: [0.2, -0.38, 0.22], elbow: [0.8, 0.1, -1], twist: 1.4, curl: 0.2 },
+    left: { hand: [0.24, -0.24, 0.02], elbow: [0.9, 0.1, -0.7], twist: 0.7, bend: 0.2, curl: 0.6 },
+  }, stand),
+
+  /** Sat down on nothing: the seat almost on the ground, the legs out in front. */
+  sit: stance({
+    crouch: 0.6,
+    shift: [0, 0.4],
+    hips: [0, -0.1, 0],
+    chest: [0.1, -0.16, -0.08],
+    nod: 0.12,
+    feet: [0.24, 0.02, 0.3],
+    right: { hand: [0.28, -0.2, 0.34], elbow: [0.9, 0, -0.6], twist: 1.3, curl: 0.2 },
+    left: { hand: [0.3, -0.42, -0.14], elbow: [0.8, 0.1, -0.8], twist: 0.9, bend: -0.4, curl: 0.1 },
   }, stand),
 
   /** The shoulder away from the ball goes into the defender, the arm folded in front of the chest, the back leg behind it. */
@@ -364,6 +407,39 @@ export const STANCES = {
     left: { hand: [0.24, -0.18, 0.24], elbow: [0.9, -0.5, -0.1], twist: 0.7, curl: 0.25 },
     rightLeg: { foot: [0.04, 0.77, 0.06], point: 0.7 },
     leftLeg: { foot: [0.03, 0.8, 0.02], point: 0.8 },
+  }, stand),
+
+  /** Side-on to the hoop: a step across, the ball out on the far hip, the near elbow up against whoever is there. */
+  hookStep: stance({
+    crouch: 0.17,
+    shift: [-0.04, 0.03],
+    hips: [0.05, 0.16, 0],
+    chest: [0.1, 0.22, 0.08],
+    feet: [0.2, 0.12, 0.2],
+    right: { hand: [0.24, -0.3, 0.26], elbow: [0.8, 0, -1], twist: 0.9, bend: 0.2, curl: 0.2 },
+    left: { hand: [0.12, 0.02, 0.3], elbow: [1, 0.25, 0.2], twist: 0.7, bend: 0.2, curl: 0.5 },
+  }, stand),
+
+  /** The arm goes out long to the side, as far from the hoop as it gets, and the knee under it comes up. */
+  hookReach: stance({
+    crouch: -0.01,
+    hips: [0.05, 0.04, 0.04],
+    chest: [0.12, 0.08, 0.16],
+    right: { hand: [0.56, 0.14, 0.04], elbow: [0.4, -1, -0.2], twist: 0.2, bend: 0.3, curl: 0.2 },
+    left: { hand: [0.16, 0.1, 0.28], elbow: [1, 0.3, 0.2], twist: 0.7, bend: 0.2, curl: 0.5 },
+    rightLeg: { foot: [0.05, 0.56, 0.16], point: 0.6 },
+    leftLeg: { foot: [0.02, 0.85, -0.06], point: 1.1 },
+  }, stand),
+
+  /** And over the head in a half circle, until it points at the hoop with the wrist bent over. */
+  hookOver: stance({
+    crouch: -0.05,
+    hips: [0.04, 0.02, -0.05],
+    chest: [0.1, 0.04, -0.2],
+    right: { hand: [0.02, 0.58, 0.02], elbow: [0.9, -0.3, 0.1], twist: 0.1, bend: 0.9, curl: 0.3 },
+    left: { hand: [0.24, -0.04, 0.22], elbow: [1, 0, 0], twist: 0.7, bend: 0.2, curl: 0.4 },
+    rightLeg: { foot: [0.04, 0.64, 0.1], point: 0.7 },
+    leftLeg: { foot: [0.02, 0.84, -0.04], point: 1.1 },
   }, stand),
 
   /** Under the ring with the ball still low, the chest already opening up to it. */

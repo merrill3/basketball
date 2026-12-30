@@ -1,7 +1,7 @@
 import type { Body } from '../sim/body.ts';
 import { USUAL_BODY } from '../sim/body.ts';
 import type { Game } from '../sim/game.ts';
-import { dribblePeriod, exposure, isDribbling } from '../sim/hands.ts';
+import { dribblePeriod, exposure, isDribbling, sitting } from '../sim/hands.ts';
 import { isUpForGrabs } from '../sim/loose.ts';
 import type { GameRules } from '../sim/rules.ts';
 import { STREET_RULES } from '../sim/rules.ts';
@@ -63,6 +63,11 @@ export interface PlayerView {
   hands: number;
   /** 0..1: 0 the arms are low and out to both sides, 1 they are high. */
   high: number;
+  /** 0..1: how far they have turned the back to the defender, and seconds that they have leaned on them. */
+  post: number;
+  leaned: number;
+  /** 0..1: how far down on the ground they are, because nobody stands there any more. */
+  sits: number;
   shotForm: Form;
   /** Seconds left of holding on to the ring. */
   hang: number;
@@ -172,6 +177,9 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   bit: false,
   hands: 0,
   high: 0,
+  post: 0,
+  leaned: 0,
+  sits: 0,
   shotForm: 'jumper',
   hang: 0,
   shotProgress: 0,
@@ -324,6 +332,9 @@ export class ViewBuffer {
       o.bit = p.bit;
       o.hands = p.hands;
       o.high = p.high;
+      o.post = p.post;
+      o.leaned = p.leaned;
+      o.sits = sitting(p);
       o.shotForm = this.lastForm[p.id];
       o.hang = p.hang;
       o.released = o.shotKind !== null && p.shot === null;

@@ -19,8 +19,9 @@
     <script>document.body.dataset.controls = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';</script>
     <canvas id="court" aria-label="The basketball court"></canvas>
 
-    <!-- In-game display -->
+    <!-- In-game display. The scores stand at the two blocks: see pinScores in src/ui/hud.ts -->
     <div id="hud" hidden>
+      <div id="room"></div>
       <div class="plate mine">
         <output id="my-score" class="big">0</output>
         <span class="who">You</span>
@@ -38,12 +39,12 @@
         </div>
         <div id="take-back" hidden>Take it back past the arc</div>
 
-        <!-- One message at a time: a short call, or that your shot was blocked -->
+        <!-- One message at a time: a short call -->
         <div id="call" role="status" hidden>
           <strong id="call-what" class="big"></strong>
           <span id="call-then"></span>
         </div>
-        <strong id="blocked" class="big" hidden>Blocked</strong>
+        <strong id="loose" class="big" role="status" hidden>Loose ball</strong>
       </div>
 
       <!-- Thumbs, on phones and tablets: src/input/touch.ts -->

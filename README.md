@@ -58,7 +58,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
-The two bars below the other score pause the game. The pause screen also shows how
+The two bars in the corner pause the game. The pause screen also shows how
 many pictures per second the game reaches on your device.
 
 ### On both
@@ -92,7 +92,7 @@ and by themselves they do nothing to a defender. But press Cross just as the bal
 behind the back or out of an in-and-out, and you are **on the beat**: a defender on the move pushes off about 0.2 s
 later than usual. Feet that are set hardly fall for it, and the same defender falls for it less right after.
 The ball is a little easier to steal while it is on such a way, so they stop when somebody comes close. The same goes for the opponents, and each has
-their own habits: Tymko shows off, Vasyl does no more than needed, Marko bounces it high, Lesia is low and quick, Zlata fakes one way and goes the other, Ihor bounces it slow and way up high, Ostap pounds.
+their own habits: Tymko shows off, Vasyl does no more than needed, Marko bounces it high, Lesia is low and quick, Halyna keeps it plain and steady, Zlata fakes one way and goes the other, Ihor bounces it slow and way up high, Ostap pounds.
 
 **Shoulder:** with the defender right on you and the stick pushing into them, the small button
 is a shoulder. It knocks them about a meter back, for half a second, and costs stamina. Against
@@ -158,6 +158,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Vasyl | 1.88 m | 94 kg | Strong shoulders and sure hands, but slow to start and to turn, soon tired, and hardly any jump: no dunks, few blocks |
 | Marko | 1.70 m | 69 kg | The smallest, with the best jump of all: a good 1.3 m off a run, enough to dunk. The reach stays short, so blocks need a good moment |
 | Lesia | 1.80 m | 70 kg | Gone before you have turned, and a low dribble that is hard to steal. Too short to dunk, and your shot goes over their hands more easily |
+| Halyna | 1.78 m | 95 kg | Short and heavy, with the strongest legs of all: shoves everybody off their spot. Slow, hardly a jump, and no dunks |
 | Zlata | 1.76 m | 69 kg | The quickest hands, back sooner after a miss, and legs that do not tire. Little spring: no dunks, few blocks |
 | Ihor | 2.08 m | 92 kg | The tallest, with the highest hands of all, and slim for it. Slow to start and to turn, and hardly a jump: at that height it is not needed |
 | Ostap | 2.02 m | 116 kg | High hands for blocks and rebounds, and hardly to be pushed. But they need more room to stop and turn, tire sooner, and their dribble bounces higher |
@@ -170,9 +171,15 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Vasyl | 3 | Old lefty | Left-handed, and rather goes past you on that side. Fakes a shot in front of you about every other time, floaters, shoulders | Slow, and hardly jumps. Stay down on the fake: whoever does wins clearly more often |
 | Marko | 5 | High flyer | Dunks at 1.70 m, in many ways | Bites on fakes, short arms, and whoever waits at the hoop and jumps early blocks the dunk |
 | Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
+| Halyna | 7 | Trolley driver | Strong legs: hard to push, and shoves others off their spot. A way of playing of their own comes later | Slow to start and to turn, hardly jumps, no dunks |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
 | Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all | Stays near the hoop, so shots from outside are open. After a few of those in a row Ihor comes out a step or two, but hardly on Easy. Likes to throw from far out as well, and misses many |
 | Ostap | 11 | The wall | Blocks, rebounds, spins | Turns slowly, tires soon |
+
+Everybody painted something of their own on the court. You see it as a game begins, until play wears it away.
+Once you have beaten somebody, at any level, a small one stays beside the court for good.
+
+When your crossover makes them stumble, their shoes scrape the paint off the court. The streaks stay until the game is over.
 
 Easy, Medium and Hard change how fast they see things, how well they judge them and how steady
 their hands are. Their body, their moves and their favorites stay the same, so a hard Tymko is
@@ -244,6 +251,7 @@ The arc is 6.75 m from the hoop.
 | Vasyl | 90% | 62% | 35% |
 | Marko | 94% | 67% | 52% |
 | Lesia | 94% | 62% | 42% |
+| Halyna | TODO |
 | Zlata | 91% | 72% | 44% |
 | Ihor | 94% | 51% | 21% |
 | Ostap | 96% | 60% | 25% |

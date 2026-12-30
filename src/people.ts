@@ -13,7 +13,7 @@ export interface Card {
 }
 
 /** By floor, from the ground up. */
-export const NEIGHBORS: PersonId[] = ['tymko', 'vasyl', 'marko', 'lesia', 'zlata', 'ihor', 'ostap'];
+export const NEIGHBORS: PersonId[] = ['tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'];
 
 /** Neighbors from the block across the yard. */
 export const PEOPLE: Record<PersonId, Card> = {
@@ -21,6 +21,7 @@ export const PEOPLE: Record<PersonId, Card> = {
   vasyl: { name: 'Vasyl', floor: 3, style: 'Old lefty', strong: 'Fakes, sure left hand', weak: 'Slow, hardly jumps' },
   marko: { name: 'Marko', floor: 5, style: 'High flyer', strong: 'Dunks at 1.70 m', weak: 'Bites on fakes' },
   lesia: { name: 'Lesia', floor: 6, style: 'Sharpshooter', strong: 'Quick, sure hands', weak: 'Never dunks' },
+  halyna: { name: 'Halyna', floor: 7, style: 'Trolley driver', strong: 'Hard to push', weak: 'Slow, hardly jumps' },
   zlata: { name: 'Zlata', floor: 8, style: 'Ball hawk', strong: 'Steals, never tired', weak: 'Low jump, no dunks' },
   ihor: { name: 'Ihor', floor: 9, style: 'Goalkeeper', strong: 'Blocks the most shots', weak: 'Stays near the hoop' },
   ostap: { name: 'Ostap', floor: 11, style: 'The wall', strong: 'Blocks, hard to push', weak: 'Turns slowly' },

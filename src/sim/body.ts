@@ -52,6 +52,8 @@ export interface Body {
   readonly poke: number;
   readonly grab: number;
   readonly airGrab: number;
+  /** Plays with the back to the basket. */
+  readonly posts: boolean;
 }
 
 /** A talent between 0 and 1 as a factor: 1 in the middle, `most` between the two ends. */
@@ -101,6 +103,7 @@ export function bodyOf(build: Build): Body {
     poke: STEAL.reach * lerp(1, span, BODY.poke),
     grab: REBOUND.reach * span,
     airGrab: REBOUND.airReach * span,
+    posts: build.posts === true,
   };
 }
 

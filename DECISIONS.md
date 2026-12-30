@@ -258,7 +258,7 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia, Zlata and Ihor on Medium, Ostap on Hard. The other two
+- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia, Halyna, Zlata and Ihor on Medium, Ostap on Hard. The other two
   levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
@@ -284,6 +284,11 @@ are in [`src/config.ts`](src/config.ts).
   0.35 m on Easy and 2.5 m on Hard.
 - `longShots` stays small: at first Ihor threw from outside in two of three plays and made one in seven, and most of a game was misses.
 - With a perfect moment for every jump Ihor blocked eight shots a game, and nobody could score inside. So they jump a little late, and leap low.
+- New neighbors are looks, body and motion first. How they play, what they are good and bad at and how hard they are is one step for everybody, later.
+- Halyna drives a trolleybus: work gloves, reflective straps, glasses pushed up into the hair. After a win they turn a huge steering wheel.
+- A way of playing for Halyna is built and switched off (`posts` in `BUILDS`, `src/sim/post.ts`): back to the basket, a push with every bounce,
+  a hook over the shoulder, and a fall if you step away in the middle of a push. `tests/back-to-basket.test.ts` keeps it working. Open: how often
+  the fall may happen. A test defender who tries for it every time gets about five a game.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.
@@ -291,7 +296,7 @@ are in [`src/config.ts`](src/config.ts).
   dunkers do, so `spring` in `BUILDS` goes above 1 for them alone. The rest pays for it: short reach, not much endurance, and an
   eagerness to jump that a fake punishes. Their dunks can be blocked by somebody who waits in front of the hoop and jumps early.
   After such a block Marko, like everybody who dunks, lays the next ones up more often.
-- The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
+- The title has room for eight neighbors, and not for more: buttons like those in a lift, ordered by floor, and one card for the one
   you picked, on a line to their window. Your own size stands on the card, to compare.
 
 ## How they look
@@ -357,8 +362,8 @@ are in [`src/config.ts`](src/config.ts).
   with it, Jump and Steal without it, Rebound while nobody has it. The small one does what it said when you
   touched it, even if the ball changes hands in that moment.
 - In a tall window the camera comes closer and looks lower, so the players are not
-  tiny and stay above the thumbs. The stamina is a strip at the foot
-  of your score, where neither thumb nor stick gets.
+  tiny and stay above the thumbs. The stamina is a strip in the
+  upper left corner, where neither thumb nor stick gets.
 - The buttons stay plain and round, with a word and no picture.
 - The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. It stays ochre while you hold it on defense, so that this moment still shows.
 - On defense the big one says Guard, and Jump once they go up. A fake gets the same word as a shot, or the button would give it away.
@@ -391,10 +396,22 @@ are in [`src/config.ts`](src/config.ts).
 - The game pauses itself when its window loses focus.
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - Messages stand beside the shot clock, so they do not cover a flying ball.
+- The scores stand at the two blocks, on top of the highest lit floor, and climb with it: how far it is to the eleventh
+  shows without reading. A number whose block is out of the picture waits at that edge. It gives way to signs and
+  buttons. Points past the eleventh floor light a lamp on the roof each, and the number counts on.
+- The shot clock is small until its last four seconds. Your name and theirs only show until the first basket.
+- "Loose ball" is the one large sign. That you were blocked can be seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered
   your own lit block, far from where you look. It lies on the side with more room, off the thumbs and never behind the
   fence. It is always the worn white of the court lines, under the same light and shadows, so that it belongs to the floor
   and does not call for attention. How closely a shot was guarded can be seen, and practice is where the timing is learned.
+- Each neighbor's painting says who they are without a word: Tymko a podium with three first places, Marko a grasshopper,
+  Lesia a thread through a needle, Zlata a magpie with the ball, Ostap a wardrobe, Vasyl two left house shoes, Ihor an
+  octopus in goal, Halyna a trolleybus from behind. It lies beside the paint, because in the middle both players stand in front of it. It is gone soon
+  after play begins, so that the words for your shots have the floor to themselves.
+- The small ones beside the court show whom you have beaten. The level does not matter.
+- A stumble after your crossover scrapes a streak into the paint, as long as they slide, and it stays for the game. Only
+  yours count, so the court remembers your best moves. The streaks are pale: dark ones looked like shadows.
 - The circle for the timing is only there in practice, and it fades. On Easy it would teach the circle, which is gone on Medium.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.

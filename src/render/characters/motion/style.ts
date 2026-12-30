@@ -91,6 +91,13 @@ export const STYLES: Record<Look, Style> = {
     pleased: [SHOWS.pump], thrilled: [SHOWS.sky, SHOWS.roar, SHOWS.slap], stuffed: [SHOWS.wag], beaten: SHOWS.clap,
     won: [SHOWS.cheer, SHOWS.dance, SHOWS.louder, SHOWS.pump],
   },
+  /** Halyna, heavy and square: short steps, the weight on the heels, the shoulders do the steering, and nothing is worth a hurry. */
+  halyna: {
+    hold: 0.3, kick: 0, low: 0.015, slouch: 0.06, wide: 0.04, bulk: 0.045,
+    bob: 0.75, roll: 1.75, twist: 0.9, swing: 0.75, quick: 0.86, loose: 0.65, sink: 0.4, sells: 0.6, look: 10, rest: 4.6,
+    pleased: [SHOWS.wheel], thrilled: [SHOWS.wheel, SHOWS.easy], stuffed: [SHOWS.doors], beaten: SHOWS.sigh,
+    won: [SHOWS.wheel, SHOWS.doors, SHOWS.wave, SHOWS.wheel],
+  },
   /** Ihor, a goalkeeper: long and loose, feet wide, arms out, and the head turns before the rest does. */
   ihor: {
     hold: 0.3, kick: 0.04, low: 0, slouch: 0.07, wide: 0.05, bulk: 0.02,
