@@ -68,7 +68,21 @@ const FACE: readonly Swelling[] = [
   [0, 1.69, -0.095, 0.006, 0.017, 0.013, 0.025],
   [0.062, 1.716, 0, 0.004, 0.018, 0.014, 0.025],
 ];
-export const faceBones = (strong: number) => swell(FACE, strong);
+/** A round face after many good dinners: cheeks like apples, no hollows, no corner in the jaw, a small chin over a soft throat. */
+const SOFT: readonly Swelling[] = [
+  [0.043, 1.768, -0.086, 0.007, 0.02, 0.016, 0.03],
+  [0.06, 1.747, -0.056, 0.012, 0.02, 0.02, 0.036],
+  [0.05, 1.715, -0.06, 0.008, 0.02, 0.018, 0.034],
+  [0.062, 1.716, 0, -0.005, 0.018, 0.014, 0.025],
+  [0, 1.69, -0.095, -0.004, 0.017, 0.013, 0.025],
+  [0, 1.67, -0.06, 0.007, 0.034, 0.016, 0.03],
+];
+export const faceBones = (strong: number, soft = 0): ((at: Readonly<Corner>) => number) => {
+  const bones = swell(FACE, strong);
+  if (!soft) return bones;
+  const cheeks = swell(SOFT, soft);
+  return (at) => bones(at) + cheeks(at);
+};
 
 /** Where blood shows through the skin: cheeks, nose, ears, elbows, knees and knuckles. 0..1. */
 export const flushed = swell([
@@ -138,6 +152,11 @@ export const midriff = (strong: number) => (at: Readonly<Corner>): number => MID
 /** Hair pulled into one tail, in long strands. */
 export const strands = ({ x, y, z }: Readonly<Corner>): number =>
   0.0035 * (Math.abs(Math.sin(Math.atan2(x, -z) * 4 + Math.sin(y * 30) * 0.5)) - 0.5);
+
+/** Hair that hangs straight and parts into locks toward the end, with a parting on the left. */
+export const locks = ({ x, y, z }: Readonly<Corner>): number =>
+  0.007 * rise(y, 1.93, 1.82) * (Math.abs(Math.sin(Math.atan2(x, -z) * 6.5 + Math.sin(y * 34) * 0.45)) - 0.5) -
+  0.007 * Math.exp(-(((x + 0.03) / 0.009) ** 2)) * rise(y, 1.88, 1.905) * rise(z, 0.06, 0.02);
 
 /** Shorts cloth: long folds that open toward the hem. `x` and `z` count from the middle of the leg. */
 export function shortsFolds(x: number, y: number, z: number): number {

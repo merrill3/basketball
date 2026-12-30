@@ -14,17 +14,25 @@ One step at a time, with a version to play after each.
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
-- **Dropped by the owner:** a way back into the play after being beaten on defense. Being beaten is part of the game.
-  Come back to it only if they feel helpless there after the guarding help.
+- **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
+- **In progress with the owner:** softer shot timing (gameplay).
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
-- **Look and interface:** floor lettering more like chalk, and the score in that style; then the title and menus.
+- **Look and interface:** the display during play, with the clock and the score as one old electronic scoreboard on
+  top of the backboard (waits for the owner's verdict); then the title page and the settings, done over.
 
 ## To come back to
 
 - The season test on Medium lets Zlata win more than the others (`tests/support/season.ts`), because the owner said a
   strong Zlata is fine for now. Take the exception out again in the step about difficulties.
+- The season test on Hard allows up to .78 wins instead of .62 (`tests/games-hard.test.ts`), widened when Halyna's
+  play style was switched off. Tighten it again in the step about difficulties.
+- The win table in the README was measured before the fix for the shoved dunker and before the spin fix. Measure it
+  again before the step about difficulties, not before.
+
+- The season tests against Tymko can run past their 60 s limit when many tests run at once on few cores. Those are
+  timeouts, not wrong results. Worth a look in the audit: slow tests that fail by the clock.
 
 ## Seen in real games and still open
 
