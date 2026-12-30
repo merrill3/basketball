@@ -22,6 +22,11 @@ chalk on the court. What the owner decided stands in `CLAUDE.md`; this page only
 drawing on the title (`src/ui/title.ts`), a painting on the court for beating them (`src/render/court/`, the gallery), a body.
 No names and no greyed-out hints in the empty boxes: the owner wants no names in boxes at all.
 
+**The court in Settings.** The owner wants to pick the court there; it is the last piece of the yard's plan. Proposal, shown to them as a
+picture on 30 December and not answered yet: no fourth box. The three boxes end above the far line, and in the row below them (`plan.row`)
+stands an arrow, the name of the court, an arrow, swiped like the kind of game. The ground under the whole page changes at once, so
+the page itself is the preview. Open: "Install the game" uses the same row where the browser offers it.
+
 **Not chosen by the owner, do not build:** a colon in the clock with a smaller middle number; court lines fading behind "Paused"
 and "Leave".
 
