@@ -29,6 +29,7 @@ export const createBall = (owner: PlayerId | null = null): BallState => ({
   carryLength: 0,
   carryArc: 0,
   carrySide: 1,
+  carryOn: false,
   stray: vec(),
   strayVel: vec(),
   ledBy: vec(),
