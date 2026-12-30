@@ -7,6 +7,7 @@ import type { GameView, PlayerView } from '../../view.ts';
 import type { Rig, Side } from '../bones.ts';
 import { JOINT, LENGTH, SIDES, signOf } from '../bones.ts';
 import { Body, Frame, turnFoot } from './body.ts';
+import { bendsFor, eyesFor, footFor, prizeOf, seated, showOf } from './prize.ts';
 import { Cloth } from './cloth.ts';
 import { Hands } from './hands.ts';
 import { Moment } from './moment.ts';
@@ -94,9 +95,10 @@ const JAB = { ahead: 0.075, down: 0.03, chest: 0.07 };
 const DIP = { crouch: 0.026, pitch: 0.055, roll: 0.05 };
 /**
  * On a step back the ball can come back low. Then the body goes down to it: for every meter that it is under `height`, the hips
- * sink by `crouch` meters and the chest folds by `pitch` radians. `rate` is how fast, in 1/seconds.
+ * sink by `crouch` meters and the chest folds by `pitch` radians. `rate` is how fast, in 1/seconds,
+ * and `calm` the same for somebody who has won and picks the ball up.
  */
-const MEET = { height: 0.9, crouch: 0.35, pitch: 1, rate: 22 };
+const MEET = { height: 0.9, crouch: 0.35, pitch: 1, rate: 22, calm: 11 };
 /** A quick turn winds the body up: the chest stays behind by this much per radian per second. */
 const WIND = { chest: 0.045, most: 0.3 };
 /**
@@ -450,7 +452,8 @@ export class Mover {
     pose[P.shiftX] += Math.sin(view.time * 0.9 + me.id * 2) * 0.014 * idle;
     pose[P.hipRoll] += Math.sin(view.time * 0.9 + me.id * 2) * 0.02 * idle;
     // Between the plays they rest on one leg, and on the other one a few seconds later.
-    const rests = view.phase === 'live' || me.speed > 0.4 || me.airborne ? 0 : Math.floor(view.time / style.rest) % 2 === 0 ? 1 : -1;
+    const prize = showOf(m);
+    const rests = prize ? (prize.kind === 'foot' ? -1 : 0) : view.phase === 'live' || me.speed > 0.4 || me.airborne ? 0 : Math.floor(view.time / style.rest) % 2 === 0 ? 1 : -1;
     const leg = this.leg.update(rests, 5, dt) * idle;
     pose[P.shiftX] += leg * REST.shift;
     pose[P.hipRoll] -= leg * REST.hips;
@@ -478,13 +481,14 @@ export class Mover {
     }
 
     const comes = me.dribbling && me.action === 'stepBack' && (me.dribblePhase > DRIBBLE.floorAt || me.dribblePhase < 0.02);
-    const low = this.meets.update(comes ? Math.max(0, MEET.height - m.ball.y) : 0, MEET.rate, dt);
+    const bends = bendsFor(m);
+    const low = this.meets.update(comes || bends ? Math.max(0, MEET.height - m.ball.y) : 0, bends ? MEET.calm : MEET.rate, dt);
     pose[P.crouch] += low * MEET.crouch;
     pose[P.chestPitch] += low * MEET.pitch;
 
     const [l, r] = stride.feet;
     const apart = SQUAT.least + SQUAT.perMeter * Math.hypot(l.x - r.x, l.z - r.z);
-    const squats = grounded * (me.action === 'gather' ? 0 : 1 - me.sits) * upright;
+    const squats = grounded * (me.action === 'gather' ? 0 : 1 - Math.max(me.sits, seated(showOf(m)))) * upright;
     pose[P.crouch] -= this.tall.update(Math.max(0, pose[P.crouch] - apart) * squats, SQUAT.rate, dt);
 
     // The hips keep falling at the speed they had, so the landing starts without a jerk. The chest folds a moment later.
@@ -690,6 +694,12 @@ export class Mover {
       flat *= 1 - air;
     }
 
+    const own = footFor(showOf(m), side, m, goal);
+    if (own.share > 0) {
+      pitch = lerp(pitch, own.pitch, own.share);
+      flat = lerp(flat, 1, own.share);
+    }
+
     // Knees go where the toes and the hips point, and a little apart in a wide stance.
     const aim = yaw * 0.6 + pose[P.hipYaw] * 0.4;
     const apart = s * clamp01((pose[P.feetWidth] - 0.1) / 0.2) * 0.35 * (1 - air);
@@ -705,7 +715,9 @@ export class Mover {
     const { mood } = this;
     const { me, view, foeAt } = m;
     const over = view.phase === 'over';
-    if (over && view.winner === me.id) goal.set(0, 2, -6);
+    const prize = prizeOf(m);
+    if (prize && (prize.stage !== 'done' || prize.kicked || prize.time < 2)) eyesFor(prize, m, goal);
+    else if (over && view.winner === me.id) goal.set(0, 2, -6);
     else if (over) goal.set(0, 0.6, -1.6);
     else if (mood.share > 0.5) goal.set(0, 1.9, -5).lerp(foeAt, mood.stares ? 1 : 0);
     else if (me.shotKind !== null || this.posture.held > 0) goal.copy(m.ring);
