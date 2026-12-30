@@ -14,7 +14,8 @@ One step at a time, with a version to play after each.
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
 the day. The owner's word: wait for the scoreboard repair on the page after a game (look and interface), then freeze. Then
-the release check on that one commit, then the owner's yes. Not part of it: dribbling steps 2 and 3, building practice, the full court.
+the release check on that one commit, then the owner's yes. Not part of it: dribbling steps 2 and 3, the full court, and practice (the owner: "Go out without it, practice in
+the next one").
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
 by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
@@ -35,6 +36,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   still (60 -> 66 %). (2) in work by the owner's word ("go on with the next step"), not part of the release unless they say so. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
+- **Full court lying across (look and interface leads), decided by the owner, after the release:** our half court is
+  its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther
+  out. Lines that count, bounds, rules and camera stay. It touches gameplay (the fence is also the wall for ball and
+  players: measured before and after, 200 games a number) and characters (crowd, benches, lamp, the neighbors' spots).
+  One plan from the three sessions first. Its order against practice is not yet said.
 - **Practice plan (look and interface): the owner said yes to the idea** ("I like that idea, go for it!"). Built after
   going live, Shooting first.  One idea for all three parts: the
   closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
@@ -109,10 +115,6 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   for everybody. Ihor is clearly harder than the old table said: 35 % on Medium, 14 % on Hard. Ostap on Hard 18 %.
   For the difficulties step.
 - The pause shows the frames per second in a corner: useful for the phone audit, odd for a player afterwards.
-
-- An idea by the owner, tried by look and interface in pictures only: a full court as the background, with the
-  game still on half of it; rules, counting lines and bounds unchanged. It would touch the yard (`src/render/world/`),
-  the camera and where the crowd stands, so gameplay and characters hear of it before anything is built.
 
 ## Seen in real games and still open
 
