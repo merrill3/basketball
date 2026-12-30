@@ -1529,6 +1529,10 @@ export class Game {
     const speed = CROSSOVER.speed * p.body.dash * (caught > 0 ? 1 : 1 - HANDS_UP.lane.slow * p.hindered);
     p.dashX = axis.x * side * speed + toHoop.x * onward;
     p.dashZ = axis.z * side * speed + toHoop.z * onward;
+    // Out of a full sprint the two add up to more than these legs can run.
+    const most = Math.min(1, p.body.sprint / Math.hypot(p.dashX, p.dashZ));
+    p.dashX *= most;
+    p.dashZ *= most;
     p.ballHand = side * bodyRight > 0 ? 1 : -1;
     p.holding = false;
     p.cross = this.wayAcross(p);
