@@ -3,6 +3,7 @@ import { PALETTE } from '../../palette.ts';
 import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
+import type { Crop } from './crop.ts';
 import { LESIA } from './lesia.ts';
 import { MARKO } from './marko.ts';
 import { OSTAP } from './ostap.ts';
@@ -67,6 +68,7 @@ export interface Outfit {
   figure?: Figure;
   portrait?: Face;
   coiffure?: Coiffure;
+  crop?: Crop;
 
   shirt: number;
   shirtDark: number;
