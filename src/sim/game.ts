@@ -1672,7 +1672,8 @@ export class Game {
     if (Math.abs(p.pos.x) > COURT.halfWidth - 1.6 && -z * side * p.pos.x > 0) side = -side;
     p.spinSide = side > 0 ? 1 : -1;
     p.spinFrom = p.facing;
-    p.spinBy = wayRound(p.spinSide, wrapAngle(yawOf(-p.pos.x, -p.pos.z) - p.facing));
+    const home = wrapAngle(yawOf(-p.pos.x, -p.pos.z) - p.facing);
+    p.spinBy = p.post > 0 ? wayRound(p.spinSide, home) : p.spinSide * Math.PI * 2 + home;
     p.dashX = x;
     p.dashZ = z;
     // The hand away from the defender pulls the ball around.

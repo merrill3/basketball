@@ -826,7 +826,7 @@ export const HAND_MOVES = {
 
 /** The stick at a defender who is near but does not touch you yet: roll around them, back first. */
 export const SPIN = {
-  /** Whoever looks at the hoop to begin with turns all the way around. With the back turned already it is only the rest of the way, if that is more than this many degrees. */
+  /** A spin goes all the way around. Out of a stance with the back to the basket (see POST) it is only the rest of the way, if that is more than this many degrees. */
   wholeTurn: 100,
   /** Farther away than this it is a crossover. Once the button says Spin it keeps its word for this much longer, in meters. */
   range: 1.75,
