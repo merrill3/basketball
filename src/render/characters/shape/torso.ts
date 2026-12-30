@@ -355,7 +355,7 @@ export function shorts(sculpt: Sculpt, outfit: Outfit): void {
 
 /** Neck and the slope down to the shoulders. */
 export function neck(sculpt: Sculpt, outfit: Outfit): void {
-  const { skin } = outfit;
+  const { skin, dummy } = outfit;
   const chest: Skin = [[BONE.chest, 1]];
   const at = (y: number, width: number, front: number, back: number, z: number, own: Ring['skin']): Ring => {
     // A thick neck starts above the collar. Under the shirt it would only poke through.
@@ -363,7 +363,7 @@ export function neck(sculpt: Sculpt, outfit: Outfit): void {
     const k = 1 + (outfit.neck - 1) * (y > 1.72 ? 0.35 : y > 1.65 ? 1 : 0.25);
     // Lower down it has to stay inside the collar.
     const fit = y < 1.65 ? Math.min(1, outfit.trunk) : 1;
-    return { y, z, width: width * k * fit, front: front * k, back: back * k, skin: own, paint: skin };
+    return { y, z, width: width * k * fit, front: front * k, back: back * k, skin: own, paint: dummy !== undefined && y > 1.65 && y < 1.68 ? dummy : skin };
   };
   sculpt.loft(round(8), [
     at(1.5, 0.12, 0.08, 0.09, 0.006, chest),

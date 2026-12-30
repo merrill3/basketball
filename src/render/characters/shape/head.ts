@@ -31,6 +31,8 @@ const HEAD: readonly [y: number, width: number, front: number, back: number][] =
   [1.902, 0.057, 0.07, 0.082],
   [1.918, 0.026, 0.032, 0.04],
 ];
+/** The same for a mannequin: no hollows for eyes. */
+const EGG: typeof HEAD = HEAD.map(([y, width, front, back]) => [y, y > 1.75 && y < 1.85 ? 0.079 : width, y > 1.79 && y < 1.85 ? 0.103 : front, back] as const);
 export const CROWN = HEAD[HEAD.length - 1][0];
 /** Jaws differ in width from the cheekbones down. */
 const CHEEKS = 1.778;
@@ -57,7 +59,7 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
   const scalp = shaved && !sculpt.fine ? darker(skin, 0.8) : skin;
   const surface = sculpt.loft(
     FACE,
-    HEAD.map(([y, width, front, back]): Ring => ({
+    (outfit.dummy === undefined ? HEAD : EGG).map(([y, width, front, back]): Ring => ({
       y,
       width: width * jawAt(y, outfit.jaw),
       front,
@@ -69,16 +71,16 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
       start: true,
       end: true,
       every: 0.012,
-      relief: faceBones(outfit.bust ? 0.7 : 1, outfit.soft),
+      relief: outfit.dummy === undefined ? faceBones(outfit.bust ? 0.7 : 1, outfit.soft) : undefined,
       flush: flushed,
       // The shadow of a beard along the jaw.
       tone: (at) => {
-        const jaw = outfit.bust ? 0 : 0.09 * Math.min(1, Math.max(0, (1.745 - at.y) / 0.03)) * (at.z < 0.03 ? 1 : 0);
+        const jaw = outfit.bust || outfit.dummy !== undefined ? 0 : 0.09 * Math.min(1, Math.max(0, (1.745 - at.y) / 0.03)) * (at.z < 0.03 ? 1 : 0);
         return 1 - jaw - (shaved ? 0.26 * stubble(at) : 0);
       },
     },
   );
-  if (sculpt.rough) return;
+  if (sculpt.rough || outfit.dummy !== undefined) return;
   if (sculpt.fine) {
     fineFace(sculpt, outfit, surface);
     return;

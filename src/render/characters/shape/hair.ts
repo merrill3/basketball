@@ -60,6 +60,8 @@ export function hair(sculpt: Sculpt, outfit: Outfit): void {
     case 'bob':
       bob(sculpt, outfit);
       break;
+    case 'none':
+      break;
     case 'shaved':
       beard(sculpt, outfit);
       break;
