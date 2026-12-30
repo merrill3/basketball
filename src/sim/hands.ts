@@ -583,7 +583,11 @@ export function dribble(p: PlayerState, dt: number): boolean {
     const from = crosses && left ? left.phase : 0.05;
     // Off the floor already it goes straight on into the other hand.
     if (from > floorAt) p.dribblePhase = lerp(from, 0.95, t);
-    else p.dribblePhase = t < 0 ? 0 : t < 0.5 ? lerp(from, floorAt, t / 0.5) : lerp(floorAt, 0.95, Math.min(1, (t - 0.5) / 0.5));
+    else {
+      // One that is nearly down does not wait there.
+      const down = Math.max(0.02, (0.5 * (floorAt - from)) / (floorAt - 0.05));
+      p.dribblePhase = t < 0 ? 0 : t < down ? lerp(from, floorAt, t / down) : lerp(floorAt, 0.95, Math.min(1, (t - down) / (1 - down)));
+    }
     p.handSide = t < 0 ? p.ballHand : lerp(-p.ballHand, p.ballHand, smooth(t));
   } else if (p.action === 'stepBack') {
     // One hard bounce that comes along. If there was one on its way, that is the one.
