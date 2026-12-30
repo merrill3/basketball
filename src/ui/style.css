@@ -1,6 +1,5 @@
 @import '@fontsource-variable/anybody/wdth.css';
 @import './base.css';
-@import './title.css';
+@import './pages.css';
 @import './hud.css';
-@import './menus.css';
 @import './touch.css';

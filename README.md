@@ -58,8 +58,9 @@ Hold it upright or sideways. The controls appear by themselves.
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
-The two bars in the corner pause the game. The pause screen also shows how
-many pictures per second the game reaches on your device.
+The two strokes of chalk in the corner pause the game: you see it from straight above, exactly as it stood. **How to play** and
+**Settings** are one tap from there and lead back to the same game. Settings also show, very small, how
+many pictures per second the game reached on your device.
 
 ### On both
 
@@ -195,7 +196,7 @@ run along with them instead of past them. A light push is enough to keep up, a r
 ends at arm's length, and your direction bends by at most 35 degrees. With no push it does
 nothing, except on guard: while you hold Guard and they come at you, your feet go straight back with them. To the side you
 always steer yourself. A hard push against their run switches it off for as long as you keep at it.
-The opponent has nothing like it. The pause menu turns it off.
+The opponent has nothing like it. **Settings** turn it off, also in the middle of a game.
 
 **Practice:** the button below Play starts a game against a bot that is far easier than anybody from the block.
 There is no clock, no winner and no end, so try things out for as long as you like. Only here the Cross button shows the
@@ -205,7 +206,7 @@ the beat. With a keyboard a small Q does the same.
 ## Rules
 
 - A basket from inside the arc is worth 1, from outside 2. The first to 11 wins, even by one point.
-- **Settings** on the title offers other games: first to 5, first to 20, 30 or 50 with baskets that count
+- **Settings** offer other games, from the next one on: first to 5, first to 20, 30 or 50 with baskets that count
   2 and 3, or 1, 2.5 or 4 minutes on the clock. The clock runs only while the ball is in play. A shot in the air
   when it runs out still counts, and after a tie the next basket wins.
 - After a basket the other player gets the ball at the top.
@@ -280,7 +281,7 @@ npm run typecheck
 | `src/input/` | Keyboard and touch. Both keep the time of every press, so shot timing does not depend on the frame rate |
 | `src/render/` | Three.js: camera, light, courtyard, court, crowd and players |
 | `src/audio/` | All sounds, built with the Web Audio API. How loud each one is: `src/audio/tuning.ts` |
-| `src/ui/` | Title, display during play, pause and results |
+| `src/ui/` | Title, How to play, settings, display during play, pause and results |
 | `src/offline.ts` | Brings the installed game up to date |
 | `src/app.ts` | Connects the parts and runs the clock |
 | `tests/`, `tools/` | Tests, the scripted test player and the balance report |

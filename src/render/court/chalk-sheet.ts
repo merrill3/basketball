@@ -1,3 +1,5 @@
+import type { Point } from './chalk-pen.ts';
+import { ChalkPen } from './chalk-pen.ts';
 import { paint } from './paintings.ts';
 import { Rng } from '../../sim/rng.ts';
 
@@ -7,7 +9,6 @@ export const CHALK = '#f1e7d2';
 export const YELLOW = '#f4b63f';
 
 type Ink = CanvasRenderingContext2D;
-type Point = readonly [x: number, y: number];
 
 interface Letters {
   weight?: number;
@@ -153,6 +154,26 @@ export class ChalkSheet {
       return [x + Math.cos(turn) * (across + i * 0.13), y + Math.sin(turn) * (down + i * 0.1)];
     });
     this.line(points, width, { color });
+  }
+
+  /** A drawing in one color. It counts from this corner, in units times `size`. */
+  sketch(x: number, y: number, size: number, color: string, draw: (pen: ChalkPen) => void): void {
+    const layer = this.layer();
+    layer.fillStyle = layer.strokeStyle = color;
+    layer.save();
+    layer.translate(this.x(x), this.y(y));
+    layer.scale(size * this.scale, size * this.scale);
+    draw(new ChalkPen(layer, this.rng));
+    layer.restore();
+    this.rub(layer, 0.42);
+    this.lay(layer, 0.95);
+  }
+
+  /** A small box to tick, around this middle. */
+  tick(x: number, y: number, side: number, on: boolean): void {
+    const half = side / 2;
+    this.box(x - half, y - half, side, side, 3);
+    if (on) this.line([[x - half * 0.6, y - half * 0.2], [x - half * 0.05, y + half * 0.6], [x + half * 1.3, y - half * 1.3]], 5, { color: YELLOW, rubs: 0.2 });
   }
 
   /** What somebody painted, around this middle. */

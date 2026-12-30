@@ -1,22 +1,25 @@
 import type { Level, PersonId, Rival } from '../config.ts';
-import { GAMES } from '../config.ts';
 import type { Touch, TouchButton } from '../input/touch.ts';
 import { canReachFor, guardOf } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import type { GameName, GameRules } from '../sim/rules.ts';
 import { rulesOf } from '../sim/rules.ts';
 import type { GameEvent } from '../sim/types.ts';
-import { byId, make, setText } from './dom.ts';
+import { byId, setText } from './dom.ts';
 import type { Call } from './hud.ts';
 import { Hud } from './hud.ts';
 import { nameOf } from '../people.ts';
 import { PadView } from './pad.ts';
 import type { Results } from './results.ts';
-import { fillResults } from './results.ts';
+import { ResultsPage } from './results.ts';
+import { HowPage } from './how.ts';
+import { lettersReady, measurePlan } from './page.ts';
+import { PausePage } from './pause.ts';
+import { SettingsPage } from './settings.ts';
 import { TitlePage } from './title.ts';
 import type { TitleFrame } from '../render/stage.ts';
 
-export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results';
+export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results' | 'numbers';
 
 /** What was chosen last time. */
 export interface Choices {
@@ -39,11 +42,17 @@ export interface UiActions {
   chooseLevel(level: Level): void;
   how(): void;
   settings(): void;
+  /** Back from How to play or the settings: to the title, or to the game that waits. */
+  leave(): void;
+  /** Everything that was counted in the last game, and back. */
+  numbers(open: boolean): void;
   /** The page of the title has a new shape, or the ball lies somewhere else. */
   frame(frame: TitleFrame): void;
   chooseGame(name: GameName): void;
   toggleSound(): boolean;
   toggleGuarding(): boolean;
+  /** How it stands in the game that waits, in words. Null when there is none. */
+  score(): string | null;
 }
 
 /**
@@ -58,31 +67,8 @@ const LIT = 0.25;
 /** The same for thumbs alone: the finger that paused the game may lift on top of a button of the menu, and a second tap on a box would press what comes up there. */
 const DEAF_TO_THUMBS: Partial<Record<Screen, number>> = { pick: 250, paused: 350, results: RESULTS_DELAY };
 
-/** One choice in the settings: big and short, with a small word that says what it counts. */
-function option<T extends string>(group: string, value: T, [big, small]: [string, string], on: boolean, pick: (value: T) => void): HTMLElement {
-  const label = make('label', 'option');
-  const input = document.createElement('input');
-  input.type = 'radio';
-  input.name = group;
-  input.checked = on;
-  input.addEventListener('change', () => {
-    if (input.checked) pick(value);
-  });
-  const text = make('span', '');
-  text.append(make('b', 'big', big), ' ', make('small', '', small));
-  label.append(input, text);
-  return label;
-}
-
-const inMinutes = (seconds: number): [string, string] => [String(seconds / 60), seconds === 60 ? 'minute' : 'minutes'];
-
 const howItEnds = ({ target, seconds }: GameRules): string =>
-  seconds === null ? `First to ${target} points` : `${inMinutes(seconds).join(' ')} on the clock`;
-
-const nameGame = (name: GameName): [string, string] => {
-  const { target, seconds } = rulesOf(name);
-  return seconds === null ? [String(target), 'points'] : inMinutes(seconds);
-};
+  seconds === null ? `First to ${target}` : `${seconds / 60} ${seconds === 60 ? 'minute' : 'minutes'}`;
 
 /** Inside another page, the keyboard may only be taken after a first click or key press. */
 const mayTakeFocus = (): boolean => window.top === window || navigator.userActivation?.hasBeenActive !== false;
@@ -96,18 +82,25 @@ export class Ui {
     settings: byId('settings'),
     paused: byId('paused'),
     results: byId('results'),
+    numbers: byId('numbers'),
   };
   private readonly hud = new Hud();
   private readonly pad = new PadView();
   /** The Jump button calls for a jump. */
   private goesUp = false;
   private reachFor = 0;
-  private readonly guardingButtons = document.querySelectorAll<HTMLButtonElement>('[data-guarding]');
-  private readonly soundButtons = document.querySelectorAll<HTMLButtonElement>('[data-sound]');
-
   private focusTimer = 0;
   private deafUntil = 0;
   private readonly titlePage: TitlePage;
+  private readonly howPage: HowPage;
+  private readonly settingsPage: SettingsPage;
+  private readonly pausePage = new PausePage();
+  private readonly resultsPage = new ResultsPage();
+  private readonly pace = byId('pace');
+  private screen: Screen = 'title';
+  private ready = false;
+  private sound = true;
+  private guarding = true;
   private game: GameName;
   private readonly actions: UiActions;
 
@@ -121,9 +114,19 @@ export class Ui {
     );
     this.titlePage.onFrame = (frame) => actions.frame(frame);
     byId('pick-back').addEventListener('click', () => actions.quit());
-    byId('open-how').addEventListener('click', () => actions.how());
-    byId('how-practice').addEventListener('click', () => actions.practice());
-    byId('how-done').addEventListener('click', () => actions.quit());
+    this.howPage = new HowPage(() => this.draw());
+    this.settingsPage = new SettingsPage(chosen.game, (name) => {
+      this.game = name;
+      actions.chooseGame(name);
+      this.describeGame();
+      this.draw();
+    });
+    for (const id of ['open-how', 'paused-how']) byId(id).addEventListener('click', () => actions.how());
+    for (const id of ['open-settings', 'paused-settings']) byId(id).addEventListener('click', () => actions.settings());
+    for (const id of ['how-back', 'settings-back', 'settings-done']) byId(id).addEventListener('click', () => actions.leave());
+    byId('how-go').addEventListener('click', () => (actions.score() === null ? actions.practice() : actions.resume()));
+    byId('open-numbers').addEventListener('click', () => actions.numbers(true));
+    byId('numbers-back').addEventListener('click', () => actions.numbers(false));
     // While the other thumb steers, a phone reports the touch but no click.
     byId('pause').addEventListener('pointerdown', () => actions.pause());
     byId('resume').addEventListener('click', () => actions.resume());
@@ -132,17 +135,9 @@ export class Ui {
     byId('rematch').addEventListener('click', () => actions.rematch());
     byId('change').addEventListener('click', () => actions.quit());
     byId('practice').addEventListener('click', () => actions.practice());
-    byId('open-settings').addEventListener('click', () => actions.settings());
-    byId('settings-done').addEventListener('click', () => actions.quit());
     byId('settings').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.repeat && e.target instanceof HTMLInputElement) actions.quit();
+      if (e.key === 'Enter' && !e.repeat && e.target instanceof HTMLInputElement) actions.leave();
     });
-    const pickGame = (name: GameName): void => {
-      this.game = name;
-      actions.chooseGame(name);
-      this.describeGame();
-    };
-    byId('games').append(...GAMES.map(({ name }) => option('game', name, nameGame(name), name === chosen.game, pickGame)));
     this.describeGame();
 
     this.hearThumbs();
@@ -152,12 +147,14 @@ export class Ui {
       if (e.repeat) e.preventDefault();
       else if (document.activeElement === document.body) this.mainButton()?.click();
     });
-    for (const button of this.soundButtons) {
-      button.addEventListener('click', () => this.showSound(actions.toggleSound()));
-    }
-    for (const button of this.guardingButtons) {
-      button.addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
-    }
+    byId('sound').addEventListener('click', () => this.showSound(actions.toggleSound()));
+    byId('guarding').addEventListener('click', () => this.showGuarding(actions.toggleGuarding()));
+    // The offer to install comes and goes by itself.
+    new MutationObserver(() => this.draw()).observe(byId('install'), { attributeFilter: ['hidden'] });
+    void lettersReady().then(() => {
+      this.ready = true;
+      this.draw();
+    });
   }
 
   /** Makes the menus work for two thumbs, one of which may still be on the screen. */
@@ -191,6 +188,25 @@ export class Ui {
   /** For a window with a new shape. */
   resize(): void {
     this.titlePage.resize();
+    this.draw();
+  }
+
+  /** The page that is up, unless the title draws it itself. */
+  private draw(): void {
+    if (!this.ready) return;
+    const { screen, game } = this;
+    if (screen === 'title' || screen === 'pick' || screen === 'playing') return;
+    const plan = measurePlan();
+    const rules = rulesOf(game);
+    const points = { inside: rules.inside, outside: rules.outside, goal: rules.seconds === null ? `First to ${rules.target} wins` : `Whoever has more after ${howItEnds(rules)} wins` };
+    const score = this.actions.score();
+    if (screen === 'how') this.howPage.draw(plan, points, score !== null);
+    else if (screen === 'settings') this.settingsPage.draw(plan, points, game, this.sound, this.guarding, score !== null);
+    else if (screen === 'paused') this.pausePage.draw(plan, score ?? '');
+    else this.resultsPage.draw(plan, howItEnds(rules));
+    // The ball of the yard lies somewhere else on every page.
+    const ball = screen === 'how' ? this.howPage.ball(plan) : screen === 'settings' ? this.settingsPage.ball(plan) : null;
+    if (ball) this.actions.frame({ ...this.titlePage.frame, ball: { x: ball.x * plan.unit, y: ball.y * plan.unit } });
   }
 
   /** How many neighbors you have ever beaten. */
@@ -198,34 +214,25 @@ export class Ui {
     this.titlePage.setBeaten(count);
   }
 
-  /** Says on every page what the game is played for. */
+  /** Says on the title what the game is played for. */
   private describeGame(): void {
-    const rules = rulesOf(this.game);
-    setText(byId('game-rules'), `${howItEnds(rules)}. Inside the arc counts ${rules.inside}, outside ${rules.outside}.`);
-    this.titlePage.setGame(rules.seconds === null ? `first to ${rules.target}` : inMinutes(rules.seconds).join(' '));
-    setText(
-      byId('settings-note'),
-      `Inside counts ${rules.inside}, outside ${rules.outside}. ` +
-        (rules.seconds === null ? `First to ${rules.target} wins, even by one point.` : 'After a tie, the next basket wins.'),
-    );
+    const how = howItEnds(rulesOf(this.game));
+    this.titlePage.setGame(how[0].toLowerCase() + how.slice(1));
   }
 
   showGuarding(on: boolean): void {
-    for (const button of this.guardingButtons) {
-      setText(button, on ? 'Guarding help on' : 'Guarding help off');
-      button.setAttribute('aria-pressed', String(on));
-    }
+    this.guarding = on;
+    this.draw();
   }
 
   showSound(on: boolean): void {
-    for (const button of this.soundButtons) {
-      setText(button, on ? 'Sound on' : 'Sound off');
-      button.setAttribute('aria-pressed', String(on));
-    }
+    this.sound = on;
+    this.draw();
   }
 
   show(screen: Screen): void {
     document.body.dataset.screen = screen;
+    this.screen = screen;
     window.clearTimeout(this.focusTimer);
     this.deafUntil = performance.now() + (DEAF_TO_THUMBS[screen] ?? 0);
     for (const [name, el] of Object.entries(this.screens)) {
@@ -239,9 +246,11 @@ export class Ui {
         this.mainButton()?.focus({ preventScroll: true });
       }, wait);
     }
-    if (screen === 'pick') this.titlePage.fitCard();
+    if (screen === 'pick') this.titlePage.placeCard();
+    if (screen === 'title') this.titlePage.layBall();
+    this.draw();
     this.pad.rest();
-    this.hud.setVisible(screen === 'playing' || screen === 'paused');
+    this.hud.setVisible(screen === 'playing');
     if (screen === 'playing' && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
@@ -270,7 +279,9 @@ export class Ui {
 
   /** Shows help and controls for whatever was used last. */
   showControls(kind: 'keys' | 'touch'): void {
+    if (document.body.dataset.controls === kind) return;
     document.body.dataset.controls = kind;
+    if (this.screen === 'how') this.draw();
   }
 
   /** A new call for the court to show, once. */
@@ -290,10 +301,10 @@ export class Ui {
   /** Pictures per second, and the share of the full resolution they were drawn at. */
   showPace(pictures: number, sharpness: number): void {
     const cut = sharpness < 1 ? ` at ${Math.round(sharpness * 100)}% sharpness` : '';
-    setText(byId('pace'), `${Math.round(pictures)} frames per second${cut}`);
+    setText(this.pace, `${Math.round(pictures)} frames per second${cut}`);
   }
 
   showResults(r: Results): void {
-    fillResults(r);
+    this.resultsPage.fill(r);
   }
 }

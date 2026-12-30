@@ -13,12 +13,12 @@ import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Shot, Stage, TitleFrame } from './stage.ts';
-import { framedAbove, framedNear, TitleYard } from './title-yard.ts';
+import { framedAbove, framedNear, framedPause, TitleYard } from './title-yard.ts';
 import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
 /** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
-const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3] };
+const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8] };
 const DIM_TIME = 0.5;
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
@@ -41,6 +41,8 @@ export class Scene implements Stage {
   private readonly titleYard = new TitleYard();
   private shot: Shot = 'play';
   private frame: TitleFrame | null = null;
+  /** The pause has just begun: the next picture decides where the camera goes. */
+  private pausing = false;
   private readonly dim = [1, 1];
   private width = 1;
   private height = 1;
@@ -137,6 +139,7 @@ export class Scene implements Stage {
     // From above nobody sees the windows, so the blocks keep them dark.
     this.world.setShot(shot === 'results' ? shot : 'play');
     this.titleYard.setNear(shot === 'pick');
+    this.pausing = shot === 'pause';
     return this.rig.setShot(shot);
   }
 
@@ -159,6 +162,7 @@ export class Scene implements Stage {
     if (!frame) return;
     this.rig.framings.title = framedAbove(frame, width, height);
     this.rig.framings.pick = framedNear(frame, width, height);
+    this.pausing = this.shot === 'pause';
     this.titleYard.layBall(frame.ball.x, frame.ball.y, frame, width, height);
   }
 
@@ -211,6 +215,10 @@ export class Scene implements Stage {
     this.crowd.update(view, events, dt);
     this.world.update(view, events, dt);
     this.rig.react(events);
+    if (this.pausing && this.frame) {
+      this.rig.framings.pause = framedPause(game, this.rig.yaw, this.frame, this.width, this.height);
+      this.pausing = false;
+    }
     // The camera and the marks on the court stay with the game, ready for its first picture.
     this.rig.update(game, dt);
     this.gallery.update(game, gameEvents, gameDt);
