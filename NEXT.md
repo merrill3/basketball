@@ -28,11 +28,10 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title and the first five improvements are accepted by the owner ("the screens
-  all stay"), with the half second after Resume and the winner on the left. Now: the stamina bar goes, since the ring
-  under the player shows it, and a second round of five improvements, with the same limits.
-- **Characters, a small step by the owner's word:** the practice bot must not look like Ostap. Either hair, or a plain
-  mannequin shape.
+- **Look and interface:** the hopscotch title and the first round are accepted by the owner ("the screens all stay").
+  Combined and waiting for their verdict: no stamina bar (the ring empties toward both sides, red when out of
+  breath), a new app icon and loading picture, "All numbers" as a court with a mark per shot, the level under Rematch.
+- **Characters:** the practice bot is a pale mannequin now; combined, waits for the owner's verdict.
 
 ## To come back to
 
@@ -76,6 +75,10 @@ One step at a time, with a version to play after each.
 - With a defender 1.3 m away, the ball passes through the dribbler's own leg in about one case in seven during
   dribbles on the spot (worst Halyna, Ostap, Vasyl, Marko). The leg test only has the defender at 2.8 m, so it never
   saw it. Looks only. To be mended in the tight-dribble step, with the close defender added to the test.
+
+- A game starts with empty ground and cut-off players while the camera comes down (camera, parked).
+- Ostap's folded arms float a little (characters).
+- For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
 ## Seen in real games and still open
 
