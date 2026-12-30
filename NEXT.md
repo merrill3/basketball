@@ -76,8 +76,8 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
   (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a
   handover (fragile spots, measuring tools, the Zlata and Ihor exceptions in tests/support/season.ts); characters'
-  ground (motion, skeleton, people, crowd, the people at the sides of the full court) and moving main need a new
-  home on the rules page; look's loose ends are named (real Dribbling practice, three empty hopscotch boxes, chalk
+  ground is shared out by the owner's yes (on the rules page): motion, skeleton, crowd and moving main to bodies,
+  the people at the sides to yard, who the people are to the new session; look's loose ends are named (real Dribbling practice, three empty hopscotch boxes, chalk
   readable on the painted court).
 - **Yard (its own session since 30 December):** looked, and showed the owner three yards as pictures with a playable
   rough try of each; waits for the pick. Nothing committed. Main cause of the drab look: the sun sets behind the
