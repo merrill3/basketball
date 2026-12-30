@@ -91,9 +91,9 @@ of the game, and nobody notices.
 ## What the owner has decided
 
 - The people should look more like real people: faces, bodies, skin, clothes, inside the game's own painted style.
-  Prettier faces for the women, handsomer faces and a more muscular build for some of the men, curvier bodies for the
-  women: as athletic adults in sports clothes, never sexual. Lesia, Zlata and Halyna are grown women. Tymko stays a
-  thin teenager and is left as he is in this. Height and weight stay what the rules use.
+  Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
+  Marko, Ostap and the player: a more muscular build. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
+  Tymko keep their looks as they are. Height and weight stay what the rules use.
 - Characters are looks, body and motion for now. Habits, specialties and weaknesses come later, for
   all of them in one step. Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
