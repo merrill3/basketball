@@ -19,7 +19,8 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
-- **Look and interface:** floor lettering more like chalk, and the score in that style; then the title and menus.
+- **Look and interface:** the display during play, with the clock and the score as one old electronic scoreboard on
+  top of the backboard (waits for the owner's verdict); then the title page and the settings, done over.
 
 ## To come back to
 
@@ -29,6 +30,9 @@ One step at a time, with a version to play after each.
   play style was switched off. Tighten it again in the step about difficulties.
 - The win table in the README was measured before the fix for the shoved dunker and before the spin fix. Measure it
   again before the step about difficulties, not before.
+
+- The season tests against Tymko can run past their 60 s limit when many tests run at once on few cores. Those are
+  timeouts, not wrong results. Worth a look in the audit: slow tests that fail by the clock.
 
 ## Seen in real games and still open
 
