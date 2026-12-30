@@ -880,7 +880,7 @@ export class Game {
   /** How much a wide arm is in the way of a dribbler: near enough, in front of the defender, and not on the way back. */
   private armInWay(p: PlayerState): number {
     const foe = this.players[other(p.id)];
-    if (this.phase !== 'live' || this.ball.owner !== p.id || foe.airborne || foe.armsMiss > 0 || p.action === 'shoulder' || p.airborne) return 0;
+    if (this.phase !== 'live' || this.ball.owner !== p.id || foe.airborne || foe.armsMiss > 0 || p.action === 'shoulder' || p.airborne || p.post > 0.5) return 0;
     if (foe.action !== 'free' && foe.action !== 'land') return 0;
     const dx = p.pos.x - foe.pos.x;
     const dz = p.pos.z - foe.pos.z;

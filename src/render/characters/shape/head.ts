@@ -69,7 +69,7 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
       start: true,
       end: true,
       every: 0.012,
-      relief: faceBones(outfit.bust ? 0.7 : 1),
+      relief: faceBones(outfit.bust ? 0.7 : 1, outfit.soft),
       flush: flushed,
       // The shadow of a beard along the jaw.
       tone: (at) => {
@@ -165,31 +165,56 @@ function fineFace(sculpt: Sculpt, outfit: Outfit, surface: readonly Corner[][]):
       [0.041, eye + open * 0.65, eye + open * 0.65 + 0.0032],
       [0.0505, eye - 0.0005, eye + 0.0025],
     ], 0.0026, 0x231a18);
+    if (outfit.tired) {
+      const bag = 0.0035 * outfit.tired;
+      strip([
+        [0.02, eye - open - 0.0035, eye - open - 0.0025],
+        [0.028, eye - open - 0.0035 - bag, eye - open - 0.0035],
+        [0.038, eye - open - 0.0035 - bag, eye - open - 0.0035],
+        [0.0475, eye - open - 0.002, eye - open - 0.001],
+      ], 0.0014, darker(skin, 0.86));
+    }
+    const soft = outfit.soft ?? 0;
+    if (soft) {
+      // Two lines from the nose around the mouth, and a short one at the corner of the eye: somebody who laughs a lot.
+      strip([
+        [0.0215, 1.764, 1.7665],
+        [0.0305, 1.7505, 1.7545],
+        [0.0335, 1.7375, 1.7385],
+      ], 0.0012, darker(skin, 0.8));
+      strip([
+        [0.0535, 1.8015, 1.8022],
+        [0.061, 1.798, 1.7995],
+      ], 0.0012, darker(skin, 0.82));
+    }
     const brow = 0.0035 * outfit.brows;
+    // Soft ones sit higher and hang a little at the outer end.
+    const arch = 0.004 * soft;
     strip([
-      [0.0125, 1.826 - brow, 1.826 + brow],
-      [0.022, 1.8285 - brow * 1.1, 1.8285 + brow * 1.1],
-      [0.036, 1.831 - brow, 1.831 + brow],
-      [0.048, 1.829 - brow * 0.6, 1.829 + brow * 0.6],
-      [0.057, 1.8235 - brow * 0.3, 1.8235 + brow * 0.3],
+      [0.0125, 1.826 + arch - brow, 1.826 + arch + brow],
+      [0.022, 1.8285 + arch * 1.2 - brow * 1.1, 1.8285 + arch * 1.2 + brow * 1.1],
+      [0.036, 1.831 + arch - brow, 1.831 + arch + brow],
+      [0.048, 1.829 + arch * 0.4 - brow * 0.6, 1.829 + arch * 0.4 + brow * 0.6],
+      [0.057, 1.8235 - arch * 0.3 - brow * 0.3, 1.8235 - arch * 0.3 + brow * 0.3],
     ], 0.0025, outfit.hair);
     const full = outfit.lips;
     const mouth = 1.7385;
+    const up = 0.0035 * (outfit.smile ?? 0);
     strip([
       [0, mouth - 0.0008, mouth + 0.0052 * full],
       [0.006, mouth - 0.0004, mouth + 0.0062 * full],
-      [0.015, mouth, mouth + 0.0038 * full],
-      [0.0235, mouth, mouth + 0.0008],
+      [0.015, mouth + up * 0.35, mouth + up * 0.35 + 0.0038 * full],
+      [0.0235, mouth + up, mouth + up + 0.0008],
     ], 0.002, mix(darker(skin, 0.68), LIPS, outfit.bust ? 0.35 : 0));
     strip([
       [0, mouth - 0.0085 * full, mouth - 0.0008],
       [0.009, mouth - 0.0078 * full, mouth - 0.0004],
-      [0.0235, mouth - 0.0006, mouth],
+      [0.0235, mouth + up - 0.0006, mouth + up],
     ], 0.0022, mix(darker(skin, 0.82), LIPS, outfit.bust ? 0.35 : 0));
     strip([
       [0, mouth - 0.0014, mouth + 0.0002],
-      [0.014, mouth - 0.001, mouth + 0.0006],
-      [0.0245, mouth - 0.0002, mouth + 0.001],
+      [0.014, mouth + up * 0.3 - 0.001, mouth + up * 0.3 + 0.0006],
+      [0.0245, mouth + up * 1.1 - 0.0002, mouth + up * 1.1 + 0.001],
     ], 0.003, darker(skin, 0.4));
     ear(sculpt, s, skin, darker(skin, 0.86));
   }

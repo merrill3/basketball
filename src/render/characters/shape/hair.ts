@@ -1,7 +1,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import { BONE, HAIR_BONE, HAIR_BONES } from '../bones.ts';
-import { beardStrands, clumps, curls, strands } from './anatomy.ts';
+import { beardStrands, clumps, curls, locks, strands } from './anatomy.ts';
 import { AROUND, CROWN, darker, onHead } from './head.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Ring, Sculpt, Skin } from './sculpt.ts';
@@ -56,6 +56,9 @@ export function hair(sculpt: Sculpt, outfit: Outfit): void {
       break;
     case 'ring':
       ringed(sculpt, outfit.hair);
+      break;
+    case 'bob':
+      bob(sculpt, outfit);
       break;
     case 'shaved':
       beard(sculpt, outfit);
@@ -223,6 +226,69 @@ function tail(sculpt: Sculpt, outfit: Outfit): void {
     { start: true, end: true, across: 2, every: 0.02, relief: strands, soft: 0.6 },
   );
 }
+
+/** Lower edge of the bob, from the forehead round by the right side: a fringe, jaw length, and tucked behind the left ear. */
+const BOB = [1.848, 1.843, 1.8, 1.704, 1.69, 1.686, 1.684, 1.686, 1.757, 1.832, 1.862, 1.857];
+/** Below the widest place of the head the hair falls straight down. */
+const FALLS = 1.8;
+
+/** To the chin and cut level, fuller at the back, pushed behind one ear so that it stays out of the way. */
+function bob(sculpt: Sculpt, outfit: Outfit): void {
+  const { hair: paint } = outfit;
+  const at = (i: number, y: number, off: number, up = 0): Corner => ({ ...onHead(i, Math.max(y, Math.min(FALLS, BOB[i])), off), y: y + up });
+  /** `t` runs from the edge to the crown, 0..1. */
+  const row = (t: number, thick: number): Corner[] =>
+    BOB.map((edge, i) => {
+      const back = Math.max(0, -Math.cos((AROUND[i] * Math.PI) / 180));
+      // Hanging hair stands off more than what is combed over the forehead.
+      const hangs = Math.min(1, Math.max(0, (1.84 - edge) / 0.1));
+      const off = thick * (0.011 + 0.017 * hangs + 0.009 * back * Math.sin(Math.PI * Math.min(1, t * 1.1)));
+      return at(i, edge + (CROWN - edge) * t, off, 0.017 * t ** 3);
+    });
+  const inside = (up: number, off: number): Corner[] => BOB.map((edge, i) => at(i, edge + up * Math.min(1, Math.max(0, (1.84 - edge) / 0.1)), off));
+  const steps = [[0.015, 0.95], [0.1, 1.08], [0.26, 1.1], [0.42, 1.02], [0.58, 1], [0.73, 1], [0.86, 0.75], [0.95, 0.2], [1, -0.7]];
+  // The top is round, although the skull ends flat.
+  const rows = [inside(0.06, -0.004), inside(0.002, 0.002), ...steps.map(([t, thick]) => row(t, thick))];
+  sculpt.skin(rows, rows.map((_, i) => (i === 0 ? darker(paint, 0.55) : paint)), {
+    end: true,
+    every: 0.02,
+    relief: locks,
+    // Gray and fair strands side by side.
+    tone: (p, turn) => 1 + 0.09 * Math.sin(turn * 95 + p.y * 22) * Math.sin(turn * 31),
+    soft: 0.6,
+  });
+  if (outfit.glasses !== undefined && !sculpt.rough) glasses(sculpt, outfit.glasses);
+}
+
+/** Pushed up above the forehead: two rims that lie on the hair, a bridge, and the arms back to the ears. */
+function glasses(sculpt: Sculpt, paint: number): void {
+  const [y, z] = [1.908, -0.089];
+  // They lean back with the forehead.
+  const lean = 0.75;
+  const on = (x: number, up: number, out: number): Corner => ({
+    x,
+    y: y + up * Math.cos(lean) + out * Math.sin(lean),
+    z: z + up * Math.sin(lean) - out * Math.cos(lean) + x * x * 7,
+    skin: SKULL,
+  });
+  const toward = new Vector3(0, Math.sin(lean), -Math.cos(lean));
+  const rim = (s: number, size: number, out: number): Corner[] =>
+    round(10).map(([u, v]) => on(s * 0.033 + u * 0.025 * size, -v * 0.0185 * size, out));
+  for (const s of [-1, 1]) {
+    sculpt.patch(rim(s, 0.86, 0.003), LENS, toward);
+    const [outer, inner] = [rim(s, 1.06, 0.004), rim(s, 0.82, 0.005)];
+    outer.forEach((p, i) => {
+      const j = (i + 1) % outer.length;
+      sculpt.patch([p, outer[j], inner[j], inner[i]], paint, toward);
+    });
+    // Around the bulge of the hair, down to the free ear on the left and in under the hair on the right.
+    const [mid, end] = s < 0 ? [-0.09, -0.103] : [0.092, 0.07];
+    const arm: Corner[][] = [0.006, 0.001].map((up) => [on(s * 0.057, up, 0.003), { x: mid, y: 1.868 + up, z: -0.045, skin: SKULL }, { x: end, y: 1.834 + up, z: 0.008, skin: SKULL }]);
+    for (const i of [0, 1]) sculpt.patch([arm[0][i], arm[0][i + 1], arm[1][i + 1], arm[1][i]], paint, new Vector3(s, 0.4, -0.4));
+  }
+  sculpt.patch([on(-0.01, 0.004, 0.005), on(0.01, 0.004, 0.005), on(0.01, -0.002, 0.005), on(-0.01, -0.002, 0.005)], paint, toward);
+}
+const LENS = 0xc9cdc4;
 
 /** A heap of curls. Each curl is a lump, big on top and small at the neck. */
 function mop(sculpt: Sculpt, paint: number): void {
