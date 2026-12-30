@@ -209,15 +209,19 @@ describe('an opponent who sees a chance', () => {
     return { share: lost / PLAYS, left: left / PLAYS };
   };
 
-  it('steps up and takes the ball from somebody who only stands there with it', { timeout: 60_000 }, () => {
-    // Ihor does not come out for it.
-    for (const level of ['lesia', 'halyna', 'zlata', 'ostap'] as const) {
+  // Ihor does not come out for it.
+  it.each(['lesia', 'halyna', 'zlata', 'ostap'] as const)(
+    'steps up and takes the ball from somebody who only stands there with it: %s',
+    { timeout: 60_000 },
+    (level) => {
       const stands = gone(level, false);
       expect(stands.share, level).toBeGreaterThan(0.3);
       expect(stands.left, level).toBeGreaterThan(10 / 90);
       expect(gone(level, true).share, level).toBeLessThan(stands.share - 0.15);
-    }
-    // Tymko sees it, too, but seldom.
+    },
+  );
+
+  it('sees it as Tymko, too, but seldom', { timeout: 60_000 }, () => {
     expect(gone('tymko', false).share).toBeGreaterThan(0.08);
   });
 
