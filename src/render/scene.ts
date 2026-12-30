@@ -139,6 +139,8 @@ export class Scene implements Stage {
     // From above nobody sees the windows, so the blocks keep them dark.
     this.world.setShot(shot === 'results' ? shot : 'play');
     this.titleYard.setNear(shot === 'pick');
+    // On its way to the page above the court and back, the camera still sees it.
+    if (shot !== 'title') this.court.scoreboardOn = shot !== 'results';
     this.pausing = shot === 'pause';
     return this.rig.setShot(shot);
   }

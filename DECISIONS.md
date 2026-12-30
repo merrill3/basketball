@@ -431,6 +431,8 @@ are in [`src/config.ts`](src/config.ts).
   of one color; a faded stripe of paint under each score says whose it is. Its lamps get dim but never go out, because
   then an eight would read as a six. A new score blinks, and so does the clock in its last four seconds. The lit floors
   show the score as well: points past the eleventh floor light a lamp on the roof each.
+- When the page after a game comes up, the scoreboard goes dark. That page has the score in big numbers, and the edge of
+  the picture cut the ones on the board in half. With the next game it lights up again.
 - Short calls like "Stolen" lie near you, off other words.
 - "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
   seen, but not always that the ball is still in play.
