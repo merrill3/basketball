@@ -121,8 +121,8 @@ If something is broken after a release: the way back is a new commit that undoes
 
 - The people at the sides of the full court: see above.
 - A dribble that fakes a stop (step 3 of the dribbling): only after the owner has played the shoulder fake and says yes.
-- A mannequin that shows when it falls for a move, for Dribbling practice: an idea, no yes yet. Hips go the wrong way at once,
-  chest, arms and head swing after them as if on strings. Practice only, from `caught` and `fooled`, never from the button.
+- The mannequin swings like a doll on loose strings when it is fooled: `motion/doll.ts`, only with `strings` in its style, only in the
+  round 'dribbling', begun by the event `fooled`. Built before that round was in the rules: look at it again in the finished one.
 - How everybody plays, then difficulties: not begun, on the owner's word.
 - Ihor's new face is with the bodies session; look at the celebrations again afterward.
 - The window figures of the old title (`src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title part of
