@@ -7,7 +7,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp, clamp01 } from '../../sim/vec.ts';
 import { LooseBall } from '../loose.ts';
 import type { Call } from '../stage.ts';
-import { floorWord, tryWord } from '../shot-note.ts';
+import { floorWord, guardHint, tryWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
 import { floorPaint } from './floor-paint.ts';
@@ -315,6 +315,10 @@ export class Chalk {
   private readonly note = new FloorWord();
   private readonly warning = new FloorWord();
   private readonly call = new FloorWord();
+  /** What to do next, only in Defense practice. */
+  private readonly hint = new FloorWord();
+  private hinted: string | null = null;
+  private hints = 0;
   private readonly ball = new LooseBall();
   private left = 0;
   private time = 0;
@@ -328,7 +332,7 @@ export class Chalk {
   private wasLoose = false;
 
   constructor() {
-    this.group.add(this.note.mesh, this.call.mesh, this.warning.mesh);
+    this.group.add(this.note.mesh, this.call.mesh, this.warning.mesh, this.hint.mesh);
     const prepare = (): void => this.warning.write('Loose\nball');
     prepare();
     void loadLetters().then(prepare);
@@ -367,6 +371,16 @@ export class Chalk {
       this.note.placeBeside(e.shot.kind === 'dunk' ? LANDING : view.players[0], [view.players[1]], picture);
       this.left = FEEL.feedbackTime;
     }
+    const hint = guardHint(view);
+    if (hint && hint !== this.hinted) {
+      this.left = this.hints = 0;
+      this.hint.write(hint);
+      this.hint.placeBeside(view.players[1], [view.players[0]], picture);
+    }
+    this.hinted = hint;
+    // It is gone at once when you did it, so that the word for the try has the place to itself.
+    this.hints = hint ? clamp01(this.hints + dt / COMES) : 0;
+    this.hint.show(this.hints);
     this.note.show(clamp01(this.left / FADES) * clamp01((FEEL.feedbackTime - this.left) / COMES));
 
     // One word at a time beside the note: a ball that is loose matters more than any call.
