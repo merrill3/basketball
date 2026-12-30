@@ -129,7 +129,8 @@ describe('the opponent plays basketball', () => {
       let sum = 0;
       for (let seed = 0; seed < 30; seed++) {
         const game = liveGame({ seed, me: [-3, 7.2], foe: [-2.4, 5.8], who: ['you', level] });
-        const foe = new Opponent(1, level, seed);
+        // Only the running: a reach for the ball is a different risk.
+        const foe = new Opponent(1, { ...OPPONENT[level], stealRate: 0, chanceRead: 0 }, seed);
         let most = 0;
         play(
           game,
@@ -212,7 +213,7 @@ describe('the opponent plays basketball', () => {
     const roomIn = (seed: number, shots: number, outside: boolean): number => {
       const game = liveGame({ me: [0, 7.3], foe: [0, 5.6] });
       // Without its steals, which would end the wait.
-      const foe = new Opponent(1, { ...OPPONENT.ostap, stealRate: 0 }, seed);
+      const foe = new Opponent(1, { ...OPPONENT.ostap, stealRate: 0, chanceRead: 0 }, seed);
       for (let i = 0; i < shots; i++) {
         game.events.length = 0;
         game.events.push({ type: 'shot', player: 0, shot: flight(0, { outside }) });
@@ -243,13 +244,14 @@ describe('the opponent plays basketball', () => {
     expect(has(seen, 'shot')).toBe(false);
   });
 
-  it('does not get the ball for free from somebody who only waits with it', () => {
+  it('does not get the ball for free from somebody who takes a moment with it', () => {
     let lost = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const g = liveGame({ seed, me: [0, 7.9], foe: [0, 6.4] });
       const foe = new Opponent(1, 'ostap', seed);
-      if (has(play(g, 8, () => ({}), (game) => foe.update(game)), 'steal')) lost++;
+      if (has(play(g, 2.5, () => ({}), (game) => foe.update(game)), 'steal')) lost++;
     }
-    expect(lost / 40).toBeLessThan(0.3);
+    // Standing there for longer is another matter: see steals.test.ts.
+    expect(lost / 40).toBeLessThan(0.1);
   });
 });

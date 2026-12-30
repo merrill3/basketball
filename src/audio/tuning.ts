@@ -24,6 +24,7 @@ export const LEVEL = {
   // Hands, bodies and shoes
   block: 0,
   steal: -5,
+  touch: -12,
   bump: -10,
   reach: -16,
   step: -26,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDS, FINISH, SIM } from '../src/config.ts';
 import type { Who } from '../src/config.ts';
 import { personFrom } from '../src/people.ts';
-import { BODIES, bodyOf, overTheTop, shoveOf } from '../src/sim/body.ts';
+import { BODIES, bodyOf, girth, overTheTop, shoveOf } from '../src/sim/body.ts';
 import type { Body } from '../src/sim/body.ts';
 import { STEP } from '../src/sim/game.ts';
 import { Opponent } from '../src/sim/opponent.ts';
@@ -129,6 +129,22 @@ describe('height and weight on the court', () => {
     expect(shoveOf(you, tymko)).toBeGreaterThan(1);
     expect(shoveOf(you, ostap)).toBeLessThan(1);
     expect(shoveOf(you, you)).toBe(1);
+  });
+
+  it('moves even set feet back a step when the one who pushes is much stronger', () => {
+    const back = (pusher: Who, pushed: Who): number => {
+      const game = liveGame({ me: [0, 7], foe: [0, 6], who: [pusher, pushed] });
+      play(game, 0.3, (_, i) => ({ moveZ: i < 5 ? 0.4 : 0 }));
+      put(game, 0, 0, 6.7);
+      put(game, 1, 0, 6.7 - 0.9 - girth(game.players[0].body, game.players[1].body));
+      const from = game.players[1].pos.z;
+      const seen = play(game, 0.9, (_, i) => ({ moveZ: -1, crossover: i === 6 }));
+      expect(find(seen, 'shoulder')).toMatchObject({ held: true });
+      return from - game.players[1].pos.z;
+    };
+    expect(back('you', 'you')).toBeLessThan(0.08);
+    expect(back('ostap', 'you')).toBeGreaterThan(0.2);
+    expect(back('you', 'ostap')).toBeLessThan(0.05);
   });
 
   it('makes a long arm in the face count for more, and a short one for less', () => {

@@ -155,10 +155,17 @@ describe('protecting the ball', () => {
     expect(steals / reaches).toBeLessThan(0.09);
   });
 
-  it('cannot save a low ball from a hand on the same side', () => {
+  it('seldom saves a low ball from a hand on the same side, and never by itself', () => {
+    let touches = 0;
     let steals = 0;
-    for (let seed = 1; seed <= 20; seed++) steals += has(reachFromBallSide(seed).seen, 'steal') ? 1 : 0;
-    expect(steals).toBeGreaterThanOrEqual(18);
+    for (let seed = 1; seed <= 40; seed++) {
+      const { seen } = reachFromBallSide(seed);
+      steals += has(seen, 'steal') ? 1 : 0;
+      touches += has(seen, 'touch') ? 1 : 0;
+    }
+    expect(steals + touches).toBeGreaterThanOrEqual(36);
+    expect(steals).toBeGreaterThan(touches);
+    expect(touches).toBeGreaterThan(3);
   });
 
   it('costs less balance to reach the ball at the wrong moment than to reach at nothing', () => {

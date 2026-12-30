@@ -44,6 +44,8 @@ export function createPlayer(id: PlayerId): PlayerState {
     holding: false,
     guarded: 0,
     cover: 0,
+    alert: 0,
+    idle: 0,
     backTurned: false,
     awayRun: 0,
     shot: null,

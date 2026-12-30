@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import type { PersonId } from '../src/config.ts';
+import { STEAL } from '../src/config.ts';
+import { ViewBuffer } from '../src/render/view.ts';
+import { canReachFor } from '../src/render/guard.ts';
+import { holdsOn, looseFrom } from '../src/sim/flair.ts';
+import type { Game } from '../src/sim/game.ts';
+import { Opponent } from '../src/sim/opponent.ts';
+import type { PlayerId } from '../src/sim/types.ts';
+import { find, has, liveGame, play, put } from './support/court.ts';
+
+/** Somebody dribbles on the spot with a defender in front, who only stands there. */
+const dribbles = (offense: PlayerId, seconds: number, seed = 1): Game => {
+  const game = liveGame({ seed, offense, me: [0, offense === 0 ? 7.4 : 6.4], foe: [0, offense === 0 ? 6.4 : 7.4] });
+  const step = (_: Game, i: number) => ({ moveZ: i < 6 ? 0.5 : 0 });
+  play(game, seconds, offense === 0 ? step : undefined, offense === 1 ? step : undefined);
+  return game;
+};
+
+/** A hand on the ball: the outcome of many, for a dribbler who minds it this much. */
+const outcomes = (offense: PlayerId, cover: number): { kept: number; lost: number } => {
+  const count = { kept: 0, lost: 0 };
+  const thief = (1 - offense) as PlayerId;
+  for (let seed = 1; seed <= 120; seed++) {
+    const game = dribbles(offense, 0.3, seed);
+    const hand = game.players[offense];
+    (game as unknown as { canReachBall(): boolean }).canReachBall = () => true;
+    const reach = (_: Game, i: number) => ({ steal: i === 0 });
+    const seen = play(
+      game,
+      0.4,
+      offense === 0 ? undefined : reach,
+      offense === 0 ? reach : undefined,
+      (_, s) => {
+        hand.cover = cover;
+        return has(s, 'steal') || has(s, 'touch');
+      },
+    );
+    if (has(seen, 'steal')) count.lost++;
+    else if (find(seen, 'touch')?.player === thief) count.kept++;
+  }
+  return count;
+};
+
+describe('a hand on the dribble', () => {
+  it('wins the ball from somebody careless, and often only touches it otherwise, for both players alike', () => {
+    for (const offense of [0, 1] as const) {
+      expect(outcomes(offense, 0).lost).toBeGreaterThan(105);
+      const minds = outcomes(offense, 1);
+      expect(minds.kept + minds.lost).toBe(120);
+      expect(minds.kept).toBeGreaterThan(120 * (STEAL.held - 0.15));
+      expect(minds.kept).toBeLessThan(120 * (STEAL.held + 0.15));
+    }
+  });
+
+  it('makes the dribbler mind the ball for a moment, so reaching again at once is worth little', () => {
+    for (const offense of [0, 1] as const) {
+      const game = dribbles(offense, 0.6);
+      const p = game.players[offense];
+      const before = { loose: looseFrom(p), holds: holdsOn(p) };
+      p.alert = STEAL.alert;
+      p.idle = 0;
+      play(game, 0.5);
+      expect(p.cover).toBeGreaterThan(1.3);
+      expect(looseFrom(p)).toBeGreaterThan(before.loose);
+      expect(holdsOn(p)).toBeGreaterThan(before.holds + 0.15);
+      // The button does not call for it then.
+      if (offense === 1) {
+        put(game, 0, p.pos.x, p.pos.z - 0.9);
+        const views = new ViewBuffer(game);
+        views.capture(game);
+        expect(canReachFor(views.sample(1))).toBe(false);
+        p.alert = 0;
+        views.capture(game);
+        views.capture(game);
+        expect(canReachFor(views.sample(1))).toBe(true);
+      }
+    }
+  });
+
+  it('is easier to get in when the dribbler stands around, for both players alike', () => {
+    for (const offense of [0, 1] as const) {
+      const soon = dribbles(offense, 0.8).players[offense];
+      const late = dribbles(offense, 2.4).players[offense];
+      expect(soon.cover).toBeGreaterThan(0.8);
+      expect(late.cover).toBeLessThan(0.45);
+      expect(looseFrom(late)).toBeLessThan(looseFrom(soon) - 0.1);
+    }
+  });
+});
+
+describe('an opponent who sees a chance', () => {
+  /** Share of plays in which the ball is gone within five seconds. */
+  const gone = (level: PersonId, moves: boolean): { share: number; left: number } => {
+    let lost = 0;
+    let left = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const game = liveGame({ seed, me: [0, 7.9], foe: [0, 6.4], who: ['you', level] });
+      const foe = new Opponent(1, level, seed);
+      const seen = play(
+        game,
+        5,
+        (_, i) => ({ moveZ: i < 6 ? 0.5 : 0, moveX: moves && i >= 6 ? (Math.floor(i / 100) % 2 ? 0.8 : -0.8) : 0 }),
+        (g) => foe.update(g),
+        (_, s) => has(s, 'steal'),
+      );
+      const steal = find(seen, 'steal');
+      if (steal) lost++;
+      if (steal?.left === 'idle') left++;
+    }
+    return { share: lost / 60, left };
+  };
+
+  it('steps up and takes the ball from somebody who only stands there with it', () => {
+    for (const level of ['lesia', 'ostap'] as const) {
+      const stands = gone(level, false);
+      expect(stands.share, level).toBeGreaterThan(0.3);
+      expect(stands.left, level).toBeGreaterThan(10);
+      expect(gone(level, true).share, level).toBeLessThan(stands.share - 0.15);
+    }
+    // Tymko sees it, too, but seldom.
+    expect(gone('tymko', false).share).toBeGreaterThan(0.08);
+  });
+});

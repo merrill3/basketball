@@ -55,7 +55,7 @@ export function flourishSide(kind: Flourish, t: number): number {
 }
 
 /** Nobody's ball is easier to get at than this, and nobody's safer. */
-const LOOSE = { least: 0.62, most: 0.92 };
+const LOOSE = { least: 0.62, most: 0.92, tight: 0.95 };
 
 /** From here on a hand can get at the ball: 0 in the dribbler's hand, 1 on the floor. Sooner with a high dribble, later with a careful one. */
 export function looseFrom(p: PlayerState): number {
@@ -64,9 +64,24 @@ export function looseFrom(p: PlayerState): number {
     : isHandMove(p)
       ? [STEAL.exposedAt, STEAL.crossingAt]
       : [STEAL.exposedAt, STEAL.guardedAt];
-  const loose = lerp(from, guarded, p.cover);
+  const loose = Math.min(LOOSE.tight, lerp(from, guarded, p.cover));
   return clamp(loose / p.body.exposed, Math.min(loose, LOOSE.least), Math.max(loose, LOOSE.most));
 }
+
+/**
+ * How well a dribbler minds the ball with a defender in front: 1 as usual, less in the middle of a move, out of breath
+ * or after a while on the same spot, and more for a moment after a hand came for it.
+ */
+export function careOf(p: PlayerState): number {
+  const [from, to] = STEAL.idle;
+  const idle = lerp(1, STEAL.idleCare, clamp01((p.idle - from) / (to - from)));
+  const move = isHandMove(p) ? STEAL.moving : 1;
+  // A scare does not help somebody who goes on standing there.
+  return p.alert > 0 ? STEAL.alertCare * idle : Math.min(move, idle, p.winded ? STEAL.windedCare : 1);
+}
+
+/** Chance to keep the ball although a hand is on it. */
+export const holdsOn = (p: PlayerState): number => Math.min(STEAL.mostHeld, (STEAL.held * p.cover) / p.body.exposed);
 
 /** There is no time for it, or no need. `gap` is the distance to the defender. */
 const mayPlay = (p: PlayerState): boolean =>

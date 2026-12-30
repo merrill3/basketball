@@ -36,11 +36,11 @@ export function guardOf(view: GameView, went = false): { covered: boolean; goesU
   return { covered, goesUp: ready && !you.airborne && shoots && reaches };
 }
 
-/** There is a dribble close enough to reach for. A ball in both hands or in a shot cannot be stolen. */
+/** There is a dribble close enough to reach for, and the dribbler is not expecting it. A ball in both hands or in a shot cannot be stolen. */
 export function canReachFor(view: GameView): boolean {
   const [you, foe] = view.players;
   const { ball } = view;
-  if (view.phase !== 'live' || !foe.dribbling || foe.shotKind !== null) return false;
+  if (view.phase !== 'live' || !foe.dribbling || foe.alert || foe.shotKind !== null) return false;
   return Math.hypot(ball.x - you.x, ball.z - you.z) < you.body.poke + LUNGE;
 }
 

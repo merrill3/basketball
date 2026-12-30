@@ -66,6 +66,9 @@ export class PlayByPlay {
       case 'steal':
         this.at(e.player, view, 'steal', LEVEL.steal, 1.08);
         break;
+      case 'touch':
+        this.at(e.player, view, 'steal', LEVEL.touch, 1.2);
+        break;
       case 'reach':
         this.at(e.player, view, 'reach', LEVEL.reach);
         break;

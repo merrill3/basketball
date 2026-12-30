@@ -21,6 +21,8 @@ const asClock = (time: number): string => {
 const NAMES: Partial<Record<Form, string>> = { floater: 'floater', euro: 'euro step', reverse: 'reverse' };
 const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
+/** What to do about it next time. */
+const STOLEN = { idle: 'You stood still with it', winded: 'You were out of breath', fair: '' };
 /** Seconds a short message like "Steal" stays up. */
 const CALL_TIME = 1.5;
 /** And the one that greets you in practice. */
@@ -151,7 +153,10 @@ export class Hud {
         break;
       case 'steal':
         if (e.player === 0) this.announce('Steal', '', 'good');
-        else this.announce('Stolen', '', 'bad');
+        else this.announce('Stolen', STOLEN[e.left ?? 'fair'], 'bad');
+        break;
+      case 'touch':
+        this.announce(e.player === 0 ? 'Got a hand on it' : 'You held on', e.player === 0 ? 'They kept the ball' : '', e.player === 0 ? 'bad' : 'good');
         break;
       case 'crossover':
         if (e.player !== 0) break;

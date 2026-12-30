@@ -828,6 +828,8 @@ export const SHOULDER = {
   setFacing: 75,
   /** Speed that is left of the push against set feet, and the speed the one who pushed bounces back with. */
   setPush: 0.7,
+  /** Power of the difference in strength there: somebody much stronger moves even set feet back a step. */
+  setWeight: 8,
   bounce: 1.7,
   /** Seconds until the next shoulder, and from the end of one until the next crossover. */
   cooldown: 1.1,
@@ -989,6 +991,21 @@ export const STEAL = {
   /** The ball is protected when the dribbler's body is within this distance of your reach. With you close, the other arm is out as well. */
   shield: 0.27,
   guardedShield: 0.38,
+  /**
+   * How well a dribbler minds the ball, compared to usual with a defender in front: for so many seconds after a hand came
+   * for it, after dribbling on the spot for about so long, and out of breath. Less care leaves the ball higher and more open.
+   */
+  alert: 2.2,
+  alertCare: 1.8,
+  idleSpeed: 1.4,
+  idle: [0.9, 1.8] as [number, number],
+  idleCare: 0.3,
+  windedCare: 0.4,
+  /** Chance that a dribbler who minds the ball as usual holds on to it although a hand gets there, and the highest it can get. */
+  held: 0.62,
+  mostHeld: 0.9,
+  /** Speed that such a touch gives the bounce. */
+  touchKnock: 2,
   /** Chance that a steal is clean. Otherwise the ball is knocked loose for both to chase. */
   cleanChance: 0.75,
   /** The knock sends it up and past the thief, slow enough to run down: speed along the ground and upward. */
@@ -1119,6 +1136,8 @@ export interface OpponentTuning {
   stealRate: number;
   /** Chance that it waits for an exposed ball instead of just reaching. */
   stealPatience: number;
+  /** Chance that it notices when you leave the ball open: standing around with it, out of breath, or in the middle of a move. */
+  chanceRead: number;
   /** Chance that it uses a crossover when it sees you leaning. */
   crossoverChance: number;
   /** Chance to change direction with a crossover while it looks for a way in, where you can see it coming. */
@@ -1209,6 +1228,24 @@ export const TACTICS = {
   eyesBall: [0.6, 1.4] as [number, number],
   /** They judge that moment wrong by so many seconds (standard deviation), and let the first moments of a play pass. */
   eyesOff: 0.05,
+  /** Still looking for a way in, it backs off from a defender who is closer than this, over so many meters, but no farther out than that. */
+  outOfReach: 1.5,
+  backsOff: 0.5,
+  backsUntil: 9.6,
+  /** So little care for the ball is a chance, and after noticing one or not it looks again this much later. */
+  careless: 0.66,
+  looksAgain: 0.9,
+  /**
+   * Beyond the reach of its hand: how near you have to be for it to go for the ball at all, and to step up to an open
+   * one, unless you are faster than this. It steps up on the side of the ball, but leans this much toward staying
+   * in front, until the ball is within this share of its reach. It reaches when the ball seems to be this far inside it.
+   */
+  triesWithin: 0.45,
+  chanceWithin: 0.9,
+  chanceBelow: 3,
+  stepsUp: 0.75,
+  staysInFront: 0.6,
+  sureOf: 0.15,
   settles: 0.35,
   /** How long it goes at an opening after you miss a steal or lose your balance. */
   openingTime: 0.5,
@@ -1257,7 +1294,7 @@ export const BUILDS: Record<Who, Build> = {
   /** The smallest, and gone before you have turned. The ring is out of reach, even on the run. */
   lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
-  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.45 },
+  ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.55 },
 };
 
 export const OPPONENT: Record<Rival, OpponentTuning> = {
@@ -1276,6 +1313,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     jumpDelay: [0.05, 0.2],
     stealRate: 0,
     stealPatience: 0,
+    chanceRead: 0,
     crossoverChance: 0.1,
     showChance: 0.2,
     onBeat: 0,
@@ -1313,6 +1351,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     jumpDelay: [0, 0.06],
     stealRate: 1,
     stealPatience: 0.6,
+    chanceRead: 0.3,
     crossoverChance: 0.25,
     showChance: 0.3,
     onBeat: 0.05,
@@ -1350,6 +1389,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     jumpDelay: [0.02, 0.15],
     stealRate: 3.5,
     stealPatience: 0.9,
+    chanceRead: 0.85,
     crossoverChance: 0.5,
     showChance: 0.4,
     onBeat: 0.1,
@@ -1385,8 +1425,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     shotEye: 0,
     contestChance: 0.82,
     jumpDelay: [0.1, 0.24],
-    stealRate: 2.5,
+    stealRate: 1.8,
     stealPatience: 0.92,
+    chanceRead: 0.45,
     crossoverChance: 0.65,
     showChance: 0.45,
     onBeat: 0.25,

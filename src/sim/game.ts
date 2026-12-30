@@ -70,7 +70,7 @@ import {
   walkTo,
   topSpeed,
 } from './movement.ts';
-import { beatAhead, caughtBy, comesOut, handleOf, looseFrom, planBounce, stopPlaying } from './flair.ts';
+import { beatAhead, careOf, caughtBy, comesOut, handleOf, holdsOn, looseFrom, planBounce, stopPlaying } from './flair.ts';
 import { Rng } from './rng.ts';
 import type { GameRules } from './rules.ts';
 import { isPractice, STREET_RULES } from './rules.ts';
@@ -294,6 +294,8 @@ export class Game {
       each.holding = each === p;
       each.guarded = 0;
       each.cover = 0;
+      each.alert = 0;
+      each.idle = 0;
       each.backTurned = false;
       each.awayRun = 0;
       each.noGrab = 0;
@@ -472,7 +474,10 @@ export class Game {
     const threat = hasBall ? this.threatTo(p) : 0;
     const shows = p.holding || (p.action !== 'free' && p.action !== 'shoulder');
     p.guarded += ((shows ? 0 : threat) - p.guarded) * Math.min(1, STEP / 0.1);
-    p.cover += (threat * (isHandMove(p) ? STEAL.moving : 1) - p.cover) * Math.min(1, STEP / 0.1);
+    p.alert = hasBall ? Math.max(0, p.alert - STEP) : 0;
+    const rests = hasBall && isDribbling(p) && p.action === 'free' && speedOf(p) < STEAL.idleSpeed;
+    p.idle = rests ? p.idle + STEP : 0;
+    p.cover += (threat * careOf(p) - p.cover) * Math.min(1, STEP / 0.1);
     p.stealBuffer = stealDown ? CONTROLS.inputBuffer : Math.max(0, p.stealBuffer - STEP);
     p.crossoverBuffer = crossoverDown ? CONTROLS.inputBuffer : Math.max(0, p.crossoverBuffer - STEP);
     this.rememberRun(p, hasBall, pushed);
@@ -1721,7 +1726,7 @@ export class Game {
     this.events.push({ type: 'shoulder', player: p.id, held });
     p.touched = foe.touched = CONTACT_TIME;
     const shove = shoveOf(p.body, foe.body);
-    const push = (held ? SHOULDER.setPush : SHOULDER.push) * shove;
+    const push = held ? SHOULDER.setPush * shove ** SHOULDER.setWeight : SHOULDER.push * shove;
     const already = foe.vel.x * p.dashX + foe.vel.z * p.dashZ;
     foe.vel.x += p.dashX * Math.max(0, push - already);
     foe.vel.z += p.dashZ * Math.max(0, push - already);
@@ -1781,14 +1786,29 @@ export class Game {
     this.goFor(p, p.dashX * STEAL.lunge, p.dashZ * STEAL.lunge, 16);
     turnToward(p, yawOf(p.dashX, p.dashZ), STEP);
 
+    const foe = this.players[other(p.id)];
     if (p.actionTime >= STEAL.activeFrom && this.canReachBall(p)) {
-      this.winSteal(p);
+      if (!this.rng.chance(holdsOn(foe))) {
+        this.winSteal(p);
+        return;
+      }
+      this.events.push({ type: 'touch', player: p.id });
+      // The bounce shows it: the ball gets knocked aside, and the dribbler has to bring it back.
+      stopPlaying(foe);
+      ball.strayVel.x -= p.dashX * STEAL.touchKnock;
+      ball.strayVel.z -= p.dashZ * STEAL.touchKnock;
+      foe.alert = STEAL.alert;
+      this.stumble(p, STEAL.nearStumble, 'reach');
       return;
     }
     if (flatDistance(p.pos, ball.pos) < p.body.poke) this.gotNear = true;
     if (p.actionTime < STEAL.activeTo) return;
-    if (ball.owner === other(p.id)) this.stumble(p, this.gotNear ? STEAL.nearStumble : STEAL.missStumble, 'reach');
-    else this.setAction(p, 'free');
+    if (ball.owner !== foe.id) {
+      this.setAction(p, 'free');
+      return;
+    }
+    if (this.gotNear) foe.alert = STEAL.alert;
+    this.stumble(p, this.gotNear ? STEAL.nearStumble : STEAL.missStumble, 'reach');
   }
 
   /** Geometry only: the ball must be out of the hand, in front, in reach and not behind the dribbler. */
@@ -1811,8 +1831,9 @@ export class Game {
     const { ball } = this;
     const victim = this.players[other(p.id)];
     victim.noGrab = REBOUND.fumbleTime;
+    const left = victim.idle > STEAL.idle[0] ? 'idle' : victim.winded ? 'winded' : null;
     stopPlaying(victim);
-    this.events.push({ type: 'steal', player: p.id });
+    this.events.push({ type: 'steal', player: p.id, left });
     this.setAction(p, 'free');
     if (this.rng.chance(STEAL.cleanChance)) {
       this.takeBall(p, true);

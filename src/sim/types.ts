@@ -170,6 +170,9 @@ export interface PlayerState {
   guarded: number;
   /** 0..1: how well the ball is kept away from a hand. The same, but it goes on during a dribble move and begins with the play. */
   cover: number;
+  /** Seconds left of minding the ball after a hand came for it, and seconds of dribbling on the spot so far. */
+  alert: number;
+  idle: number;
   /** Running away from the hoop with the ball, back turned to it, and for how many seconds they have run away so far. */
   backTurned: boolean;
   awayRun: number;
@@ -340,7 +343,10 @@ export type GameEvent =
   | { type: 'score'; player: PlayerId; points: number; shot: ShotFlight; clean: boolean }
   | { type: 'block'; player: PlayerId; x: number; y: number; z: number }
   | { type: 'reach'; player: PlayerId }
-  | { type: 'steal'; player: PlayerId }
+  /** `left`: what made the ball easy to take, if it was that. */
+  | { type: 'steal'; player: PlayerId; left: 'idle' | 'winded' | null }
+  /** Got a hand on the dribble, but the dribbler held on to it. */
+  | { type: 'touch'; player: PlayerId }
   | { type: 'stumble'; player: PlayerId; cause: 'reach' | 'crossover' | 'shoulder'; length: number }
   /** `caught`: 0..1, how much the other one was on the wrong foot, because it came on the beat. */
   | { type: 'crossover'; player: PlayerId; side: 1 | -1; caught: number }

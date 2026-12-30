@@ -97,11 +97,16 @@ are in [`src/config.ts`](src/config.ts).
   used to be hit so low that it lay almost dead on the ground.
 - Loose balls are picked up from .78 m away, for both players. Farther than an arm the ball would jump into
   the hands by itself, so it stops there. The one who lost it needs a moment longer than the thief.
-- Taking the ball away was the easiest way to win: one press after the other got six steals a game from Ostap. Now a hand
-  has to come a little closer, and a dribbler who faces you keeps more of the ball to themselves. The same presses get about two.
-  In return the opponents reach more often, and wait for a moment when the ball is open. How often that works depends on you:
-  Ostap gets about three a game from somebody who strolls around in front of them, and less than one from somebody who goes at once
-  or shields the ball. Lesia and Tymko get fewer. Nobody reaches in the first third of a second after the check.
+- Taking the ball away was the easiest way to win, and after a first cut it still was: pressing the button over and over got
+  3.5 steals a game from Ostap. Now, for both players: a dribbler who minds the ball holds on to it more often than not
+  although a hand gets there; after a hand came for it they mind it even more for two seconds, so a second try right away is
+  worth little; and the ball is easy to take from somebody who dribbles on one spot for a second or two, or is out of breath.
+  The same presses get about half a steal a game now, from anybody.
+- Between moves the opponents back off instead of dribbling right in front of your hands.
+- The opponents see these chances, too. When the ball is open and near they step up on the side where it is, leave
+  the straight line to the hoop for it, and take it: about one steal a game from somebody who keeps moving, two from somebody who
+  often stops to think. Whoever only stands there in front of Lesia or Ostap loses it within five seconds about every second time.
+  Nobody reaches in the first third of a second after the check.
 - A fancy dribble is only a little easier to steal than a plain one, and players begin one only with the defender out of reach.
 - A missed steal leaves you off balance for 0.7 s, or 0.5 s if you got as far as the
   ball. A ball in both hands cannot be stolen, and reaching for it does nothing.
@@ -210,6 +215,9 @@ are in [`src/config.ts`](src/config.ts).
   a jump gets less high for the same talent, and a sprint costs more breath.
 - Top speeds differ by 5% at most. In life it is more, but defense in this game lives from two players
   who run about equally fast. Weight shows in starting and stopping instead.
+- The same move with only the body changed: against a usual defender a jump by somebody of 1.70 m stops half of the shots tried,
+  one by somebody of 2.12 m nine of ten. A shoulder from Ostap sends you back about two meters, yours sends them back less than
+  one, and Tymko 1.8. Feet that are set hold, but against somebody much stronger they give a step.
 - Somebody stronger who leans on you moves you, even with your feet set, but then more slowly. Somebody weaker does not.
 - Dunking takes a hand well above the ring. Lesia does not get there, so they lay the ball up.
 - A hand that gets above the ball bothers a shot more, and one that stays below it bothers it less, by a quarter at most.

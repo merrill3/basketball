@@ -140,8 +140,10 @@ the hoop still decides who gets it. A press at their shot counts too, and pushin
 roughly toward the ball is enough to run to the right spot. Pull the stick away for a moment to call it off.
 After your own block or a steal that knocks the ball loose you go after it by yourself.
 
-**Steals and loose balls:** wait for an open ball. Whoever guards it with their body, or has you right in front of them,
-loses it far less often, so pressing Steal over and over gets you little. The opponents wait for an open ball too: do not stroll around in front of them with it. Three of four steals land in your hands at once. The others knock the
+**Steals and loose balls:** wait for an open ball. Whoever minds it often keeps it although you get a hand on it, and
+after a try they mind it even more for two seconds, so pressing Steal over and over gets you little. The Steal button is dim
+then. The ball is easy to take from somebody who stands around with it or is out of breath. That includes you: the opponents look for
+exactly that, so keep moving. Three of four steals land in your hands at once. The others knock the
 ball up in front of you, and you go after it. A loose ball within arm's reach is yours, even with
 your knees already bent for a jump. For a taller player that arm is longer.
 

@@ -40,7 +40,7 @@ describe('a fake', () => {
       let jumps = 0;
       for (let seed = 1; seed <= 240; seed++) {
         const game = liveGame({ me: [0, 5], foe: [0, 3.9] });
-        const foe = new Opponent(1, { ...OPPONENT.lesia, stealRate: 0 }, seed);
+        const foe = new Opponent(1, { ...OPPONENT.lesia, stealRate: 0, chanceRead: 0 }, seed);
         for (let i = 0; i < before; i++) {
           game.events.length = 0;
           game.events.push({ type: 'fake', player: 0 });

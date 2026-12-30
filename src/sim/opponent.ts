@@ -14,6 +14,7 @@ import {
   SHOT,
   SHOULDER,
   SPIN,
+  STEAL,
   STEP_BACK,
   TACTICS,
   FLAIR,
@@ -25,7 +26,7 @@ import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
 import { looseFrom } from './flair.ts';
 import type { Game } from './game.ts';
 import { STEP } from './game.ts';
-import { dribblePeriod, exposure, exposureAt, isShielded } from './hands.ts';
+import { dribblePeriod, exposure, exposureAt, isDribbling, isShielded } from './hands.ts';
 import { meetBall, riseTime } from './intercept.ts';
 import { speedOf } from './movement.ts';
 import { Rng } from './rng.ts';
@@ -53,6 +54,8 @@ interface Sight {
   loose: number;
   /** How much the dribbler protects it. */
   cover: number;
+  /** It is on the bounce, not held in both hands. */
+  bounces: boolean;
   /** Seconds since the check. */
   playTime: number;
   period: number;
@@ -130,6 +133,8 @@ export class Opponent {
   /** Waits for a good moment to reach for the ball, until then. */
   private eyesBallUntil = 0;
   private eyesOff = 0;
+  /** When it looks for an open ball again. */
+  private looksFrom = 0;
 
   private watchUntil = 0;
   private readShot = false;
@@ -280,6 +285,7 @@ export class Opponent {
     now.ballDown = exposure(foe);
     now.loose = looseFrom(foe);
     now.cover = foe.cover;
+    now.bounces = isDribbling(foe);
     now.playTime = game.phaseTime;
     now.period = dribblePeriod(foe);
     now.dribblePhase = foe.dribblePhase;
@@ -556,6 +562,11 @@ export class Opponent {
     const hold = clamp((d - 7.15) * 0.9, -1, 1);
     out.moveX = rightX * this.side * 0.72 + lane.ux * hold;
     out.moveZ = rightZ * this.side * 0.72 + lane.uz * hold;
+    // A dribble right in front of a hand is a gift: back off until the ball is out of reach.
+    const close = Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z);
+    const back = clamp01((TACTICS.outOfReach - close) / TACTICS.backsOff) * clamp01((TACTICS.backsUntil - d) / 1);
+    out.moveX += ((me.pos.x - foe.x) / Math.max(0.1, close)) * back;
+    out.moveZ += ((me.pos.z - foe.z) / Math.max(0.1, close)) * back;
 
     // The ball has just come out from between the legs, and the defender is close enough to be caught by it.
     if (me.sinceOut > STEP && me.sinceOut < FLAIR.beat && !this.sawOut) {
@@ -980,6 +991,14 @@ export class Opponent {
       const toward = seen.vx * ux + seen.vz * uz;
       const lead = clamp(0.7 + toward * 0.22, 0.6, 2);
       this.goTo(me, foe.x + ux * lead, foe.z + uz * lead, seen.vx * 0.6, seen.vz * 0.6, me.stamina > 4);
+    } else if (this.goesForBall(me, seen, gap)) {
+      // Up to the ball on the side where it is, past the body that is in the way, and still a little between them and the hoop.
+      const ball = this.ballAhead(seen);
+      const off = Math.max(0.05, Math.hypot(ball.x - foe.x, ball.z - foe.z));
+      const wx = (ball.x - foe.x) / off + ux * TACTICS.staysInFront;
+      const wz = (ball.z - foe.z) / off + uz * TACTICS.staysInFront;
+      const near = (me.body.poke * TACTICS.stepsUp) / Math.max(0.2, Math.hypot(wx, wz));
+      this.goTo(me, ball.x + wx * near, ball.z + wz * near, run.x * 0.5, run.z * 0.5);
     } else {
       const extra = this.overplay * Math.sign(across);
       const lead = 0.5 + 0.45 * Math.min(TACTICS.mostTrust, tuning.anticipation);
@@ -1011,25 +1030,47 @@ export class Opponent {
     return this.clock < this.braceUntil && hoopDistance(me.pos) < Math.hypot(seen.x, seen.z);
   }
 
+  private watchBall(): void {
+    this.eyesBallUntil = this.clock + this.rng.range(...TACTICS.eyesBall);
+    this.eyesOff = this.rng.gauss() * TACTICS.eyesOff;
+  }
+
+  /** Where the dribble is by the time a hand gets there. */
+  private ballAhead(seen: Sight): { x: number; z: number } {
+    const ahead = this.tuning.reaction * this.tuning.anticipation;
+    return { x: seen.ballX + seen.vx * ahead, z: seen.ballZ + seen.vz * ahead };
+  }
+
+  /** It has seen its chance, and whoever has the ball is not on the way past. */
+  private goesForBall(me: PlayerState, seen: Sight, gap: number): boolean {
+    const near = gap < me.body.poke + TACTICS.chanceWithin && Math.hypot(seen.vx, seen.vz) < TACTICS.chanceBelow;
+    return near && this.clock < this.eyesBallUntil && seen.cover < TACTICS.careless && me.stealCooldown <= 0;
+  }
+
   private maybeSteal(me: PlayerState, seen: Sight, gap: number): void {
     const { rng, tuning, out } = this;
-    if (seen.playTime < TACTICS.settles || gap > me.body.poke + 0.45 || me.stealCooldown > 0 || me.stamina < 18) return;
-    if (rng.chance(tuning.stealRate * STEP)) {
-      if (rng.chance(tuning.stealPatience)) {
-        this.eyesBallUntil = this.clock + rng.range(...TACTICS.eyesBall);
-        this.eyesOff = rng.gauss() * TACTICS.eyesOff;
-      } else {
+    if (seen.playTime < TACTICS.settles || gap > me.body.poke + TACTICS.chanceWithin || me.stealCooldown > 0 || me.stamina < 18) return;
+    const ball = this.ballAhead(seen);
+    const far = Math.hypot(ball.x - me.pos.x - me.vel.x * STEAL.activeFrom, ball.z - me.pos.z - me.vel.z * STEAL.activeFrom);
+    const near = gap < me.body.poke + TACTICS.triesWithin;
+    if (near && rng.chance(tuning.stealRate * STEP)) {
+      if (rng.chance(tuning.stealPatience)) this.watchBall();
+      else {
         out.steal = true;
         return;
       }
+    }
+    // Left open: that is worth stepping up for.
+    const open = seen.cover < TACTICS.careless && seen.bounces && this.clock >= this.looksFrom;
+    if (open && this.clock >= this.eyesBallUntil) {
+      this.looksFrom = this.clock + TACTICS.looksAgain;
+      if (rng.chance(tuning.chanceRead)) this.watchBall();
     }
     if (this.clock < this.eyesBallUntil) {
       // Wait until the ball will be low, near and not behind the dribbler when the hand arrives.
       const phase = (seen.dribblePhase + Math.max(0, tuning.reaction + 0.09 + this.eyesOff) / seen.period) % 1;
       if (exposureAt(phase) < seen.loose) return;
-      const ahead = tuning.reaction * tuning.anticipation;
-      const ball = { x: seen.ballX + seen.vx * ahead, z: seen.ballZ + seen.vz * ahead };
-      if (Math.hypot(ball.x - me.pos.x, ball.z - me.pos.z) > me.body.poke - 0.1) return;
+      if (far > me.body.poke - TACTICS.sureOf) return;
       if (isShielded(me.pos, ball, this.guess(seen), seen.cover, this.foe.radius)) return;
       this.eyesBallUntil = 0;
       out.steal = true;

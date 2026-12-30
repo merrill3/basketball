@@ -71,6 +71,8 @@ export interface PlayerView {
   /** 0..1. */
   stamina: number;
   winded: boolean;
+  /** Minds the ball: a hand has just come for it. */
+  alert: boolean;
   /** Stands still for long enough to hold a shoulder. */
   feetSet: boolean;
   sprinting: boolean;
@@ -171,6 +173,7 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   released: false,
   stamina: 1,
   winded: false,
+  alert: false,
   feetSet: false,
   sprinting: false,
 });
@@ -297,6 +300,7 @@ export class ViewBuffer {
       o.ballDown = exposure(p);
       o.stamina = p.stamina / STAMINA.max;
       o.winded = p.winded;
+      o.alert = p.alert > 0;
       o.feetSet = p.setFor >= SHOULDER.setAfter;
       o.sprinting = p.sprinting;
 
