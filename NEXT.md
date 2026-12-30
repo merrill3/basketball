@@ -19,9 +19,10 @@ One step at a time, with a version to play after each.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
-- **Games to a number of points, by the owner's word:** 5, 11, 20, 30 and 50. To 5 and 11 a basket counts 1 and 2,
-  to 20, 30 and 50 it counts 2 and 3. Rules: gameplay (`GAME_LENGTHS`, `SCORING`, `src/sim/rules.ts`). The choice on
-  screen: look and interface, as part of the new settings. Open: whether games with a clock stay.
+- **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
+  minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
+  1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
+  on screen: look and interface, as part of the new settings.
 - **Look and interface:** the title page and the settings, done over. Three directions as pictures first; the owner
   chooses before anything is built.
 
