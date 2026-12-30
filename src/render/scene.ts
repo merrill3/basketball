@@ -231,7 +231,7 @@ export class Scene implements Stage {
     if (this.settles && this.frame) {
       if (this.shot === 'pause') this.rig.framings.pause = framedPause(game, this.rig.yaw, this.frame, this.width, this.height);
       if (this.shot === 'row' && game.round) {
-        const { links, head } = rowOf(game.round.tries);
+        const { links, head } = rowOf(game.round.tries, game.round.part);
         this.rig.framings.row = framedRow([...links, head], this.frame, this.width, this.height);
       }
       this.settles = false;

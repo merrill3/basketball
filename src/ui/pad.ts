@@ -52,11 +52,12 @@ export class PadView {
     const goingUp = them.shotKind !== null || them.action === 'fake';
     const defense = view.upForGrabs ? (runsForYou ? 'rebound' : 'jump') : goingUp ? 'jump' : 'guard';
     // In a round of practice there is only one thing to do, and the rest of the controls sleeps.
-    const big = view.round ? 'shoot' : you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
+    const part = view.round?.part;
+    const big = part === 'shooting' ? 'shoot' : part === 'defense' ? (goingUp ? 'jump' : 'guard') : you.hasBall ? (shot === 'jumper' ? 'shoot' : shot === 'layup' ? near : shot) : defense;
     this.show('shoot', big);
-    this.show('hand', view.round ? 'cross' : !you.hasBall ? 'steal' : view.handMove);
+    this.show('hand', part === 'shooting' ? 'cross' : !you.hasBall ? 'steal' : view.handMove);
     // Nothing counts before the ball has been back past the arc, so the button waits as well.
-    const early = view.round ? !you.hasBall : you.hasBall && view.needsClear && view.phase === 'live';
+    const early = part === 'shooting' ? !you.hasBall : part === 'defense' ? !them.hasBall : you.hasBall && view.needsClear && view.phase === 'live';
     this.buttons.shoot.classList.toggle('idle', early);
     // Brick red, so that you see it on the run: one tap now, and it goes down.
     this.buttons.shoot.classList.toggle('hot', big === 'dunk' && !early);

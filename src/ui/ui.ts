@@ -147,6 +147,7 @@ export class Ui {
     for (const id of ['open-drills', 'drilled-back']) byId(id).addEventListener('click', () => actions.drills());
     byId('drills-back').addEventListener('click', () => actions.quit());
     byId('drill-shooting').addEventListener('click', () => actions.drill('shooting'));
+    byId('drill-defense').addEventListener('click', () => actions.drill('defense'));
     byId('drill-dribbling').addEventListener('click', () => actions.practice());
     byId('again').addEventListener('click', () => actions.restart());
 
@@ -274,7 +275,7 @@ export class Ui {
   newGame(rival: Rival, circle: boolean, drill: Drill | null): void {
     document.body.toggleAttribute('data-practice', rival === 'bot' && !drill);
     document.body.toggleAttribute('data-drill', drill !== null);
-    this.hud.newGame(nameOf(rival), rival === 'bot', circle);
+    this.hud.newGame(nameOf(rival), rival === 'bot', circle, drill);
   }
 
   /** The middle of a touch button on the page. */

@@ -490,6 +490,11 @@ are in [`src/config.ts`](src/config.ts).
   scoreboard is dark, because nothing is counted.
 - The row bends a little, and the next place is dotted, so that nobody takes the circles for lines of the court. The dots
   come once the ball is gone: before that, nobody knows how large the mark in between will be.
+- In Defense practice the circle closes in on the shooter's feet and not on the ring under you. From the middle of the court they
+  hide you and your ring, and their feet are what you have to watch in a game. It helps with the first four tries only, or
+  you would learn the circle. A circle that springs open again would give every fake away.
+- Defense practice says Hold Guard and Let go in chalk at the shooter's feet, until one try was in time. That letting go is the
+  block is what nobody guessed.
 - At the end the row gets feet and a face. The head is a circle of its own, because the last try may be too small for a face.
 - A player or a ball hidden behind a body shows through it, as a dark shade. In the color of the shirt it mixed with
   the shirt in front, and nobody could tell who was who.
@@ -515,3 +520,7 @@ are in [`src/config.ts`](src/config.ts).
   picture changes, the rules do not. In a deep crouch the hips still get as low as anybody's, so a slap on the floor reaches it.
 - The women's bodies in `shape/woman.ts` follow measured people, not the eye. The chest is fullest at 71 % of the height without a
   sports bra; ours wear one, so it sits at about 73 %. A jersey hangs from there to the waistband instead of clinging.
+- In a round of Defense practice letting go is good from .25 s before their feet leave the ground until .165 s after: measured, that is
+  exactly when a jump gets to the ball, so that no blocked shot is called late. The first time you let go counts, not the jump, since whoever is
+  much too early does not jump at all. Three of the seven tries without a circle begin with a fake, and the shot comes at least 1.1 s after
+  it: any sooner, and the right answer to the shot would still count as a jump at the fake.

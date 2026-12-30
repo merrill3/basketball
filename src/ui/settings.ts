@@ -74,7 +74,7 @@ export class SettingsPage {
     this.switches.forEach((piece, i) => {
       const is = on[NAMES[i]];
       piece.el.setAttribute('aria-pressed', String(is));
-      piece.draw(plan, boxes[i], 90 + i, String(is), (s) => drawPart(s, boxes[i], parts[i], parts, { on: is }));
+      piece.draw(plan, boxes[i], 90 + i, String(is), (s) => drawPart(s, boxes[i], parts[i], parts, is));
     });
     if (offered) drawRow([this.install], ['Install the game'], plan, plan.row, 110);
   }

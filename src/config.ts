@@ -1388,7 +1388,30 @@ export const ROUND = {
   standsZ: 1.9,
   /** Where the shooter and the dummy go after the last try, so that nobody covers a mark: x and z in meters from the hoop. */
   ends: [[1.2, 2.6], [-1.6, 2.2]],
-};
+  /** Defense: the dummy shoots, and you let go of Guard against it. All times in seconds. */
+  defense: {
+    /** Meters between the two. A jump gets to the ball from 0.9 to 1.5. */
+    gap: 1.1,
+    /** You let go in time from so long before their feet leave the ground until so long after: exactly when a jump gets to the ball. */
+    good: [-0.25, 0.165],
+    /** It waits for your button, but not longer than this. */
+    waits: 1.5,
+    /** From then until it starts a shot or a fake. */
+    first: [0.9, 1.9],
+    /** So many tries have a circle that closes in, over this long, on the moment their feet leave the ground. */
+    circles: 4,
+    closes: 0.7,
+    /**
+     * So many of the others begin with a fake, for which it holds the ball up this long. The shot starts so much after the
+     * fake: any sooner, and going up for the shot is still a jump at the fake, see SHOT.fakeLasts.
+     */
+    fakes: 3,
+    fakeFor: 0.1,
+    afterFake: [1.12, 1.8],
+    /** Least pause after a try. */
+    pause: 0.4,
+  },
+} as const;
 
 /* ------------------------------------------------------------------ */
 /* Opponent                                                            */
