@@ -98,10 +98,6 @@ are in [`src/config.ts`](src/config.ts).
 - Guarding help is on at the start. It does nothing while your thumb rests, once you
   are beaten, or for a loose ball, and it leaves reading a crossover to you. Push hard
   against their run for a moment and it lets go.
-- On guard you give ground by yourself, straight back only. In half of the drives past a slow, simulated thumb it was at rest
-  half a second before, because it stood right. With it the thumb was beaten in 36% of the attacks instead of 58, over 300
-  games. Its wins stayed the same within chance (53 instead of 54%): they shoot from in front of you instead. A larger distance alone changed almost
-  nothing. The side is up to the thumb, or the help would play the defense.
 - Zlata is harder than their level since fast layups go in, and that is accepted until the levels get a step of their own.
 - One press on Rebound is enough. It cannot see where a ball goes until 0.28 s after it
   came off the ring, leaves a ball alone that goes out off the neighbor, and ends when you

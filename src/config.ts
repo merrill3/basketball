@@ -111,7 +111,7 @@ export const CONTROLS = {
 /**
  * Guarding help: near the ball handler your push works from where they are, and you run along with them.
  * It changes only what a person pushes: the way, by a limited turn, and how hard. A light push keeps up
- * with their run, and a full one at them ends at arm's length. Only on guard the feet go back without a push. The pause menu switches it off.
+ * with their run, and a full one at them ends at arm's length. The pause menu switches it off.
  */
 export const GUARD_HELP = {
   /** Full help up to the first distance from the ball handler, none past the second. */
@@ -122,12 +122,6 @@ export const GUARD_HELP = {
   /** A push to the side ends in front of them and one at them this far away, this firmly, per second. */
   gap: 1.2,
   firm: 5,
-  /**
-   * On guard, with the arms up, the feet go straight back by themselves while the ball handler comes on, with or without a
-   * push: toward so much room, with this share of what it would take, and between these speeds of theirs it sets in. It ends
-   * in front of the hoop, between these distances from it. To the side it does nothing: that is up to the thumb.
-   */
-  back: { room: 1.6, share: 0.7, from: [1.4, 3] as [number, number], hoop: [1, 2] as [number, number] },
   /** A push against their run loses this share, and no push is turned by more than this many degrees. */
   against: 0.2,
   mostTurn: 35,

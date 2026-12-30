@@ -104,50 +104,6 @@ describe('the guarding help', () => {
     expect(Math.abs(past(true))).toBeLessThan(0.45);
   });
 
-  it('gives ground on guard when they come on, straight back and only then', () => {
-    /** How far you are ahead of them, nearer to the hoop, and how far aside you went. */
-    const after = (on: boolean, shoot: boolean, drive: Partial<PlayerInput>, thumb: Partial<PlayerInput> = {}): { ahead: number; aside: number } => {
-      const game = guarding();
-      defend(game, on, 0.35, { shoot }, {});
-      // Half a step beside them, so that nobody is run over.
-      put(game, 0, 0.9, 5.4);
-      defend(game, on, 0.6, { shoot, ...thumb }, drive);
-      const [me, foe] = game.players;
-      return { ahead: foe.pos.z - me.pos.z, aside: me.pos.x - 0.9 };
-    };
-    const drive = { moveZ: -1 };
-    const helped = after(true, true, drive);
-    expect(helped.ahead).toBeGreaterThan(after(false, true, drive).ahead + 0.4);
-    // Toward the hoop only, and that is hardly to the side.
-    expect(Math.abs(helped.aside)).toBeLessThan(0.3);
-    // Without guard, or against somebody who goes across or stands, the feet wait for the thumb.
-    for (const [shoot, way] of [[false, drive], [true, { moveX: -0.8 }], [true, {}]] as const) {
-      const still = after(true, shoot, way);
-      expect(still.ahead).toBeCloseTo(after(false, shoot, way).ahead, 1);
-    }
-  });
-
-  it('does not back up under the hoop, nor gives ground to somebody who holds on to a push at them', () => {
-    const push = (me: number, foe: number, moveZ: number, seconds: number): number => {
-      const game = liveGame({ offense: 1, me: [0, me], foe: [0, foe] });
-      const help = new Guarding(0);
-      let last = 0;
-      for (let i = 0; i < seconds / STEP; i++) {
-        put(game, 0, 0, me);
-        put(game, 1, 0, foe);
-        game.players[0].hands = 1;
-        game.players[1].vel.z = -4;
-        const input = { ...idleInput(), moveZ, shoot: true };
-        help.help(game, input);
-        last = input.moveZ;
-      }
-      return last;
-    };
-    expect(push(5, 6.2, 0, 0.3)).toBeLessThan(-0.4);
-    expect(push(0.9, 2.1, 0, 0.3)).toBeCloseTo(0, 5);
-    expect(push(5, 6.2, 1, 0.8)).toBeCloseTo(1, 5);
-  });
-
   it('never turns a push far away from the thumb, nor makes anyone faster', () => {
     for (let a = 0; a < Math.PI * 2; a += 0.3) {
       const game = guarding(0.4);
