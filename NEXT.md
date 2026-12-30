@@ -15,7 +15,9 @@ One step at a time, with a version to play after each.
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
-- **In progress with the owner:** softer shot timing (gameplay).
+- **Shot chances, with the owner (gameplay):** timing is halfway between the old and the soft version for now. It will
+  be reshaped: the owner wants realism, a smooth curve, and a perfect release that shows a good shot but does not
+  promise a basket. Not before that is settled: going live, and measuring the README's win table again.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
@@ -52,7 +54,6 @@ One step at a time, with a version to play after each.
 - Season tests: when a result is outside its band, the test plays on to 600 games and judges those (the owner said
   yes; gameplay builds it). Measured on 600 games each, the speed cap changes nobody's win rate by more than 1.5 points.
 - For the audit: `games-lesia`, `games-ostap` and `games-tymko` replay opponents that the season files already cover.
-- Only if softer shot timing stays: Lesia's floor would go from 48 to 45, a real loosening that needs the owner's yes.
 
 - The scoreboard on the backboard: a ball just over the board passes through it. On an upright phone close to the
   hoop your score can be cut off at the edge, and a timing word and "Loose ball" can touch.

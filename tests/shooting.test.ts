@@ -29,6 +29,16 @@ describe('shooting', () => {
     }
   });
 
+  it('still gives a shot that is a little early or late a fair chance, and a badly timed one hardly any', () => {
+    for (const side of [-1, 1]) {
+      const at = (distance: number, off: number): number => percentage({ distance, angle: 30, timingError: side * off }, 1500);
+      expect(at(4.5, 0.09), `${side * 0.09} s from 4.5 m`).toBeGreaterThan(22);
+      expect(at(6.9, 0.09), `${side * 0.09} s from 6.9 m`).toBeGreaterThan(12);
+      expect(at(4.5, 0.18), `${side * 0.18} s from 4.5 m`).toBeLessThan(22);
+      expect(at(6.9, 0.18), `${side * 0.18} s from 6.9 m`).toBeLessThan(15);
+    }
+  });
+
   it('dunks on one tap as soon as the button says so, also a step or two too early', () => {
     for (const tap of [1, 10, 24, 400]) {
       const game = liveGame({ me: [0, 7], foe: AWAY });
