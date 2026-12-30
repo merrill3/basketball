@@ -514,3 +514,7 @@ are in [`src/config.ts`](src/config.ts).
 - In a round of shooting practice only Shoot is awake, and you are walked from place to place. Moving would change the kind of
   shot and with it the right moment, and a resting thumb drifts. The game itself sees to that, so no key gets around it. The
   basket keeps its usual chances: practice shows whether the release was good, not that it goes in.
+- In a round of Defense practice letting go is good from .25 s before their feet leave the ground until .165 s after: measured, that is
+  exactly when a jump gets to the ball, so that no blocked shot is called late. The first time you let go counts, not the jump, since whoever is
+  much too early does not jump at all. Three of the seven tries without a circle begin with a fake, and the shot comes at least 1.1 s after
+  it: any sooner, and the right answer to the shot would still count as a jump at the fake.

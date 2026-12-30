@@ -90,6 +90,7 @@ import { beatAhead, careOf, caughtBy, comesOut, handleOf, holdsOn, looseFrom, pl
 import { acrossAxis, boughtBy, cutSide, hasStepped, stepAside, swing } from './first-step.ts';
 import { leanBack, turnBack } from './post.ts';
 import { Rng } from './rng.ts';
+import { comeAt, Shooter } from './shooter.ts';
 import type { GameRules } from './rules.ts';
 import { isPractice, STREET_RULES } from './rules.ts';
 import {
@@ -111,7 +112,8 @@ import type {
   HandleName,
   HandMove,
   Missed,
-  Part, Phase,
+  Part,
+  Phase,
   PlayerId,
   PlayerInput,
   PlayerState,
@@ -188,8 +190,9 @@ export interface GameOptions {
   /** What the two bring along. Without it both are of the usual size. */
   bodies?: readonly [Body, Body];
   /**
-   * A round of practice: so many shots without a defender, each from the place that `placeFor` names,
-   * given the tries so far. It must be inside the lines and at least 4 m from the hoop.
+   * A round of practice: so many shots, each from the place that `placeFor` names, given the tries so far. It must be
+   * inside the lines and at least 4 m from the hoop. In Shooting they are yours and nobody defends. In Defense they are
+   * theirs, you stand in front of them, and all that counts is when you let go of Guard.
    */
   round?: { part: Part; tries: number; placeFor(done: readonly Try[]): { x: number; z: number } };
   /** What each does with the ball after a win, in some of the games. Without it they leave it where it is. */
@@ -233,6 +236,8 @@ export class Game {
   /** The row of shots that is on, in practice only. */
   readonly round: Round | null;
 
+  /** Who shoots in Defense practice. */
+  private readonly shooter: Shooter | null;
   private readonly placeFor: NonNullable<GameOptions['round']>['placeFor'] | null;
   /** Where the next try of the round is taken from. */
   private place = { x: 0, z: 0 };
@@ -267,8 +272,9 @@ export class Game {
     this.round = options.round ? { part: options.round.part, closing: null, tries: [], total: options.round.tries } : null;
     this.placeFor = options.round?.placeFor ?? null;
     if (this.placeFor) this.place = this.placeFor([]);
+    this.shooter = options.round?.part === 'defense' ? new Shooter(this.whims, options.round.tries) : null;
     this.clock = this.rules.seconds;
-    this.firstBall = this.offense = options.firstBall ?? 0;
+    this.firstBall = this.offense = options.round ? (this.shooter ? 1 : 0) : options.firstBall ?? 0;
     this.nextOffense = this.offense;
     this.ball = createBall(this.offense);
     for (const p of this.players) {
@@ -306,9 +312,10 @@ export class Game {
     }
 
     if (this.round) {
-      // The place is given, and nobody defends.
+      // The place is given, and one button counts.
       this.onlyShoot.shoot = inputs[0].shoot;
-      inputs = [this.onlyShoot, IDLE];
+      inputs = [this.onlyShoot, this.shooter ? this.shooter.play(this.time, this.players[1]) : IDLE];
+      if (this.shooter && this.phase === 'live') this.stepDefense(this.round, this.shooter);
     }
     // Neither of the two gets to know what the other begins in this very step.
     for (const p of this.players) {
@@ -321,9 +328,10 @@ export class Game {
       else this.act(p, this.phase === 'over' ? this.leaveCourt(p) : IDLE);
     }
     // In a round every jump is as fresh as the first.
-    if (this.round) this.players[0].stamina = STAMINA.max;
+    if (this.round) this.players[0].stamina = this.players[1].stamina = STAMINA.max;
     this.collide(inputs);
     this.stepBall();
+    if (this.shooter && this.phase === 'live') this.watchThrow(this.shooter);
 
     if (this.phase === 'live') this.applyRules();
     else if (this.phase === 'dead' && this.phaseTime >= this.deadLength && this.ballIsDown()) {
@@ -338,6 +346,11 @@ export class Game {
   private markFor(id: PlayerId, offense = this.offense): { x: number; z: number } {
     if (this.round) {
       if (this.round.tries.length >= this.round.total) return { x: ROUND.ends[id][0], z: ROUND.ends[id][1] };
+      if (this.shooter) {
+        // Between the dummy and the hoop, near enough for a hand on the ball.
+        const share = id === 1 ? 1 : 1 - ROUND.defense.gap / Math.hypot(this.place.x, this.place.z);
+        return { x: this.place.x * share, z: this.place.z * share };
+      }
       if (id === 0) return this.place;
       // Out of the line of the shot, on the other side of the hoop.
       return { x: this.place.x < 0 ? ROUND.standsX : -ROUND.standsX, z: ROUND.standsZ };
@@ -461,6 +474,7 @@ export class Game {
       this.players[this.offense].holding = true;
       this.phase = 'live';
       this.phaseTime = 0;
+      this.shooter?.begin(this.time, this.round!.tries.length);
       this.events.push({ type: 'live', offense: this.offense });
     }
   }
@@ -1670,7 +1684,8 @@ export class Game {
     if (this.phase !== 'live') return;
     if (this.round) {
       this.events.push({ type: 'shot', player: p.id, shot: flight });
-      this.countTry(this.round, p, shot, flight);
+      if (this.shooter) this.shooter.thrownAt = this.time;
+      else this.countShot(this.round, p, shot, flight);
       return;
     }
 
@@ -1683,8 +1698,40 @@ export class Game {
     this.events.push({ type: 'shot', player: p.id, shot: flight });
   }
 
-  /** The try is over as soon as the ball is away: it falls as it will, and they walk to the next place. */
-  private countTry(round: Round, p: PlayerState, shot: ShotAttempt, { timing, timingError }: ShotFlight): void {
+  /** Their shot in Defense practice, against the thumb on your button. */
+  private stepDefense(round: Round, shooter: Shooter): void {
+    if (shooter.letsGo(this.time, this.onlyShoot.shoot)) this.countGuard(round, shooter);
+    round.closing = shooter.closing(this.time, round.tries.length);
+  }
+
+  /** The try is over once nobody can block the ball any more. Whoever has not let go by the time it leaves the hands is late. */
+  private watchThrow(shooter: Shooter): void {
+    const { ball } = this;
+    if (shooter.thrownAt === null) return;
+    this.countGuard(this.round!, shooter);
+    this.round!.closing = null;
+    if (ball.owner === null && ball.shot && !ball.shot.blocked && !ball.shot.touchedRim && ball.vel.y > 0) return;
+    this.endPlay(1, Math.max(ROUND.defense.pause, ROUND.afterTry - (this.time - shooter.thrownAt)));
+  }
+
+  /** The first time you let go is the one that counts. */
+  private countGuard(round: Round, shooter: Shooter): void {
+    if (shooter.counted || shooter.feetAt === null) return;
+    shooter.counted = true;
+    const { x, z } = this.players[1].pos;
+    const off = this.time - shooter.feetAt;
+    const [early, late] = ROUND.defense.good;
+    this.count(round, { x, z, off, good: off >= early && off <= late, progress: comeAt(off) });
+  }
+
+  private count(round: Round, tried: Try): void {
+    round.tries.push(tried);
+    this.events.push({ type: 'tried', try: tried });
+    if (this.placeFor && round.tries.length < round.total) this.place = this.placeFor(round.tries);
+  }
+
+  /** Your own try is over as soon as the ball is away: it falls as it will, and they walk to the next place. */
+  private countShot(round: Round, p: PlayerState, shot: ShotAttempt, { timing, timingError }: ShotFlight): void {
     const tried: Try = {
       x: p.pos.x,
       z: p.pos.z,
@@ -1692,9 +1739,7 @@ export class Game {
       good: timing === 'perfect',
       progress: 1 + timingError / (shot.bend + shot.apexTime),
     };
-    round.tries.push(tried);
-    this.events.push({ type: 'tried', try: tried });
-    if (this.placeFor && round.tries.length < round.total) this.place = this.placeFor(round.tries);
+    this.count(round, tried);
     this.endPlay(0, ROUND.afterTry);
   }
 
