@@ -392,8 +392,9 @@ if (back) this.note.placeBeside({ x: 0, z: you.z }, [you, bot], picture, e.try.s
       this.left = this.hints = 0;
       this.hint.write(hint);
       const [you, bot] = view.players;
-      // "Go right" lies on the right, and "Cross" on the side that it takes you to.
-      const side = hint === 'Go\nright' ? 1 : hint === 'Go\nleft' ? -1 : hint === 'Cross' ? (you.wantX > 0 ? -1 : 1) : undefined;
+      // "Go right" and "Farther" lie on the side that was asked for, and "Cross" on the one that it takes you to.
+      const asked = view.round!.tries.length % 2 ? -1 : 1;
+      const side = part !== 'dribbling' ? undefined : hint === 'Cross' ? (you.wantX > 0 ? -1 : 1) : asked;
       // The bot of Dribbling stands a little aside, and the word would lie on your shoes.
       this.hint.placeBeside(side ? { x: you.x, z: bot.z } : bot, [you], picture, side);
     }
