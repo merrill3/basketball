@@ -77,7 +77,8 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   light piece.
 - **Practice Defense: built and combined (look cf0659d with gameplay 39ca37a).** The bot shoots eleven times, you hold
   Guard and let go as its feet leave; chalk at its feet says "Hold Guard", then "Let go", for the first tries. To
-  come from gameplay: the big button no longer lights up white when the opponent shoots (the owner's wish).
+  The owner played it: letting go in time feels a bit too easy, but it stays for beginners; a harder practice bot
+  comes later, with the difficulties.
 - **The men (bodies), plan:** one man's body from real measures, tried on Marko (confirmed: Marko is the most muscular) in three builds for the owner to pick from; then
   Ostap and the player; then handsomer faces for the player, Marko, Ihor. A lighter outline is part of step one.
 - **Full court lying across (the yard session leads), decided by the owner, after the release:** our half court is
