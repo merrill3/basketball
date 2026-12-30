@@ -1,22 +1,25 @@
 import type { Camera } from 'three';
-import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { CanvasTexture, Mesh, MeshLambertMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from 'three';
 import { COURT, FEEL } from '../../config.ts';
+import { isBeyondArc } from '../../sim/court.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import { clamp, clamp01 } from '../../sim/vec.ts';
-import type { ShotNote } from '../shot-note.ts';
-import { hasTiming, noteOf } from '../shot-note.ts';
+import { PALETTE } from '../palette.ts';
+import { floorWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
+import { FREE_THROW_CIRCLE } from './ground-shader.ts';
 
 const WIDE = 1024;
 const TALL = 288;
 const LETTERS = 250;
-const CHALK = '#f3ead6';
-const YOURS = '#ffcf6b';
+/** How much of the court it covers. */
+const COVERS = 0.72;
 const FONT = "'Anybody Variable', Arial, sans-serif";
 /** Just above the ground. */
 const LIFT = 0.012;
-const FADES = 0.3;
+const COMES = 0.1;
+const FADES = 0.5;
 /** Width on the screen, as a share of its height and in pixels. */
 const SHARE = 0.36;
 const SIZE = [120, 250] as const;
@@ -27,22 +30,37 @@ const STRETCH = 2.4;
 const THUMBS = { left: 165, right: 195, up: 190 };
 /** Free space between the feet and the word, in meters. */
 const BESIDE = 0.75;
+/** What it costs to lie on a line along the whole word, in pixels, and at how many places that is looked at. */
+const CROSSED = 130;
+const ACROSS = 8;
 
 interface Place {
   x: number;
   z: number;
 }
 
+/** Which side of every court line a spot is on. Where two spots differ, a line runs between them. */
+function areaAt({ x, z }: Place): number {
+  const key = Math.abs(x) < COURT.keyHalfWidth && z < COURT.freeThrowZ;
+  const circle = z > COURT.freeThrowZ && Math.hypot(x, z - COURT.freeThrowZ) < FREE_THROW_CIRCLE;
+  const court = Math.abs(x) < COURT.halfWidth && z > COURT.baselineZ && z < COURT.topZ;
+  return (key ? 1 : 0) + (circle ? 2 : 0) + (isBeyondArc(x, z) ? 4 : 0) + (court ? 8 : 0);
+}
+
+/** Where a dunker comes down. */
+const LANDING: Place = { x: 0, z: 0.7 };
+
 /**
- * Early, perfect or late, chalked on the court beside you right after your shot, as
- * tall as road markings are, so that it reads from the low camera. Players stand on it.
+ * Early, perfect or late beside you right after your shot, or the name of your dunk near
+ * the hoop. It lies there like the old lines: the same paint, light and shadows. The letters
+ * are as tall as road markings, so that they read from the low camera. Players stand on them.
  */
 export class Chalk {
   readonly mesh: Mesh;
   private readonly canvas = document.createElement('canvas');
   private readonly ink: CanvasRenderingContext2D;
   private readonly texture: CanvasTexture;
-  private readonly material: MeshBasicMaterial;
+  private readonly material: MeshLambertMaterial;
   private readonly rng = new Rng(5);
   private left = 0;
   private time = 0;
@@ -55,14 +73,15 @@ export class Chalk {
     this.texture = new CanvasTexture(this.canvas);
     this.texture.colorSpace = SRGBColorSpace;
     this.texture.anisotropy = 8;
-    this.material = new MeshBasicMaterial({ map: this.texture, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    this.material = new MeshLambertMaterial({ map: this.texture, color: PALETTE.lines, transparent: true, depthWrite: false });
     const plane = new PlaneGeometry(1, 1);
     plane.rotateX(-Math.PI / 2);
     this.mesh = new Mesh(plane, this.material);
+    this.mesh.receiveShadow = true;
     this.mesh.renderOrder = 1;
     this.mesh.visible = false;
     // So that the first word is not written in another font.
-    void document.fonts?.load(`900 100px ${FONT}`);
+    void document.fonts?.load(`800 100px ${FONT}`);
   }
 
   /** After the camera has moved. `dt` is game time. `width` and `height` are those of the page. */
@@ -72,13 +91,14 @@ export class Chalk {
     this.time = view.time;
     this.left = Math.max(0, this.left - dt);
     for (const e of events) {
-      if (e.type !== 'shot' || e.player !== 0 || !hasTiming(e.shot)) continue;
-      this.write(noteOf(e.shot));
-      this.place(view, camera, yaw, width, height);
+      // A block says enough by itself.
+      if (e.type !== 'shot' || e.player !== 0 || e.shot.blocked) continue;
+      this.write(floorWord(e.shot));
+      this.place(e.shot.kind === 'dunk' ? LANDING : view.players[0], view, camera, yaw, width, height);
       this.left = FEEL.feedbackTime;
     }
     this.mesh.visible = this.left > 0;
-    this.material.opacity = 0.96 * clamp01(this.left / FADES);
+    this.material.opacity = COVERS * clamp01(this.left / FADES) * clamp01((FEEL.feedbackTime - this.left) / COMES);
   }
 
   private onScreen(x: number, z: number, camera: Camera, width: number, height: number): { x: number; y: number } {
@@ -86,14 +106,14 @@ export class Chalk {
     return { x: ((this.point.x + 1) / 2) * width, y: ((1 - this.point.y) / 2) * height };
   }
 
-  /** Beside your feet, where there is most room for it: off the other player, off the thumbs and inside the picture. */
-  private place(view: GameView, camera: Camera, yaw: number, width: number, height: number): void {
-    const [you, foe] = view.players;
+  /** Beside the feet, where there is most room for it: off the other player, off the thumbs and inside the picture. */
+  private place(feet: Place, view: GameView, camera: Camera, yaw: number, width: number, height: number): void {
+    const foe = view.players[1];
     const right = { x: Math.cos(yaw), z: -Math.sin(yaw) };
     const away = { x: -Math.sin(yaw), z: -Math.cos(yaw) };
     const at = (sideways: number, up: number): Place => ({
-      x: you.x + right.x * sideways + away.x * up,
-      z: you.z + right.z * sideways + away.z * up,
+      x: feet.x + right.x * sideways + away.x * up,
+      z: feet.z + right.z * sideways + away.z * up,
     });
     const screen = (p: Place): { x: number; y: number } => this.onScreen(p.x, p.z, camera, width, height);
     const a = screen(at(-0.5, 0));
@@ -109,7 +129,7 @@ export class Chalk {
       const wide = (full * size) / across;
       const tall = Math.min(wide * STRETCH, (full * size * FLAT) / along);
       for (const side of [-1, 1]) {
-        for (const up of [-0.3, 0, 0.35, 0.8]) {
+        for (const up of [-0.6, -0.3, 0, 0.35, 0.8, 1.2]) {
           const middle = side * (BESIDE + wide / 2);
           const near = screen(at(middle, up * tall - tall / 2));
           const top = screen(at(middle, up * tall + tall / 2));
@@ -123,6 +143,8 @@ export class Chalk {
             const edge = at(middle + (end * wide) / 2, up * tall + tall / 2);
             cost += 200 * (Math.max(0, COURT.baselineZ + 0.2 - edge.z) + Math.max(0, Math.abs(edge.x) - COURT.halfWidth));
           }
+          // A line of the same white would strike the word through.
+          cost += CROSSED * this.crossed((sideways, higher) => at(middle + sideways * wide, (up + higher) * tall));
           const them = screen(foe);
           if (them.x > x0 - 15 && them.x < x1 + 15 && them.y > top.y - 10) cost += 60;
           if (cost >= least) continue;
@@ -136,39 +158,63 @@ export class Chalk {
     this.mesh.rotation.y = yaw;
   }
 
-  /** One word, with a dark edge so that it reads on paint and on lines. */
-  private write({ word }: ShotNote): void {
+  /** How much of the word lies on a court line, from 0 to 1. `at` takes shares of its width and height. */
+  private crossed(at: (sideways: number, up: number) => Place): number {
+    let hits = 0;
+    for (let i = 0; i < ACROSS; i++) {
+      const sideways = (i + 0.5) / ACROSS - 0.5;
+      let before = areaAt(at(sideways, -0.4));
+      for (const up of [-0.2, 0, 0.2, 0.4]) {
+        const area = areaAt(at(sideways, up));
+        if (area === before) continue;
+        before = area;
+        hits++;
+        break;
+      }
+    }
+    return hits / ACROSS;
+  }
+
+  /** One word in the paint of the court lines. */
+  private write(word: string): void {
     const { ink } = this;
     ink.globalCompositeOperation = 'source-over';
     ink.clearRect(0, 0, WIDE, TALL);
     ink.textAlign = 'center';
     ink.textBaseline = 'alphabetic';
-    ink.lineJoin = 'round';
-    ink.lineWidth = 18;
-    ink.strokeStyle = 'rgb(43 33 28 / 75%)';
-    ink.fillStyle = word === 'Perfect' ? YOURS : CHALK;
+    // The material gives the color. White here keeps the edges of the letters clean.
+    ink.fillStyle = '#fff';
     const text = word.toUpperCase();
     const set = (px: number): void => {
-      ink.font = `900 ${px}px ${FONT}`;
+      ink.font = `800 ${px}px ${FONT}`;
       if ('fontStretch' in ink) ink.fontStretch = 'ultra-expanded';
     };
     set(LETTERS);
     const room = WIDE - 40;
     const width = ink.measureText(text).width;
     if (width > room) set((LETTERS * room) / width);
-    ink.strokeText(text, WIDE / 2, TALL - 45);
     ink.fillText(text, WIDE / 2, TALL - 45);
     this.wear();
     this.texture.needsUpdate = true;
   }
 
-  /** Chalk skips over rough asphalt. */
+  /** Worn like the lines: thin in broad patches where people walk, with small chips missing. */
   private wear(): void {
     const { ink, rng } = this;
     ink.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 16; i++) {
+      const x = rng.range(0, WIDE);
+      const y = rng.range(0, TALL);
+      const size = rng.range(50, 130);
+      const patch = ink.createRadialGradient(x, y, 0, x, y, size);
+      patch.addColorStop(0, `rgb(0 0 0 / ${rng.range(0.25, 0.5)})`);
+      patch.addColorStop(1, 'rgb(0 0 0 / 0%)');
+      ink.fillStyle = patch;
+      ink.fillRect(x - size, y - size, size * 2, size * 2);
+    }
     ink.fillStyle = '#000';
-    for (let i = 0; i < 110; i++) {
-      const size = rng.range(3, 9);
+    for (let i = 0; i < 260; i++) {
+      const size = rng.range(2, 8);
       ink.fillRect(rng.range(0, WIDE), rng.range(0, TALL), size * rng.range(1, 2.5), size);
     }
   }

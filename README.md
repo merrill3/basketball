@@ -65,7 +65,7 @@ many pictures per second the game reaches on your device.
 
 **Shooting:** let go at the very top of the jump. Perfect is a clear
 step better than almost, and a hand in your face bothers a perfect shot less. After a jump shot or a layup,
-early, perfect or late is chalked on the court beside you.
+early, perfect or late lies on the court beside you for a moment. After a dunk its name lies there.
 In practice a chalk circle closes in on the ring under you while you go up: let go when they meet. It fades with
 every perfect shot and comes back after a run of bad ones, so that you learn the jump and not the circle.
 

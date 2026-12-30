@@ -12,6 +12,8 @@ const LINE_GONE = [0.06, 0.4];
 /** Paint is faded above this much wear. No two flakes agree on that: they differ by up to the second number. */
 const PAINT_FADED = 0.41;
 const PAINT_SPREAD = 0.3;
+/** Radius of the half circle at the free-throw line. */
+export const FREE_THROW_CIRCLE = 1.8;
 /** The ring under you: radius and half its width. */
 export const RING = 0.47;
 export const RING_HALF = 0.02;
@@ -79,7 +81,7 @@ const float BASE = ${n(COURT.baselineZ)};
 const float TOP = ${n(COURT.topZ)};
 const float KEY = ${n(COURT.keyHalfWidth)};
 const float FREE_THROW = ${n(COURT.freeThrowZ)};
-const float CIRCLE = 1.8;
+const float CIRCLE = ${n(FREE_THROW_CIRCLE)};
 const float ARC = ${n(COURT.arcRadius)};
 const float CORNER = ${n(COURT.cornerX)};
 const float STRAIGHT_UNTIL = ${n(STRAIGHT_UNTIL)};

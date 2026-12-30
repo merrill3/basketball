@@ -1,6 +1,6 @@
 import { FEEL, STAMINA } from '../config.ts';
 import { isPractice } from '../sim/rules.ts';
-import type { Form, GameEvent, Missed, ShotFlight } from '../sim/types.ts';
+import type { GameEvent, Missed, ShotFlight } from '../sim/types.ts';
 import { LastJump, missingFrom } from '../render/guard.ts';
 import type { GameView } from '../render/view.ts';
 import { byId, make, setText } from './dom.ts';
@@ -15,8 +15,6 @@ const asClock = (time: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
-/** Dunks with a name of their own. */
-const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse dunk', around: '360 dunk' };
 const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four'];
 /** What to do about it next time. */
 const STOLEN = {
@@ -83,8 +81,7 @@ export class Hud {
   private readonly call = byId('call');
   private readonly callWhat = byId('call-what');
   private readonly callThen = byId('call-then');
-  private readonly feedback = byId('feedback');
-  private readonly feedbackWord = byId('feedback-word');
+  private readonly blocked = byId('blocked');
   private readonly lastJump = new LastJump();
   /** What was missing when they went for a dunk. Said once it is in. */
   private dunkedBecause = '';
@@ -154,12 +151,13 @@ export class Hud {
   private react(e: GameEvent, view: GameView): void {
     switch (e.type) {
       case 'shot':
-        if (e.player === 0) this.showShot(e.shot);
+        // The word for your own shot lies on the court: src/render/court/chalk.ts.
+        if (e.player === 0) this.clearMessage();
         // A block has its own message.
         else if (!e.shot.blocked) this.dunkedBecause = this.whyOpen(e.shot, view);
         break;
       case 'block':
-        if (e.player === 1) this.showFeedback('Blocked', 'blocked');
+        if (e.player === 1) this.showMessage(this.blocked, FEEL.feedbackTime);
         else this.announce('Blocked it', '', 'good');
         break;
       case 'steal':
@@ -229,19 +227,6 @@ export class Hud {
     return shot.pressure === 'contested' && missing === 'Too far away' ? 'A step too far away' : missing;
   }
 
-  /** The name of your dunk. The timing of every other shot is chalked on the court: src/render/court/chalk.ts. */
-  private showShot(shot: ShotFlight): void {
-    if (shot.kind !== 'dunk') return this.clearMessage();
-    this.showFeedback(DUNKS[shot.form] ?? 'Dunk', 'dunk');
-  }
-
-  private showFeedback(word: string, kind: 'dunk' | 'blocked'): void {
-    setText(this.feedbackWord, word);
-    this.feedback.toggleAttribute('data-long', kind === 'dunk' && word.split(' ').some((part) => part.length > 6));
-    this.feedback.dataset.timing = kind;
-    this.showMessage(this.feedback, FEEL.feedbackTime);
-  }
-
   /** One message at a time: a new one takes the place of the last. */
   private showMessage(el: HTMLElement, seconds: number): void {
     this.clearMessage();
@@ -255,6 +240,6 @@ export class Hud {
     this.messageLeft = 0;
     this.stays = false;
     this.call.hidden = true;
-    this.feedback.hidden = true;
+    this.blocked.hidden = true;
   }
 }

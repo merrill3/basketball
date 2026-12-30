@@ -143,7 +143,7 @@
 }
 
 #call,
-#feedback {
+#blocked {
   grid-area: 1 / 1;
   display: grid;
   justify-self: end;
@@ -189,50 +189,15 @@
   display: none;
 }
 
-/* The name of a dunk, or a block */
-#feedback {
-  --fit: 1;
-  width: 100%;
-}
-
-/* Long names of dunks still have to fit beside the clock. */
-#feedback[data-long] {
-  --fit: 0.7;
-}
-
 /* As tall as the clock beside it. */
-.timing {
-  display: grid;
-  align-content: center;
+#blocked {
+  place-items: center;
+  width: 100%;
   min-height: var(--tall);
   padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(9 * var(--u));
-  background: var(--umber);
-}
-
-#feedback-timing {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0.6em;
-  font-weight: 600;
-  line-height: 1;
-}
-
-#feedback-word {
-  font-size: calc(34 * var(--u));
-}
-
-[data-timing='dunk'] .timing {
-  background: var(--you-light);
-  color: var(--umber);
-}
-
-[data-timing='blocked'] .timing {
   background: var(--foe);
-}
-
-[data-timing='dunk'] #feedback-word {
-  font-size: calc(var(--fit) * 40 * var(--u));
+  font-size: calc(34 * var(--u));
+  line-height: 1;
 }
 
 .track {
@@ -294,7 +259,7 @@
 /* Low windows with little room between score and clock: the same messages, smaller. */
 @media (max-width: 739px) and (min-aspect-ratio: 1) {
   #call,
-  #feedback {
+  #blocked {
     max-width: calc(50cqw - 74 * var(--u) - 126px - var(--gap));
   }
 
@@ -302,15 +267,10 @@
     font-stretch: 100%;
   }
 
-  .timing {
+  #blocked {
     padding-inline: 8px;
+    font-size: 17px;
   }
-
-  #feedback-word,
-  [data-timing='dunk'] #feedback-word {
-    font-size: calc(var(--fit) * 17px);
-  }
-
 }
 
 /* The smallest phones on their side */
@@ -328,12 +288,10 @@
     font-stretch: 90%;
   }
 
-  #feedback-word,
-  [data-timing='dunk'] #feedback-word {
-    font-size: calc(var(--fit) * 15px);
+  #blocked {
+    font-size: 15px;
     font-stretch: 100%;
   }
-
 }
 
 /* Narrow windows: no room beside the clock, but the sky is higher. Messages start below the scores. */

@@ -1,8 +1,8 @@
 import { SHOT } from '../config.ts';
 import { perfectWindowOf } from '../sim/shooting.ts';
-import type { ShotFlight } from '../sim/types.ts';
+import type { Form, ShotFlight } from '../sim/types.ts';
 
-/** What is chalked on the court about your jump shot or layup. */
+/** How well your jump shot or layup was timed. */
 export interface ShotNote {
   word: 'Early' | 'Perfect' | 'Late';
   /** Only a touch off. */
@@ -19,3 +19,9 @@ export function noteOf(shot: ShotFlight): ShotNote {
     slight: shot.timing !== 'perfect' && Math.abs(shot.timingError) < nearly,
   };
 }
+
+/** The dunks with a name of their own. Short, because they lie on the court. */
+const DUNKS: Partial<Record<Form, string>> = { mill: 'Windmill', tomahawk: 'Tomahawk', behind: 'Reverse', around: '360' };
+
+/** The word that lies on the court after your shot. */
+export const floorWord = (shot: ShotFlight): string => (shot.kind === 'dunk' ? (DUNKS[shot.form] ?? 'Dunk') : noteOf(shot).word);
