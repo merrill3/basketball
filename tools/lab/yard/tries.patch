@@ -1,0 +1,2351 @@
+The three tries for a new yard (Last Sun, Leftover Paint, Sky on the Ground), kept safe until the owner has picked one.
+Not part of the game: quick tries for pictures, on the state of commit e27abb3. To see them:
+
+  git worktree add --detach ../three-yards e27abb3
+  cd ../three-yards && git apply ../basketball/tools/lab/yard/tries.patch && npm ci && npx vite --port 5311
+  open http://localhost:5311/?look=sun (or paint, water), &hour=0..1 for the time of day, &dry=0..1 for the puddles
+
+The picked yard is built anew, piece by piece. This file goes when that is done.
+
+diff --git a/src/render/air.ts b/src/render/air.ts
+new file mode 100644
+index 0000000..4a8539a
+--- /dev/null
++++ b/src/render/air.ts
+@@ -0,0 +1,300 @@
++import type { Scene } from 'three';
++import { CanvasTexture, Color, DirectionalLight, Fog, HemisphereLight, MathUtils, PerspectiveCamera, ShaderChunk, SpotLight, Vector2, Vector3, Vector4 } from 'three';
++import type { Material } from 'three';
++import { AIR, hour } from './look.ts';
++
++/** Heights above the horizon, in degrees, at which a mood names the color of the sky. */
++export const HEIGHTS = [0, 3, 7, 12, 19, 30, 50, 90];
++
++export interface Mood {
++  sun: number; sunK: number; court: number; lamp: number;
++  above: number; below: number; aroundK: number; front: number; frontK: number;
++  sky: number[]; haze: number; near: number; far: number; city: number;
++  cloudLit: number; cloudShade: number; stars: number; moon: number; moonUp: number;
++  homes: number; line: number; wire: number;
++}
++
++/** One evening, from the first throw to the last point. */
++const EVENING: [number, Mood][] = [
++  [0, { sun: 0xffd296, sunK: 4.4, court: 1, lamp: 0, above: 0x9fbbe4, below: 0x8f7a60, aroundK: 1.7, front: 0xaebfd8, frontK: 0.3,
++    sky: [0xf0e6d0, 0xe0e2d8, 0xc3d6dc, 0xa3c4d5, 0x85b0cb, 0x6c9cbf, 0x5788b1, 0x4875a2], haze: 0xe6dcc6, near: 60, far: 700, city: 0xc9bdb0,
++    cloudLit: 0xfff0d2, cloudShade: 0xa9b4c8, stars: 0, moon: 0xffe6c0, moonUp: -7, homes: 0.03, line: -7, wire: 1.35 }],
++  [0.3, { sun: 0xffb064, sunK: 4.2, court: 0, lamp: 0.82, above: 0x94aada, below: 0x74675e, aroundK: 1.55, front: 0x93a5cc, frontK: 0.3,
++    sky: [0xbcb0c0, 0xdcbdbd, 0xecc9b2, 0xdccbc2, 0xb1bccb, 0x88a5c8, 0x688bb6, 0x4f73a4], haze: 0xcdb9b6, near: 50, far: 560, city: 0xb09aa6,
++    cloudLit: 0xffd9a4, cloudShade: 0xa39bb8, stars: 0, moon: 0xffdcb0, moonUp: -3, homes: 0.1, line: 7, wire: 1.15 }],
++  [0.6, { sun: 0xff8f55, sunK: 4, court: 0, lamp: 1.2, above: 0x8092cc, below: 0x5c5566, aroundK: 1.45, front: 0x7c8ec4, frontK: 0.25,
++    sky: [0x7a7ea6, 0xa98ca6, 0xe09f98, 0xd8a5a8, 0xa99bba, 0x7988b6, 0x566da0, 0x40588e], haze: 0x9c8ea6, near: 45, far: 450, city: 0x7f7698,
++    cloudLit: 0xffb487, cloudShade: 0x8a80a8, stars: 0, moon: 0xffe0b4, moonUp: 4.4, homes: 0.2, line: 25, wire: 0.95 }],
++  [0.85, { sun: 0xff6f40, sunK: 3.7, court: 0, lamp: 1.7, above: 0x6b7fc0, below: 0x484762, aroundK: 1.32, front: 0x677ab8, frontK: 0.2,
++    sky: [0x525e8e, 0x696696, 0x96749e, 0xa480a6, 0x8077aa, 0x5a669f, 0x3f508c, 0x2e3f79], haze: 0x686a92, near: 45, far: 420, city: 0x565b86,
++    cloudLit: 0xf29078, cloudShade: 0x666494, stars: 0.35, moon: 0xffeecb, moonUp: 8.2, homes: 0.27, line: 36, wire: 0.8 }],
++  [1, { sun: 0xff5a34, sunK: 0, court: 0, lamp: 2.25, above: 0x5f76bc, below: 0x363a55, aroundK: 1.22, front: 0x5a70b4, frontK: 0.2,
++    sky: [0x43548a, 0x405186, 0x3a4a7e, 0x334175, 0x2b386a, 0x243060, 0x1d2854, 0x192247], haze: 0x435280, near: 45, far: 420, city: 0x343f6c,
++    cloudLit: 0x6d7cb4, cloudShade: 0x3f4b7c, stars: 1, moon: 0xfff5dc, moonUp: 10.4, homes: 0.32, line: 60, wire: 0.7 }],
++];
++
++const NOON: Mood = { sun: 0xfff1d6, sunK: 3.9, court: 1, lamp: 0, above: 0xb4d0ee, below: 0x9c8d72, aroundK: 1.75, front: 0xffffff, frontK: 0.12,
++  sky: [0xeef0e4, 0xdbe8e4, 0xbfdce2, 0x9fcadb, 0x82b9d4, 0x6ba8cb, 0x5595c0, 0x4585b4], haze: 0xe4e7dc, near: 90, far: 950, city: 0xcfd3cb,
++  cloudLit: 0xffffff, cloudShade: 0xb4c6d6, stars: 0, moon: 0xffffff, moonUp: -20, homes: 0, line: -80, wire: 1.6 };
++
++const STORM: Mood = { sun: 0xffdca6, sunK: 4.9, court: 1, lamp: 0, above: 0x9aafce, below: 0x625e5a, aroundK: 1.2, front: 0x9fb0c8, frontK: 0.25,
++  sky: [0xf4e2a6, 0xd9cca4, 0x6f7688, 0x434a60, 0x3f4860, 0x8fb2cf, 0x7fb0d6, 0x5f9acb], haze: 0x8f969c, near: 130, far: 900, city: 0x707986,
++  cloudLit: 0x7f8292, cloudShade: 0x31394e, stars: 0, moon: 0xffffff, moonUp: -20, homes: 0.07, line: -80, wire: 1.2 };
++
++/** Toward the sun: low behind us on the left, or high behind us on the right. */
++const SUN_AT = { evening: [-0.62, 0.36, 0.7], noon: [0.5, 0.76, 0.5], storm: [-0.66, 0.46, 0.6] } as const;
++/** So far into the game the sun has left the whole court, and the lamp comes on. */
++const LAMP_ON = 0.24;
++export const LAMP_AT = { x: -16.9, y: 12.6, z: 5.2 };
++const MIDDLE = new Vector3(0.6, 0, 3.6);
++/** From this far away the near light plays the sun, and it covers this much around the middle. */
++const FAR_AWAY = 70;
++const REACH = 25;
++
++export const sun = {
++  at: { value: new Vector3(...SUN_AT[AIR]).normalize() },
++  light: { value: new Color() },
++  /** Height of the shadow on the left and the right tower, and at the middle of the court, and how fast it falls going away from the sun. */
++  line: { value: new Vector4(-99, -99, -99, 0.315) },
++  lampShare: { value: 0 },
++  /** Floors that points have painted, on the left and the right tower. */
++  painted: { value: new Vector2(0, 0) },
++  /** Clouds: lit side, shaded side. */
++  lit: { value: new Color() },
++  shade: { value: new Color() },
++  /** Clouds higher than any picture reaches: only wet ground shows them. */
++  crown: { value: new Color() },
++  belly: { value: new Color() },
++};
++
++const a = new Color();
++const b = new Color();
++const mixed = (from: number, to: number, k: number): number => a.set(from).lerp(b.set(to), k).getHex();
++
++export function moodAt(p: number): Mood {
++  if (AIR === 'noon') return NOON;
++  if (AIR === 'storm') return STORM;
++  let i = 1;
++  while (i < EVENING.length - 1 && p > EVENING[i][0]) i++;
++  const [p0, m0] = EVENING[i - 1];
++  const [p1, m1] = EVENING[i];
++  const k = MathUtils.clamp((p - p0) / (p1 - p0), 0, 1);
++  const out: Record<string, unknown> = {};
++  for (const key of Object.keys(m0) as (keyof Mood)[]) {
++    const v0 = m0[key];
++    const v1 = m1[key];
++    if (Array.isArray(v0)) out[key] = v0.map((c, j) => mixed(c, (v1 as number[])[j], k));
++    else if (['sun', 'above', 'below', 'front', 'haze', 'city', 'cloudLit', 'cloudShade', 'moon'].includes(key)) out[key] = mixed(v0 as number, v1 as number, k);
++    else out[key] = MathUtils.lerp(v0 as number, v1 as number, k);
++  }
++  return out as unknown as Mood;
++}
++
++/** What stands between the sun and the court, drawn as the sun sees it: a roof with chimneys, and poplars. */
++function blinds(p: number): CanvasTexture {
++  const W = 1024;
++  const canvas = document.createElement('canvas');
++  canvas.width = canvas.height = W;
++  const c = canvas.getContext('2d')!;
++  c.fillStyle = '#fff';
++  c.fillRect(0, 0, W, W);
++  const per = W / (2 * REACH);
++  const rise = sun.at.value.y;
++  let s = 7;
++  const rnd = (lo: number, hi: number): number => { s = (s * 16807) % 2147483647; return lo + (hi - lo) * (s / 2147483647); };
++  /** `t` meters behind the middle of the court (negative: toward the sun), `side` meters to the right as the sun looks. */
++  const X = (side: number): number => W / 2 + side * per;
++  const Y = (t: number, up = 0): number => W / 2 - (t * rise + up * Math.sqrt(1 - rise * rise)) * per;
++  if (AIR === 'evening' || AIR === 'storm') {
++    c.fillStyle = AIR === 'storm' ? '#4a4a4a' : '#060606';
++    c.filter = 'blur(1.1px)';
++    const poplar = (side: number, t: number, tall: number, wide: number): void => {
++      c.beginPath();
++      const n = 26;
++      for (let i = 0; i <= n; i++) {
++        const k = i / n;
++        const w = wide * Math.sin(Math.PI * Math.min(1, 0.12 + k * 0.88)) ** 0.8 * rnd(0.72, 1.2);
++        c.lineTo(X(side + w), Y(t, k * tall));
++      }
++      for (let i = n; i >= 0; i--) {
++        const k = i / n;
++        const w = wide * Math.sin(Math.PI * Math.min(1, 0.12 + k * 0.88)) ** 0.8 * rnd(0.72, 1.2);
++        c.lineTo(X(side - w), Y(t, k * tall));
++      }
++      c.fill();
++    };
++    // They stand along the drive behind us; their shadows are longer than the court.
++    for (const [side, tall, wide] of AIR === 'storm' ? [[-13.5, 15, 1.1], [14.5, 16, 1.3]] : [[-15.5, 19, 1.1], [-11.6, 17, 1.0], [-8.1, 12.5, 0.8], [5.4, 16.5, 1.05], [8.7, 20, 1.25], [13.8, 18, 1.1]]) poplar(side, -34, tall, wide);
++  }
++  if (AIR === 'evening') {
++    // The house behind us. Its edge crosses the court while the first points fall.
++    const edge = MathUtils.lerp(-19, 21, Math.min(1, p / LAMP_ON));
++    c.fillRect(0, Y(edge), W, W);
++    for (const [side, wide, up] of [[-14, 1.2, 1.7], [-6.2, 1.1, 1.6], [-5.9, 0.07, 4.2], [-2.4, 0.9, 1.2], [3.3, 1.2, 1.7], [9.4, 0.07, 3.6], [11.2, 1.1, 1.6]]) {
++      c.fillRect(X(side - wide / 2), Y(edge, up), wide * per, W);
++      if (wide < 0.1) for (let i = 0; i < 4; i++) c.fillRect(X(side - 0.55 + i * 0.09), Y(edge, up - 0.15 - i * 0.34), (1.1 - i * 0.18) * per, 0.07 * per);
++    }
++  }
++  const t = new CanvasTexture(canvas);
++  t.colorSpace = 'srgb';
++  return t;
++}
++
++/** All light in the yard. The near light is the sun as long as it reaches the court, then the lamp. */
++export class Light {
++  private readonly scene: Scene;
++  private readonly around = new HemisphereLight(0xffffff, 0xffffff, 1);
++  private readonly front = new DirectionalLight(0xffffff, 0);
++  private readonly near = new SpotLight(0xffffff, 1, 0, 1, 0.3, 1);
++  private shown = -1;
++  private pool: CanvasTexture | null = null;
++  private readonly listeners: ((mood: Mood, p: number) => void)[] = [];
++
++  constructor(scene: Scene) {
++    this.scene = scene;
++    const { near } = this;
++    near.castShadow = true;
++    near.shadow.mapSize.set(2048, 2048);
++    near.shadow.radius = 2.5;
++    near.target.position.copy(MIDDLE);
++    this.front.position.set(6, 5, 14);
++    scene.fog = new Fog(0xffffff, 45, 330);
++    scene.background = new Color();
++    scene.add(near, near.target, this.around, this.front, this.front.target);
++  }
++
++  onChange(listener: (mood: Mood, p: number) => void): void {
++    this.listeners.push(listener);
++    if (this.shown >= 0) listener(moodAt(this.shown), this.shown);
++  }
++
++  /** `p` is how far the game has come, 0..1. `lines` are the heights of the shadow on both towers. */
++  set(p: number, left: number, right: number): void {
++    sun.line.value.x = left;
++    sun.line.value.y = right;
++    if (Math.abs(p - this.shown) < 0.0015) return;
++    this.shown = p;
++    const m = moodAt(p);
++    const { near, around, front, scene } = this;
++    sun.light.value.set(m.sun).multiplyScalar(m.sunK);
++    sun.line.value.z = m.line;
++    sun.lit.value.set(m.cloudLit);
++    sun.shade.value.set(m.cloudShade);
++    sun.crown.value.set(AIR === 'storm' ? 0xfff2d8 : m.cloudLit);
++    sun.belly.value.set(AIR === 'storm' ? 0x9aa9c4 : m.cloudShade);
++    around.color.set(m.above);
++    around.groundColor.set(m.below);
++    // While the houses' shadow lies on the court and the lamp is not on yet, the bright sky lights the shade.
++    const shade = AIR === 'evening' ? MathUtils.smoothstep(p, 0.02, 0.17) * (1 - MathUtils.smoothstep(p, LAMP_ON, 0.5)) : 0;
++    around.intensity = m.aroundK * (1 + 0.45 * shade);
++    front.color.set(m.front);
++    front.intensity = m.frontK;
++    const daylight = AIR !== 'evening' || p < LAMP_ON;
++    sun.lampShare.value = daylight ? 0 : 1;
++    if (daylight) {
++      near.position.copy(sun.at.value).multiplyScalar(FAR_AWAY).add(MIDDLE);
++      near.angle = Math.atan(REACH / FAR_AWAY);
++      near.penumbra = 0.12;
++      near.color.set(m.sun);
++      near.intensity = m.sunK * FAR_AWAY;
++      near.shadow.camera.near = FAR_AWAY - 38;
++      near.shadow.camera.far = FAR_AWAY + 38;
++      near.shadow.bias = -0.0006;
++      near.shadow.normalBias = 0.03;
++    } else {
++      near.position.set(LAMP_AT.x, LAMP_AT.y, LAMP_AT.z);
++      near.angle = 0.98;
++      near.penumbra = 0.25;
++      near.color.set(0xffc684);
++      near.intensity = 104 * m.lamp;
++      near.shadow.camera.near = 4;
++      near.shadow.camera.far = 42;
++      near.shadow.bias = -0.0004;
++      near.shadow.normalBias = 0.025;
++    }
++    if (daylight) {
++      if (near.map !== this.pool) near.map?.dispose();
++      near.map = blinds(p);
++    } else {
++      near.map = this.pool ??= pool(near);
++    }
++    (scene.fog as Fog).color.set(m.haze);
++    (scene.fog as Fog).near = m.near;
++    (scene.fog as Fog).far = m.far;
++    (scene.background as Color).set(m.haze);
++    for (const tell of this.listeners) tell(m, p);
++  }
++}
++
++/** How long and how slanted the lamp's way is to the farthest corner of our half: meters / sine of the angle. */
++const SPREAD = 63;
++
++/** The light of the lamp as it lies on the ground: bright on our half, gone at the ends of the full court. */
++function pool(lamp: SpotLight): CanvasTexture {
++  const W = 192;
++  const canvas = document.createElement('canvas');
++  canvas.width = canvas.height = W;
++  const c = canvas.getContext('2d')!;
++  const image = c.createImageData(W, W);
++  const eye = new PerspectiveCamera((lamp.angle * 360) / Math.PI, 1, 1, 60);
++  eye.position.copy(lamp.position);
++  eye.lookAt(MIDDLE);
++  eye.updateMatrixWorld();
++  const ray = new Vector3();
++  for (let j = 0; j < W; j++) {
++    for (let i = 0; i < W; i++) {
++      ray.set(((i + 0.5) / W) * 2 - 1, 1 - ((j + 0.5) / W) * 2, 0.5).unproject(eye).sub(eye.position).normalize();
++      let k = 0.05;
++      if (ray.y < -0.02) {
++        const t = -eye.position.y / ray.y;
++        const x = eye.position.x + ray.x * t;
++        const z = eye.position.z + ray.z * t;
++        const far = Math.hypot((x - 0.1) / 13, (z - 3.1) / 13.6);
++        // It thins out toward the edge, and the edge itself is soft.
++        k = Math.max(0.05, MathUtils.smoothstep(1.12 - far, 0, 0.62) * Math.min(1, 1.2 - 0.5 * far));
++        // One lamp would light its own corner best. Its glass spreads the light, so that the hoop gets as much.
++        k *= Math.min(1, (t / (-ray.y * SPREAD)) ** 0.75);
++      }
++      const at = (j * W + i) * 4;
++      image.data[at] = image.data[at + 1] = image.data[at + 2] = Math.round(255 * k ** (1 / 2.2));
++      image.data[at + 3] = 255;
++    }
++  }
++  c.putImageData(image, 0, 0);
++  const t = new CanvasTexture(canvas);
++  t.colorSpace = 'srgb';
++  return t;
++}
++
++const NO_SPOT = ShaderChunk.lights_fragment_begin.replace('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
++const DIMMED_SPOT = ShaderChunk.lights_fragment_begin.replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n directLight.color *= lampShare;');
++
++/**
++ * Sunlight for everything far from the court: one direction, no shadow map, and a
++ * line above which the sun still shines. `ground` also takes the lamp's light and shadows.
++ */
++export function underTheSun(material: Material, kind: 'far' | 'ground' | 'mirror' | 'town', extra = ''): void {
++  const before = material.onBeforeCompile.bind(material);
++  material.onBeforeCompile = (shader, renderer) => {
++    before(shader, renderer);
++    Object.assign(shader.uniforms, { sunAt: sun.at, sunLight: sun.light, shadowLine: sun.line, lampShare: sun.lampShare });
++    shader.vertexShader = shader.vertexShader
++      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
++      .replace('#include <project_vertex>', '#include <project_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;');
++    shader.fragmentShader = shader.fragmentShader
++      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;\nuniform vec3 sunAt;\nuniform vec3 sunLight;\nuniform vec4 shadowLine;\nuniform float lampShare;')
++      .replace('#include <lights_fragment_begin>', (kind === 'mirror' ? 'normal = normal - 2.0 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) * (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;\n' : '') + (kind === 'ground' ? DIMMED_SPOT : NO_SPOT))
++      .replace('#include <lights_fragment_end>', /* glsl */ `
++        #include <lights_fragment_end>
++        float sunHeight = ${kind === 'mirror' ? '-vPlace.y' : 'vPlace.y'};
++        float sunLine = ${kind === 'town' ? 'shadowLine.z + 2.0;' : `vPlace.z < -115.0 ? (vPlace.x < 0.0 ? shadowLine.x : shadowLine.y) : shadowLine.z - shadowLine.w * dot(vPlace.xz - vec2(0.6, 3.6), -normalize(sunAt.xz));`}
++        float sunny = smoothstep(sunLine - 0.1, sunLine + 0.1, sunHeight);
++        float faces = max(dot(normal, (viewMatrix * vec4(sunAt, 0.0)).xyz), 0.0);
++        reflectedLight.directDiffuse += faces * sunny * sunLight * BRDF_Lambert(diffuseColor.rgb);
++        ${extra}`);
++  };
++  material.customProgramCacheKey = () => `${material.name}:${kind}`;
++}
++
++/** The game reports how far it has come; pictures can hold the hour still. */
++export const progress = (points: number): number => (hour.fixed ? hour.value : points);
+diff --git a/src/render/court/chain-link.ts b/src/render/court/chain-link.ts
+index d36c0f5..dc0adb9 100644
+--- a/src/render/court/chain-link.ts
++++ b/src/render/court/chain-link.ts
+@@ -1,5 +1,5 @@
+ import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshBasicMaterial, Vector3, Vector4 } from 'three';
+-import { FENCE } from '../../sim/court.ts';
++import { EDGE_X, NEW } from '../look.ts';
+ import type { GameEvent } from '../../sim/types.ts';
+ import { clamp01, lerp } from '../../sim/vec.ts';
+ import { PALETTE } from '../palette.ts';
+@@ -9,7 +9,7 @@ import { GATE, gateTurn, panels } from './fence.ts';
+ /** Distance between two wires, their thickness, and how much of what lies behind they hide. */
+ const WEAVE = 0.112;
+ const WIRE = 0.0095;
+-const STRENGTH = 0.62;
++const STRENGTH = NEW ? 0.4 : 0.62;
+ /** Each wire is spread over this many pixels at least, so the mesh melts into an even veil far away. */
+ const SOFTNESS = 1.7;
+ /** Wires going down to the right catch less light than the ones going up. */
+@@ -164,7 +164,7 @@ function wireMaterial(hit: { value: Vector4 }): MeshBasicMaterial {
+         vWeave = weave;
+         // Away from the court, most at the spot that was hit.
+         vec3 off = position - hit.xyz;
+-        vec2 outward = abs(hit.x) > ${n(FENCE.x - 0.3)} ? vec2(sign(hit.x), 0.0) : vec2(0.0, sign(hit.z));
++        vec2 outward = abs(hit.x) > ${n(EDGE_X - 0.3)} ? vec2(sign(hit.x), 0.0) : vec2(0.0, sign(hit.z));
+         transformed.xz += outward * hit.w * exp(-dot(off, off) / 0.7);
+         `,
+       );
+diff --git a/src/render/court/court.ts b/src/render/court/court.ts
+index 1183f49..6bbc32f 100644
+--- a/src/render/court/court.ts
++++ b/src/render/court/court.ts
+@@ -1,4 +1,7 @@
+-import { Group, Mesh, MeshLambertMaterial } from 'three';
++import type { MeshBasicMaterial } from 'three';
++import { Color, Group, Mesh, MeshLambertMaterial } from 'three';
++import type { Mood } from '../air.ts';
++import { sun } from '../air.ts';
+ import type { GameEvent } from '../../sim/types.ts';
+ import { merge, solid } from '../lowpoly.ts';
+ import type { Footfall, GameView } from '../view.ts';
+@@ -10,6 +13,8 @@ import { fenceMetal } from './fence.ts';
+ import { groundMarks } from './ground-marks.ts';
+ import { Ground } from './ground.ts';
+ import { Hoop, pole } from './hoop.ts';
++import { endHoops } from './end-hoops.ts';
++import { WIDE } from '../look.ts';
+ import { Scoreboard } from './scoreboard.ts';
+ import { LampLight, lampPost } from './lamp.ts';
+ import { Net } from './net.ts';
+@@ -38,7 +43,7 @@ export class Court {
+   private readonly lamp = new LampLight();
+ 
+   constructor() {
+-    const metal = new Mesh(merge([pole(), ...fenceMetal()]), steel);
++    const metal = new Mesh(merge([pole(), ...fenceMetal(), ...(WIDE ? endHoops() : [])]), steel);
+     metal.castShadow = true;
+     metal.receiveShadow = true;
+     // Low things and the lamp's own pole throw no shadow anyone would miss.
+@@ -53,6 +58,17 @@ export class Court {
+     });
+   }
+ 
++  /** What lies on the ground and is not seen in it. */
++  get flat(): Mesh[] {
++    return [this.ground.mesh, this.marks, this.dust.mesh];
++  }
++
++  takeMood(mood: Mood): void {
++    (this.chainLink.mesh.material as MeshBasicMaterial).color.set(mood.above).lerp(new Color(0xffffff), 0.5).multiplyScalar(mood.wire);
++    // It comes on when the sun leaves the court, not before.
++    this.lamp.group.visible = sun.lampShare.value > 0;
++  }
++
+   /** How clearly the circle for the timing of your shot shows, 0..1. */
+   set timingHelp(strength: number) {
+     this.ground.timingHelp = strength;
+diff --git a/src/render/court/edge.ts b/src/render/court/edge.ts
+index 01bbd81..b5f99a7 100644
+--- a/src/render/court/edge.ts
++++ b/src/render/court/edge.ts
+@@ -1,6 +1,9 @@
+ import type { BufferGeometry } from 'three';
+ import { HOOP } from '../../config.ts';
+-import { FENCE } from '../../sim/court.ts';
++import { FENCE as WALL } from '../../sim/court.ts';
++import { EDGE_X, WIDE } from '../look.ts';
++
++const FENCE = { x: EDGE_X, minZ: WALL.minZ };
+ import { Rng } from '../../sim/rng.ts';
+ import { box, cone, tube } from '../lowpoly.ts';
+ import { PALETTE } from '../palette.ts';
+@@ -61,7 +64,7 @@ export function weeds(): BufferGeometry[] {
+     }
+   };
+   const back = FENCE.minZ + 0.07;
+-  for (let i = 0; i < 17; i++) tuft(rng.range(-FENCE.x, FENCE.x), back + rng.next() * 0.05, rng.range(0.14, 0.34));
++  for (let i = 0; i < (WIDE ? 30 : 17); i++) tuft(rng.range(-FENCE.x, FENCE.x), back + rng.next() * 0.05, rng.range(0.14, 0.34));
+   for (const side of [-1, 1]) {
+     const x = side * (FENCE.x - 0.08);
+     for (let i = 0; i < 9; i++) tuft(x, rng.range(FENCE.minZ, 9), rng.range(0.13, 0.3));
+@@ -82,9 +85,10 @@ export function weeds(): BufferGeometry[] {
+   return blades;
+ }
+ 
++const LID = WIDE ? { x: 14.95, z: -2.5 } : { x: 8.55, z: -0.4 };
+ /** The iron lid over the pipes, next to the court. */
+ export const manhole = (): BufferGeometry[] => [
+-  tube(0.4, 0.4, 0.02, 12, PALETTE.concreteDark, { x: 8.55, y: 0.004, z: -0.4 }, 0.05),
+-  tube(0.32, 0.32, 0.02, 12, PALETTE.metalDark, { x: 8.55, y: 0.012, z: -0.4 }, 0.08),
+-  ...[-0.16, 0, 0.16].map((o) => box(0.4 - Math.abs(o) * 0.8, 0.02, 0.05, PALETTE.metal, { x: 8.55, y: 0.018, z: -0.4 + o })),
++  tube(0.4, 0.4, 0.02, 12, PALETTE.concreteDark, { x: LID.x, y: 0.004, z: LID.z }, 0.05),
++  tube(0.32, 0.32, 0.02, 12, PALETTE.metalDark, { x: LID.x, y: 0.012, z: LID.z }, 0.08),
++  ...[-0.16, 0, 0.16].map((o) => box(0.4 - Math.abs(o) * 0.8, 0.02, 0.05, PALETTE.metal, { x: LID.x, y: 0.018, z: LID.z + o })),
+ ];
+diff --git a/src/render/court/end-hoops.ts b/src/render/court/end-hoops.ts
+new file mode 100644
+index 0000000..f011622
+--- /dev/null
++++ b/src/render/court/end-hoops.ts
+@@ -0,0 +1,35 @@
++import type { BufferGeometry } from 'three';
++import { Matrix4, TorusGeometry } from 'three';
++import { HOOP } from '../../config.ts';
++import { box, paint, place } from '../lowpoly.ts';
++import { PALETTE } from '../palette.ts';
++import { pole } from './hoop.ts';
++import { rod } from './pipes.ts';
++
++/** The hoops at both ends of the full court. Nobody plays there now, so nothing on them moves. */
++export function endHoops(): BufferGeometry[] {
++  const parts: BufferGeometry[] = [];
++  for (const side of [-1, 1]) {
++    const one = [
++      pole(),
++      box(1.8, 1.05, 0.03, PALETTE.board, { y: 3.42, z: HOOP.boardFaceZ - 0.02 }, 0.03),
++      box(0.62, 0.05, 0.012, PALETTE.boardMark, { y: 3.58, z: HOOP.boardFaceZ }),
++      box(0.62, 0.05, 0.012, PALETTE.boardMark, { y: 3.13, z: HOOP.boardFaceZ }),
++      box(0.05, 0.45, 0.012, PALETTE.boardMark, { x: -0.285, y: 3.355, z: HOOP.boardFaceZ }),
++      box(0.05, 0.45, 0.012, PALETTE.boardMark, { x: 0.285, y: 3.355, z: HOOP.boardFaceZ }),
++      box(0.12, 0.08, 0.2, PALETTE.rim, { y: 3.0, z: HOOP.boardFaceZ + 0.09 }),
++      paint(place(new TorusGeometry(HOOP.rimRadius + 0.01, 0.013, 5, 20), { rx: Math.PI / 2, y: HOOP.rimHeight }), PALETTE.rim, 0.1),
++    ];
++    // What is left of a net: a few cords.
++    for (let i = 0; i < 9; i++) {
++      const a = (i / 9) * Math.PI * 2;
++      const b = a + 0.5;
++      const long = i % 4 === 1 ? 0.18 : 0.4;
++      one.push(rod([Math.sin(a) * 0.23, HOOP.rimHeight, Math.cos(a) * 0.23], [Math.sin(b) * 0.14, HOOP.rimHeight - long, Math.cos(b) * 0.14], 0.007, 3, PALETTE.net));
++    }
++    // Turned so that the board looks at the middle of the court.
++    const m = new Matrix4().makeRotationY(side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(side * 12.42, 0, 5.93);
++    for (const g of one) parts.push(g.applyMatrix4(m));
++  }
++  return parts;
++}
+diff --git a/src/render/court/fence.ts b/src/render/court/fence.ts
+index 4960d8f..78c72c4 100644
+--- a/src/render/court/fence.ts
++++ b/src/render/court/fence.ts
+@@ -1,6 +1,7 @@
+ import type { BufferGeometry } from 'three';
+ import { Color, Matrix4, Vector3 } from 'three';
+ import { FENCE } from '../../sim/court.ts';
++import { EDGE_X, WIDE } from '../look.ts';
+ import { box } from '../lowpoly.ts';
+ import { PALETTE } from '../palette.ts';
+ import { pipe, rod } from './pipes.ts';
+@@ -16,10 +17,10 @@ const POST = 0.036;
+ const RAIL = 0.021;
+ 
+ /** Posts along the back and along each side. The hoop stands in front of the middle panel, not of a post. */
+-const POSTS_BACK = 8;
++const POSTS_BACK = WIDE ? 14 : 8;
+ const POSTS_SIDE = 5;
+ /** Posts and mesh stand just outside the wall the ball bounces off. */
+-const BACK_X = FENCE.x + POST;
++const BACK_X = EDGE_X + POST;
+ const BACK_Z = FENCE.minZ - POST;
+ const BACK_STEP = (2 * BACK_X) / (POSTS_BACK - 1);
+ const SIDE_STEP = (SIDE_END - BACK_Z) / (POSTS_SIDE - 1);
+@@ -27,12 +28,12 @@ const SIDE_STEP = (SIDE_END - BACK_Z) / (POSTS_SIDE - 1);
+ const SIDE_TOPS = [SIDE, SIDE, SIDE, LOW, LOW];
+ 
+ /** The gate hangs on one of the back posts: which one, its size, and how far it stands open, in radians. */
+-export const GATE = { post: 5, x: -BACK_X + 5 * BACK_STEP, width: 1.07, height: 2.15, open: 0.24 };
++export const GATE = { post: WIDE ? 8 : 5, x: -BACK_X + (WIDE ? 8 : 5) * BACK_STEP, width: 1.07, height: 2.15, open: 0.24 };
+ /** It got what was left of the court paint. */
+ const GATE_PAINT = new Color(PALETTE.key).lerp(new Color(PALETTE.metal), 0.3);
+ 
+ /** Where people climb over, the top rail hangs: how deep, by panel from the left. */
+-const SAGS_BACK = [0, 0.17, 0, 0, 0, 0.09, 0];
++const SAGS_BACK = WIDE ? [0, 0, 0.12, 0, 0.17, 0, 0, 0, 0, 0.09, 0, 0.13, 0] : [0, 0.17, 0, 0, 0, 0.09, 0];
+ const SAGS_LEFT = [0, 0.12, 0, 0];
+ 
+ /** One stretch of fence between two posts. */
+@@ -90,7 +91,7 @@ export function fenceMetal(): BufferGeometry[] {
+     );
+   };
+   // Somebody backed a car into the third one.
+-  for (let i = 0; i < POSTS_BACK; i++) post(-BACK_X + BACK_STEP * i, BACK_Z, HIGH, i === 2 ? 0.09 : 0);
++  for (let i = 0; i < POSTS_BACK; i++) post(-BACK_X + BACK_STEP * i, BACK_Z, HIGH, i === (WIDE ? 4 : 2) ? 0.09 : 0);
+   for (const side of [-1, 1]) {
+     for (let i = 1; i < POSTS_SIDE; i++) post(side * BACK_X, BACK_Z + SIDE_STEP * i, SIDE_TOPS[i]);
+   }
+diff --git a/src/render/court/ground-shader.ts b/src/render/court/ground-shader.ts
+index 05c2d93..c058e5a 100644
+--- a/src/render/court/ground-shader.ts
++++ b/src/render/court/ground-shader.ts
+@@ -1,6 +1,7 @@
+ import { COURT } from '../../config.ts';
+ import { PAINT_TOOLS } from './paint-shader.ts';
+ import { BARE } from './wear.ts';
++import { NEW, PAINTED, WET, WIDE } from '../look.ts';
+ 
+ /** Width of the painted lines. */
+ const LINE = 0.06;
+@@ -8,7 +9,7 @@ const LINE = 0.06;
+ const LINE_FLAKE = 0.085;
+ const PAINT_FLAKE = 0.3;
+ /** Share of a line that is missing on good paint, and where most feet have been. */
+-const LINE_GONE = [0.06, 0.4];
++const LINE_GONE = NEW ? [0.05, 0.2] : [0.06, 0.4];
+ /** Paint is faded above this much wear. No two flakes agree on that: they differ by up to the second number. */
+ const PAINT_FADED = 0.41;
+ const PAINT_SPREAD = 0.3;
+@@ -48,6 +49,112 @@ vSpot = position.xz;
+ vPatchShade = patchShade;
+ `;
+ 
++/** What the ground is made of: lanes of asphalt, and every coat of paint that was ever rolled over them. */
++const MATTER_HEAD = /* glsl */ `
++uniform vec3 coats[5];
++uniform vec3 endPaint[2];
++uniform sampler2D mirrored;
++uniform mat4 mirrorMatrix;
++uniform float dryness;
++const float FLAKE = ${PAINTED ? '0.2' : '0.27'};
++
++// The color under foot on one flake: sound paint, older coats below it, then stone.
++vec3 coatOn(vec3 flake, vec3 top, vec3 stone) {
++  float gone = wearAt(flake.xy) + (flake.z - 0.5) * ${PAINTED ? '0.085' : '0.2'};
++  ${PAINTED ? `
++  // Outside the lines there was never more than one coat.
++  if (abs(flake.x) > 14.1 || flake.y < ${COURT.baselineZ.toFixed(3)} - 0.12 || flake.y > 13.4) return gone < 0.47 ? top : gone < 0.56 ? coats[0] : stone;
++  return gone < 0.4 ? top
++    : gone < 0.47 ? coats[0]
++    : gone < 0.57 ? coats[1]
++    : gone < 0.67 ? coats[2]
++    : gone < 0.8 ? coats[3]
++    : gone < 0.93 ? coats[4]
++    : stone;` : `
++  return gone < 0.4 ? top
++    : gone < 0.475 ? mix(top, coats[1], 0.62)
++    : gone < 0.535 ? coats[0]
++    : stone;`}
++}
++`;
++
++const MATTER = /* glsl */ `
++  vec2 far = smoothstep(vec2(0.35), vec2(1.0), vec2(widest / 0.2, widest / 0.03));
++  // The asphalt was laid in lanes, and every load came a little different.
++  float lane = (z + 1.2) / 3.1;
++  float laneTone = 1.0 + 0.085 * (scramble(vec2(floor(lane), 3.0)).x - 0.5);
++  float seam = stripe((fract(lane + 0.5) - 0.5) * 3.1 + 0.02 * sin(vSpot.x * 1.7) + 0.012 * sin(vSpot.x * 5.3), 0.011, px.y);
++  // Small light stones in the tar.
++  vec2 grit = vSpot / 0.05;
++  vec2 dice = scramble(floor(grit));
++  vec2 lies = fract(grit) - 0.5 - (scramble(floor(grit) + 37.0) - 0.5) * 0.44;
++  vec2 turned = vec2(cos(dice.x * 6.3), sin(dice.x * 6.3));
++  vec2 out0 = abs(vec2(dot(lies, turned), dot(lies, vec2(-turned.y, turned.x))));
++  // A square with its corners broken off.
++  float reachOf = max(max(out0.x, out0.y), 0.76 * (out0.x + out0.y));
++  float sizeOf = mix(0.07, 0.27, dice.y * dice.y);
++  float stoneAt = clamp(0.5 + (sizeOf - reachOf) * 0.05 / widest, 0.0, 1.0);
++  float stones = mix(stoneAt * (dice.x > 0.3 ? 0.36 : -0.26), 0.02, far.y);
++  vec3 stone = asphalt * laneTone * (1.0 + stones);
++  if (vPatchShade > 0.0) stone = asphalt * vPatchShade * (1.0 + 0.6 * stones);
++  // Paint goes on with a roller: long strokes that overlap a little.
++  float rowOf = floor(z / 0.23);
++  float strokeAt = vSpot.x / 1.9 + scramble(vec2(rowOf, 9.0)).x;
++  float roller = (scramble(vec2(floor(strokeAt), rowOf)).x - 0.5) * (1.0 - far.x);
++  vec3 top = courtPaint;
++  ${PAINTED ? `
++  // Each end got what was left, up to where that ran out, one roller width at a time. A roller that runs dry leaves
++  // its stroke slanted and frayed.
++  vec2 stroke = scramble(vec2(rowOf, vSpot.x < 0.0 ? 41.0 : 57.0));
++  float fray = scramble(floor(vSpot / vec2(0.09, 0.034)) + 5.0).x;
++  float reach = 8.15 + 0.62 * stroke.x + 0.22 * (stroke.y - 0.5) * (fract(z / 0.23) - 0.5) * 2.0
++    + 0.42 * fray * fray * fray * (1.0 - smoothstep(0.02, 0.07, widest));
++  top = mix(top, vSpot.x < 0.0 ? endPaint[0] : endPaint[1], inside(reach - x, px.x));` : ''}
++  top = mix(top, keyPaint, inKey);
++  top *= laneTone * (1.0 + ${PAINTED ? '0.13' : '0.1'} * roller);
++  vec3 floorColor = stone;
++  if (vPatchShade == 0.0) {
++    if (worn > 0.24) {
++      Flakes f = flakesAt(vSpot, FLAKE, widest);
++      floorColor = mix(coatOn(f.here, top, stone), coatOn(f.next, top, stone), f.share);
++    } else {
++      floorColor = top;
++    }
++  }
++  floorColor *= 1.0 - 0.34 * seam * (1.0 - smoothstep(0.02, 0.09, widest));
++  diffuseColor.rgb *= floorColor;
++`;
++
++/** Rain: what is wet is darker and shines, and the lowest places hold a piece of the sky. */
++const WATER = /* glsl */ `
++  {
++    vec4 ground = texture2D(wearMap, (vSpot - wearArea.xy) * wearArea.zw);
++    float wet = smoothstep(0.36 + 0.5 * dryness, 0.62 + 0.5 * dryness, ground.b);
++    float level = ground.g - 0.5 - 0.36 * dryness;
++    float pool = smoothstep(-0.012, 0.012, level);
++    float rim = smoothstep(-0.13, -0.01, level);
++    wet = max(wet, rim);
++    float shore = smoothstep(-0.05, -0.006, level) * (1.0 - smoothstep(0.0, 0.05, level));
++    vec3 toEye = normalize(cameraPosition - vec3(vSpot.x, 0.0, vSpot.y));
++    float glance = pow(1.0 - toEye.y, 3.0);
++    vec4 at = mirrorMatrix * vec4(vSpot.x, 0.0, vSpot.y, 1.0);
++    vec2 uv = at.xy / at.w;
++    float rough = scramble(floor(vSpot / 0.05)).x - 0.5;
++    // Wet paint smears what it mirrors, most of all toward you.
++    vec3 blurred = 0.4 * texture2D(mirrored, uv + vec2(0.0, 0.01 * rough), 2.4).rgb
++      + 0.3 * texture2D(mirrored, uv + vec2(0.003, 0.028), 2.8).rgb + 0.3 * texture2D(mirrored, uv - vec2(0.003, 0.028), 2.8).rgb;
++    vec3 sharp = texture2D(mirrored, uv + 0.0016 * rough, 1.7 * (1.0 - glance)).rgb;
++    // Seen from straight above, water hardly mirrors: you look through it at darker ground.
++    float mirrors = smoothstep(0.02, 0.2, glance);
++    // Dry ground is lighter, a wet one darker than it was.
++    diffuseColor.rgb *= mix(mix(1.12, 1.3, glance), mix(0.86, 0.7, glance), wet) * mix(1.0, mix(0.72, 0.34, mirrors), pool);
++    markLight += blurred * wet * (1.0 - pool) * (0.05 + 0.85 * glance) * diffuse.r;
++    markLight += sharp * pool * mix(0.07, 0.44 + 0.62 * glance, mirrors) * diffuse.r;
++    // Where water meets paint it holds a thin light.
++    markLight += vec3(0.8, 0.88, 0.95) * shore * mix(0.045, 0.13, mirrors) * (1.0 - glance) * diffuse.r;
++  }
++`;
++
+ export const FRAGMENT_HEAD = /* glsl */ `
+ #include <common>
+ varying vec2 vSpot;
+@@ -94,8 +201,9 @@ const float RING = ${n(RING)};
+ 
+ ${PAINT_TOOLS}
+ float wearAt(vec2 spot) {
+-  return texture2D(wearMap, (spot - wearArea.xy) * wearArea.zw).r;
++  return texture2D(wearMap, (spot - wearArea.xy) * wearArea.zw).r${NEW ? ' * 1.4' : ''};
+ }
++${NEW ? MATTER_HEAD : ''}
+ 
+ // How much court paint is left on a flake: 1 sound, 0.5 faded, 0 gone.
+ float paintOn(vec3 flake) {
+@@ -104,6 +212,25 @@ float paintOn(vec3 flake) {
+ }
+ `;
+ 
++/** The full court that lies across: its lines are old, and only outside of ours. */
++const BIG_COURT = /* glsl */ `
++  {
++    float out1 = inside(7.62 - x, px.x) * inside(x - 14.0, px.x);
++    float old = max(stripe(z - BASE + HALF, HALF, px.y), stripe(z - 13.4, HALF, px.y)) * out1;
++    old = max(old, stripe(x - 14.0 + HALF, HALF, px.x) * inside(BASE - z, px.y) * inside(z - 13.4, px.y));
++    old = max(old, stripe(z - 13.4, HALF, px.y) * inside(x - 14.0, px.x));
++    old = max(old, stripe(x - 8.2, HALF, px.x) * inside(abs(z - 5.93) - KEY, px.y));
++    old = max(old, stripe(abs(z - 5.93) - KEY + HALF, HALF, px.y) * inside(8.2 - x, px.x) * inside(x - 14.0, px.x));
++    if (old > 0.0) {
++      vec2 lim = vec2(0.42, 0.8);
++      Flakes g = flakesAt(vSpot, ${n(LINE_FLAKE)} * 1.7, widest);
++      vec2 l2 = mix(step(lim, g.here.zz), step(lim, g.next.zz), g.share);
++      l2 = mix(l2, 1.0 - lim, smoothstep(0.35, 1.1, widest / (${n(LINE_FLAKE)} * 1.7)));
++      diffuseColor.rgb = mix(diffuseColor.rgb, chalkWorn, old * l2.x * 0.62);
++    }
++  }
++`;
++
+ export const FRAGMENT_COLOR = /* glsl */ `
+ #include <color_fragment>
+ vec3 markLight = vec3(0.0);
+@@ -118,15 +245,19 @@ vec3 markLight = vec3(0.0);
+ 
+   float worn = wearAt(vSpot);
+   float paint = 1.0;
++  ${NEW ? '/*' : ''}
+   if (vPatchShade > 0.0) {
+     paint = 0.0;
+   } else if (worn > ${n(PAINT_FADED - PAINT_SPREAD)}) {
+     Flakes f = flakesAt(vSpot, ${n(PAINT_FLAKE)}, widest);
+     paint = mix(paintOn(f.here), paintOn(f.next), f.share);
+   }
++  ${NEW ? '*/' : ''}
+   float inKey = inside(x - KEY, px.x) * inside(z - FREE_THROW, px.y) * inside(BASE - z, px.y);
++  ${WIDE ? 'inKey = max(inKey, 0.55 * inside(8.2 - x, px.x) * inside(x - 14.0, px.x) * inside(abs(z - 5.93) - KEY, px.y));' : ''}
++  ${NEW ? MATTER : `
+   vec3 bare = asphalt * (vPatchShade > 0.0 ? vPatchShade : 1.0);
+-  diffuseColor.rgb *= mix(bare, mix(courtPaint, keyPaint, inKey), paint);
++  diffuseColor.rgb *= mix(bare, mix(courtPaint, keyPaint, inKey), paint);`}
+ 
+   float past = inside(BASE - 2.0 * HALF - z, px.y) * inside(z - TOP - 2.0 * HALF, px.y);
+   float lines = stripe(x - WIDTH - HALF, HALF, px.x) * past;
+@@ -154,6 +285,7 @@ vec3 markLight = vec3(0.0);
+   float onCourt = inside(BASE - z, px.y);
+   lines = max(lines, stripe(arcSide, HALF, arcPx) * onCourt);
+ 
++  ${WIDE ? BIG_COURT : ''}
+   float kept = 1.0;
+   if (lines > 0.0) {
+     // The first number is where the line is gone, the second where it is worn thin.
+@@ -167,6 +299,7 @@ vec3 markLight = vec3(0.0);
+     diffuseColor.rgb = mix(diffuseColor.rgb, mix(chalkWorn, chalk, left.y), lines * left.x);
+   }
+ 
++  ${WET ? WATER : ''}
+   if (takeBack.x + takeBack.w > 0.0 && abs(arcSide) < 0.9) {
+     // Meters along the line from its top. Grows to the right.
+     float along = bent
+diff --git a/src/render/court/ground.ts b/src/render/court/ground.ts
+index 64949d5..8756c91 100644
+--- a/src/render/court/ground.ts
++++ b/src/render/court/ground.ts
+@@ -7,10 +7,15 @@ import {
+   Mesh,
+   MeshLambertMaterial,
+   RedFormat,
++  RGBAFormat,
++  Matrix4,
++  Texture,
+   Vector4,
+ } from 'three';
+ import { BALL, COURT, SIM } from '../../config.ts';
+ import { FENCE } from '../../sim/court.ts';
++import { EDGE_X, LOOK, NEW, PAINTED, WET, WIDE } from '../look.ts';
++import { mirror } from '../mirror.ts';
+ import { hasHit } from '../../sim/loose.ts';
+ import { Rng } from '../../sim/rng.ts';
+ import type { GameEvent } from '../../sim/types.ts';
+@@ -32,13 +37,19 @@ import {
+   VERTEX_HEAD,
+   closingAt,
+ } from './ground-shader.ts';
+-import { PATCHES, wear } from './wear.ts';
++import { damp, PATCHES, water, wear } from './wear.ts';
+ 
+ /** The asphalt runs a little past the fence, and toward the camera to here. */
+-const AREA = { x0: -FENCE.x - 0.15, x1: FENCE.x + 0.15, y0: FENCE.minZ - 0.15, y1: 20 };
++const AREA = { x0: -EDGE_X - 0.15, x1: EDGE_X + 0.15, y0: FENCE.minZ - 0.15, y1: 20 };
+ /** Size of the flat facets, and how much they differ in brightness. */
+ const FACET = 1.05;
+-const FACET_SHADE = 0.075;
++const FACET_SHADE = NEW ? 0.012 : 0.075;
++/** Everything ever rolled over this ground, the newest first. The last one is the first of all. */
++const COATS: readonly number[] = PAINTED
++  ? [0x9aa3b4, 0x5f9088, 0x4a6a86, 0x86a07a, 0x8d655d]
++  : [WET ? 0x6d7f78 : 0x9fab9e, WET ? 0x55696a : 0x6d8a86, 0, 0, 0];
++/** They ran out of the middle color at both ends. */
++const ENDS = [0x6f8f63, 0xa8604a];
+ 
+ /** Soft shadow under a player and under the ball: radius and strength on the ground, then high up. */
+ const FEET = { radius: [0.44, 0.26], strength: [0.62, 0.3], high: 1.2 };
+@@ -92,6 +103,11 @@ export class Ground {
+     covering: { value: 0 },
+     takeBackColor: { value: new Color() },
+     takeBack: { value: new Vector4(0, 0, 0, 0) },
++    coats: { value: COATS.map((c) => new Color(c)) },
++    endPaint: { value: ENDS.map((c) => new Color(c)) },
++    mirrored: mirror.picture as { value: Texture | null },
++    mirrorMatrix: mirror.matrix as { value: Matrix4 },
++    dryness: mirror.dryness,
+   };
+   /** How clearly the circle for the timing of your shot shows: 0 not at all. */
+   timingHelp = 0;
+@@ -231,16 +247,23 @@ function alongArc(x: number, z: number): number {
+ 
+ /** The wear of every spot, as a small picture the shader can look up. */
+ function wearMap(): DataTexture {
+-  const size = 160;
+-  const data = new Uint8Array(size * size);
++  const size = NEW ? 236 : 160;
++  const cols = WIDE ? (NEW ? 320 : 256) : size;
++  const all = NEW ? 4 : 1;
++  const data = new Uint8Array(cols * size * all);
+   for (let j = 0; j < size; j++) {
+-    for (let i = 0; i < size; i++) {
+-      const x = AREA.x0 + ((i + 0.5) / size) * (AREA.x1 - AREA.x0);
++    for (let i = 0; i < cols; i++) {
++      const x = AREA.x0 + ((i + 0.5) / cols) * (AREA.x1 - AREA.x0);
+       const z = AREA.y0 + ((j + 0.5) / size) * (AREA.y1 - AREA.y0);
+-      data[j * size + i] = Math.round(clamp01(wear(x, z)) * 255);
++      const at = (j * cols + i) * all;
++      data[at] = Math.round(clamp01(wear(x, z) / (NEW ? 1.4 : 1)) * 255);
++      if (!NEW) continue;
++      data[at + 1] = Math.round(clamp01(water(x, z)) * 255);
++      data[at + 2] = Math.round(damp(x, z) * 255);
++      data[at + 3] = 255;
+     }
+   }
+-  const map = new DataTexture(data, size, size, RedFormat);
++  const map = new DataTexture(data, cols, size, NEW ? RGBAFormat : RedFormat);
+   map.magFilter = LinearFilter;
+   map.minFilter = LinearFilter;
+   map.needsUpdate = true;
+@@ -274,3 +297,5 @@ function facets(): BufferGeometry {
+   g.setAttribute('patchShade', new BufferAttribute(patchShade, 1));
+   return g;
+ }
++
++void LOOK;
+diff --git a/src/render/court/wear.ts b/src/render/court/wear.ts
+index 537df02..822c5b5 100644
+--- a/src/render/court/wear.ts
++++ b/src/render/court/wear.ts
+@@ -1,6 +1,7 @@
+ import { COURT } from '../../config.ts';
+ import type { Field } from './facets.ts';
+ import { hills } from './facets.ts';
++import { END, PAINTED, WET, WIDE } from '../look.ts';
+ 
+ /** Around this much wear the paint is gone. */
+ export const BARE = 0.53;
+@@ -23,6 +24,8 @@ const TRAFFIC: readonly [number, number, number, number][] = [
+   [-5.75, 1.1, 0.5, 0.4],
+   [-2.35, 2.3, 0.5, 0.36],
+   [2.5, 1.9, 0.45, 0.3],
++  ...(WIDE ? ([[12.3, 5.9, 1.0, 0.72], [-12.3, 5.9, 1.0, 0.66], [9.3, 5.7, 0.7, 0.4], [-9.1, 6.2, 0.6, 0.36]] as const).map((t): [number, number, number, number] => [...t]) : []),
++  ...(PAINTED ? ([[-2.6, 8.4, 0.34, 0.86], [-1.9, 11.62, 0.42, 0.9], [2.9, 9.62, 0.16, 0.5]] as const).map((t): [number, number, number, number] => [...t]) : []),
+ ];
+ 
+ const broad = hills(3, 1.25);
+@@ -39,9 +42,9 @@ export const wear: Field = (x, z) => {
+   if (z > 0 && z < 7.6) w += 0.26 * Math.exp((-x * x) / 0.5);
+   const noise = broad(x, z) * 0.17 + fine(x, z) * 0.13;
+   const outside = Math.max(
+-    Math.abs(x) - COURT.halfWidth,
++    Math.abs(x) - (WIDE ? END : COURT.halfWidth),
+     COURT.baselineZ - z,
+-    z - COURT.topZ,
++    z - (WIDE ? 13.43 : COURT.topZ),
+   );
+   const edge = BARE + (outside - OVERSPILL) * 1.5;
+   return Math.max(w + noise, edge + noise * 0.75);
+@@ -50,8 +53,41 @@ export const wear: Field = (x, z) => {
+ /** Places where the asphalt was opened and closed again. Corners go around counterclockwise. */
+ export const PATCHES: readonly { corners: [number, number][]; shade: number }[] = [
+   // The trench from the winter the hot water pipe burst.
+-  { corners: [[2.35, 11.7], [2.75, 10.95], [9.55, 6.35], [9.55, 7.35], [3.15, 11.75]], shade: 0.8 },
++  { corners: [[2.35, 11.7], [2.75, 10.95], ...(WIDE ? ([[16.05, 2.05], [16.05, 3.15]] as [number, number][]) : ([[9.55, 6.35], [9.55, 7.35]] as [number, number][])), [3.15, 11.75]], shade: 0.8 },
+   { corners: [[-6.55, 3.15], [-5.05, 2.85], [-4.75, 4.0], [-5.0, 4.2], [-6.3, 4.35]], shade: 0.86 },
+   { corners: [[1.75, -3.62], [3.7, -3.62], [3.65, -2.35], [1.9, -2.25]], shade: 0.88 },
+   { corners: [[-9.55, -1.1], [-8.35, -1.3], [-8.2, 0.35], [-9.55, 0.5]], shade: 1.14 },
+ ];
++
++/** Where the ground sinks and rain stays: middle, half the size across and along, how deep. */
++const BASINS: readonly [number, number, number, number, number][] = [
++  // Along the curb behind the hoop, under the fence.
++  [-6.3, -2.7, 2.8, 0.8, 1.1], [2.9, -2.75, 2.1, 0.65, 1.1], [-1.9, -2.9, 1.0, 0.45, 0.9], [10.4, -2.4, 2.8, 0.95, 1.1],
++  // The ends nobody uses now.
++  [-11.6, 1.6, 2.6, 1.8, 1.15], [-10.6, 9.0, 2.4, 1.7, 1.12], [11.8, 1.3, 2.4, 1.9, 1.12], [10.9, 9.6, 2.9, 1.6, 1.14], [-14.9, 6.8, 0.8, 2.4, 1.05], [15.0, 6.2, 0.8, 2.2, 1.05],
++  // Between the arc and the top, where no line runs, and on the wings.
++  [-6.05, 8.75, 1.5, 1.2, 1.12], [5.95, 9.0, 1.6, 1.2, 1.12], [-6.95, 1.6, 0.42, 1.5, 0.95], [-4.25, 1.2, 1.15, 1.1, 1.0], [-2.95, 5.55, 0.95, 0.55, 0.9], [3.9, 5.15, 1.1, 0.6, 0.95],
++  // In the free spots of the title, and behind the top line.
++  [-2.35, 8.52, 1.25, 0.2, 1.25], [-1.75, 11.45, 1.75, 0.22, 1.25], [6.6, 12.7, 1.9, 0.65, 1], [2.6, 15.2, 2.8, 1.2, 1.05], [-7.5, 15.5, 2.6, 1.3, 1.05],
++];
++const swell = hills(21, 1.7);
++const ripple = hills(23, 0.55);
++const broadDamp = hills(31, 2.6);
++
++/** How far under water this spot is while the ground is still full: above 0.5 is a puddle. */
++export const water: Field = (x, z) => {
++  if (!WET) return 0;
++  let w = 0;
++  for (const [cx, cz, rx, rz, deep] of BASINS) {
++    const d2 = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2;
++    if (d2 < 6) w = Math.max(w, deep * Math.exp(-0.62 * d2));
++  }
++  return w * (1 + 0.34 * swell(x, z) + 0.24 * ripple(x, z));
++};
++
++/** 1 is wet through, 0 has dried. It dries in islands, last around the puddles. */
++export const damp: Field = (x, z) => {
++  if (!WET) return 0;
++  return clampTo1(0.62 + broadDamp(x, z) * 0.55 + fine(x + 40, z) * 0.16 + water(x, z) * 0.9);
++};
++const clampTo1 = (v: number): number => Math.min(1, Math.max(0, v));
+diff --git a/src/render/crowd/cast.ts b/src/render/crowd/cast.ts
+index 5b0c720..3ede6f5 100644
+--- a/src/render/crowd/cast.ts
++++ b/src/render/crowd/cast.ts
+@@ -88,7 +88,7 @@ const YOURS: readonly Person[] = [
+   // Along the left side
+   {
+     x: -10.05, z: -1.7, face: 82, build: 'man', skin: SKIN.fair, hair: ['side', HAIR.light],
+-    wear: wear('shirt', C.slate, 'trousers', C.bark), stance: 'fence',
++    wear: wear('shirt', C.slate, 'trousers', C.bark), stance: 'crossed',
+   },
+   {
+     ...at('leftBench', -0.45), ...onBench, rises: true, build: 'woman', skin: SKIN.olive, hair: ['bun', HAIR.dark],
+@@ -100,7 +100,7 @@ const YOURS: readonly Person[] = [
+   },
+   {
+     x: -9.9, z: 3.4, face: 100, build: 'kid', skin: SKIN.rosy, hair: ['bob', HAIR.straw],
+-    wear: wear('overalls', C.slate, 'trousers', C.slate, C.bark, C.sand), stance: 'fenceLow',
++    wear: wear('overalls', C.slate, 'trousers', C.slate, C.bark, C.sand), stance: 'behindBack',
+   },
+ ];
+ 
+@@ -206,7 +206,7 @@ const THEIRS: readonly Person[] = [
+   },
+   {
+     x: 10.0, z: 5.2, face: -84, build: 'teen', skin: SKIN.tan, hair: ['fringe', HAIR.black],
+-    wear: wear('tee', C.moss, 'trousers', C.soot, C.chalk), stance: 'fence',
++    wear: wear('tee', C.moss, 'trousers', C.soot, C.chalk), stance: 'pockets',
+   },
+ ];
+ 
+diff --git a/src/render/crowd/crowd.ts b/src/render/crowd/crowd.ts
+index dbda74a..c436b01 100644
+--- a/src/render/crowd/crowd.ts
++++ b/src/render/crowd/crowd.ts
+@@ -3,6 +3,7 @@ import { Rng } from '../../sim/rng.ts';
+ import type { GameEvent } from '../../sim/types.ts';
+ import { yawOf } from '../../sim/vec.ts';
+ import { solid } from '../lowpoly.ts';
++import { NEW } from '../look.ts';
+ import type { GameView } from '../view.ts';
+ import { CrowdSkeleton } from './bones.ts';
+ import { CAST } from './cast.ts';
+@@ -72,7 +73,9 @@ export class Crowd {
+     this.dog = new Dog(skeleton.matrices, shape.firstBone);
+ 
+     // A material of its own: shared with things that have no bones, it would be set up again twice per frame.
+-    const crowd = new SkinnedMesh(shape.geometry(), solid.clone());
++    const cloth = solid.clone();
++    if (NEW) cloth.color.setScalar(1.35);
++    const crowd = new SkinnedMesh(shape.geometry(), cloth);
+     crowd.bind(skeleton);
+     // The skeleton has no bone objects to measure, and somebody is always in the picture.
+     crowd.frustumCulled = false;
+diff --git a/src/render/light.ts b/src/render/light.ts
+index 954adce..b3ea26b 100644
+--- a/src/render/light.ts
++++ b/src/render/light.ts
+@@ -1,19 +1,22 @@
+ import type { Scene } from 'three';
+ import { DirectionalLight, HemisphereLight, SpotLight } from 'three';
+ import { PALETTE } from './palette.ts';
++import { NEW, WIDE } from './look.ts';
++import { LAMP_AT, Light } from './air.ts';
+ 
+ /** Where the one lamp that lights the court hangs. Its pole stands in the yard at the same spot. */
+-export const FLOODLIGHT = { x: -11.4, y: 9.4, z: 5.2 };
++export const FLOODLIGHT = WIDE ? LAMP_AT : { x: -11.4, y: 9.4, z: 5.2 };
+ 
+ /** One warm lamp with long shadows, and soft light around it so nobody disappears in the dark. */
+-export function addLights(scene: Scene): void {
+-  const lamp = new SpotLight(PALETTE.floodlight, 62, 0, 1.12, 0.55, 1);
++export function addLights(scene: Scene): Light | null {
++  if (NEW) return new Light(scene);
++  const lamp = new SpotLight(PALETTE.floodlight, WIDE ? 88 : 62, 0, WIDE ? 1.02 : 1.12, 0.55, 1);
+   lamp.position.set(FLOODLIGHT.x, FLOODLIGHT.y, FLOODLIGHT.z);
+   lamp.target.position.set(0.8, 0, 3.6);
+   lamp.castShadow = true;
+   lamp.shadow.mapSize.set(2048, 2048);
+   lamp.shadow.camera.near = 3;
+-  lamp.shadow.camera.far = 30;
++  lamp.shadow.camera.far = WIDE ? 40 : 30;
+   lamp.shadow.bias = -0.0004;
+   lamp.shadow.normalBias = 0.025;
+   lamp.shadow.radius = 2.5;
+@@ -26,4 +29,5 @@ export function addLights(scene: Scene): void {
+   const afterglow = new DirectionalLight(PALETTE.afterglow, 1.15);
+   afterglow.position.set(3, 5, -16);
+   scene.add(lamp, lamp.target, ambient, fill, fill.target, afterglow, afterglow.target);
++  return null;
+ }
+diff --git a/src/render/look.ts b/src/render/look.ts
+new file mode 100644
+index 0000000..ef0e956
+--- /dev/null
++++ b/src/render/look.ts
+@@ -0,0 +1,25 @@
++/** A try, not the game: which direction is on, and how late it is there. */
++export type Look = 'now' | 'wide' | 'sun' | 'paint' | 'water';
++export type Air = 'evening' | 'noon' | 'storm';
++const asked = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
++const given = (globalThis as { __look?: string }).__look;
++/** On the page for the owner the name of the yard stands behind the #. */
++const name = typeof location === 'undefined' ? '' : location.hash.slice(1);
++const named = ['now', 'sun', 'paint', 'water'].includes(name) ? name : null;
++export const LOOK = (asked.get('look') ?? named ?? given ?? 'now') as Look;
++/** The court lies across in every try. */
++export const WIDE = LOOK !== 'now';
++/** One of the three directions, not today's yard. */
++export const NEW = LOOK === 'sun' || LOOK === 'paint' || LOOK === 'water';
++export const AIR = (asked.get('air') ?? (LOOK === 'paint' ? 'noon' : LOOK === 'water' ? 'storm' : 'evening')) as Air;
++/** Everybody painted their own piece. */
++export const PAINTED = LOOK === 'paint';
++/** It has just rained. */
++export const WET = LOOK === 'water';
++/** 0 as the game begins, 1 at the last point. Held still by `?hour=`. */
++export const hour = { value: Number(asked.get('hour') ?? (AIR === 'evening' && LOOK !== 'sun' ? 0.55 : 0)), fixed: asked.has('hour') || LOOK !== 'sun' };
++/** Side fences and the end lines of the full court. */
++export const SIDE = 15.9;
++export const END = 14;
++/** Where the curb and the side fences stand in the picture. The ball's wall stays where it is. */
++export const EDGE_X = WIDE ? SIDE : 9.4;
+diff --git a/src/render/mirror.ts b/src/render/mirror.ts
+new file mode 100644
+index 0000000..364ef97
+--- /dev/null
++++ b/src/render/mirror.ts
+@@ -0,0 +1,49 @@
++import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Object3D, PerspectiveCamera, Texture, Vector3, WebGLRenderTarget } from 'three';
++import type { Scene, WebGLRenderer } from 'three';
++import { WET } from './look.ts';
++
++/** What the wet ground shows: the yard seen from below, drawn small. */
++export const mirror = {
++  picture: { value: null as Texture | null },
++  matrix: { value: new Matrix4() },
++  /** 0 just after the rain, 1 dry. */
++  dryness: { value: Number(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('dry') ?? 0) },
++};
++
++const eye = new Vector3();
++const look = new Vector3();
++const up = new Vector3();
++
++export class Mirror {
++  private readonly target = new WebGLRenderTarget(1024, 473, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
++  private readonly camera = new PerspectiveCamera();
++
++  /** Draws everything but what lies on the ground itself. */
++  draw(renderer: WebGLRenderer, scene: Scene, from: PerspectiveCamera, without: Object3D[]): void {
++    if (!WET) return;
++    const { camera, target } = this;
++    from.updateMatrixWorld();
++    from.getWorldPosition(eye);
++    from.getWorldDirection(look);
++    up.set(0, 1, 0).applyQuaternion(from.quaternion);
++    camera.position.set(eye.x, -eye.y, eye.z);
++    camera.up.set(up.x, -up.y, up.z);
++    camera.lookAt(eye.x + look.x, -(eye.y + look.y), eye.z + look.z);
++    camera.projectionMatrix.copy(from.projectionMatrix);
++    camera.projectionMatrixInverse.copy(from.projectionMatrixInverse);
++    camera.updateMatrixWorld();
++    mirror.matrix.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
++      .multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse);
++    const seen = without.map((o) => o.visible);
++    for (const o of without) o.visible = false;
++    const shadows = renderer.shadowMap.autoUpdate;
++    renderer.shadowMap.autoUpdate = false;
++    renderer.setRenderTarget(target);
++    renderer.clear();
++    renderer.render(scene, camera);
++    renderer.setRenderTarget(null);
++    renderer.shadowMap.autoUpdate = shadows;
++    without.forEach((o, i) => (o.visible = seen[i]!));
++    mirror.picture.value = target.texture;
++  }
++}
+diff --git a/src/render/palette.ts b/src/render/palette.ts
+index bf9e467..2f7dd4f 100644
+--- a/src/render/palette.ts
++++ b/src/render/palette.ts
+@@ -3,7 +3,9 @@
+  * terre verte, slate and chalk. The ball is the strongest color on screen, so
+  * the eye finds it first. You are always ochre, the neighbor is always brick.
+  */
+-export const PALETTE = {
++import { AIR, LOOK, NEW, PAINTED, WET } from './look.ts';
++
++const TODAY = {
+   // Sky, from the horizon up. The gap between the two towers glows.
+   skyGlow: 0xe6ab6e,
+   skyLow: 0xc4835c,
+@@ -66,3 +68,17 @@ export const PALETTE = {
+   ball: 0xe8682a,
+   ballSeam: 0x3a231a,
+ } as const;
++
++type Colors = Record<keyof typeof TODAY, number>;
++
++
++/** Materials without the evening already mixed into them: the light brings its own color now. */
++const FRESH: Partial<Colors> = {
++  court: 0x5f9f9f, key: 0x3f7a7e, apron: 0x8b857b, asphalt: 0x7b7b7f, lines: 0xf0e8d6, lineWear: 0xc2bba6,
++  concrete: 0xb3ada2, concreteDark: 0x8f8a82, seam: 0x716c66, windowDark: 0x37414b, windowSky: 0x7f909a,
++  dirt: 0xb7a484, grass: 0x7b8449, leaf: 0x73843f, leafDark: 0x4b5c33, bark: 0x6a5a4b, metal: 0x6e6a67, metalDark: 0x4b4846, wood: 0xa07a4f, slate: 0x6f7d88,
++};
++const COATS: Partial<Colors> = { court: 0x7384b4, key: 0x46598c, asphalt: 0x807e7c, apron: 0x8b8274, windowDark: 0x42535f };
++const RAIN: Partial<Colors> = { court: 0x487c7a, key: 0x33605f, asphalt: 0x4c4f58, apron: 0x55524e, dirt: 0x6d5a46, grass: 0x5f7a3c, leaf: 0x64813c, leafDark: 0x3c5430, windowDark: 0x37444f };
++export const PALETTE: Colors = { ...TODAY, ...(NEW ? FRESH : {}), ...(PAINTED ? COATS : {}), ...(WET ? RAIN : {}) };
++void AIR; void LOOK;
+diff --git a/src/render/scene.ts b/src/render/scene.ts
+index 5890700..9aa1e1c 100644
+--- a/src/render/scene.ts
++++ b/src/render/scene.ts
+@@ -13,6 +13,9 @@ import { rowOf } from './court/row.ts';
+ import { Crowd } from './crowd/crowd.ts';
+ import { addLights } from './light.ts';
+ import { PALETTE } from './palette.ts';
++import { WET } from './look.ts';
++import { Mirror } from './mirror.ts';
++import type { PerspectiveCamera } from 'three';
+ import { Sharpness } from './sharpness.ts';
+ import type { Call, Shot, Stage, TitleFrame } from './stage.ts';
+ import { framedAbove, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
+@@ -41,6 +44,7 @@ export class Scene implements Stage {
+   private readonly neighbors = new Map<Rival, Character>();
+   private foe: Character;
+   private readonly pixels = new Sharpness();
++  private readonly mirror = new Mirror();
+   private readonly titleYard = new TitleYard();
+   private shot: Shot = 'play';
+   private frame: TitleFrame | null = null;
+@@ -70,7 +74,11 @@ export class Scene implements Stage {
+ 
+     this.three.background = new Color(PALETTE.skyLow);
+     this.three.fog = new Fog(PALETTE.haze, 45, 330);
+-    addLights(this.three);
++    const light = addLights(this.three);
++    if (light) {
++      this.world.takeLight(light);
++      light.onChange((mood) => this.court.takeMood(mood));
++    }
+     this.foe = this.neighbor('lesia');
+     this.three.add(
+       this.world.group,
+@@ -252,6 +260,7 @@ export class Scene implements Stage {
+   }
+ 
+   draw(camera: Camera = this.rig.camera): void {
++    if (WET) this.mirror.draw(this.renderer, this.three, camera as PerspectiveCamera, [...this.court.flat, this.world.earth, this.chalk.group, this.scuffs.mesh, this.caterpillar.group, this.gallery.group]);
+     this.renderer.render(this.three, camera);
+   }
+ }
+diff --git a/src/render/world/car.ts b/src/render/world/car.ts
+index 5701aea..b92a1ba 100644
+--- a/src/render/world/car.ts
++++ b/src/render/world/car.ts
+@@ -4,7 +4,7 @@ import { PALETTE } from '../palette.ts';
+ import type { Point } from './shapes.ts';
+ import { facets, hull } from './shapes.ts';
+ 
+-const BODY = 0x7c8a78;
++const BODY = 0xb9c4b2;
+ const GLASS = 0x5a5550;
+ const TRIM = 0x9d968a;
+ 
+@@ -45,7 +45,7 @@ export function hatchback(x: number, z: number, turn: number): BufferGeometry {
+     const rear = [wall(-1.42, 0.97), wall(-0.5, 0.97), wall(-0.5, 1.33), wall(-1.14, 1.33)];
+     parts.push(facets(s > 0 ? [front, rear] : [[...front].reverse(), [...rear].reverse()], GLASS));
+     // The door from the other car.
+-    if (s > 0) parts.push(facets([[[-0.44, 0.34, 0.786], [0.66, 0.34, 0.786], [0.66, 0.9, 0.762], [-0.44, 0.9, 0.762]]], 0xa08e6c));
++    if (s > 0) parts.push(facets([[[-0.44, 0.34, 0.786], [0.66, 0.34, 0.786], [0.66, 0.9, 0.762], [-0.44, 0.9, 0.762]]], 0xc7ab78));
+     parts.push(facets([s > 0 ? [[-1.7, 0.56, 0.79], [1.74, 0.56, 0.775], [1.74, 0.62, 0.775], [-1.7, 0.62, 0.79]] : [[1.74, 0.56, -0.775], [-1.7, 0.56, -0.79], [-1.7, 0.62, -0.79], [1.74, 0.62, -0.775]]], TRIM));
+   }
+   parts.push(
+diff --git a/src/render/world/facade.ts b/src/render/world/facade.ts
+index d793fa1..292d81c 100644
+--- a/src/render/world/facade.ts
++++ b/src/render/world/facade.ts
+@@ -31,6 +31,8 @@ export interface Bay {
+   wall: Color;
+   /** Paint for the balcony when the whole storey is one color. */
+   clad?: Color;
++  /** This floor is bare until somebody paints it: its number, from 1. */
++  coat?: number;
+   /** A neighbor appears in this window on the title screen, this far right of the middle. Nothing hangs in their way. */
+   stand?: number;
+ }
+@@ -41,10 +43,12 @@ function surround(f: Faces, bay: Bay, a: number, b: number, c: number, d: number
+   const NEAR = 0.36;
+   const FAR = 0.08;
+   const light = (s0: number, s1: number, s2: number, s3: number): Shine => ({ lamp, share: [s0, s1, s2, s3] });
++  f.coat = bay.coat ?? 0;
+   f.quad([r0, u0, 0], [r1, u0, 0], [c, b, 0], [a, b, 0], wall, light(FAR, FAR, NEAR, NEAR));
+   f.quad([a, d, 0], [c, d, 0], [r1, u1, 0], [r0, u1, 0], wall, light(NEAR, NEAR, FAR, FAR));
+   f.quad([r0, u0, 0], [a, b, 0], [a, d, 0], [r0, u1, 0], wall, light(FAR, NEAR, NEAR, FAR));
+   f.quad([c, b, 0], [r1, u0, 0], [r1, u1, 0], [c, d, 0], wall, light(NEAR, FAR, FAR, NEAR));
++  f.coat = 0;
+ }
+ 
+ /** Glass from `a` to `b`, with a pale slant where it mirrors the sky while the light is off. */
+@@ -86,9 +90,11 @@ export function windowBay(f: Faces, rng: Rng, bay: Bay): void {
+   surround(f, bay, a, u0, b, u1);
+   const cheek = shade(wall, 0.8);
+   const warm = shine(lamp, 0.55);
++  f.coat = bay.coat ?? 0;
+   f.quad([a, u0, 0], [a, u0, -REVEAL], [a, u1, -REVEAL], [a, u1, 0], cheek, warm);
+   f.quad([b, u0, -REVEAL], [b, u0, 0], [b, u1, 0], [b, u1, -REVEAL], cheek, warm);
+   f.quad([a, u1, -REVEAL], [b, u1, -REVEAL], [b, u1, 0], [a, u1, 0], cheek, warm);
++  f.coat = 0;
+   f.block(a - 0.08, u0 - 0.1, -REVEAL, b + 0.08, u0, 0.14, shade(PALETTE.concrete, 1.12), shine(lamp, 0.42));
+ 
+   glass(f, rng, a, u0, b, u1, -REVEAL, lamp);
+@@ -130,12 +136,16 @@ export function balconyBay(f: Faces, rng: Rng, bay: Bay): void {
+   const a = m - BALCONY.width / 2;
+   const b = m + BALCONY.width / 2;
+   const d = BALCONY.depth;
++  f.coat = bay.coat ?? 0;
+   f.rect(bay.left, floor, bay.right, bay.top, 0, shade(bay.wall, 0.86), shine(lamp, 0.12));
++  f.coat = 0;
+   f.block(a - 0.06, floor - 0.14, 0, b + 0.06, floor + 0.06, d + 0.06, shade(PALETTE.concrete, 1.05), shine(bay.below, 0.32));
+ 
+   const clad = bay.clad ?? shade(CLADDING[Math.floor(rng.next() * CLADDING.length)], rng.range(0.88, 1.02));
+   const rail = floor + SILL + 0.06;
++  f.coat = bay.coat ?? 0;
+   f.block(a, floor + 0.06, 0, b, rail, d, clad, shine(lamp, 0.06, 0.24));
++  f.coat = 0;
+   const kind = rng.next();
+   if (kind < 0.35) {
+     for (let r = a + 0.38; r < b - 0.2; r += 0.38) f.rect(r, floor + 0.1, r + 0.06, rail, d + LAYER, shade(clad, 0.76));
+diff --git a/src/render/world/faces.ts b/src/render/world/faces.ts
+index cf5cd6e..1844ecb 100644
+--- a/src/render/world/faces.ts
++++ b/src/render/world/faces.ts
+@@ -29,6 +29,9 @@ export class Faces {
+   private readonly position: number[] = [];
+   private readonly color: number[] = [];
+   private readonly lamp: number[] = [];
++  private readonly coats: number[] = [];
++  /** The floor whose paint this is, from 1. 0 is painted already, or never will be. */
++  coat = 0;
+   private readonly mixer = new Color();
+   private x = 0;
+   private y = 0;
+@@ -60,6 +63,7 @@ export class Faces {
+     );
+     this.color.push(this.mixer.r, this.mixer.g, this.mixer.b);
+     this.lamp.push(lamp, share);
++    this.coats.push(this.coat);
+   }
+ 
+   /** Four corners, counterclockwise as seen from the front. */
+@@ -114,6 +118,7 @@ export class Faces {
+       this.position.push(from.getX(i), from.getY(i), from.getZ(i));
+       this.color.push(paint.getX(i), paint.getY(i), paint.getZ(i));
+       this.lamp.push(light?.lamp ?? NO_LAMP, light?.share[0] ?? 0);
++      this.coats.push(0);
+     }
+     shape.dispose();
+     return this;
+@@ -124,6 +129,7 @@ export class Faces {
+     g.setAttribute('position', new BufferAttribute(new Float32Array(this.position), 3));
+     g.setAttribute('color', new BufferAttribute(new Float32Array(this.color), 3));
+     g.setAttribute('lamp', new BufferAttribute(new Float32Array(this.lamp), 2));
++    g.setAttribute('coat', new BufferAttribute(new Float32Array(this.coats), 1));
+     return g;
+   }
+ }
+diff --git a/src/render/world/ground.ts b/src/render/world/ground.ts
+index cfc230c..fdf7a4e 100644
+--- a/src/render/world/ground.ts
++++ b/src/render/world/ground.ts
+@@ -3,6 +3,9 @@ import { BufferAttribute, BufferGeometry as Geometry, Color } from 'three';
+ import { Rng } from '../../sim/rng.ts';
+ import { box, merge } from '../lowpoly.ts';
+ import { PALETTE } from '../palette.ts';
++import { NEW, PAINTED, WET, WIDE } from '../look.ts';
++
++const of = (now: number, sun: number, paint: number, water: number): number => (!NEW ? now : PAINTED ? paint : WET ? water : sun);
+ import type { Faces, Spot as WallSpot } from './faces.ts';
+ 
+ /** Top of the bare ground. The court lies a little higher. */
+@@ -10,14 +13,14 @@ export const GROUND = -0.05;
+ 
+ type Spot = readonly [x: number, z: number];
+ 
+-const ROAD = 0x57504a;
+-const LAWN = 0x4f4c33;
++const ROAD = of(0x57504a, 0x7a7671, 0x8b8680, 0x4d4f55);
++const LAWN = of(0x4f4c33, 0x85954f, 0x86a052, 0x5f8440);
+ /** Where the lawn gives up and turns into dirt. */
+-const LAWN_EDGE = 0x5e5239;
+-const GARDEN = 0x50502f;
+-const CURB = 0xa89e8c;
+-const TRODDEN = 0x7d6547;
+-const SAND = 0x8f7654;
++const LAWN_EDGE = of(0x5e5239, 0xb0a469, 0xb3ad6e, 0x868550);
++const GARDEN = of(0x50502f, 0x5f7038, 0x6c8a44, 0x486b34);
++const CURB = of(0xa89e8c, 0xcac2b2, 0xe2dccd, 0xb3aea4);
++const TRODDEN = of(0x7d6547, 0xd2ba90, 0xd8c39a, 0xa48660);
++const SAND = of(0x8f7654, 0xcdb285, 0xdcc497, 0x9c8058);
+ 
+ /** Lines of the ground grid: close together near the court, wide apart in the distance. */
+ const DEPTHS = [44, 26, 14, 6, -1, -8, -14, -20, -27, -35, -44, -54, -66, -80, -98, -122, -155, -205, -280, -380, -520];
+@@ -162,13 +165,13 @@ export function buildGround(): BufferGeometry {
+     patch([[23.4, -41.4], [28, -41.4], [28, -50], [24.4, -50]], 0.05, GARDEN, rng, 0.06),
+     // Shortcuts that people have walked into the grass.
+     patch([[-20.8, -23.5], [-20.8, -25], [-9.5, -9], [-7.6, -7.4], [-9.8, -7.4]], 0.045, TRODDEN, rng),
+-    patch([[14.4, -26.5], [14.2, -28.2], [2, -40], [-6, -58], [-8, -58], [0.4, -39]], 0.045, 0x625038, rng),
++    patch([[14.4, -26.5], [14.2, -28.2], [2, -40], [-6, -58], [-8, -58], [0.4, -39]], 0.045, of(0x625038, 0xa38c64, 0xb7a077, 0x7a6448), rng),
+     // Sand under the climbing frame.
+     patch([[-20, -28.6], [-17, -26.4], [-13.6, -26.9], [-12.8, -30], [-14.6, -33], [-18.4, -33.2], [-20.2, -31.4]], 0.05, SAND, rng),
+     ...curb(rng, [-20.4, 6], [-20.4, -57.6]),
+     ...curb(rng, [-25.8, -23], [-25.8, -32.4]),
+     ...curb(rng, [-25.8, 2], [-25.8, -16.9]),
+-    ...curb(rng, [13.2, 8], [13.2, -17.6]),
++    ...curb(rng, [13.2, WIDE ? -4.6 : 8], [13.2, -17.6]),
+     ...curb(rng, [13.2, -17.6], [14.2, -35.6]),
+     ...curb(rng, [22.3, -23.2], [22.1, -29]),
+     ...curb(rng, [22.1, -29], [22.9, -35]),
+diff --git a/src/render/world/heaven.ts b/src/render/world/heaven.ts
+new file mode 100644
+index 0000000..78d5727
+--- /dev/null
++++ b/src/render/world/heaven.ts
+@@ -0,0 +1,265 @@
++import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, ShaderMaterial, UniformsLib, Vector3 } from 'three';
++import { Rng } from '../../sim/rng.ts';
++import type { Mood } from '../air.ts';
++import { HEIGHTS, sun } from '../air.ts';
++import { AIR } from '../look.ts';
++
++const RADIUS = 560;
++/** Edges between the bands of sky, in degrees. */
++const BANDS = [-5, 0.9, 2.3, 4, 6.1, 8.7, 11.9, 16, 21.5, 29, 39, 52, 68, 90];
++const AROUND = 30;
++
++const lo = new Color();
++const hi = new Color();
++function rampAt(sky: readonly number[], up: number, out: Color): Color {
++  let i = 1;
++  while (i < HEIGHTS.length - 1 && up > HEIGHTS[i]) i++;
++  const k = Math.min(1, Math.max(0, (up - HEIGHTS[i - 1]) / (HEIGHTS[i] - HEIGHTS[i - 1])));
++  return out.lerpColors(lo.set(sky[i - 1]), hi.set(sky[i]), k);
++}
++
++type Spot = readonly [turn: number, up: number];
++/** What a face shows: the sky at this height, mixed with the color of the city or of a star. */
++interface Tint { up: number; k: number; city?: number; star?: number }
++
++const at = (turn: number, up: number, radius: number): [number, number, number] => {
++  const a = (turn * Math.PI) / 180;
++  const e = (up * Math.PI) / 180;
++  return [Math.sin(a) * Math.cos(e) * radius, Math.sin(e) * radius, -Math.cos(a) * Math.cos(e) * radius];
++};
++
++/** The far city: where, how wide and how high, in degrees. */
++const FAR: [number, number, number][] = [
++  [-64, 9, 3.4], [-52, 5, 4.6], [-45, 7, 2.9], [-36, 4, 4.4], [-30.5, 6, 3], [-23, 5, 3.7], [-10.5, 3.4, 3.1], [-6.6, 4.4, 2.3], [-1, 6.5, 2.7],
++  [6.4, 3, 3.3], [9.6, 4, 2.4], [22, 5, 3.5], [28, 6, 2.8], [35, 3.6, 4.7], [40, 7, 3.1], [49, 5, 4.2], [57, 9, 3],
++];
++const NEARER: [number, number, number][] = [
++  [-58, 10, 2.5], [-41, 7, 2.2], [-27, 6, 2.3], [-14, 3.6, 2.2], [-3.4, 3.2, 1.6], [2.6, 5, 1.9], [12.4, 3.4, 2.3], [24.5, 6, 2.1], [37, 8, 2.4], [52, 9, 2.2],
++];
++
++/** Clouds: turn, height and distance of the middle, half the width, how many heaps, how high they pile. */
++const CLOUDS: Record<string, [number, number, number, number, number, number][]> = {
++  evening: [[-20, 6.4, 470, 74, 8, 26], [15.5, 4.6, 480, 58, 7, 20], [38, 8.2, 460, 70, 8, 27], [-46, 9, 460, 66, 8, 28], [-4, 13.5, 420, 40, 6, 13], [27, 17, 420, 46, 6, 15], [-72, 12, 420, 60, 7, 24], [70, 12, 420, 60, 7, 24], [5, 33, 350, 40, 6, 11]],
++  noon: [[-9, 3.6, 480, 84, 9, 44], [17, 6.6, 470, 62, 8, 31], [41, 5, 480, 78, 9, 38], [-37, 7.5, 460, 74, 9, 38], [3, 25, 350, 46, 6, 15], [-68, 9, 460, 70, 8, 32], [68, 10, 450, 70, 8, 32]],
++  storm: [],
++};
++
++export class Heaven {
++  readonly group = new Group();
++  readonly backdrop: Mesh;
++  readonly clouds: Mesh;
++  private readonly moon: Mesh;
++  private readonly tints: Tint[] = [];
++  private readonly shades: number[] = [];
++  private time = 0;
++
++  constructor() {
++    const rng = new Rng(11);
++    const position: number[] = [];
++    const face = (radius: number, tint: Tint, shade: number, ...loop: Spot[]): void => {
++      for (let i = 1; i + 1 < loop.length; i++) {
++        for (const [turn, up] of [loop[0], loop[i], loop[i + 1]]) position.push(...at(turn, up, radius));
++        this.tints.push(tint);
++        this.shades.push(shade);
++      }
++    };
++    const rows = BANDS.map((up, k) => {
++      const room = k === 0 || k === BANDS.length - 1 ? 0 : Math.min(up - BANDS[k - 1], BANDS[k + 1] - up) * 0.3;
++      return Array.from({ length: AROUND }, (_, i): Spot => [((i + (k % 2) * 0.5 + rng.range(-0.24, 0.24)) / AROUND) * 360, up + rng.range(-room, room)]);
++    });
++    for (let k = 0; k + 1 < rows.length; k++) {
++      for (let i = 0; i < AROUND; i++) {
++        const next = (row: Spot[], j: number): Spot => (j < AROUND ? row[j] : [row[0][0] + 360, row[0][1]]);
++        const quad = [next(rows[k], i), next(rows[k], i + 1), next(rows[k + 1], i + 1), next(rows[k + 1], i)];
++        face(RADIUS, { up: (BANDS[k] + BANDS[k + 1]) / 2 + rng.range(-0.12, 0.12) * (BANDS[k + 1] - BANDS[k]), k: 0 }, rng.range(0.985, 1.015), ...quad);
++      }
++    }
++    const layer = (list: typeof FAR, radius: number, depth: number): void => {
++      for (const [turn, wide, tall] of list) {
++        const l = turn - wide / 2;
++        const r = turn + wide / 2;
++        const tone = rng.range(0.94, 1.05);
++        face(radius, { up: 1.5, k: depth * 0.55, city: 1 }, tone, [l, -2], [r, -2], [r, tall * 0.35], [l, tall * 0.35]);
++        face(radius, { up: 1.5, k: depth, city: 1 }, tone, [l, tall * 0.35], [r, tall * 0.35], [r, tall], [l, tall]);
++        // The side away from the sun.
++        face(radius - 1, { up: 1.5, k: depth, city: 1 }, tone * 0.86, [r - wide * 0.24, -2], [r, -2], [r, tall], [r - wide * 0.24, tall]);
++      }
++    };
++    layer(FAR, RADIUS - 6, 0.42);
++    void NEARER;
++    for (let i = 0; i < 90; i++) {
++      const turn = rng.range(-180, 180);
++      const up = 6 + 80 * rng.next() ** 1.4;
++      const s = rng.range(0.07, 0.16);
++      const w = s / Math.cos((up * Math.PI) / 180);
++      face(RADIUS - 20, { up, k: rng.range(0.4, 1), star: 1 }, 1, [turn - w, up], [turn, up - s], [turn + w, up], [turn, up + s]);
++    }
++    const g = new BufferGeometry();
++    g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
++    g.setAttribute('color', new BufferAttribute(new Float32Array(position.length), 3));
++    this.backdrop = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, fog: false, side: DoubleSide }));
++    this.backdrop.renderOrder = 1;
++    this.backdrop.frustumCulled = false;
++
++    // A round moon with two flat seas.
++    const disc: number[] = [];
++    const tone: number[] = [];
++    const round = (x: number, y: number, r: number, n: number, k: number, lift: number): void => {
++      for (let i = 0; i < n; i++) {
++        const [p, q] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
++        disc.push(x, y, lift, x + Math.cos(p) * r, y + Math.sin(p) * r, lift, x + Math.cos(q) * r, y + Math.sin(q) * r, lift);
++        const v = k * rng.range(0.985, 1.01);
++        for (let j = 0; j < 9; j++) tone.push(v);
++      }
++    };
++    round(0, 0, 16, 18, 1, 0);
++    round(-4, 5, 4.6, 7, 0.88, 0.5);
++    round(4.6, -1.5, 5.4, 8, 0.9, 0.5);
++    round(-3, -6.4, 2.6, 6, 0.92, 0.5);
++    const mg = new BufferGeometry();
++    mg.setAttribute('position', new BufferAttribute(new Float32Array(disc), 3));
++    mg.setAttribute('color', new BufferAttribute(new Float32Array(tone), 3));
++    this.moon = new Mesh(mg, new MeshBasicMaterial({ vertexColors: true, fog: false }));
++    this.moon.renderOrder = 0;
++    this.clouds = new Mesh(AIR === 'storm' ? front() : heaps(), cloudMaterial());
++    this.clouds.frustumCulled = false;
++    this.clouds.renderOrder = 0;
++    this.group.add(this.backdrop, this.clouds, this.moon);
++  }
++
++  show(m: Mood): void {
++    const color = this.backdrop.geometry.getAttribute('color') as BufferAttribute;
++    const c = new Color();
++    const other = new Color();
++    this.tints.forEach((t, i) => {
++      rampAt(m.sky, Math.max(0, t.up), c);
++      if (t.city) c.lerp(other.set(m.city), t.k);
++      if (t.star) c.lerp(other.set(0xfff6e4), t.k * m.stars);
++      c.multiplyScalar(this.shades[i]);
++      for (let j = 0; j < 3; j++) color.setXYZ(i * 3 + j, c.r, c.g, c.b);
++    });
++    color.needsUpdate = true;
++    // It rises in the gap between the towers, a little to the right of the board.
++    this.moon.position.set(...at(8.4 + m.moonUp * 0.16, m.moonUp, 500));
++    this.moon.lookAt(0, 2, 8);
++    this.moon.visible = m.moonUp > -2.5;
++    (this.moon.material as MeshBasicMaterial).color.set(m.moon);
++    (this.clouds.material as ShaderMaterial).uniforms.haze.value.set(m.sky[1]);
++  }
++
++  update(dt: number): void {
++    this.time += dt;
++    this.clouds.rotation.y = AIR === 'storm' ? Math.sin(this.time / 300) * 0.02 : Math.sin(this.time / 143) * 0.05;
++  }
++}
++
++function join(list: number[]): BufferGeometry {
++  const g = new BufferGeometry();
++  g.setAttribute('position', new BufferAttribute(new Float32Array(list), 3));
++  return g;
++}
++
++const v = new Vector3();
++/** One heap of a cloud: a rough ball, cut flat below. */
++function heap(out: number[], x: number, y: number, z: number, wide: number, tall: number, floor: number, rng: Rng, detail = 1): void {
++  const ball = new IcosahedronGeometry(1, detail);
++  const p = ball.getAttribute('position');
++  const seen = new Map<string, number>();
++  for (let i = 0; i < p.count; i++) {
++    v.fromBufferAttribute(p, i);
++    const key = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
++    let k = seen.get(key);
++    if (k === undefined) seen.set(key, (k = AIR === 'storm' ? rng.range(0.86, 1.12) : rng.range(0.93, 1.07)));
++    out.push(x + v.x * wide * k, Math.max(floor, y + v.y * tall * k), z + v.z * wide * 0.8 * k);
++  }
++}
++
++function heaps(): BufferGeometry {
++  const rng = new Rng(29);
++  const out: number[] = [];
++  for (const [turn, up, away, wide, count, tall] of CLOUDS[AIR]) {
++    const [mx, my, mz] = at(turn, up, away);
++    const [sx, sz] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
++    for (let i = 0; i < count; i++) {
++      const k = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
++      const size = wide * (0.42 - 0.2 * Math.abs(k)) * rng.range(0.82, 1.2);
++      const off = k * wide + rng.range(-0.06, 0.06) * wide;
++      const depth = rng.range(-0.25, 0.25) * wide;
++      heap(out, mx + sx * off + sz * depth, my + tall * rng.range(0.1, 0.5) * (1 - Math.abs(k)), mz + sz * off - sx * depth, size, tall * (1.05 - 0.55 * Math.abs(k)) * rng.range(0.7, 1.15), my - 2, rng);
++    }
++  }
++  return join(out);
++}
++
++/** The storm that has just gone over: a heavy shelf behind the houses, its sunlit towers above, and torn pieces overhead. */
++function front(): BufferGeometry {
++  const rng = new Rng(17);
++  const out: number[] = [];
++  // Its lower edge hangs a little above the horizon, so light comes in underneath.
++  for (let row = 0; row < 3; row++) {
++    for (let turn = -88; turn <= 88; turn += 7.2) {
++      const away = 480 - row * 48;
++      const up = 5.2 + row * 5.6 + rng.range(-0.8, 0.8) + 1.2 * Math.sin(turn * 0.07 + row * 1.7);
++      const [x, y, z] = at(turn + rng.range(-1.8, 1.8), up, away);
++      const wide = away * rng.range(0.085, 0.125);
++      heap(out, x, y, z, wide, wide * rng.range(0.26, 0.42), y - wide * 0.08, rng);
++    }
++  }
++  // The towers of the front: heaps on heaps, higher in some places than in others.
++  for (let turn = -100; turn <= 100; turn += 9) {
++    const tall = 2 + Math.round(1.6 + 1.6 * Math.sin(turn * 0.085 + 0.7) + rng.range(-0.5, 0.5));
++    for (let k = 0; k < tall; k++) {
++      const [x, y, z] = at(turn + rng.range(-3, 3), 19 + k * 5.4 + rng.range(-1, 1), 400);
++      const wide = 400 * rng.range(0.075, 0.115) * (1 - k * 0.1);
++      heap(out, x, y, z, wide, wide * rng.range(0.6, 0.85), y - wide, rng);
++    }
++  }
++  // Overhead it is already breaking up. Straight above the court hang the pieces that the puddles show on the title.
++  for (const [turn, up, wide] of [[120, 48, 44], [-110, 45, 50], [170, 46, 40], [150, 42, 50], [-150, 45, 50], [60, 44, 40], [-62, 46, 40]]) {
++    const [x, y, z] = at(turn, up, 330);
++    for (let i = 0; i < 5; i++) heap(out, x + rng.range(-1, 1) * wide, y, z + rng.range(-1, 1) * wide, wide * rng.range(0.28, 0.5), wide * 0.24, y - 5, rng);
++  }
++  for (let gx = -4; gx <= 4; gx++) {
++    for (let gz = -2; gz <= 2; gz++) {
++      const x = (gx + (gz & 1) * 0.5 + rng.range(-0.2, 0.2)) * 56;
++      const z = (gz + rng.range(-0.18, 0.18)) * 50;
++      const wide = rng.range(17, 31);
++      for (let i = 0; i < 4; i++) heap(out, x + rng.range(-1, 1) * wide, 300, z + rng.range(-0.55, 0.55) * wide, wide * rng.range(0.4, 0.72), wide * 0.5, 296, rng);
++    }
++  }
++  return join(out);
++}
++
++/** Two tones and a soft step between them: the side toward the sun, and the rest. */
++function cloudMaterial(): ShaderMaterial {
++  return new ShaderMaterial({
++    uniforms: { ...UniformsLib.fog, sunAt: sun.at, lit: sun.lit, shade: sun.shade, crown: sun.crown, belly: sun.belly, haze: { value: new Color() } },
++    side: DoubleSide,
++    vertexShader: /* glsl */ `
++      varying vec3 vPlace;
++      varying float vUp;
++      void main() {
++        vec4 world = modelMatrix * vec4(position, 1.0);
++        vPlace = world.xyz;
++        vUp = normalize(abs(world.xyz)).y;
++        gl_Position = projectionMatrix * viewMatrix * world;
++      }`,
++    fragmentShader: /* glsl */ `
++      uniform vec3 sunAt; uniform vec3 lit; uniform vec3 shade; uniform vec3 haze; uniform vec3 crown; uniform vec3 belly;
++      varying vec3 vPlace;
++      varying float vUp;
++      void main() {
++        vec3 n = normalize(cross(dFdx(vPlace), dFdy(vPlace)));
++        vec3 view = normalize(cameraPosition - vPlace);
++        if (dot(n, view) < 0.0) n = -n;
++        float k = smoothstep(-0.45, 0.8, dot(n, sunAt));
++        // Bellies are darker than flanks.
++        float high = smoothstep(0.26, 0.36, vUp);
++        float top = smoothstep(0.6, 0.8, vUp);
++        vec3 c = mix(mix(mix(shade, belly, high), crown * vec3(0.98, 1.08, 1.2), top) * (0.9 + 0.2 * smoothstep(-1.0, 0.6, n.y)), mix(lit, crown, high), k);
++        c = mix(haze, c, smoothstep(0.015, 0.16, vUp) * 0.75 + 0.25);
++        gl_FragColor = vec4(c, 1.0);
++        #include <colorspace_fragment>
++      }`,
++  });
++}
+diff --git a/src/render/world/homes.ts b/src/render/world/homes.ts
+index e390cc9..e6dcb78 100644
+--- a/src/render/world/homes.ts
++++ b/src/render/world/homes.ts
+@@ -22,6 +22,7 @@ export class HomeLights {
+   private readonly on: boolean[] = [];
+   private readonly television: number;
+   private lit = 0;
++  private busy = BUSY;
+   private wait = PAUSE[0];
+   private time = 0;
+ 
+@@ -40,6 +41,16 @@ export class HomeLights {
+     }
+   }
+ 
++  /** This share of the windows is lit from now on. */
++  settle(share: number): void {
++    this.busy = share;
++    const n = this.on.length;
++    for (let tries = 0; tries < n * 4 && Math.abs(this.lit - share * n) > 1; tries++) {
++      const i = Math.floor(this.rng.next() * n);
++      if (this.on[i] ? this.lit > share * n : this.lit < share * n) this.turn(i);
++    }
++  }
++
+   private turn(i: number): void {
+     if (i === this.television) return;
+     this.on[i] = !this.on[i];
+@@ -55,6 +66,6 @@ export class HomeLights {
+     if (this.wait > 0) return;
+     this.wait = this.rng.range(...PAUSE);
+     const i = Math.floor(this.rng.next() * this.on.length);
+-    if (this.on[i] || this.lit < this.on.length * BUSY) this.turn(i);
++    if (this.on[i] || this.lit < this.on.length * this.busy) this.turn(i);
+   }
+ }
+diff --git a/src/render/world/lamps.ts b/src/render/world/lamps.ts
+index dc33218..d83aa4f 100644
+--- a/src/render/world/lamps.ts
++++ b/src/render/world/lamps.ts
+@@ -1,4 +1,18 @@
+-import { DataTexture, MeshLambertMaterial } from 'three';
++import { Color, DataTexture, MeshLambertMaterial } from 'three';
++import { sun } from '../air.ts';
++import { PALETTE } from '../palette.ts';
++
++/** A floor stays bare concrete until a point pays for its paint. The paint goes on along the front, one roller width under the other. */
++const PAINT_JOB = /* glsl */ `
++#include <color_fragment>
++if (vCoat > 0.5) {
++  float along = clamp((abs(vPlace.x) - 28.5) / 17.0, 0.0, 1.0);
++  along = along * 0.88 + 0.12 * fract(sin(floor(vPlace.y / 0.42) * 12.9898) * 43758.5453);
++  float have = (vPlace.x < 0.0 ? painted.x : painted.y) - 0.001;
++  float grain = fract(sin(floor(vPlace.x / 2.9) * 7.31 + floor((vPlace.y - 1.6) / 2.8) * 3.17) * 971.3);
++  diffuseColor.rgb = mix(bareWall * (0.9 + 0.2 * grain), diffuseColor.rgb, step(vCoat - 1.0 + along, have));
++}
++`;
+ 
+ /** Room for every window and lamp of the yard that can change. */
+ const ROOM = 512;
+@@ -19,22 +33,29 @@ export class Lamps {
+   private readonly dots = new Uint8Array(ROOM * 4);
+   private readonly picture = new DataTexture(this.dots, ROOM, 1);
+   private used = 1;
++  /** Stands for the sky in the puddles. */
++  puddles = 0;
+ 
+   constructor() {
+     this.picture.needsUpdate = true;
+     this.material.onBeforeCompile = (shader) => {
+       shader.uniforms.lamps = { value: this.picture };
++      shader.uniforms.painted = sun.painted;
++      shader.uniforms.bareWall = { value: new Color(PALETTE.concrete) };
+       shader.vertexShader = shader.vertexShader
+-        .replace('#include <common>', '#include <common>\nattribute vec2 lamp;\nuniform sampler2D lamps;\nvarying vec4 vShine;')
++        .replace('#include <common>', '#include <common>\nattribute vec2 lamp;\nattribute float coat;\nvarying float vCoat;\nuniform sampler2D lamps;\nvarying vec4 vShine;\nvarying float vGlass;')
+         .replace(
+           '#include <fog_vertex>',
+           `#include <fog_vertex>
+           vec4 dot4 = texelFetch(lamps, ivec2(int(lamp.x + 0.5), 0), 0);
+-          vShine = vec4(dot4.rgb, dot4.a * ${BRIGHTEST.toFixed(3)} * lamp.y);`,
++          vShine = vec4(dot4.rgb, dot4.a * ${BRIGHTEST.toFixed(3)} * lamp.y);
++          vCoat = coat;
++          vGlass = step(0.8, lamp.y);`,
+         );
+       // After the fog, so light comes through the haze. More than a full share burns toward white.
+       shader.fragmentShader = shader.fragmentShader
+-        .replace('#include <common>', '#include <common>\nvarying vec4 vShine;')
++        .replace('#include <common>', '#include <common>\nvarying vec4 vShine;\nvarying float vGlass;\nvarying float vCoat;\nuniform vec2 painted;\nuniform vec3 bareWall;')
++        .replace('#include <color_fragment>', PAINT_JOB)
+         .replace(
+           '#include <fog_fragment>',
+           `#include <fog_fragment>
+diff --git a/src/render/world/mural.ts b/src/render/world/mural.ts
+index 86dbcc4..0910a2e 100644
+--- a/src/render/world/mural.ts
++++ b/src/render/world/mural.ts
+@@ -1,5 +1,9 @@
+ import type { Faces } from './faces.ts';
+ import { shade } from './faces.ts';
++import { NEW } from '../look.ts';
++
++/** A step away from the corner, so that no stray rays reach into the picture from the edge. */
++const ASIDE = NEW ? 0.8 : 0;
+ 
+ /** Where the sun of the picture stands on the wall, and its size. */
+ const SUN = { up: 10.4, radius: 2 };
+@@ -32,20 +36,21 @@ export function mural(f: Faces, wall: number, half: number, top: number): void {
+     const near = SUN.radius + 0.5;
+     const far = near + (i % 2 ? 1.35 : 2.1);
+     const spread = i % 2 ? 0.05 : 0.085;
+-    const at = (angle: number, r: number): [number, number, number] => [Math.cos(angle) * r, SUN.up + Math.sin(angle) * r, COAT * 2];
++    const at = (angle: number, r: number): [number, number, number] => [ASIDE + Math.cos(angle) * r, SUN.up + Math.sin(angle) * r, COAT * 2];
+     f.quad(at(a - spread, near), at(a - spread * 0.55, far), at(a + spread * 0.55, far), at(a + spread, near), shade(SUN_PAINT, i % 2 ? 0.86 : 0.96));
+   }
+   const corners = 10;
+   for (let i = 0; i < corners; i++) {
+     const [a, b] = [(i / corners) * Math.PI * 2, ((i + 1) / corners) * Math.PI * 2];
+-    const rim = (angle: number): [number, number, number] => [Math.cos(angle) * SUN.radius, SUN.up + Math.sin(angle) * SUN.radius, COAT * 2];
+-    f.tri([0, SUN.up, COAT * 2], rim(a), rim(b), shade(SUN_PAINT, 1 + (i % 3) * 0.05));
++    const rim = (angle: number): [number, number, number] => [ASIDE + Math.cos(angle) * SUN.radius, SUN.up + Math.sin(angle) * SUN.radius, COAT * 2];
++    f.tri([ASIDE, SUN.up, COAT * 2], rim(a), rim(b), shade(SUN_PAINT, 1 + (i % 3) * 0.05));
+   }
+   const skin = COAT * 3;
+-  f.quad([-1.3, 0.6, skin], [1.3, 0.6, skin], [0.72, 3.9, skin], [-0.72, 3.9, skin], shade(SKIN, 0.92));
+-  f.quad([-0.72, 3.9, skin], [0.72, 3.9, skin], [1.24, 5, skin], [-1.24, 4.8, skin], SKIN);
+-  f.quad([-1.24, 4.8, skin], [1.24, 5, skin], [1.2, 6.45, skin], [-1.24, 6.45, skin], shade(SKIN, 1.04));
+-  for (const [root, foot, tip, end, wide] of FINGERS) {
++  f.quad([ASIDE - 1.3, 0.6, skin], [ASIDE + 1.3, 0.6, skin], [ASIDE + 0.72, 3.9, skin], [ASIDE - 0.72, 3.9, skin], shade(SKIN, 0.92));
++  f.quad([ASIDE - 0.72, 3.9, skin], [ASIDE + 0.72, 3.9, skin], [ASIDE + 1.24, 5, skin], [ASIDE - 1.24, 4.8, skin], SKIN);
++  f.quad([ASIDE - 1.24, 4.8, skin], [ASIDE + 1.24, 5, skin], [ASIDE + 1.2, 6.45, skin], [ASIDE - 1.24, 6.45, skin], shade(SKIN, 1.04));
++  for (const [root0, foot, tip0, end, wide] of FINGERS) {
++    const [root, tip] = [root0 + ASIDE, tip0 + ASIDE];
+     f.quad([root - wide / 2, foot, skin * 1.3], [root + wide / 2, foot, skin * 1.3], [tip + wide * 0.36, end, skin * 1.3], [tip - wide * 0.36, end, skin * 1.3], shade(SKIN, 1.08));
+   }
+ }
+diff --git a/src/render/world/old-block.ts b/src/render/world/old-block.ts
+index 5613af6..e39f3df 100644
+--- a/src/render/world/old-block.ts
++++ b/src/render/world/old-block.ts
+@@ -1,7 +1,10 @@
+ import { Color } from 'three';
+-import type { Rng } from '../../sim/rng.ts';
++import { Rng } from '../../sim/rng.ts';
++
++const left0 = (x: number): boolean => x < 0;
+ import type { ExtraSpot } from '../crowd/extras.ts';
+ import { PALETTE } from '../palette.ts';
++import { AIR, NEW, PAINTED } from '../look.ts';
+ import type { Faces, Shine } from './faces.ts';
+ import { shade, shine } from './faces.ts';
+ import { lightPool } from './ground.ts';
+@@ -54,14 +57,21 @@ function oldWindow(f: Faces, rng: Rng, m: number, u: number, w: number, h: numbe
+   f.block(a - 0.18, u - 0.24, 0, b + 0.18, u - 0.14, 0.22, shade(wall, 1.1), near);
+ }
+ 
+-const PANELS = [0x7d8a86, 0x8e8268, 0x7b6a5a, 0x6e7a68, 0xa39783, 0x86624a];
++/** Lamps at doors and in the kiosk that wait for the evening, and how bright they are then. */
++export const DUSK_LAMPS: [number, number][] = [];
++/** Whatever paint was left when each flat did its own piece of wall. */
++export const LEFTOVERS = [0xd8c08e, 0x93b7a4, 0xcf967b, 0x9cb5c8, 0xc8b684, 0xaea6c2, 0xdbb096, 0x85a5ad, 0xe0d6c2, 0xa9b884, 0xb77f66, 0xc9c0ae];
++
++const PANELS = NEW ? [0x8fb0ac, 0xc4ae7c, 0xb98a68, 0x93a777, 0xd2c4a4, 0xb46f52, 0x7f9cb0, 0xcf9f6a] : [0x7d8a86, 0x8e8268, 0x7b6a5a, 0x6e7a68, 0xa39783, 0x86624a];
+ 
+ /** A balcony with a sheet-metal front and whatever does not fit in the flat. Says whether it is open, with room for a washing line. */
+-function balcony(f: Faces, rng: Rng, m: number, floor: number, lamp: number): boolean {
++function balcony(f: Faces, rng: Rng, m: number, floor: number, lamp: number, lit: boolean): boolean {
+   const w = 1.42;
+   const out = 1.05;
+   const panel = shade(PANELS[Math.floor(rng.next() * PANELS.length)], rng.range(0.9, 1.08));
+   f.block(m - w, floor - 0.16, 0, m + w, floor, out, shade(PALETTE.concrete, 0.95));
++  // Painted shade under the floor of the balcony above.
++  if (AIR === 'noon' && lit) f.rect(m - w + 0.55, floor + 1.35, m + w + 0.6, floor + 2.74, 0.17, shade(0x5d6470, 0.9));
+   if (rng.chance(0.35)) {
+     // Closed in with glass.
+     f.block(m - w, floor, 0, m + w, floor + 1.02, out, panel, shine(lamp, 0.08));
+@@ -151,6 +161,7 @@ interface BuiltBlock {
+ 
+ /** A long five-floor block at the side of the yard, older and lower than the two that keep score. */
+ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): BuiltBlock {
++  const paints = new Rng(left0(b.x) ? 71 : 90);
+   const homes: Homes = { lamps: [], bright: [] };
+   const lines: BuiltBlock['lines'] = [];
+   const viewpoints: ExtraSpot[] = [];
+@@ -165,7 +176,8 @@ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): Bu
+     const stairwell = b.stairs.includes(i);
+     for (let k = 0; k < FLOORS; k++) {
+       const floor = BASE + k * FLOOR;
+-      const wall = shade(b.wall, rng.range(0.94, 1.05) * (0.9 + k * 0.03));
++      const own = PAINTED && !stairwell && paints.chance(0.78) ? LEFTOVERS[Math.floor(paints.next() * LEFTOVERS.length)] : b.wall;
++      const wall = shade(own, rng.range(0.94, 1.05) * (0.9 + k * 0.03));
+       if (stairwell) {
+         f.rect(r, floor, r + BAY, floor + FLOOR, 0, wall);
+         continue;
+@@ -176,7 +188,7 @@ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): Bu
+       f.rect(r, floor, r + BAY, floor + FLOOR, 0, wall, shine(lamp, 0.08));
+       const wide = b.balconies.includes(i);
+       oldWindow(f, rng, m, floor + (wide ? 0.3 : 0.9), wide ? 1.9 : 1.5, wide ? 2.1 : 1.55, wall, b.trim, lamp);
+-      if (wide && k > 0 && balcony(f, rng, m, floor, lamp)) {
++      if (wide && k > 0 && balcony(f, rng, m, floor, lamp, left && k < FLOORS - 1)) {
+         const out = (meters: number): number => b.x + (left ? meters : -meters);
+         if (rng.chance(0.6)) lines.push([[out(1.12), floor + 2.3, b.near - m - 1.35], [out(1.12), floor + 2.3, b.near - m + 1.35]]);
+         // A little off the middle, between the box on the rail and the cupboard that some balconies have.
+@@ -188,6 +200,7 @@ export function buildOldBlock(f: Faces, lamps: Lamps, rng: Rng, b: OldBlock): Bu
+   for (const i of b.stairs) {
+     const porch = lamps.add(0xe0a660);
+     lamps.set(porch, 0.85);
++    if (NEW) DUSK_LAMPS.push([porch, 0.85]);
+     stairs(f, (i + 0.5) * BAY, shade(b.wall, 0.95), b.trim, porch);
+   }
+   roof(f, rng, length, b.roof, b.trim);
+diff --git a/src/render/world/small-buildings.ts b/src/render/world/small-buildings.ts
+index 0c5a28e..c3fc90e 100644
+--- a/src/render/world/small-buildings.ts
++++ b/src/render/world/small-buildings.ts
+@@ -6,10 +6,12 @@ import type { Faces } from './faces.ts';
+ import { shade, shine } from './faces.ts';
+ import { lightPool } from './ground.ts';
+ import type { Lamps } from './lamps.ts';
++import { DUSK_LAMPS } from './old-block.ts';
++import { NEW } from '../look.ts';
+ import { facets } from './shapes.ts';
+ 
+ /** Faded paint of the garages, dark and close to each other: they stand behind the hoop from some angles. */
+-const GARAGE_PAINT = [0x6a5a45, 0x5f6b58, 0x7a4c38, 0x5c6468, 0x6b6250, 0x72553c];
++const GARAGE_PAINT = NEW ? [0xb39b72, 0x86a08c, 0xb06f52, 0x7f98a6, 0xa99f7c, 0xb98d62] : [0x6a5a45, 0x5f6b58, 0x7a4c38, 0x5c6468, 0x6b6250, 0x72553c];
+ 
+ export interface GarageRow {
+   /** The left end and the fronts. */
+@@ -103,9 +105,10 @@ export function buildBooth(x: number, z: number): BufferGeometry {
+ export function buildKiosk(f: Faces, lamps: Lamps, x: number, z: number, turn: number): void {
+   const lamp = lamps.add(0xf0bd77);
+   lamps.set(lamp, 0.66);
++  if (NEW) DUSK_LAMPS.push([lamp, 0.66]);
+   const w = 1.5;
+   const d = 2.1;
+-  const body = 0x6d7c74;
++  const body = NEW ? 0x7fa39a : 0x6d7c74;
+   const pane = (r0: number, r1: number, u0: number, u1: number): void => {
+     f.rect(r0, u0, r1, u1, 0.02, 0x3a332c, shine(lamp, 0.82, 1.08));
+   };
+diff --git a/src/render/world/tower.ts b/src/render/world/tower.ts
+index 6eab9c7..62ebf86 100644
+--- a/src/render/world/tower.ts
++++ b/src/render/world/tower.ts
+@@ -3,6 +3,10 @@ import type { Rng } from '../../sim/rng.ts';
+ import { FLOORS } from '../../sim/rules.ts';
+ import { lump, tube } from '../lowpoly.ts';
+ import { PALETTE } from '../palette.ts';
++import { NEW, PAINTED } from '../look.ts';
++
++/** One color for each neighbor's floor, from the ground up. */
++const FLOOR_PAINT = [0x6fbab2, 0xe58f73, 0xe9d58c, 0x8096d2, 0x9fcf95, 0xdd93a4, 0x84c0e2, 0xcf7550, 0xad98d6, 0x8bb75c, 0xe9d58c];
+ import type { Bay } from './facade.ts';
+ import { balconyBay, HEAD, LAYER, REVEAL, SILL, windowBay } from './facade.ts';
+ import type { Faces, Shine } from './faces.ts';
+@@ -13,8 +17,8 @@ import type { Lookout } from './lookouts.ts';
+ 
+ /** The two eleven-floor blocks: yours on the left (-x), the neighbor's on the right (+x). */
+ export const TOWER = {
+-  x: 37,
+-  z: -132,
++  x: NEW ? 42 : 37,
++  z: NEW ? -152 : -132,
+   width: 17,
+   depth: 12,
+   floorHeight: 2.8,
+@@ -29,7 +33,7 @@ const BAYS = [2.7, 3.45, 2.7, 3.45, 2.7];
+ /** Lamps on the roof: one for every floor that the points are worth past the eleventh. */
+ const ROOF_LAMPS = 9;
+ /** Paint of the insulation that some people put around their own flat. */
+-const PATCHES = [0xa5906c, 0x7d8471, 0x9a7a62, 0x808387, 0xb3a68f];
++const PATCHES = NEW ? [0xd9c39a, 0xa3b79a, 0xcf9f82, 0x9fb4c2, 0xe0d5bf, 0xb9a5b4] : [0xa5906c, 0x7d8471, 0x9a7a62, 0x808387, 0xb3a68f];
+ 
+ const half = TOWER.width / 2;
+ const front = TOWER.z + TOWER.depth / 2;
+@@ -176,8 +180,10 @@ function endWall(f: Faces, rng: Rng, team: Team): void {
+     const floor = TOWER.base + k * TOWER.floorHeight;
+     for (let i = 0; i < 4; i++) {
+       const a = -w / 2 + (i * w) / 4;
+-      const patch = rng.chance(0.07) ? PATCHES[Math.floor(rng.next() * PATCHES.length)] : PALETTE.concrete;
++      const patch = PAINTED && k < TOWER.floors - 1 ? FLOOR_PAINT[k] : rng.chance(0.07) ? PATCHES[Math.floor(rng.next() * PATCHES.length)] : PALETTE.concrete;
++      f.coat = PAINTED && k < TOWER.floors - 1 ? k + 1 : 0;
+       f.rect(a, floor, a + w / 4, floor + TOWER.floorHeight, 0, shade(patch, rng.range(0.92, 1.04)));
++      f.coat = 0;
+     }
+     f.rect(-w / 2, floor - 0.06, w / 2, floor + 0.06, LAYER, PALETTE.seam);
+   }
+@@ -204,7 +210,8 @@ export function buildTower(f: Faces, lamps: Lamps, rng: Rng, side: 1 | -1, team:
+     const floor = TOWER.base + k * TOWER.floorHeight;
+     BAYS.forEach((width, i) => {
+       const m = bayMiddle(i);
+-      const own = rng.chance(0.13) ? PATCHES[Math.floor(rng.next() * PATCHES.length)] : PALETTE.concrete;
++      const patched = rng.chance(NEW ? 0.3 : 0.13) ? PATCHES[Math.floor(rng.next() * PATCHES.length)] : PALETTE.concrete;
++      const own = PAINTED ? FLOOR_PAINT[k] : patched;
+       const bay: Bay = {
+         left: m - width / 2,
+         right: m + width / 2,
+@@ -213,7 +220,8 @@ export function buildTower(f: Faces, lamps: Lamps, rng: Rng, side: 1 | -1, team:
+         lamp: windows[k][i],
+         below: k > 0 ? windows[k - 1][i] : NO_LAMP,
+         wall: shade(goal ? team.paint : own, rng.range(0.95, 1.05)),
+-        clad: goal ? shade(team.paint, 0.9) : undefined,
++        clad: goal ? shade(team.paint, 0.9) : PAINTED ? shade(FLOOR_PAINT[k], 0.92) : undefined,
++        coat: PAINTED && !goal ? k + 1 : 0,
+         stand: lookouts.find((at) => at.floor === k + 1 && at.bay === i)?.stand,
+       };
+       if (i % 2) balconyBay(f, rng, bay);
+diff --git a/src/render/world/town.ts b/src/render/world/town.ts
+new file mode 100644
+index 0000000..804155a
+--- /dev/null
++++ b/src/render/world/town.ts
+@@ -0,0 +1,280 @@
++import { BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial, Vector3 } from 'three';
++import { Rng } from '../../sim/rng.ts';
++import type { Mood } from '../air.ts';
++import { sun, underTheSun } from '../air.ts';
++import { AIR, PAINTED } from '../look.ts';
++
++/** The rest of the town. It climbs the hill behind the yard row by row, like the seats around a court. */
++
++const RAD = Math.PI / 180;
++const smooth = (lo: number, hi: number, v: number): number => {
++  const k = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
++  return k * k * (3 - 2 * k);
++};
++
++/** Height of the hill, by direction (degrees, 0 is behind our hoop) and distance. Low in the middle, where the ball flies. */
++function hill(turn: number, away: number): number {
++  const rise = 13 + 25 * smooth(7, 30, Math.abs(turn + 1)) + 6 * Math.sin(turn * 0.11 + 1.3) + 3 * Math.sin(turn * 0.27);
++  return rise * smooth(196, 500, away) - 0.35;
++}
++
++/** Walls: what is left of old plaster, or what everybody had at home. */
++const WALLS = PAINTED
++  ? [0xe9d5a8, 0xdba48c, 0xa9c4d2, 0xc3cfa4, 0xe6dfd0, 0xc9b1cc, 0xdfb98c, 0x9fbfb4]
++  : [0xe4dac6, 0xb98b70, 0xa7b8c0, 0xdcb984, 0xc9cbbd, 0xd6a08a, 0x9db09c, 0xe9dcbf];
++const ENDS = PAINTED ? [0xc56f52, 0x4f8d92, 0xd2a340, 0x6f7fb4, 0x7f9a58] : [0xa8705a, 0x6f8b8c, 0xb99a62, 0x8a8f94];
++const GREENS = AIR === 'storm' ? [0x5d7a3c, 0x6b7f42, 0x50703c, 0x7a8048] : [0x86984f, 0x7c9150, 0x95a05a, 0x72894c];
++const LEAVES = AIR === 'storm' ? [0x3f6334, 0x4a6d38, 0x35572f] : [0x55793f, 0x618548, 0x4b6d3a];
++
++/** What a wall shows: nothing, rows of windows, or the bare end of a house. */
++const PLAIN = 0;
++const FRONT = 1;
++const END = 2;
++
++class Shapes {
++  readonly position: number[] = [];
++  readonly color: number[] = [];
++  /** Meters along the wall, meters up from its foot, a number of its own, and what it shows. */
++  readonly wall: number[] = [];
++  private readonly mixer = new Color();
++
++  tri(a: number[], b: number[], c: number[], color: number, k: number, wall: number[][] = [[0, 0], [0, 0], [0, 0]], own = 0, kind = PLAIN): void {
++    this.mixer.set(color).multiplyScalar(k);
++    [a, b, c].forEach((p, i) => {
++      this.position.push(p[0], p[1], p[2]);
++      this.color.push(this.mixer.r, this.mixer.g, this.mixer.b);
++      this.wall.push(wall[i][0], wall[i][1], own, kind);
++    });
++  }
++
++  quad(a: number[], b: number[], c: number[], d: number[], color: number, k: number, wide = 0, tall = 0, own = 0, kind = PLAIN): void {
++    this.tri(a, b, c, color, k, [[0, 0], [wide, 0], [wide, tall]], own, kind);
++    this.tri(a, c, d, color, k, [[0, 0], [wide, tall], [0, tall]], own, kind);
++  }
++
++  /** A box on the ground: middle, turned by `yaw`, its front toward us. Its foot goes down into the slope. */
++  box(x: number, z: number, foot: number, yaw: number, wide: number, deep: number, tall: number, front: number, side: number, roof: number, own: number, kind = FRONT, low = -9): void {
++    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
++    const at = (r: number, o: number, y: number): number[] => [x + r * c + o * s, foot + y, z - r * s + o * c];
++    const [w, d] = [wide / 2, deep / 2];
++    this.quad(at(-w, d, low), at(w, d, low), at(w, d, 0), at(-w, d, 0), front, 0.8);
++    this.quad(at(-w, d, 0), at(w, d, 0), at(w, d, tall), at(-w, d, tall), front, 1, wide, tall, own, kind);
++    this.quad(at(w, d, low), at(w, -d, low), at(w, -d, tall), at(w, d, tall), side, 1, deep, tall, own, kind === PLAIN ? PLAIN : END);
++    this.quad(at(-w, -d, low), at(-w, d, low), at(-w, d, tall), at(-w, -d, tall), side, 1, deep, tall, own, kind === PLAIN ? PLAIN : END);
++    this.quad(at(-w, d, tall), at(w, d, tall), at(w, -d, tall), at(-w, -d, tall), roof, 1);
++  }
++
++  build(): BufferGeometry {
++    const g = new BufferGeometry();
++    g.setAttribute('position', new BufferAttribute(new Float32Array(this.position), 3));
++    g.setAttribute('color', new BufferAttribute(new Float32Array(this.color), 3));
++    g.setAttribute('wall', new BufferAttribute(new Float32Array(this.wall), 4));
++    return g;
++  }
++}
++
++const place = (turn: number, away: number): [number, number] => [Math.sin(turn * RAD) * away, -Math.cos(turn * RAD) * away];
++
++function ground(s: Shapes, rng: Rng): void {
++  const RINGS = [188, 216, 248, 284, 324, 368, 416, 470, 540];
++  const STEP = 5;
++  const rows = RINGS.map((away, k) => {
++    const row: number[][] = [];
++    for (let turn = -125; turn <= 125; turn += STEP) {
++      const t = turn + (k % 2) * 1.8 + rng.range(-1, 1);
++      const r = away + rng.range(-8, 8);
++      const [x, z] = place(t, r);
++      row.push([x, hill(t, r) + (k === 0 ? -0.6 : rng.range(-0.6, 0.6)), z]);
++    }
++    return row;
++  });
++  const pick = (): number => GREENS[Math.floor(rng.next() * GREENS.length)];
++  for (let k = 0; k + 1 < rows.length; k++) {
++    for (let i = 0; i + 1 < rows[k].length; i++) {
++      s.tri(rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], pick(), rng.range(0.94, 1.05));
++      s.tri(rows[k][i], rows[k + 1][i + 1], rows[k + 1][i], pick(), rng.range(0.94, 1.05));
++    }
++  }
++}
++
++const leaf = new Vector3();
++function tree(s: Shapes, rng: Rng, x: number, z: number, foot: number, size: number, tall: number): void {
++  const p = new IcosahedronGeometry(1, 0).getAttribute('position');
++  const color = LEAVES[Math.floor(rng.next() * LEAVES.length)];
++  const turn = rng.range(0, 3);
++  const corner = (i: number): number[] => {
++    leaf.fromBufferAttribute(p, i);
++    const [c, q] = [Math.cos(turn), Math.sin(turn)];
++    return [x + (leaf.x * c + leaf.z * q) * size, foot + tall * 0.45 + leaf.y * tall * 0.62, z + (leaf.z * c - leaf.x * q) * size];
++  };
++  for (let i = 0; i < p.count; i += 3) s.tri(corner(i), corner(i + 1), corner(i + 2), color, rng.range(0.9, 1.08));
++}
++
++/** Rows of houses, each a little higher up. How far away, how many floors, how long, and the gaps between them. */
++const ROWS: { away: number; floors: number[]; long: [number, number]; gap: [number, number] }[] = [
++  { away: 222, floors: [5, 5, 4], long: [38, 58], gap: [12, 30] },
++  { away: 270, floors: [5, 9, 5], long: [40, 66], gap: [10, 34] },
++  { away: 326, floors: [9, 5, 9], long: [44, 72], gap: [10, 26] },
++  { away: 388, floors: [9, 9, 5, 12], long: [40, 76], gap: [8, 26] },
++  { away: 456, floors: [9, 12, 9, 5], long: [30, 80], gap: [10, 34] },
++];
++
++function houses(s: Shapes, rng: Rng): void {
++  ROWS.forEach((row, k) => {
++    let turn = -118 + rng.range(0, 4);
++    while (turn < 118) {
++      const wide = rng.range(...row.long);
++      const step = (wide + rng.range(...row.gap) * 1.7) / row.away / RAD;
++      const t = turn + step / 2;
++      turn += step;
++      const side = Math.abs(t);
++      // The two towers that keep score stand alone, and so does the hoop.
++      if (k === 0 && side < 24) continue;
++      if (k === 1 && (side < 5 || (side > 9 && side < 22))) continue;
++      if (k === 2 && side > 11.5 && side < 19) continue;
++      const away = row.away + rng.range(-12, 12);
++      const [x, z] = place(t, away);
++      let floors = row.floors[Math.floor(rng.next() * row.floors.length)];
++      // Nothing near the towers is as high as they are.
++      if (side < 24) floors = Math.min(floors, k < 4 ? 5 : 9);
++      const tall = floors * 2.85 + 1.2;
++      const deep = floors > 9 ? 17 : 12.5;
++      const long = floors > 9 ? rng.range(20, 28) : wide;
++      // They look at the yard, more or less. Some show us their narrow end.
++      const yaw = -t * RAD + rng.range(-0.22, 0.22) + (rng.chance(0.16) ? 1.2 : 0);
++      const wall = WALLS[Math.floor(rng.next() * WALLS.length)];
++      const end = rng.chance(PAINTED ? 0.7 : 0.4) ? ENDS[Math.floor(rng.next() * ENDS.length)] : wall;
++      const foot = hill(t, away) + 0.4;
++      const own = rng.range(1, 90);
++      s.box(x, z, foot, yaw, long, deep, tall, wall, end, 0x9b958c, own);
++      // Stairwells stick out above the roof.
++      const n = Math.max(1, Math.round(long / 24));
++      for (let i = 0; i < n; i++) {
++        const r = ((i + 0.5) / n - 0.5) * long;
++        s.box(x + r * Math.cos(yaw), z - r * Math.sin(yaw), foot + tall, yaw, 4.2, 4.6, 2.3, wall, wall, 0x8d877e, own, PLAIN, 0);
++      }
++      for (let i = 0; i < 4; i++) {
++        const [tx, tz] = place(t + rng.range(-0.55, 0.55) * step, away - rng.range(13, 26));
++        const size = rng.range(3.2, 5.6);
++        tree(s, rng, tx, tz, hill(t, away - 18), size, size * rng.range(1.5, 2.2));
++      }
++    }
++  });
++}
++
++/** A boiler house with a striped chimney, and a house that is still being built. */
++function landmarks(s: Shapes): void {
++  const stack = (turn: number, away: number, tall: number, wide: number): void => {
++    const [x, z] = place(turn, away);
++    const foot = hill(turn, away);
++    const N = 7;
++    const PARTS = 7;
++    for (let j = 0; j < PARTS; j++) {
++      const [y0, y1] = [(j / PARTS) * tall, ((j + 1) / PARTS) * tall];
++      const [r0, r1] = [wide * (1 - 0.42 * (j / PARTS)), wide * (1 - 0.42 * ((j + 1) / PARTS))];
++      const color = j >= PARTS - 4 && j % 2 === 0 ? 0xb4543c : j >= PARTS - 4 ? 0xe9e0d0 : 0xb3a796;
++      for (let i = 0; i < N; i++) {
++        const [p, q] = [(i / N) * Math.PI * 2, ((i + 1) / N) * Math.PI * 2];
++        s.quad([x + Math.cos(q) * r0, foot + y0, z + Math.sin(q) * r0], [x + Math.cos(p) * r0, foot + y0, z + Math.sin(p) * r0], [x + Math.cos(p) * r1, foot + y1, z + Math.sin(p) * r1], [x + Math.cos(q) * r1, foot + y1, z + Math.sin(q) * r1], color, 1);
++      }
++    }
++  };
++  stack(-3.6, 300, 37, 1.9);
++  stack(-2.7, 306, 30, 1.6);
++  const [bx, bz] = place(-2.2, 296);
++  s.box(bx, bz, hill(-2.2, 296), 0.1, 26, 12, 8, 0xb39a84, 0xa58c78, 0x8d857a, 3, PLAIN);
++
++  // Bare floors, held up by columns, and the crane that brings the next one.
++  for (const [turn, away, floors] of [[61, 292, 7], [-64, 300, 8], [-21.5, 318, 6]] as const) {
++    const [x, z] = place(turn, away);
++    const foot = hill(turn, away);
++    const yaw = -turn * RAD + 0.12;
++    const [c, q] = [Math.cos(yaw), Math.sin(yaw)];
++    const spot = (r: number, o: number): [number, number] => [x + r * c + o * q, z - r * q + o * c];
++    for (let k = 0; k <= floors; k++) {
++      s.box(...spot(0, 0), foot + k * 3, yaw, 34, 13, 0.45, 0xb8b0a4, 0xb0a89c, 0xc2bbb0, 1, PLAIN, 0);
++      if (k < floors) for (let i = 0; i < 8; i++) s.box(...spot(-15.5 + i * 4.4, 5.6), foot + k * 3 + 0.4, yaw, 0.7, 0.7, 2.7, 0x9d958a, 0x9d958a, 0x9d958a, 1, PLAIN, 0);
++    }
++    s.box(...spot(-15, -2), foot, yaw, 4, 8, floors * 3 + 3.5, 0xaaa195, 0xa39a8e, 0xb5ada2, 1, PLAIN, 0);
++    const mast = floors * 3 + 19;
++    s.box(...spot(22, 0), foot, yaw, 1.3, 1.3, mast, 0xd6a53a, 0xc99a34, 0xd6a53a, 1, PLAIN, 0);
++    s.box(...spot(7, 0), foot + mast - 2.2, yaw, 46, 1, 1.1, 0xd6a53a, 0xc99a34, 0xd6a53a, 1, PLAIN, 0);
++    s.box(...spot(27.5, 0), foot + mast - 4.4, yaw, 4, 1.6, 2.4, 0x8d877e, 0x8d877e, 0x8d877e, 1, PLAIN, 0);
++    s.box(...spot(-9, 0), foot + mast - 12, yaw, 0.3, 0.3, 10, 0x5d5750, 0x5d5750, 0x5d5750, 1, PLAIN, 0);
++  }
++}
++
++const WINDOWS = /* glsl */ `
++#include <color_fragment>
++float lights = 0.0;
++{
++  vec2 cell = vec2(vWall.x / 3.2, vWall.y / 2.85);
++  vec2 wide = max(fwidth(cell), vec2(0.001));
++  if (vWall.w > 0.5) {
++    vec2 in1 = fract(cell);
++    vec2 id = floor(cell);
++    // Every third window is a balcony that somebody closed in.
++    float bay = mod(id.x + floor(vWall.z), 3.0);
++    vec2 lo = bay < 0.5 ? vec2(0.08, 0.46) : vec2(0.24, 0.34);
++    vec2 hi = bay < 0.5 ? vec2(0.92, 0.86) : vec2(0.76, 0.82);
++    if (vWall.w > 1.5) { lo.x = 0.5; hi.x = 0.5; }
++    vec2 part = clamp((min(in1 + 0.5 * wide, hi) - max(in1 - 0.5 * wide, lo)) / wide, 0.0, 1.0);
++    part = mix(part, hi - lo, smoothstep(vec2(0.55), vec2(1.3), wide));
++    float glass = part.x * part.y;
++    float dice = fract(sin(dot(id + vWall.z, vec2(12.9898, 78.233))) * 43758.5453);
++    float near = 1.0 - smoothstep(0.5, 1.3, max(wide.x, wide.y));
++    float on = mix(homes, step(1.0 - homes, dice), near);
++    // A balcony has a rail in its own color.
++    float rail = bay < 0.5 && vWall.w < 1.5 ? near * step(in1.y, 0.44) * step(0.1, in1.y) : 0.0;
++    diffuseColor.rgb *= 1.0 + rail * (0.34 * fract(dice * 7.0) - 0.2);
++    diffuseColor.rgb = mix(diffuseColor.rgb, windowTint, 0.72 * glass);
++    // The joint between two floors.
++    diffuseColor.rgb *= 1.0 - 0.13 * near * (1.0 - smoothstep(0.03, 0.09, in1.y));
++    lights = glass * on;
++  }
++}
++`;
++
++export class Town {
++  readonly group = new Group();
++  private readonly haze = { value: new Color() };
++  private readonly homes = { value: 0 };
++  private readonly tint = { value: new Color(0x59646e) };
++  /** How much of the haze the first row takes, and the last. */
++  private readonly veil = { value: new Vector3(0.16, 0.6, 1) };
++
++  constructor() {
++    const rng = new Rng(404);
++    const s = new Shapes();
++    ground(s, rng);
++    houses(s, rng);
++    landmarks(s);
++    const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'town', fog: false });
++    material.onBeforeCompile = (shader) => {
++      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, windowTint: this.tint, veil: this.veil });
++      shader.vertexShader = shader.vertexShader
++        .replace('#include <common>', '#include <common>\nattribute vec4 wall;\nvarying vec4 vWall;')
++        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;');
++      shader.fragmentShader = shader.fragmentShader
++        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform vec3 windowTint;\nuniform vec3 veil;')
++        .replace('#include <color_fragment>', WINDOWS)
++        .replace('#include <opaque_fragment>', /* glsl */ `
++          #include <opaque_fragment>
++          float away = smoothstep(190.0, 470.0, length(vPlace.xz));
++          gl_FragColor.rgb = mix(gl_FragColor.rgb, townHaze, mix(veil.x, veil.y, away));
++          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.72, 0.42) * veil.z, lights * mix(0.9, 0.6, away));`);
++    };
++    underTheSun(material, 'town');
++    const mesh = new Mesh(s.build(), material);
++    mesh.frustumCulled = false;
++    this.group.add(mesh);
++  }
++
++  show(m: Mood): void {
++    this.haze.value.set(m.sky[0]).lerp(new Color(m.city), 0.45);
++    this.homes.value = m.homes * 1.15;
++    this.tint.value.set(m.sky[5]).multiplyScalar(0.42);
++    this.veil.value.z = 0.75;
++    void sun;
++  }
++}
+diff --git a/src/render/world/world.ts b/src/render/world/world.ts
+index f4ca240..c977580 100644
+--- a/src/render/world/world.ts
++++ b/src/render/world/world.ts
+@@ -1,10 +1,20 @@
+ import type { Vector3 } from 'three';
+-import { Group, Mesh } from 'three';
++import { Group, Mesh, MeshLambertMaterial } from 'three';
+ import type { PersonId } from '../../config.ts';
+ import { Rng } from '../../sim/rng.ts';
+ import type { GameEvent } from '../../sim/types.ts';
+ import type { ExtraSpot } from '../crowd/extras.ts';
+ import { solid } from '../lowpoly.ts';
++import type { Light } from '../air.ts';
++import { progress, sun, underTheSun } from '../air.ts';
++import { AIR, hour, LOOK, NEW, PAINTED } from '../look.ts';
++import { floorsFor } from '../../sim/rules.ts';
++import { Heaven } from './heaven.ts';
++import { Town } from './town.ts';
++import { mirror } from '../mirror.ts';
++
++const DRY_FIXED = typeof location !== 'undefined' && location.search.includes('dry=');
++import { DUSK_LAMPS } from './old-block.ts';
+ import { PALETTE } from '../palette.ts';
+ import type { Shot } from '../stage.ts';
+ import type { GameView } from '../view.ts';
+@@ -24,6 +34,13 @@ import { buildYard } from './yard.ts';
+ 
+ export { TOWER };
+ 
++/** Glass that faces the sun throws it back, each pane a little differently. */
++const FLASHES = /* glsl */ `
++  float pane = floor(vPlace.y / 1.4) * 7.0 + floor((vPlace.x - vPlace.z) / 1.7) * 3.0;
++  float mirror = smoothstep(0.66, 1.0, fract(sin(pane * 91.7) * 4375.5));
++  reflectedLight.directDiffuse += vGlass * sunny * faces * sunLight * (0.03 + 0.2 * mirror);
++`;
++
+ /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
+ export class World {
+   readonly group = new Group();
+@@ -32,6 +49,12 @@ export class World {
+   private readonly lamps = new Lamps();
+   private readonly breeze = new Breeze();
+   private readonly sky = new Sky();
++  private readonly heaven = NEW ? new Heaven() : null;
++  private readonly town = NEW ? new Town() : null;
++  private light: Light | null = null;
++  earth!: Mesh;
++  private gone = 0;
++  private line = 0;
+   private readonly swifts = new Swifts();
+   private readonly neighbors = new Neighbors();
+   private readonly scoreboard: Scoreboard;
+@@ -52,21 +75,71 @@ export class World {
+     this.viewpoints = yard.viewpoints;
+     this.homes = new HomeLights(lamps, yard.homes, new Rng(55));
+     this.cat = new Cat(yard.garages);
+-    const ground = new Mesh(buildGround(), solid);
++    const earth = NEW ? new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'earth' }) : solid;
++    const props = NEW ? new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'props' }) : solid;
++    if (NEW) {
++      underTheSun(earth, 'ground');
++      underTheSun(props, 'far');
++      lamps.material.name = 'lamps';
++      underTheSun(lamps.material, 'far', FLASHES);
++      this.breeze.material.name = 'breeze';
++      underTheSun(this.breeze.material, 'far');
++    }
++    const ground = new Mesh(buildGround(), earth);
+     ground.receiveShadow = true;
++    this.earth = ground;
+     this.group.add(
+       new Mesh(walls.build(), lamps.material),
+-      new Mesh(yard.props, solid),
++      new Mesh(yard.props, props),
+       new Mesh(yard.loose, this.breeze.material),
+       ground,
+       this.cat.group,
+       this.neighbors.group,
+       this.swifts.mesh,
+-      this.sky.backdrop,
+-      this.sky.clouds,
++      ...(this.town ? [this.town.group] : []),
++      ...(this.heaven ? [this.heaven.group] : [this.sky.backdrop, this.sky.clouds]),
+     );
+   }
+ 
++  /** The sky, the homes and the lamps at the doors follow the light. */
++  takeLight(light: Light): void {
++    this.light = light;
++    light.onChange((mood) => {
++      this.heaven!.show(mood);
++      this.town!.show(mood);
++      this.homes.settle(mood.homes);
++      for (const [lamp, bright] of DUSK_LAMPS) this.lamps.set(lamp, bright * Math.min(1, 0.06 + mood.homes * 5));
++      this.lamps.color(this.lamps.puddles, mood.sky[4]);
++    });
++    this.follow(null, 0);
++  }
++
++  /** How far the game has come moves the evening on, and the shadow climbs one floor of the towers for every floor of the leader. */
++  private follow(view: GameView | null, dt: number): void {
++    const { light } = this;
++    if (!light) return;
++    if (view && PAINTED) {
++      const { value } = sun.painted;
++      const goals = this.shot === 'title' ? [0, 0] : view.score.map((s, i) => (view.winner === i ? TOWER.floors : Math.min(TOWER.floors, floorsFor(s, view.rules))));
++      // About a second for a floor.
++      const roll = (from: number, to: number): number => (to > from ? Math.min(to, from + dt * Math.max(1, (to - from) * 0.9)) : Math.max(to, from - dt * 14));
++      value.set(roll(value.x, goals[0]), roll(value.y, goals[1]));
++    }
++    let part = 0;
++    if (view && this.shot !== 'title') {
++      const { target } = view.rules;
++      part = view.winner !== null ? 1 : target === null ? 1 - Math.max(0, (view as unknown as { time: number }).time ? (view.rules.seconds ?? 60) - (view as unknown as { time: number }).time : (view.rules.seconds ?? 60)) / (view.rules.seconds ?? 60) : Math.min(1, Math.max(...view.score) / target);
++    }
++    if (LOOK === 'water' && !DRY_FIXED) mirror.dryness.value += (part * 0.85 - mirror.dryness.value) * (dt === 0 ? 1 : 1 - Math.exp(-dt / 2));
++    part = progress(part);
++    const floors = hour.fixed ? Math.round(part * TOWER.floors) : view ? Math.min(TOWER.floors, floorsFor(Math.max(...view.score), view.rules)) : 0;
++    const goal = AIR === 'evening' ? TOWER.base + floors * TOWER.floorHeight - (floors === 0 ? 9 : 0) : -99;
++    const k = dt === 0 || hour.fixed ? 1 : 1 - Math.exp(-dt / 1.1);
++    this.gone += (part - this.gone) * k;
++    this.line += (goal - this.line) * k;
++    if (LOOK === 'sun' || hour.fixed) light.set(this.gone, this.line, this.line);
++  }
++
+   /** The middle of that neighbor's window, which the title screen labels. */
+   windowOf(person: PersonId, out: Vector3): Vector3 {
+     return windowSpot(LOOKOUTS[person], out);
+@@ -87,6 +160,8 @@ export class World {
+   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
+     this.breeze.update(dt);
+     this.sky.update(dt);
++    this.heaven?.update(dt);
++    this.follow(view, dt);
+     this.swifts.update(dt);
+     this.homes.update(dt);
+     this.cat.update(dt);
+diff --git a/src/render/world/yard.ts b/src/render/world/yard.ts
+index 648b676..cf3c418 100644
+--- a/src/render/world/yard.ts
++++ b/src/render/world/yard.ts
+@@ -3,6 +3,10 @@ import { Rng } from '../../sim/rng.ts';
+ import { merge } from '../lowpoly.ts';
+ import type { ExtraSpot } from '../crowd/extras.ts';
+ import { PALETTE } from '../palette.ts';
++import { NEW, PAINTED, WET } from '../look.ts';
++
++const LEFT_WALL = !NEW ? 0x9a8d7e : WET ? 0xb9ab97 : PAINTED ? 0xcfc6b4 : 0xc9bcab;
++const RIGHT_WALL = !NEW ? 0xa5875f : WET ? 0xe6d2b0 : PAINTED ? 0xe2d2ae : 0xe3cda9;
+ import { hatchback } from './car.ts';
+ import type { Faces } from './faces.ts';
+ import { puddle } from './ground.ts';
+@@ -61,12 +65,13 @@ export interface Yard {
+ export function buildYard(f: Faces, lamps: Lamps): Yard {
+   const rng = new Rng(5);
+   const blocks = [
+-    buildOldBlock(f, lamps, new Rng(8), { x: -28, near: -9, bays: 12, wall: 0x9a8d7e, trim: 0xb9ad98, balconies: [1, 2, 5, 6, 9, 10], stairs: [3, 8], roof: 'flat' }),
+-    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 12, wall: 0xa5875f, trim: 0xc6b598, balconies: [2, 5, 7, 10], stairs: [4, 9], roof: 'pitched', painted: true }),
++    buildOldBlock(f, lamps, new Rng(8), { x: -28, near: -9, bays: 12, wall: LEFT_WALL, trim: 0xb9ad98, balconies: [1, 2, 5, 6, 9, 10], stairs: [3, 8], roof: 'flat' }),
++    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 12, wall: RIGHT_WALL, trim: 0xc6b598, balconies: [2, 5, 7, 10], stairs: [4, 9], roof: 'pitched', painted: true }),
+   ];
+   buildKiosk(f, lamps, 17.4, -19, -0.62);
+   const evening = lamps.add(PALETTE.skyLow);
+   lamps.set(evening, 0.72);
++  lamps.puddles = evening;
+   for (const [x, z, wide, deep] of PUDDLES) puddle(f, evening, rng, x, z, wide, deep);
+ 
+   const carpet = carpetFrame(-15.2, -21, 0.35);
