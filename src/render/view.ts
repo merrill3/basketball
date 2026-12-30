@@ -63,6 +63,11 @@ export interface PlayerView {
   hands: number;
   /** 0..1: 0 the arms are low and out to both sides, 1 they are high. */
   high: number;
+  /** 0..1: how far they have turned the back to the defender, and seconds that they have leaned on them. */
+  post: number;
+  leaned: number;
+  /** Sitting down where nobody stands any more. */
+  sits: boolean;
   shotForm: Form;
   /** Seconds left of holding on to the ring. */
   hang: number;
@@ -172,6 +177,9 @@ const blankPlayer = (id: PlayerId): PlayerView => ({
   bit: false,
   hands: 0,
   high: 0,
+  post: 0,
+  leaned: 0,
+  sits: false,
   shotForm: 'jumper',
   hang: 0,
   shotProgress: 0,
@@ -324,6 +332,9 @@ export class ViewBuffer {
       o.bit = p.bit;
       o.hands = p.hands;
       o.high = p.high;
+      o.post = p.post;
+      o.leaned = p.leaned;
+      o.sits = p.sits;
       o.shotForm = this.lastForm[p.id];
       o.hang = p.hang;
       o.released = o.shotKind !== null && p.shot === null;

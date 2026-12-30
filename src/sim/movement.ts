@@ -1,4 +1,4 @@
-import { BODY, COURT, FLAIR, HANDS_UP, HESITATION, HOOP, JUMP, MOVE, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
+import { BODY, COURT, FLAIR, HANDS_UP, HESITATION, HOOP, JUMP, MOVE, POST, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
 import { USUAL_BODY } from './body.ts';
 import { FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
@@ -103,6 +103,12 @@ export function createPlayer(id: PlayerId): PlayerState {
     high: 0,
     raising: false,
     raisedFor: 0,
+    posting: false,
+    post: 0,
+    leaned: 0,
+    unheld: 0,
+    sits: false,
+    spinBy: 0,
     letGoFor: 0,
   };
 }
@@ -117,6 +123,7 @@ export const speedOf = (p: PlayerState): number => Math.hypot(p.vel.x, p.vel.z);
 export function topSpeed(p: PlayerState, hasBall: boolean): number {
   let speed = p.sprinting ? p.body.sprint : p.body.run;
   if (p.hands > 0 && !hasBall) speed = lerp(speed, p.body.run * HANDS_UP.speed, p.hands);
+  if (hasBall && p.post > 0) speed = lerp(speed, p.body.run * POST.speed, p.post);
   if (hasBall) speed *= p.burst > 0 ? HESITATION.withBall : MOVE.withBallFactor;
   if (p.action === 'stumble') speed = p.body.run * STUMBLE.speedFactor;
   else if (p.action === 'land') speed *= p.actionLength > JUMP.landTime ? JUMP.followSpeed : JUMP.landSpeed;

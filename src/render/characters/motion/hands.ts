@@ -30,8 +30,10 @@ const TWO_HANDS = 0.2;
 const ACROSS = 0.24;
 /** Seconds that a dunker may hang on to the ring. */
 const LONGEST_HANG = 0.3;
+/** Sitting down backwards: the free hand is on the ground between these shares of the time, this far out and behind the feet, in meters. */
+const SIT = { catches: [0.2, 0.62], hand: [0.34, 0.6] };
 /** The hand that only helps leaves the ball at this part of a shot. */
-const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, reverse: 0.5, one: 0.34, two: 9, mill: 0.18, tomahawk: 0.28, behind: 9, around: 0.6 };
+const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, hook: 0.2, reverse: 0.5, one: 0.34, two: 9, mill: 0.18, tomahawk: 0.28, behind: 9, around: 0.6 };
 /** With both hands on it they are this far apart around the ring, in radians from the middle. */
 const TWO_ON_RING = 0.6;
 /** Distance from the palm to the ring in a hooked hand. */
@@ -340,6 +342,11 @@ export class Hands {
       if (turned.distanceTo(shoulder) < 0.74) return 'ring';
     }
     if (me.action === 'steal') return side === m.near ? 'poke' : 'free';
+    if (me.sits) {
+      // The one without the ball looks for the ground.
+      const { actionTime: t, actionLength: length } = me;
+      return !main && t > SIT.catches[0] * length && t < SIT.catches[1] * length ? 'floor' : 'free';
+    }
     if (me.action === 'stumble') {
       const side01 = s * m.velocity.x > 0.15 * Math.abs(m.velocity.z);
       return me.actionLength > 0.42 && side01 && me.actionLength - me.actionTime > 0.24 && me.actionTime > 0.05 ? 'floor' : 'free';
@@ -469,7 +476,9 @@ export class Hands {
       }
 
       case 'floor':
-        goal.set(s * 0.52, 0.02 - m.me.y, 0.02);
+        // Whoever sits down puts it on the ground behind them.
+        if (m.me.sits) goal.set(s * SIT.hand[0], 0.02, SIT.hand[1]);
+        else goal.set(s * 0.52, 0.02 - m.me.y, 0.02);
         hold.from.set(0, 1, 0);
         hold.fingers.set(s * 0.75, 0, -0.65);
         hold.elbow.set(s * 0.35, -0.5, 1);

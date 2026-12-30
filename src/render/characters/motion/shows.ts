@@ -278,13 +278,47 @@ const posts: Show = {
   hops: { from: 1.45, count: 1, rate: 1.7, height: 0.16 },
 };
 
+/** One long bend to the left and one to the right, on a wheel that takes both arms and half the back. */
+const wheel: Show = {
+  length: 2.6,
+  keys: [[0, STANCES.steer]],
+  live: (pose, t) => {
+    const turned = Math.sin(t * 2.6) * 1.25 * smooth(t / 0.3);
+    for (const side of BOTH) {
+      const s = side === 1 ? 1 : -1;
+      pose[armAt(side) + A.out] -= (1 - Math.cos(turned)) * WHEEL;
+      pose[armAt(side) + A.forward] += s * Math.sin(turned) * WHEEL * 0.8;
+      pose[armAt(side) + A.up] += s * Math.sin(turned) * WHEEL * 0.35;
+    }
+    pose[P.chestRoll] -= turned * 0.13;
+    pose[P.chestYaw] += turned * 0.16;
+    pose[P.shiftX] -= turned * 0.05;
+  },
+  turns: true,
+};
+/** Half as wide as it is, in meters. */
+const WHEEL = 0.27;
+
+/** Please mind the doors: they close, and nobody else gets on. */
+const doors: Show = {
+  length: 1.9,
+  keys: [[0, STANCES.doors]],
+  live: (pose, t) => {
+    const shut = smooth((t - 0.35) / 0.45);
+    const bump = Math.sin(Math.max(0, t - 0.8) * 26) * Math.exp(-Math.max(0, t - 0.8) * 9) * 0.03;
+    for (const side of BOTH) pose[armAt(side) + A.out] -= shut * 0.43 + bump;
+    pose[P.nod] += 0.16 * between(t, 0.95, 1.35);
+  },
+  stares: true,
+};
+
 const wide: Show = { length: 3, keys: [[0, STANCES.wide]] };
 const folded: Show = { ...crossed, length: 3.2 };
 const flying: Show = { ...plane, length: 3.2, spin: { from: 0.3, to: 2.7, turns: -1 } };
 
 export const SHOWS = {
   pump, roar, roof, sky, wag, slowWag, wave, plane, flap, bow, point, easy, slap, clap, crossed, small, brush,
-  cheer, dance, ear, louder, wide, folded, flying, held, winded, posts,
+  cheer, dance, ear, louder, wide, folded, flying, held, winded, posts, wheel, doors,
   sigh: { length: 1.35, keys: [[0, STANCES.sigh]] },
   headache: { length: 1.35, keys: [[0, STANCES.headache]] },
 } satisfies Record<string, Show>;

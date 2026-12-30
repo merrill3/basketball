@@ -37,6 +37,13 @@ const CATCH = { most: 0.75 };
 const HELD_UP = { near: 0.8, far: 1.5, lean: 0.22, knees: 0.1 };
 
 /** A stumble at its worst: lean in radians, how far the hips are carried off the feet, and how deep they sink. It is over this many seconds before the end. */
+/**
+ * With the back to somebody: every push goes through the back while the ball goes down. The hips go toward them by this
+ * many meters, the chest by so many radians, and the knees stretch by so many meters, once they have leaned this long.
+ */
+const LEAN = { hips: 0.1, chest: 0.2, knees: 0.06, after: 0.12 };
+/** Sitting down where nobody is any more: down by this share of the time, and back up from this one on. */
+const SIT = { down: 0.3, up: 0.6 };
 const FALL = { lean: 0.8, shift: 0.17, drop: 0.1, over: 0.12 };
 
 /** A guard gets into the deep stance over these last meters to the ball handler: all of it at `deep`, none at `loose`. */
@@ -185,7 +192,14 @@ const AROUND: Track = [
   [0.78, STANCES.soar],
   [0.98, STANCES.slam],
 ];
-const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, one: ONE, two: TWO, mill: MILL, tomahawk: TOMAHAWK, behind: BEHIND, around: AROUND };
+const HOOK: Track = [
+  [0.16, STANCES.hookStep],
+  [0.44, STANCES.hookReach],
+  [0.92, STANCES.hookOver],
+  [1.15, STANCES.hookOver],
+  [1.6, STANCES.drop],
+];
+const FINISHES: Record<Exclude<Form, 'jumper'>, Track> = { lay: LAYUP, roll: ROLL, power: POWER, floater: FLOATER, euro: LAYUP, reverse: REVERSE, hook: HOOK, one: ONE, two: TWO, mill: MILL, tomahawk: TOMAHAWK, behind: BEHIND, around: AROUND };
 /**
  * Holding on to the ring: speed in m/s from which the swing grows, how far the body swings in radians, seconds for once
  * there and back, the legs a moment later and farther, and how long it goes on without holding on.
@@ -351,6 +365,9 @@ export class Posture {
       aim[P.crouch] += LOW_BALL.crouch * low;
       aim[P.hipPitch] += LOW_BALL.bend * low;
       rate = RATE.quick;
+    } else if (me.sits) {
+      this.sitDown(m, hand);
+      rate = RATE.quick;
     } else if (me.action === 'stumble') {
       this.topple(m);
       rate = RATE.quick;
@@ -437,7 +454,7 @@ export class Posture {
       aim.set((me.dribbling ? STANCES.loose : STANCES.secure)[hand]);
       if (me.dribbling) blend(aim, STANCES.dribble[hand], this.alert);
       blend(aim, STANCES.drive[hand], pace);
-      if (me.dribbling) this.protect(m, hand, 1 - rush);
+      if (me.dribbling) this.protect(m, hand, (1 - rush) * (1 - me.post));
       if (me.dribbling && me.action === 'free') this.play(m, hand);
       if (me.action === 'crossover') blend(aim, CROSSES[me.cross][hand], 0.9);
       else if (isMove(me.action)) blend(aim, MOVES[me.action][hand], 0.92);
@@ -481,7 +498,28 @@ export class Posture {
     if (me.winded) blend(aim, STANCES.winded[hand], stand * (1 - guard) * (me.hasBall ? 0 : 1));
 
     this.turnHips(m, pace, hips);
+    if (me.hasBall && me.post > 0) this.backInto(m, hand);
     this.faceTheBall(m);
+  }
+
+  /** The back on somebody, the ball on the far side, and a push with every bounce. */
+  private backInto(m: Moment, hand: Side): void {
+    const { aim } = this;
+    const { me } = m;
+    low.set(STANCES.posted[hand]);
+    const push = Math.sin(Math.PI * me.ballDown) ** 2 * smooth(me.leaned / LEAN.after);
+    low[P.shiftZ] += LEAN.hips * push;
+    low[P.chestPitch] -= LEAN.chest * push;
+    low[P.crouch] -= LEAN.knees * push;
+    blend(aim, low, smooth(me.post));
+  }
+
+  /** The chair is gone: down backwards, a hand on the ground behind, and up again with the ball still going. */
+  private sitDown(m: Moment, hand: Side): void {
+    const { me } = m;
+    const t = me.actionTime / me.actionLength;
+    this.aim.set(STANCES.posted[hand]);
+    blend(this.aim, STANCES.sit[hand], smooth(t / SIT.down) * (1 - smooth((t - SIT.up) / (1 - SIT.up))));
   }
 
   /** Both arms in the way of the ball handler, out wide or up, whatever the game counts. The hands lead, the body follows them. */

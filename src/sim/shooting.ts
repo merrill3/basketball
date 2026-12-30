@@ -1,4 +1,4 @@
-import { CONTEST, COURT, FINISH, FLOATER, HANDS_UP, REVERSE, SHOT, SIM } from '../config.ts';
+import { CONTEST, COURT, FINISH, FLOATER, HANDS_UP, HOOK, REVERSE, SHOT, SIM } from '../config.ts';
 import { solveArc } from './ball.ts';
 import { overTheTop } from './body.ts';
 import { RIM_CENTER } from './court.ts';
@@ -49,8 +49,16 @@ export function contestLevel(shooter: PlayerState, defender: PlayerState): numbe
   return clamp01(near * front * hands * overTheTop(shooter.body, defender.body) * shieldOf(shooter, defender));
 }
 
-/** The ring is between a reverse layup and whoever stayed on the other side of it. */
+/** The ring is between a reverse layup and whoever stayed on the other side of it, and the own shoulder between a hook and whoever it leans on. */
 function shieldOf(shooter: PlayerState, defender: PlayerState): number {
+  if (shooter.shot?.form === 'hook') {
+    // The shoulder is in the way of whoever comes from the hoop, but not of a hand on the side of the ball.
+    const dx = defender.pos.x - shooter.pos.x;
+    const dz = defender.pos.z - shooter.pos.z;
+    const far = Math.max(0.01, Math.hypot(dx, dz) * Math.hypot(shooter.pos.x, shooter.pos.z));
+    const toward = -(dx * shooter.pos.x + dz * shooter.pos.z) / far;
+    return 1 - HOOK.shield * smooth((toward - 0.3) / 0.5);
+  }
   if (shooter.shot?.form !== 'reverse') return 1;
   const beyond = -defender.pos.x * Math.sign(shooter.pos.x);
   return lerp(1, 1 - REVERSE.shield, smooth((beyond + 0.1) / 0.5));
@@ -65,7 +73,7 @@ export function pressureOf(contest: number): Pressure {
 export const perfectWindowOf = (kind: ShotKind, form?: Form): number =>
   kind === 'jumper'
     ? SHOT.perfectWindow
-    : form === 'floater' ? FLOATER.perfectWindow : form === 'reverse' ? REVERSE.perfectWindow : FINISH.perfectWindow;
+    : form === 'floater' ? FLOATER.perfectWindow : form === 'reverse' ? REVERSE.perfectWindow : form === 'hook' ? HOOK.perfectWindow : FINISH.perfectWindow;
 
 export function timingOf(error: number, kind: ShotKind, form?: Form): Timing {
   if (kind === 'dunk' || Math.abs(error) <= perfectWindowOf(kind, form)) return 'perfect';
@@ -100,11 +108,12 @@ export function aimFor(
   const beyond = perfect ? 0 : Math.abs(timingError) - perfectWindowOf(kind, form) + offStep;
   const pressure = contest * (perfect ? perfectNerve : 1);
   const direction = timingError < 0 ? 1 : -1;
-  if (form === 'floater') {
-    const base = FLOATER.baseError + FLOATER.errorPerMeter * distance;
+  if (form === 'floater' || form === 'hook') {
+    const of = form === 'hook' ? HOOK : FLOATER;
+    const base = of.baseError + of.errorPerMeter * distance;
     return {
-      drift: direction * Math.min(0.6, beyond * FLOATER.timingDrift),
-      spread: Math.hypot(base, beyond * 0.7, FLOATER.contestError * pressure),
+      drift: direction * Math.min(0.6, beyond * of.timingDrift),
+      spread: Math.hypot(base, beyond * 0.7, of.contestError * pressure),
     };
   }
   if (kind === 'layup') {
@@ -153,6 +162,7 @@ export function shotVelocity(
   };
   const rise =
     form === 'floater' ? FLOATER.arc + FLOATER.arcPerMeter * distance :
+    form === 'hook' ? HOOK.arc + HOOK.arcPerMeter * distance :
     kind === 'layup' ? FINISH.layupArc : SHOT.arcBase + SHOT.arcPerMeter * Math.min(9, distance);
   return solveArc(from, target, rise);
 }
