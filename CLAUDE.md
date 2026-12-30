@@ -123,7 +123,8 @@ of the game, and nobody notices.
 - The yard gets a full court lying across, as background: the game stays on the half court in its middle, with the
   same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
   the new fence.
-- The yard: the light in the game follows the real time of day on the phone. The court can be chosen in Settings:
+- The yard: a game starts at the real time of day on the phone, and the light moves on about five hours with the
+  score (for now; this may change). The court can be chosen in Settings:
   painted with what was left over (older layers show where it is worn), a new green rubber court, and the other
   courts shown, with no difference in play. Behind the two towers stands a town, and the ground between the court,
   the side buildings and the town is filled, not blank.
