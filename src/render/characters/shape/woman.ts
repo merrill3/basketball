@@ -72,23 +72,26 @@ const shape = ({ cut, seat }: Woman): Hill[] => [
   [0, 0.925, 0.13, -0.006, 0.02, 0.06, 0.06],
 ];
 
+/** A hill that is this much larger every way: half as much again in volume. */
+const FULL = 1.5 ** (1 / 3);
+const fuller = (all: readonly Hill[]): Hill[] => all.map(([x, y, z, rise, wide, high, deep]) => [x, y, z, rise * FULL, wide * FULL, high * FULL, deep]);
 /** In a sports bra: held up and together. Two low hills over each other, round from the side, where a single one comes to a point. */
-const held = (k: number): Hill[] => [
-  [0.06, 1.424, -0.11, 0.0125 * k, 0.066, 0.052, 0.09],
-  [0.06, 1.374, -0.11, 0.0125 * k, 0.066, 0.045, 0.09],
-  [0, 1.394, -0.11, 0.0135 * k, 0.036, 0.05, 0.05],
-];
+const held = (k: number): Hill[] => fuller([
+  [0.062, 1.444, -0.11, 0.0125 * k, 0.062, 0.05, 0.09],
+  [0.064, 1.396, -0.11, 0.0125 * k, 0.062, 0.043, 0.09],
+  [0, 1.416, -0.11, 0.0135 * k, 0.034, 0.048, 0.05],
+]);
 /**
- * Under a shirt: fullest at 71 % of the height and ending at 68 %, as on real women, and as far apart as there. Above that a long, nearly
- * straight slope up to the collarbones, below it short and round.
+ * Under a shirt, and a sports bra under that: fullest at 73 % of the height, a little above the 71 % of women without one, and about as far
+ * apart as on real ones. Above that a long, nearly straight slope up to the collarbones, below it short and round.
  */
-const loose = (k: number): Hill[] => [
-  [0.082, 1.36, -0.1, 0.0115 * k, 0.05, 0.04, 0.08],
-  [0.08, 1.4, -0.1, 0.0105 * k, 0.054, 0.046, 0.08],
-  [0.072, 1.455, -0.1, 0.0045 * k, 0.055, 0.045, 0.08],
+const loose = (k: number): Hill[] => fuller([
+  [0.08, 1.392, -0.1, 0.0115 * k, 0.047, 0.037, 0.08],
+  [0.078, 1.43, -0.1, 0.0105 * k, 0.05, 0.042, 0.08],
+  [0.07, 1.48, -0.1, 0.0045 * k, 0.05, 0.04, 0.08],
   // Cloth is stretched from one to the other.
-  [0, 1.375, -0.1, 0.0125 * k, 0.045, 0.048, 0.06],
-];
+  [0, 1.406, -0.1, 0.0125 * k, 0.042, 0.045, 0.06],
+]);
 
 const arm: readonly Slice[] = [
   { down: -0.034, size: [0.02, 0.024, 0.026, -0.018, 0], slope: 0.004, bones: { girdle: 0.1, upperArm: 0.9 } },
