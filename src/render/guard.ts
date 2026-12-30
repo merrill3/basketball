@@ -1,5 +1,6 @@
 import { BLOCK, CALL, CONTEST, HANDS_UP, JUMP, SHOT } from '../config.ts';
 import { overTheTop } from '../sim/body.ts';
+import { isPractice } from '../sim/rules.ts';
 import { behindOf, coverOf } from '../sim/shooting.ts';
 import { clamp01, lerp } from '../sim/vec.ts';
 import type { GameView } from './view.ts';
@@ -35,6 +36,9 @@ export function guardOf(view: GameView, went = false): { covered: boolean; goesU
   const reaches = then < BLOCK.leapRange && (kind !== 'jumper' || front >= CALL.front);
   return { covered, goesUp: ready && !you.airborne && shoots && reaches };
 }
+
+/** The ring under you says when to jump only while you practice. In a game you read it off the shooter. */
+export const callsYou = (view: GameView, goesUp: boolean): boolean => goesUp && isPractice(view.rules);
 
 /** There is a dribble close enough to reach for, and the dribbler is not expecting it. A ball in both hands or in a shot cannot be stolen. */
 export function canReachFor(view: GameView): boolean {

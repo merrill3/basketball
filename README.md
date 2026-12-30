@@ -194,8 +194,8 @@ their hands are. Their body, their moves and their favorites stay the same, so a
 still Tymko. Nobody gets faster, taller or luckier.
 
 **On defense:** stay between them and the hoop. The ring under you fills when a jump
-from where you are would smother their shot. When they go up it turns white:
-that is the moment to jump. After a dunk of theirs the game
+from where you are would smother their shot. When to jump you read off the shooter.
+Only in practice does the ring turn white when they go up. After a dunk of theirs the game
 says what was missing.
 
 **Guarding help:** near the ball handler your push works from where they are, so you

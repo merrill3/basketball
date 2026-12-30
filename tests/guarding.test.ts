@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { BLOCK, CALL, CONTEST, GUARD_HELP, MOVE } from '../src/config.ts';
 import { Guarding } from '../src/input/guarding.ts';
 import { STEP } from '../src/sim/game.ts';
+import { Ground } from '../src/render/court/ground.ts';
 import { LastJump, canReachFor, guardOf, missingFrom } from '../src/render/guard.ts';
 import type { GameView, PlayerView } from '../src/render/view.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import type { Game } from '../src/sim/game.ts';
+import { STREET_RULES, practiceRules } from '../src/sim/rules.ts';
 import { speedOf } from '../src/sim/movement.ts';
 import type { PlayerInput } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
@@ -359,6 +361,24 @@ describe('what you see on defense', () => {
       expect(Math.max(...white), `${gap} m`).toBeLessThan(0.3);
     }
     shotFrom(BLOCK.leapRange + 0.5, () => expect(signs.goesUp).toBe(false));
+  });
+
+  it('lights the ring for it in practice, and never in a game', () => {
+    for (const rules of [practiceRules('11'), STREET_RULES]) {
+      const ground = new Ground();
+      const { staminaColor } = (ground as unknown as { uniforms: { staminaColor: { value: { getHex(): number } } } }).uniforms;
+      let before = 0;
+      let called = 0;
+      let lit = 0;
+      shotFrom(1.4, (view, seconds) => {
+        ground.update({ ...view, rules }, [], STEP);
+        if (seconds < 0) before = staminaColor.value.getHex();
+        if (signs.goesUp) called++;
+        if (seconds >= 0 && staminaColor.value.getHex() !== before) lit++;
+      });
+      expect(called).toBeGreaterThan(10);
+      expect(lit).toBe(rules === STREET_RULES ? 0 : called);
+    }
   });
 
   it('never calls for a jump from behind a jump shooter, nor one that would come too late', () => {
