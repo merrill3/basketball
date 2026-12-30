@@ -96,6 +96,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   It needs: a fence value (gameplay), stances at the sides and lighter clothes for the crowd (characters), a place
   for the court choice (look). Finds: the left house has a blank end wall; the moon sits close to the red tower; old
   chalk and a chipped backboard look odd on a new rubber court.
+  Its floor for every hour and court: nothing reads worse than in today's game, measured by
+  tools/lab/yard/readable.cjs. Weakest hour against today (words / lines / ring / circle / ball): today 2.2 / 2.6 /
+  1.7 / 3.1 / 39; Leftover Paint 2.1 / 2.1 / 1.8 / 3.4 / 48; new green 2.1 / 2.8 / 1.8 / 3.5 / 48; worn green 2.1 /
+  2.2 / 1.8 / 3.6 / 43; after the rain 1.8 / 1.8 / 1.7 / 2.8 / 38, which fails the floor by day. Not met on the
+  painted court: the worn lines; to bring up when the owner judges piece 5. Fault found and mended in the try:
+  skin away from the lamp went blue-gray at night, Marko's face nearly black. All three halves from the resting
+  sessions are in; open until piece 4: a loose ball that meets somebody at the side is stopped softly.
   Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
   clothes, three stances at the sides): those are asked of their owners when the pick is made.
 - **Finds by the yard session's fresh readers.** Look, mended and combined (42e8d29): the end of a practice now says how
