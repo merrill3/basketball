@@ -1,6 +1,6 @@
 import { BODY, COURT, FLAIR, HANDS_UP, HESITATION, HOOP, JUMP, MOVE, POST, SIM, STAMINA, STUMBLE, TRICKS } from '../config.ts';
 import { USUAL_BODY } from './body.ts';
-import { FENCE } from './court.ts';
+import { FEET_X, FENCE } from './court.ts';
 import type { PlayerId, PlayerInput, PlayerState } from './types.ts';
 import { clamp, clamp01, lerp, radians, smooth, vec, wrapAngle } from './vec.ts';
 
@@ -274,7 +274,7 @@ export function runOut(p: PlayerState, to: { x: number; z: number } | null, dt: 
   const inFrontOf = (room: number, speed: number): number => (speed > 0 ? speed ** 2 / (2 * Math.max(0.05, room)) : 0);
   const most = Math.max(
     MOVE.runOut,
-    inFrontOf(FENCE.x - r - Math.abs(p.pos.x), p.vel.x * Math.sign(p.pos.x)),
+    inFrontOf(FEET_X - r - Math.abs(p.pos.x), p.vel.x * Math.sign(p.pos.x)),
     inFrontOf(FENCE.maxZ - r - p.pos.z, p.vel.z),
     inFrontOf(p.pos.z - FENCE.minZ - r, -p.vel.z),
   );
@@ -367,8 +367,8 @@ function catchAt(p: PlayerState, axis: 'x' | 'z', fence: number, way: 1 | -1): v
 /** Bodies stop at the fence and at the pole. */
 export function stayInYard(p: PlayerState): void {
   const r = p.body.radius;
-  catchAt(p, 'x', FENCE.x - r, 1);
-  catchAt(p, 'x', r - FENCE.x, -1);
+  catchAt(p, 'x', FEET_X - r, 1);
+  catchAt(p, 'x', r - FEET_X, -1);
   catchAt(p, 'z', FENCE.maxZ - r, 1);
   catchAt(p, 'z', FENCE.minZ + r, -1);
   const px = p.pos.x;

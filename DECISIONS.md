@@ -96,7 +96,8 @@ are in [`src/config.ts`](src/config.ts).
   off layups: the scripted player's wins against Zlata on Medium went from 65 to 47% (200 games).
 - A blocked ball looks for a way past both bodies. It went through the blocker's own head in about one block in a hundred.
 - The ring under you is filled where a jump would smother a shot, and goes dark once it is too late for one. In
-  practice it also turns white when they go up and a jump would still reach the ball. In a game nothing lights up at their
+  practice it also turns white when they go up and a jump would still reach the ball, in every try and for good: the owner wants it
+  so, although the circle goes after the fourth try. In a game nothing lights up at their
   shot any more, neither the ring nor the button: the owner found that it gives away too much. The ring says nothing about
   steals, which are over before anybody could react to a light.
 - A jump at a shot counts for more than it did, for the neighbor too. In return Lesia, on
@@ -225,6 +226,8 @@ are in [`src/config.ts`](src/config.ts).
 - Bodies give a little before they stop each other. So does the fence. Someone who
   stands still holds their ground, and running into them costs you your stride for a
   moment. Two who push at each other are stuck until one of them goes around.
+- Feet stop 1.9 m beside the side lines, however far out the fence there stands. That is for the full court lying across: only a loose
+  ball rolls on to a farther fence, and the game stays the same.
 - Running into someone who has the ball in the air does not move them.
 - Nobody can be shoved over a line. With the ball you stop a step in front of a line
   unless you keep running at it, and so do a crossover and the run into a jump shot.

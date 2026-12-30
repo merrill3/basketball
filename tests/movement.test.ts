@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, CROSSOVER, JUMP, MOVE, STAMINA } from '../src/config.ts';
-import { FENCE } from '../src/sim/court.ts';
+import { BALL, CONTROLS, CROSSOVER, JUMP, MOVE, STAMINA } from '../src/config.ts';
+import { FEET_X, FENCE } from '../src/sim/court.ts';
 import { STEP } from '../src/sim/game.ts';
 import type { Game } from '../src/sim/game.ts';
 import { createPlayer, speedOf, turnToward } from '../src/sim/movement.ts';
@@ -205,6 +205,31 @@ describe('movement', () => {
     expect(hardest).toBeLessThan(1);
     expect(me.pos.z).toBeGreaterThan(FENCE.minZ + MOVE.bodyRadius - 1e-9);
     expect(me.pos.z).toBeLessThan(FENCE.minZ + MOVE.bodyRadius + 0.05);
+  });
+
+  it('stops at the sides where it always did, even when the fence there stands farther out, and only a loose ball goes on', () => {
+    const before = FENCE.x;
+    FENCE.x = 15.9;
+    try {
+      for (const side of [1, -1]) {
+        const game = liveGame({ offense: 1, me: [side * 6, 5], foe: [0, 9] });
+        const me = game.players[0];
+        play(game, 1.5, () => ({ moveX: side, sprint: true }));
+        expect(side * me.pos.x).toBeGreaterThan(FEET_X - MOVE.bodyRadius - 0.05);
+        expect(side * me.pos.x).toBeLessThan(FEET_X - MOVE.bodyRadius + 1e-9);
+        // Away from both of them, so that nobody catches it.
+        looseBall(game, [side * 7, 2, 0], [side * 12, 3, 0]);
+        let farthest = 0;
+        play(game, 2, undefined, undefined, () => {
+          if (game.ball.owner === null) farthest = Math.max(farthest, side * game.ball.pos.x);
+          return false;
+        });
+        expect(farthest).toBeGreaterThan(FEET_X + 1);
+        expect(farthest).toBeLessThan(FENCE.x - BALL.radius + 0.1);
+      }
+    } finally {
+      FENCE.x = before;
+    }
   });
 
   it('jumps to the height its take-off speed gives', () => {
