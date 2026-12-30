@@ -23,9 +23,11 @@ export interface Figure {
   /** Lower edge, the dip of the neckline in front, the height under the arm, and how far out the straps sit. */
   bra: { low: number; neck: number; side: number; strap: number };
   /** Upper edge of the waistband, the hem, how loose the legs are at the hip and at the hem, and the thigh in them. */
-  shorts: { waist: number; hem: number; ease: number; flare: number };
+  shorts: { waist: number; hem: number; ease: number; flare: number; /** How much higher the hem is on the outer side. */ rise?: number };
   /** A short pleated skirt over them: its hem, and how far it stands off there. */
   skirt?: { hem: number; flare: number };
+  /** How much higher the shorts are cut between the legs than at the sides of the seat. */
+  crotch?: number;
   /** 0 cut planes, 1 smooth. */
   soft: number;
   /** Fewer and larger planes, as if cut with a wide chisel. */
@@ -163,14 +165,21 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
     const turn = Math.abs(TURNS[column] + Math.PI / TURNS.length);
     return turn > 80 * DEGREE && turn < 103 * DEGREE ? stripe : cloth;
   };
-  const row = (y: number, off: number, over = 0): Corner[] => TURNS.map((turn) => ({ ...body.at(turn, y, off), skin: y < 1 ? [[BONE.hips, 1]] : body.at(turn, y).skin, over }));
+  const row = (y: number, off: number, over = 0): Corner[] => TURNS.map((turn) => {
+    const on = body.at(turn, y, off);
+    const arch = (own.crotch ?? 0) * smooth((0.945 - y) / 0.083) * (1 - smooth((Math.abs(on.x) - 0.008) / 0.06));
+    // The lower seat is muscle that runs into the thigh, and goes along with it.
+    const along = own.crotch ? 0.6 * smooth((0.965 - y) / 0.1) * smooth(Math.abs(on.x) / 0.05) : 0;
+    const seated: Skin = along > 0.01 ? [[BONE.hips, 1 - along], ...skinOf(on.x > 0 ? 1 : 0, { thigh: along })] : [[BONE.hips, 1]];
+    return { ...on, y: y + arch, skin: y < 1 ? seated : on.skin, over };
+  });
   const seat = [
     row(waist - 0.012, -0.002), row(waist, 0.004, OVER.band), row(waist - 0.003, 0.009, OVER.band), row(waist - 0.028, 0.0095, OVER.band), row(waist - 0.031, 0.006),
     // A high waistband has the curve of the hip below it.
     ...(waist > 1.07 ? levels(waist - 0.055, 1.0, -0.027).map((y) => row(y, 0.006)) : []),
     row(0.975, 0.006), row(0.945, 0.007), row(0.915, 0.007), row(0.885, 0.004), row(0.862, -0.012),
   ];
-  sculpt.skin(seat, [dark, stripe, stripe, stripe, ...seat.slice(4).map(() => lined)], { end: true, across: 1, every: 1, soft: 0.6 });
+  sculpt.skin(seat, [dark, stripe, stripe, stripe, ...seat.slice(4).map(() => lined)], { end: true, across: 1, every: 1, soft: own.soft });
 
   if (own.skirt) skirt(sculpt, outfit, own.skirt, waist, body);
   const slices = own.leg;
@@ -182,11 +191,12 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
       const turn = ((column + 0.5) / n) * 360;
       return Math.abs(turn - (side === 1 ? 91 : 269)) < 14 ? stripe : cloth;
     };
-    const at = (y: number, off: number, bones: Skin, over: number): Corner[] => {
-      const [w, f, b, x, z] = thighAt(slices, JOINT.hip.y - y);
+    const at = (level: number, off: number, bones: Skin, over: number): Corner[] => {
       return Array.from({ length: n }, (_, i) => {
         const a = (i / n) * Math.PI * 2;
         const [u, v] = [Math.sin(a), -Math.cos(a)];
+        const y = level + (own.shorts.rise ?? 0) * clamp01((0.955 - level) / (0.955 - hem)) ** 1.5 * smooth((s * u + 0.3) / 1.3);
+        const [w, f, b, x, z] = thighAt(slices, JOINT.hip.y - y);
         // Loose cloth folds, and lies against the leg on the inside.
         const fold = off > 0.006 ? 1 + 0.2 * Math.sin(a * 5 + y * 9 + side) : 1;
         const inside = s * u < 0 ? 1 - 0.55 * Math.abs(u) : 1;
@@ -204,7 +214,7 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
     }
     const own1 = skinOf(side, { thigh: 1 });
     rows.push(at(hem - 0.004, flare, own1, OVER.shorts), at(hem, flare - 0.006, own1, OVER.shorts), at(hem + 0.05, -0.004, own1, 0));
-    sculpt.skin(rows, rows.map((_, i) => (i >= rows.length - 3 ? dark : line)), { across: 1, every: 1, soft: 0.6 });
+    sculpt.skin(rows, rows.map((_, i) => (i >= rows.length - 3 ? dark : line)), { across: 1, every: 1, soft: own.soft });
   }
 }
 

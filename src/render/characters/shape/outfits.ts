@@ -84,7 +84,8 @@ export interface Outfit {
   shortsLong?: number;
   shortsStripe: number;
   socks: [Sock, Sock];
-  shoes: { upper: number; sole: number; accent: number };
+  /** `low` ones end below the ankle. */
+  shoes: { upper: number; sole: number; accent: number; low?: boolean };
 
   headband?: number;
   kneePads?: number;

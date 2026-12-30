@@ -4,6 +4,7 @@ import type { Face } from '../../src/render/characters/shape/face.ts';
 import type { Figure } from '../../src/render/characters/shape/figure.ts';
 import type { Hill, Girth } from '../../src/render/characters/shape/form.ts';
 import type { Slice } from '../../src/render/characters/shape/limbs.ts';
+import { woman } from '../../src/render/characters/shape/woman.ts';
 
 /** Measurements that make the difference between the three. Half widths in meters. */
 interface Build { hips: number; seat: number; waist: number; ribs: number; bust: number; thigh: number; cut: number; /** How much higher than usual the waist sits. */ high?: number; /** Slimmer arms and shoulders than the first drafts, 1 is as they were. */ arms?: number }
@@ -173,6 +174,7 @@ const LINE = [[0, 1.873], [16, 1.871], [32, 1.866], [46, 1.849], [58, 1.822], [6
 
 /** Short socks show the whole calf. */
 const SOCKS: Partial<Outfit>['socks'] = [0, 1].map(() => ({ color: 0xd9ccb2, top: 0.2, stripes: { color: 0xa8321f, count: 1 } })) as Outfit['socks'];
+const LOW_SOCKS = [0, 1].map(() => ({ color: 0xd9ccb2, top: 0.145 })) as Outfit['socks'];
 const PONYTAIL: Outfit['coiffure'] = { line: LINE, side: 0.009, top: 0.019, tail: 1, locks: [
   { width: 0.004, path: [[36, 1.882, 0.006], [50, 1.845, 0.01], [60, 1.8, 0.013], [62, 1.768, 0.01], [58, 1.74, 0.009]] },
   { width: 0.004, path: [[-36, 1.882, 0.006], [-50, 1.845, 0.01], [-60, 1.8, 0.013], [-62, 1.768, 0.01], [-58, 1.74, 0.009]] },
@@ -218,5 +220,10 @@ export const ZLATA: Record<string, Partial<Outfit>> = {
   tennis: { ...HEAD,
     figure: figureOf({ hips: 0.194, seat: 1.04, waist: 0.114, ribs: 0.151, bust: 2.6, thigh: 1.14, cut: 0.6, high: 0.03, arms: 0.92 },
       { bra: { low: 1.045, neck: 1.475, side: 1.455, strap: 0.092 }, shorts: { waist: 1.085, hem: 0.755, ease: 0.003, flare: 0.004 }, skirt: { hem: 0.8, flare: 0.04 }, soft: 0.8 }),
+  },
+  // Body 1 was picked, with a wish: a woman's body from the pelvis up, stronger thighs and seat, longer legs.
+  woman: { ...HEAD, socks: LOW_SOCKS, shoes: { upper: 0x2f3438, sole: 0xd9ccb2, accent: 0xa8321f, low: true },
+    figure: woman({ hips: 0.2, waist: 0.12, ribs: 0.147, seat: 1, bust: 2.2, thigh: 1, calf: 1, cut: 0.7 },
+      { bra: { low: 1.315, neck: 1.468, side: 1.455, strap: 0.094 }, shorts: { waist: 1.1, hem: 0.805, ease: 0.004, flare: 0.006, rise: 0.032 }, soft: 0.8 }),
   },
 };
