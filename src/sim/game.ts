@@ -1846,10 +1846,10 @@ export class Game {
     const { ball } = this;
     const victim = this.players[other(p.id)];
     victim.noGrab = REBOUND.fumbleTime;
-    // How fast the dribbler came at the thief, or ran away from them.
+    // How fast the dribbler came at the thief, or ran away from them, with their back to them.
     const gap = Math.max(0.01, flatDistance(p.pos, victim.pos));
     const comes = (victim.vel.x * (p.pos.x - victim.pos.x) + victim.vel.z * (p.pos.z - victim.pos.z)) / gap;
-    const run = comes > STEAL.fast ? 'fast' : comes < -STEAL.fast ? 'behind' : null;
+    const run = comes > STEAL.fast ? 'fast' : comes < -STEAL.fast && Math.abs(wrapAngle(yawOf(p.pos.x - victim.pos.x, p.pos.z - victim.pos.z) - victim.facing)) > Math.PI / 2 ? 'behind' : null;
     const left = victim.idle > STEAL.idle[0] ? 'idle' : victim.winded ? 'winded' : isHandMove(victim) ? 'move' : run;
     stopPlaying(victim);
     this.events.push({ type: 'steal', player: p.id, left });

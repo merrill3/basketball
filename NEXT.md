@@ -2,9 +2,8 @@
 
 One step at a time, with a version to play after each.
 
-1. **More neighbors**, each with clearly defined strengths, now that height and weight matter. Zlata, who steals, is
-   there. Next: somebody of 1.70 m who dunks anyway. After that perhaps somebody who shoots with the left hand, and a long and
-   slim shot blocker. The title screen has room for seven. Playing as any of them comes later.
+1. **More neighbors**, each with clearly defined strengths, now that height and weight matter. Zlata, who steals, and
+   Marko, who dunks at 1.70 m, are there. Next, perhaps: somebody who shoots with the left hand, and a long and slim shot blocker. The title screen has room for seven. Playing as any of them comes later.
 2. **Sound**, later. Perhaps other kinds of games than one on one.
 
 ## Seen in real games and still open

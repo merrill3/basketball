@@ -1001,7 +1001,8 @@ export class Opponent {
       const x = ball.x + wx * near;
       const z = ball.z + wz * near;
       // Never past them: the way to the hoop stays closed, or a steal that fails is a free basket.
-      const short = Math.max(0, TACTICS.goalSide - (x - foe.x) * ux - (z - foe.z) * uz);
+      const side = Math.hypot(seen.vx, seen.vz) < STEAL.idleSpeed ? TACTICS.aroundStill : TACTICS.goalSide;
+      const short = Math.max(0, side - (x - foe.x) * ux - (z - foe.z) * uz);
       this.goTo(me, x + ux * short, z + uz * short, run.x * 0.5, run.z * 0.5);
     } else {
       const extra = this.overplay * Math.sign(across);

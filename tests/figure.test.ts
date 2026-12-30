@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BALL, BUILDS, COURT, HANDLES, OPPONENT, SPIN } from '../src/config.ts';
 import type { Side } from '../src/render/characters/bones.ts';
-import { BONE, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
+import { BONE, HAIR_BONE, HAIR_BONES, JOINT, LENGTH, Rig, SIDES, limbBone } from '../src/render/characters/bones.ts';
 import { Mover } from '../src/render/characters/motion/mover.ts';
 import type { Style } from '../src/render/characters/motion/style.ts';
 import { STYLES } from '../src/render/characters/motion/style.ts';
@@ -334,7 +334,7 @@ describe.each([
 
   it('play with the ball without losing it: the hand on it, feet apart for it, and no jerks', () => {
     const seen = new Set<string>();
-    for (const look of ['you', 'tymko', 'lesia', 'zlata', 'ostap'] as const) {
+    for (const look of ['you', 'tymko', 'marko', 'lesia', 'zlata', 'ostap'] as const) {
       const handle = look === 'you' ? 'calm' : OPPONENT[look].handle;
       HANDLES[handle].routines.forEach((routine, i) => {
         for (const jog of [0, 0.5]) {
@@ -485,7 +485,7 @@ describe.each([
     expect(nearest).toBeGreaterThan(0.2);
   });
 
-  it.each(['lesia', 'zlata', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
+  it.each(['marko', 'lesia', 'zlata', 'ostap'] as const)('move like one body through a whole game on %s', (level) => {
     const game = new Game({ seed: 3, firstBall: 0, bodies: first === USUAL_BODY ? [BODIES.you, BODIES[level]] : [first, second] });
     const me = new ScriptedPlayer(0, 5);
     const foe = new Opponent(1, level, 6);
@@ -528,5 +528,40 @@ describe.each([
     expect(farthestBall).toBeLessThan(0.32);
     // Runs into each other and landings are the exception.
     expect(jerks / pictures).toBeLessThan(0.01);
+  });
+});
+
+describe('a ponytail', () => {
+  it('swings behind the head, and never through it', () => {
+    const game = new Game({ seed: 1, firstBall: 1, bodies: [BODIES.you, BODIES.zlata] });
+    const players = [new ScriptedPlayer(0, 8), new Opponent(1, 'zlata', 18)] as const;
+    const views = new ViewBuffer(game);
+    const hair = hairJoints(OUTFITS.zlata);
+    const rig = new Rig(hair);
+    const mover = new Mover(rig, hair, STYLES.zlata);
+    let nearest = 9;
+    let ahead = 0;
+    const p = new Vector3();
+    while (game.phase !== 'over' && game.time < 60) {
+      const events: GameEvent[] = [];
+      for (let k = 0; k < 2; k++) {
+        game.step([players[0].update(game), players[1].update(game)]);
+        views.capture(game);
+        events.push(...game.events);
+      }
+      const view = views.sample(1);
+      mover.update(view.players[1], view.players[0], view, events, 1 / FPS);
+      const { bones } = rig.skeleton;
+      for (let i = 1; i < HAIR_BONES; i++) {
+        p.setFromMatrixPosition(bones[HAIR_BONE + i].matrixWorld).sub(new Vector3().setFromMatrixPosition(bones[BONE.head].matrixWorld));
+        const { elements: e } = bones[BONE.head].matrixWorld;
+        const [x, y, z] = [0, 4, 8].map((c) => (p.x * e[c] + p.y * e[c + 1] + p.z * e[c + 2]) / Math.hypot(e[c], e[c + 1], e[c + 2]));
+        // From the middle of the skull. Its back is 0.11 m away, the hair on it a finger thicker, and lower down the neck begins.
+        if (y > 1.75 - JOINT.head.y) nearest = Math.min(nearest, Math.hypot(x, y - (1.83 - JOINT.head.y), z + JOINT.head.z));
+        ahead = Math.max(ahead, -(z + JOINT.head.z));
+      }
+    }
+    expect(nearest).toBeGreaterThan(0.1);
+    expect(ahead).toBeLessThan(0.05);
   });
 });

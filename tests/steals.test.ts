@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonId } from '../src/config.ts';
-import { STEAL } from '../src/config.ts';
+import { OWN_LEVEL, STEAL } from '../src/config.ts';
+import { tuningOf } from '../src/levels.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import { canReachFor } from '../src/render/guard.ts';
 import { holdsOn, looseFrom } from '../src/sim/flair.ts';
@@ -75,7 +76,7 @@ describe('a hand on the dribble', () => {
   });
 
   it('says what made the ball easy to take: running at the thief is one thing, being caught from behind another', () => {
-    /** The dribbler runs with this speed toward the hoop, and the thief stands on that side of them or on the other. */
+    /** The dribbler, who looks at the hoop, runs with this speed toward it, and the thief stands on that side of them or on the other. */
     const reason = (speed: number, side: 1 | -1): unknown => {
       for (let seed = 1; seed <= 40; seed++) {
         const game = dribbles(0, 0.3, seed);
@@ -97,6 +98,8 @@ describe('a hand on the dribble', () => {
     };
     expect(reason(4, 1)).toBe('fast');
     expect(reason(4, -1)).toBe('behind');
+    // Backing off with the thief in front is neither.
+    expect(reason(-4, 1)).toBeNull();
     expect(reason(0.5, 1)).toBeNull();
   });
 
@@ -180,12 +183,15 @@ describe('a reach that fails', () => {
 
 describe('an opponent who sees a chance', () => {
   /** Share of plays in which the ball is gone within five seconds. */
-  const gone = (level: PersonId, moves: boolean): { share: number; left: number } => {
+  const gone = (person: PersonId, moves: boolean, level = OWN_LEVEL[person]): { share: number; left: number } => {
     let lost = 0;
     let left = 0;
-    for (let seed = 1; seed <= 60; seed++) {
-      const game = liveGame({ seed, me: [0, 7.9], foe: [0, 6.4], who: ['you', level] });
-      const foe = new Opponent(1, level, seed);
+    for (let seed = 1; seed <= 90; seed++) {
+      // At the top, on both wings and close in: the way around the dribbler is another one everywhere.
+      const [x, z] = [[0, 7.9], [5.5, 5], [-5.5, 5], [1, 5]][seed % 4];
+      const near = 1 - 1.5 / Math.hypot(x, z);
+      const game = liveGame({ seed, me: [x, z], foe: [x * near, z * near], who: ['you', person] });
+      const foe = new Opponent(1, tuningOf(person, level), seed);
       const seen = play(
         game,
         5,
@@ -197,7 +203,7 @@ describe('an opponent who sees a chance', () => {
       if (steal) lost++;
       if (steal?.left === 'idle') left++;
     }
-    return { share: lost / 60, left };
+    return { share: lost / 90, left };
   };
 
   it('steps up and takes the ball from somebody who only stands there with it', () => {
@@ -209,5 +215,13 @@ describe('an opponent who sees a chance', () => {
     }
     // Tymko sees it, too, but seldom.
     expect(gone('tymko', false).share).toBeGreaterThan(0.08);
+  });
+
+  it('does not get worse at that on a higher level', () => {
+    for (const person of ['lesia', 'zlata'] as const) {
+      const [easy, hard] = [gone(person, false, 'easy').share, gone(person, false, 'hard').share];
+      expect(hard, person).toBeGreaterThan(easy - 0.12);
+    }
+    expect(gone('zlata', false, 'hard').share).toBeGreaterThan(0.45);
   });
 });

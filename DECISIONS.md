@@ -105,7 +105,9 @@ are in [`src/config.ts`](src/config.ts).
 - Between moves the opponents back off instead of dribbling right in front of your hands.
 - The opponents see these chances, too. When the ball is open and near they step up on the side where it is, leave
   the straight line to the hoop for it, and take it: a little less than one steal a game from somebody who keeps moving, two from somebody who
-  often stops to think. Whoever only stands there in front of Lesia or Ostap loses it within five seconds in two of five cases.
+  often stops to think. Whoever only stands there in front of Lesia or Ostap loses it within five seconds in more than two of five cases.
+  Around somebody who stands still they dare to go farther. Without that, a better defender stood so close that the ball was out of
+  reach behind the dribbler, and standing around was safest on Hard.
   They never go past you for it, and not while you are on your way in: a steal that fails must not leave the hoop open.
 - How well somebody minds the ball decides whether they hold on to it, not how close the defender stands. Before, a reach right after
   the check met a ball that nobody was minding yet, and pressing in the rhythm of the button still paid.
@@ -122,8 +124,8 @@ are in [`src/config.ts`](src/config.ts).
 - The opponent slowly learns what you keep doing. It comes closer to a shooter,
   stays looser on a driver, and is harder to fool with a second crossover. It jumps at
   a shot a moment after it sees it, as people do.
-- Opponents jump at shots they can reach on purpose: one to two blocks a game on
-  hard and medium, about one on easy, depending on how much you shoot from outside. What beats a
+- Opponents jump at shots they can reach on purpose. How many blocks that makes depends on who it is: Ostap about two a game
+  on Hard, more than one on Medium and one every other game on Easy, everybody else fewer. What beats a
   shot blocker is a fake, so there is one: a tap on Shoot that ends before the take-off. A press
   that short used to be a hopeless shot.
 - Whoever goes up at a fake is committed: that jump cannot block the shot after it and bothers it less.
@@ -233,31 +235,34 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Everybody is tuned on one level of their own: Tymko on Easy, Lesia and Zlata on Medium, Ostap on Hard. The other two
+- Everybody is tuned on one level of their own: Tymko on Easy, Marko, Lesia and Zlata on Medium, Ostap on Hard. The other two
   levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
   by the same factor on another one: Lesia shoots better than others on every level, Ostap worse.
 - What somebody is known for has to be true on every level. At first Tymko blocked more shots than Ostap on Easy and Medium,
   because a slower eye costs a blocker most. Now Ostap keeps most of their eye for a shot on every level, and Tymko makes up
-  their mind later. `tests/levels.test.ts` checks that Ostap blocks the most and Zlata steals the most.
+  their mind later. `tests/support/season.ts` checks on every level that Ostap blocks the most and Zlata steals the most.
 - The body, the moves and the favorites do not change. I tried a fitter body on Hard as well: it moved the win rate by no
   more than a few points, so the simpler and more honest rule stayed.
 - So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
 - Nobody sees anything sooner than 0.17 s, about as fast as people do.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
-  reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so standing
-  around with the ball costs you it about half the time within five seconds.
+  reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
+  who only stands there with the ball loses it within five seconds six times out of ten, on every level.
+- Marko is 1.70 m and dunks. With their arms that takes a jump of about 1.3 m off a run and 0.9 m from a stand. That is the edge of what the best small
+  dunkers do, so `spring` in `BUILDS` goes above 1 for them alone. The rest pays for it: short reach, not much endurance, and an
+  eagerness to jump that a fake punishes.
 - The title has room for seven neighbors: buttons like those in a lift, ordered by floor, and one card for the one
   you picked, on a line to their window. Your own size stands on the card, to compare.
 
 ## How they look
 
-- All four players are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
+- You and the neighbors are sculpted finer than the crowd (`fine` in `outfits.ts`), with rounded
   muscles, folds in the cloth, a nose, lips and eyelids, single fingers and laces.
 - Proportions are those of real people, 1.92 m tall before each one is brought to their own height. `tests/fine-figure.test.ts` measures neck,
   shoulders, arms, knees and calves in centimeters and compares them with what people have.
-- Everyone has a build of their own: Tymko is a thin teenager, Lesia an athlete with narrower
+- Everyone has a build of their own: Tymko is a thin teenager, Marko short and springy, Lesia an athlete with narrower
   shoulders and softer features, Ostap broad and heavy. Height and thickness come from the same
   meters and kilograms that the rules use, so what you see is what you play against.
 - The finer figure runs through the same rings as the simple one. Joints, reach, grip on the ball and

@@ -23,7 +23,7 @@ import {
   shootWith,
 } from './support/court.ts';
 
-const NEIGHBORS: PersonId[] = ['tymko', 'lesia', 'zlata', 'ostap'];
+const NEIGHBORS: PersonId[] = ['tymko', 'marko', 'lesia', 'zlata', 'ostap'];
 
 /** Inside the outline of the backboard, seen from the front. */
 const atBoard = (p: Vec3): boolean =>
@@ -97,12 +97,14 @@ describe('crossover', () => {
     return trips;
   };
 
-  it('fools Tymko most, and now and then even the other two', () => {
-    const [tymko, ...others] = NEIGHBORS.map((level) => fooled(level));
-    for (const n of others) {
-      expect(tymko).toBeGreaterThan(n + 15);
-      expect(n).toBeGreaterThan(8);
-      expect(n).toBeLessThan(45);
+  it('fools Tymko and Marko most, and now and then even the others', () => {
+    for (const eager of ['tymko', 'marko'] as const) {
+      for (const calm of ['lesia', 'zlata', 'ostap'] as const) {
+        const n = fooled(calm);
+        expect(fooled(eager), `${eager} and ${calm}`).toBeGreaterThan(n + 15);
+        expect(n, calm).toBeGreaterThan(8);
+        expect(n, calm).toBeLessThan(45);
+      }
     }
   });
 

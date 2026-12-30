@@ -39,7 +39,7 @@ export interface Outfit {
 
   skin: number;
   hair: number;
-  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'shaved';
+  hairstyle: 'crop' | 'mop' | 'braid' | 'tail' | 'flat' | 'shaved';
 
   shirt: number;
   shirtDark: number;
@@ -161,6 +161,36 @@ export const OUTFITS: Record<Look, Outfit> = {
       { color: PALETTE.slate, top: 0.4 },
     ],
     shoes: { upper: 0x3b3431, sole: 0xd9ccb2, accent: 0xd9ccb2 },
+  },
+
+  // Marko: small and all legs, in tights, with the hair standing up as high as it goes.
+  marko: {
+    fine: true,
+    limbs: 1.06,
+    trunk: 1,
+    belly: 0.96,
+    neck: 1.02,
+    muscle: 1.15,
+    jaw: 0.96,
+    eyes: 1.05,
+    brows: 1.1,
+    lips: 1.3,
+    nose: 1.12,
+    skin: 0x7a5036,
+    hair: 0x1c1614,
+    hairstyle: 'flat',
+    shirt: PALETTE.foe,
+    shirtDark: PALETTE.foeDark,
+    trim: CHALK,
+    cut: 'jersey',
+    sleeves: [null, null],
+    shorts: PALETTE.foeDark,
+    shortsStripe: CHALK,
+    socks: [
+      { color: 0x2a2526, top: 0.62 },
+      { color: 0x2a2526, top: 0.62 },
+    ],
+    shoes: { upper: CHALK, sole: 0x2a2526, accent: PALETTE.foe },
   },
 
   // Lesia: ready for anything, down to the knee pads.

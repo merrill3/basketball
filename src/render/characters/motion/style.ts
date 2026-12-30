@@ -61,6 +61,13 @@ export const STYLES: Record<Look, Style> = {
     pleased: [SHOWS.wave], thrilled: [SHOWS.plane, SHOWS.bow, SHOWS.flap], stuffed: [SHOWS.flap], beaten: SHOWS.headache,
     won: [SHOWS.flying, SHOWS.dance, SHOWS.bow, SHOWS.dance, SHOWS.cheer],
   },
+  /** Marko, on springs: up on the toes, a hop in every step, and the biggest show for the smallest man. */
+  marko: {
+    hold: 0.4, kick: 0.12, low: -0.01, slouch: 0.02, wide: 0.01, bulk: 0.03,
+    bob: 1.6, roll: 1.2, twist: 1.1, swing: 1.25, quick: 1.15, loose: 1.15, sink: 0.6, sells: 1.3, look: 15, rest: 1.6,
+    pleased: [SHOWS.pump], thrilled: [SHOWS.roof, SHOWS.plane, SHOWS.small], stuffed: [SHOWS.wag], beaten: SHOWS.headache,
+    won: [SHOWS.cheer, SHOWS.roof, SHOWS.flying, SHOWS.ear],
+  },
   /** Lesia, low and quick: nothing swings that does not have to, and nothing hangs around longer than it must. */
   lesia: {
     hold: 0.16, kick: 0.05, low: 0.035, slouch: 0.05, wide: 0.02, bulk: 0,

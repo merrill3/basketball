@@ -188,7 +188,7 @@ describe('celebrations', () => {
   it('turn the short way and never snap, in whole endings of games', () => {
     const bad: string[] = [];
     let turns = 0;
-    for (const level of ['tymko', 'lesia', 'zlata', 'ostap'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
+    for (const level of ['tymko', 'marko', 'lesia', 'zlata', 'ostap'] as const) for (let seed = 1; seed <= SEEDS; seed++) turns += ending(level, seed, bad);
     expect(turns).toBeGreaterThan(SEEDS);
     expect(bad).toEqual([]);
   });
@@ -241,7 +241,8 @@ function ending(level: PersonId, seed: number, bad: string[]): number {
         if (step(i) > 0.06 && step(i) > 2.5 * Math.max(step(i - 1), step(i + 1))) note(i, `${part} jumps ${step(i).toFixed(3)} m`);
       });
     }
-    // First to the yard, and later back to where the player looks: neither is ever more than half a turn, and a little for the player's own turning.
+    // First to the yard, and later back to where the player looks: neither is ever more than half a turn and a little,
+    // unless the player walks around in a bow meanwhile: then it may follow, but not go farther than that.
     let from = -1;
     for (let i = 1; i < path.length; i++) {
       const away = Math.abs(wrapAngle(path[i].yaw - path[i].own)) > 0.03;
@@ -250,11 +251,15 @@ function ending(level: PersonId, seed: number, bad: string[]): number {
       turns++;
       let there = 0;
       let most = 0;
+      let walked = 0;
+      let bow = 0;
       for (let j = from + 1; j <= i; j++) {
         there += wrapAngle(path[j].yaw - path[j - 1].yaw);
         most = Math.max(most, Math.abs(there));
+        walked += wrapAngle(path[j].own - path[j - 1].own);
+        bow = Math.max(bow, Math.abs(walked));
       }
-      if (most > Math.PI * 1.25) note(i, `turned ${((there * 180) / Math.PI).toFixed(0)} degrees in ${((i - from) / FPS).toFixed(1)} s`);
+      if (most > Math.max(Math.PI * 1.25, bow)) note(i, `turned ${((there * 180) / Math.PI).toFixed(0)} degrees in ${((i - from) / FPS).toFixed(1)} s`);
       from = away && !path[i].what.includes(' live ') ? i - 1 : -1;
     }
   }

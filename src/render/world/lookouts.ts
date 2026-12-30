@@ -20,6 +20,7 @@ const at = (person: PersonId, bay: number, stand: number): Lookout => ({ floor: 
  */
 export const LOOKOUTS: Record<PersonId, Lookout> = {
   tymko: at('tymko', 2, -0.25),
+  marko: at('marko', 2, 0.1),
   lesia: at('lesia', 0, -0.25),
   zlata: at('zlata', 4, -0.1),
   ostap: at('ostap', 2, 0.12),

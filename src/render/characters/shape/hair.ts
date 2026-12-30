@@ -43,6 +43,9 @@ export function hair(sculpt: Sculpt, outfit: Outfit): void {
       cap(sculpt, outfit.hair, [1.88, 1.872, 1.846, 1.806, 1.788, 1.758, 1.75], 0.014, 0.004);
       tail(sculpt, outfit);
       break;
+    case 'flat':
+      flat(sculpt, outfit.hair);
+      break;
     case 'mop':
       mop(sculpt, outfit.hair);
       break;
@@ -75,6 +78,23 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
   }
   const rows = [row(0, 0.001), row(0.04, thick * 0.8), row(0.4, thick), row(0.78, thick), row(0.97, thick * 0.6)];
   sculpt.skin(rows, [paint, paint, paint, paint, paint], { end: true, relief: clumps, soft: 0.6 });
+}
+
+/** Short at the sides, and level on top a good hand's width above the skull. */
+function flat(sculpt: Sculpt, paint: number): void {
+  const line = [1.876, 1.874, 1.86, 1.79, 1.79, 1.75, 1.74];
+  const edge = AROUND.map((_, i) => line[Math.min(i, 12 - i)]);
+  const top = CROWN + 0.052;
+  const side = (t: number, off: number): Corner[] => edge.map((y, i) => onHead(i, y + (CROWN - 0.05 - y) * t, off));
+  /** From the widest place of the head straight up, a little wider at the top. */
+  const box = (y: number, wide: number): Corner[] => edge.map((from, i) => ({ ...onHead(i, Math.max(from, CROWN - 0.07), 0.013 * wide), y }));
+  const lid = (share: number): Corner[] => {
+    const rim = box(top, 1);
+    const middle = rim.reduce((sum, c) => ({ x: sum.x + c.x / rim.length, z: sum.z + c.z / rim.length }), { x: 0, z: 0 });
+    return rim.map((c) => ({ ...c, x: middle.x + (c.x - middle.x) * share, z: middle.z + (c.z - middle.z) * share, y: top + 0.004 * (1 - share) }));
+  };
+  const rows = [side(0, 0.001), side(0.05, 0.007), side(0.55, 0.01), side(1, 0.013), box(top - 0.045, 1), box(top - 0.008, 1.1), lid(0.9), lid(0.5)];
+  sculpt.skin(rows, rows.map(() => paint), { end: true, every: 0.014, relief: (at) => curls(at) * 0.35, soft: 0.4 });
 }
 
 /** Sits level above the ears and a little lower at the back. */

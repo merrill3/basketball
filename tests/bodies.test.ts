@@ -48,7 +48,8 @@ describe('a body', () => {
       expect(b.mass / b.height ** 2, `${who}: weight for the height`).toBeGreaterThan(18.5);
       expect(b.mass / b.height ** 2, `${who}: weight for the height`).toBeLessThan(31);
       expect(rises(b), `${who}: jump`).toBeGreaterThan(0.3);
-      expect(rises(b), `${who}: jump`).toBeLessThan(0.8);
+      // The best get about a meter up from a stand.
+      expect(rises(b), `${who}: jump`).toBeLessThan(0.95);
       // Fingertips are a hand's length above the palm that is measured here.
       expect(b.reach / b.height, `${who}: reach`).toBeGreaterThan(1.2);
       expect(b.reach / b.height, `${who}: reach`).toBeLessThan(1.36);

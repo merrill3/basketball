@@ -16,11 +16,14 @@ const BILLOW = { rise: 0.045, widen: 0.1 };
 const BRAID_STEP = 1 / 120;
 /** A braid is heavy: it falls a little faster than it should, and does not float. */
 const GRAVITY = 14;
-/** How fast its swing dies out, and how much the air holds it back, in 1/seconds. */
-const STIFF = 4.5;
-const DRAG = 0.4;
-/** No part of it rises above this slope, however hard the head stops. 0 is level, -1 straight down. */
-const HIGHEST = -0.2;
+/**
+ * How fast the swing dies out, and how much the air holds it back, in 1/seconds. No part rises above the slope `highest`, however
+ * hard the head stops: 0 is level, -1 straight down. A ponytail is short and light, so it would whip about without more of all that.
+ */
+const BRAID = { stiff: 4.5, drag: 0.4, highest: -0.2 };
+const TAIL = { stiff: 11, drag: 7, highest: -0.5 };
+/** Tied above this height, the hair hangs down over the skull: a ball around this spot of the resting figure, with half the thickness of the hair. */
+const SKULL = { above: 1.85, y: 1.835, z: 0.0, radius: 0.142 };
 /** The braid lies this far behind the spine: on the back, and closer in at the neck. On somebody bent over deeper than this the back is round, and the braid may slide off it. */
 const BACK = { depth: 0.148, neck: 0.085, from: 0.24, to: 0.38, half: 0.1, round: 16, bent: 0.75 };
 
@@ -31,6 +34,8 @@ const z = new Vector3();
 const at = new Vector3();
 const across = new Vector3();
 const spine = new Vector3();
+const skull = new Vector3();
+const nape = new Vector3();
 
 /** Shorts, shirt and hair: everything that comes along a moment later than the body. */
 export class Cloth {
@@ -45,6 +50,7 @@ export class Cloth {
   private readonly before = Array.from({ length: HAIR_BONES + 1 }, () => new Vector3());
   private readonly lengths: number[];
   private readonly root: Readonly<Vector3>;
+  private readonly high: boolean;
   /** Direction of the spine in the world. */
   private readonly along = new Vector3();
   /** Length of the braid's last step of time: `now` and `before` are this far apart. */
@@ -55,6 +61,7 @@ export class Cloth {
     this.rig = rig;
     this.braided = hair.length > 1;
     this.root = hair[0];
+    this.high = this.root.y > SKULL.above;
     this.lengths = hair.slice(1).map((p, i) => p.distanceTo(hair[i]));
     this.lengths.push(0.09);
   }
@@ -140,16 +147,20 @@ export class Cloth {
     const along = this.along.set(chest.y.x * cos + chest.y.z * sin, chest.y.y, -chest.y.x * sin + chest.y.z * cos);
     across.crossVectors(along, back);
     const level = smooth((back.y - BACK.bent) / 0.15);
+    const how = this.high ? TAIL : BRAID;
+    head.point(0, SKULL.y - JOINT.head.y, SKULL.z - JOINT.head.z, skull);
+    toWorld(skull);
+    nape.set(head.z.x * cos + head.z.z * sin, head.z.y, -head.z.x * sin + head.z.z * cos);
     for (let s = 1; s <= steps; s++) {
       now[0].lerpVectors(start, at, s / steps);
       for (let i = 1; i < now.length; i++) {
         const p = now[i];
         y.copy(p).sub(before[i]).multiplyScalar(stretch);
-        const slow = STIFF * step;
+        const slow = how.stiff * step;
         y.x += (alongX - y.x) * slow;
         y.y += (alongY - y.y) * slow;
         y.z += (alongZ - y.z) * slow;
-        y.multiplyScalar(1 - DRAG * step);
+        y.multiplyScalar(1 - how.drag * step);
         before[i].copy(p);
         p.add(y);
         p.y -= GRAVITY * step * step;
@@ -171,8 +182,16 @@ export class Cloth {
           p.addScaledVector(along, -ahead * level);
           before[i].addScaledVector(along, -ahead * level);
         }
+        if (this.high) {
+          // Around the skull, and never to the front of the head.
+          y.copy(p).sub(skull);
+          const inside = SKULL.radius - y.length();
+          if (inside > 0) p.addScaledVector(y.normalize(), inside);
+          const front = -y.copy(p).sub(now[i - 1]).dot(nape);
+          if (front > 0) p.addScaledVector(nape, front);
+        }
         y.copy(p).sub(now[i - 1]).normalize();
-        y.y = Math.min(y.y, HIGHEST);
+        y.y = Math.min(y.y, how.highest);
         p.copy(now[i - 1]).add(y.setLength(lengths[i - 1]));
       }
     }
