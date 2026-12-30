@@ -82,8 +82,8 @@ describe('scoring', () => {
 
 describe('taking the ball back', () => {
   /** Player 1 misses, player 0 collects the rebound inside the arc. */
-  const rebound = (): Game => {
-    const game = liveGame({ offense: 1, me: [1, 3], foe: [-5, 8] });
+  const rebound = (seed = 1): Game => {
+    const game = liveGame({ seed, offense: 1, me: [1, 3], foe: [-5, 8] });
     dropIn(game, 1, 1);
     set(game.ball.pos, 1, 1.8, 3);
     set(game.ball.vel, 0, 0, 0);
@@ -104,8 +104,8 @@ describe('taking the ball back', () => {
   });
 
   it('cancels a basket scored before that and gives the ball away', () => {
-    for (let seed = 0; seed < 5; seed++) {
-      const game = rebound();
+    for (let seed = 1; seed < 12; seed++) {
+      const game = rebound(seed);
       play(game, 0.4);
       const seen = play(game, 4, shootWith(0), undefined, (g, s) => settled(g, s) || g.phase !== 'live');
       const call = find(seen, 'violation');

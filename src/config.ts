@@ -462,14 +462,11 @@ export const SHOT = {
    * This is what a defender reads. Shorter shots are harder to block than a person can react.
    */
   windUp: 0.16,
-  /** Release within this many seconds of the top of the jump and the timing is perfect. */
-  perfectWindow: 0.05,
   /**
-   * What perfect is worth. Outside the window a shot is at once off by this many seconds more, and
-   * inside it only this share of the pressure of a defender gets through.
+   * Release within this many seconds of the top of the jump and the game says perfect. For a jump shot that is only a
+   * word: its chance falls smoothly from the very top on, without a step at this edge.
    */
-  offStep: 0.035,
-  perfectNerve: 0.5,
+  perfectWindow: 0.05,
   /** Outside the perfect window but inside this, the feedback says "a touch" early or late. */
   closeWindow: 0.1,
   /** The ball cannot leave the hands sooner than this after take-off, even on a quick tap. */
@@ -480,9 +477,10 @@ export const SHOT = {
    * within about 0.1 m of the middle of the ring; past roughly 0.15 m it
    * depends on the bounce.
    */
-  /** Always there, plus a bit more for every meter of distance. */
-  baseError: 0.012,
-  errorPerMeter: 0.0094,
+  /** Always there, even on an open shot at the very top of the jump. */
+  baseError: 0.092,
+  /** Added to it at the arc. It grows with the distance to the power of four: next to nothing inside, a lot from far out. */
+  farError: 0.0216,
   /**
    * A perfect shot is aimed this far past the middle of the ring per meter of
    * distance, up to the cap. Long shots get help from the back of the ring, so
@@ -490,22 +488,19 @@ export const SHOT = {
    */
   aimPastPerMeter: 0.0085,
   aimPastMax: 0.06,
-  /** Extra per meter once you are beyond this range. */
-  longRange: 6.4,
-  longRangeErrorPerMeter: 0.036,
   /** From here on the feedback says that it was far. */
   farOut: 7.6,
   /**
    * Early shots go long and late shots fall short, by this much per second of
    * mistiming. The second number makes big mistakes grow faster than small ones.
    */
-  timingDrift: 1.75,
-  timingDriftGrowth: 11,
+  timingDrift: 1.3,
+  timingDriftGrowth: 6,
   timingDriftMax: 1.5,
-  /** Mistiming also scatters the aim. Without it a guarded shot from far out hardly cares about the timing. */
-  timingScatter: 1.8,
-  /** Added at full contest. */
-  contestError: 0.19,
+  /** Mistiming also scatters the aim, in meters per second. Without it a guarded shot from far out hardly cares about the timing. */
+  timingScatter: 1.2,
+  /** Meters of scatter at full contest, for a perfect release as well. */
+  contestError: 0.14,
 
   /** Peak of the ball's path above the rim: a base height plus some per meter of distance. */
   arcBase: 0.5,
@@ -551,6 +546,10 @@ export const FINISH = {
   lifted: { dunk: 0.35, layup: 0.2, step: 0.16, speed: 0.4, until: 1.4 },
   /** Layups forgive more than jump shots. */
   perfectWindow: 0.085,
+  /**
+   * What perfect is worth near the hoop, for floaters and hooks too. Outside the window the ball is at once off by this
+   * many seconds more, and inside it only this share of the pressure of a defender gets through.
+   */
   offStep: 0.03,
   perfectNerve: 0.7,
   timingDrift: 1.1,

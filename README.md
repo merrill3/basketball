@@ -63,8 +63,9 @@ many pictures per second the game reaches on your device.
 
 ### On both
 
-**Shooting:** let go at the very top of the jump. Perfect is a clear
-step better than almost, and a hand in your face bothers a perfect shot less. After a jump shot or a layup,
+**Shooting:** let go at the very top of the jump. The closer to it, the better the chance, and that falls
+smoothly with the distance and with a hand in your face as well. Perfect says that you shot well, and it can
+still miss: from 4.5 m with nobody near, that happens at least one time in three. After a jump shot or a layup,
 early, perfect or late lies on the court beside you for a moment. After a dunk its name lies there.
 In practice a chalk circle closes in on the ring under you while you go up: let go when they meet. It fades with
 every perfect shot and comes back after a run of bad ones, so that you learn the jump and not the circle.
@@ -234,14 +235,15 @@ With the values as they are:
 
 | Jump shots that go in (1200 per number) | 3 m | 4.5 m | 5.8 m | 7 m | 8.5 m |
 | --- | --: | --: | --: | --: | --: |
-| Perfect timing, open | 100% | 96% | 86% | 57% | 24% |
-| 0.09 s early, open | 49% | 30% | 24% | 20% | 15% |
-| 0.09 s late, open | 42% | 28% | 21% | 15% | 10% |
-| 0.18 s early, open | 19% | 13% | 8% | 6% | 4% |
-| 0.18 s late, open | 6% | 4% | 2% | 1% | 1% |
-| Perfect timing, contested | 97% | 88% | 76% | 48% | 22% |
-| Perfect timing, smothered | 86% | 70% | 54% | 37% | 20% |
-| 0.09 s late, contested | 37% | 24% | 18% | 14% | 9% |
+| At the very top, open | 77% | 67% | 55% | 43% | 30% |
+| 0.05 s late, still perfect, open | 64% | 51% | 41% | 34% | 24% |
+| 0.09 s early, open | 49% | 33% | 27% | 22% | 18% |
+| 0.09 s late, open | 43% | 32% | 23% | 19% | 14% |
+| 0.18 s early, open | 24% | 16% | 12% | 11% | 9% |
+| 0.18 s late, open | 11% | 7% | 4% | 3% | 2% |
+| At the very top, contested | 64% | 53% | 42% | 34% | 25% |
+| At the very top, smothered | 51% | 38% | 29% | 24% | 19% |
+| 0.09 s late, contested | 39% | 28% | 22% | 18% | 13% |
 
 The arc is 6.75 m from the hoop.
 

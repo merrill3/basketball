@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURT, FINISH, SHOT } from '../src/config.ts';
 import { hoopDistance } from '../src/sim/court.ts';
+import { aimFor } from '../src/sim/shooting.ts';
 import { percentage } from '../tools/shot-lab.ts';
 import { find, has, liveGame, play, shootWith } from './support/court.ts';
 
@@ -15,17 +16,41 @@ describe('shooting', () => {
       const perfect = at(0);
       expect(perfect).toBeGreaterThan(at(-0.12) + 25);
       expect(perfect).toBeGreaterThan(at(0.12) + 25);
-      expect(perfect).toBeGreaterThan(at(-0.2) + 40);
-      expect(perfect).toBeGreaterThan(at(0.2) + 40);
+      // From 7 m a perfect one is below 50% itself, so there it has to be most of what there is to lose.
+      const least = Math.min(40, perfect * 0.7);
+      expect(perfect).toBeGreaterThan(at(-0.2) + least);
+      expect(perfect).toBeGreaterThan(at(0.2) + least);
     }
   });
 
-  it('makes just missing the moment clearly worse than hitting it, guarded or not', () => {
-    for (const contest of [0, 0.35, 0.6]) {
-      const at = (timingError: number): number => percentage({ distance: 6.9, angle: 30, contest, timingError }, 1500);
-      const perfect = at(0);
-      expect(at(SHOT.perfectWindow - 0.005), `contest ${contest}`).toBeGreaterThan(perfect - 5);
-      for (const off of [-0.065, 0.065]) expect(at(off), `contest ${contest}, ${off} s`).toBeLessThan(perfect * 0.8);
+  it('falls smoothly from the top of the jump on, with no step where perfect ends, at the arc or anywhere else', () => {
+    const miss = (distance: number, off: number, contest: number): number => {
+      const { drift, spread } = aimFor('jumper', distance, off, contest);
+      return Math.hypot(drift, spread);
+    };
+    for (const contest of [0, 0.35, 0.9]) {
+      for (const side of [-1, 1]) {
+        for (let off = 0; off < 0.25; off += 0.001) {
+          const more = miss(5, side * (off + 0.001), contest) - miss(5, side * off, contest);
+          expect(more, `${off} s`).toBeGreaterThan(0);
+          expect(more, `${off} s`).toBeLessThan(0.006);
+        }
+      }
+      for (let d = 2; d < 9; d += 0.01) {
+        const more = miss(d + 0.01, 0, contest) - miss(d, 0, contest);
+        expect(more, `${d} m`).toBeGreaterThan(0);
+        expect(more, `${d} m`).toBeLessThan(0.001);
+      }
+    }
+  });
+
+  it('says that you shot well with perfect, and promises nothing', () => {
+    const open = (distance: number, timingError = 0): number => percentage({ distance, angle: 30, timingError }, 1500);
+    for (const [distance, least, most] of [[3, 70, 84], [4.5, 58, 73], [7, 38, 52]] as const) {
+      expect(open(distance), `${distance} m`).toBeGreaterThan(least);
+      expect(open(distance), `${distance} m`).toBeLessThan(most);
+      // Good timing still has to be worth it: a tenth of a second off costs a third of the chance or more.
+      for (const off of [-0.1, 0.1]) expect(open(distance, off), `${off} s from ${distance} m`).toBeLessThan(open(distance) * 0.67);
     }
   });
 
@@ -87,13 +112,15 @@ describe('shooting', () => {
     expect(find(seen, 'shot')?.shot.form).toBe('behind');
   });
 
-  it('is harder with a hand in the face, though perfect timing gets part of it back', () => {
+  it('is harder with a hand in the face, for a perfect release just as much', () => {
     const open = percentage({ distance: 6.9, angle: 20 }, 1500);
     const contested = percentage({ distance: 6.9, angle: 20, contest: 0.5 }, 1500);
     const smothered = percentage({ distance: 6.9, angle: 20, contest: 0.9 }, 1500);
-    expect(open).toBeGreaterThan(55);
     expect(contested).toBeLessThan(open - 7);
     expect(smothered).toBeLessThan(open * 0.72);
+    // What a hand adds is the same on both sides of the edge of perfect.
+    const added = (off: number): number => aimFor('jumper', 6.9, off, 0.9).spread ** 2 - aimFor('jumper', 6.9, off, 0).spread ** 2;
+    expect(added(SHOT.perfectWindow + 0.01)).toBeCloseTo(added(0), 6);
   });
 
   it('puts a dunk down over somebody who jumps behind you', () => {
