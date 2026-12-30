@@ -5,11 +5,18 @@ chalk on the court. What the owner decided stands in `CLAUDE.md`; this page only
 
 ## Half done
 
-**Real Dribbling practice.** Practice has three tiles. Shooting and Defense are rounds of eleven tries with a row of circles at
-the end. Dribbling (`src/ui/drills.ts`) only opens the game against the practice bot without a score. The owner said "Plan is
-fine" to doing it after the confusing bits, not yes to any idea for it. Next: a plan with pictures. To settle there: what counts
-as a good try, since a dribble has no moment to hit, only a defender beaten or not.
-A round lives in `Round` in the simulation, `row.ts` and `caterpillar.ts` in `src/render/court/`, and `DrilledPage`.
+**Real Dribbling practice.** Practice has three tiles. Shooting and Defense are rounds of eleven tries. Dribbling
+(`src/ui/drills.ts`) only opens the game against the practice bot without a score. A plan with pictures went to the owner on
+30 December; nothing is built, and nothing gets built before their yes. The plan, worked out with gameplay and characters:
+
+- Eleven tries: push to one side, then Cross while the bot goes along. Chalk says "Go right" or "Go left", then "Cross", for the
+  first tries only. Good is the event `fooled`, from .2 to .5 s after the push. The late edge is in the rules, the early one a choice.
+- Each try ends .7 m nearer to the hoop, from z = 10.1 on. The marks are one line, a snake with a bend for each try: yellow stripes
+  if the bot fell for it, a short bend for early, a long one for late. At the end it gets a head: "It fell for 7 of 11".
+- Gameplay: a scripted bot that always goes along, about as soon as a neighbor on Medium, and a camera 1.5 m higher in this round.
+  Characters: a mannequin whose hips go the wrong way and whose upper body swings after them, because today one hardly sees it.
+- What it cannot promise: on Medium the fake works on 20 to 30 % (Lesia) up to 56 to 68 % (Ostap) in that time.
+- Left out on purpose: Cross on the beat (nobody sees that it worked, and the trick before it comes by itself), spin, step back.
 
 **Three empty boxes.** Floors 1, 4 and 10 of the hopscotch have no neighbor. A new one needs: a floor in `src/people.ts`, a chalk
 drawing on the title (`src/ui/title.ts`), a painting on the court for beating them (`src/render/court/`, the gallery), a body.
