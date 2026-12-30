@@ -538,4 +538,5 @@ are in [`src/config.ts`](src/config.ts).
   for no other. In a game the same moment is only a chance, 20 to 68 % by person on Medium. Practice teaches the moment, so there a dice roll
   would only teach that it does not matter. Only a push to the side counts, from 70 % of the stick on, as in a game.
 - There it stands half a step to the side, on the side that is not asked for, and the camera stands higher and farther back. Straight in front
-  of you it was hidden behind your back at the very moment you have to watch it, and the higher camera alone changed little.
+  of you it was hidden behind your back at the very moment you have to watch it, and the higher camera alone changed little. In this round it
+  also swings less after you, because the words lie on the ground.

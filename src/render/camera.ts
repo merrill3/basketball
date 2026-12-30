@@ -194,13 +194,13 @@ export class CameraRig {
     const g = CAMERA.guarding;
     const guards = view.offense === 1 && view.phase !== 'over' ? 1 : 0;
     const wide = guards * (1 - this.tall);
+    const crosses = view.round?.part === 'dribbling';
     const wantAngle = clamp(
-      Math.atan2(lead.x, Math.max(lead.z, 1.5) + 3.5) * lerp(CAMERA.followTurn, g.turn, wide),
+      Math.atan2(lead.x, Math.max(lead.z, 1.5) + 3.5) * (crosses ? CAMERA.dribbling.turn : lerp(CAMERA.followTurn, g.turn, wide)),
       -CAMERA.maxTurn,
       CAMERA.maxTurn,
     );
-    const crosses = view.round?.part === 'dribbling';
-    const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind) + (crosses ? CAMERA.dribbling.back : view.round ? CAMERA.round : 0);
+    const wantBack = Math.max(CAMERA.minHoopDistance, reach + CAMERA.behind) + (crosses ? lerp(CAMERA.dribbling.back, CAMERA.round, this.tall) : view.round ? CAMERA.round : 0);
     const nearHoop = clamp01(1 - reach / 7);
     const share = lerp(CAMERA.lookAhead, CAMERA.lookAheadNear, nearHoop);
     if (view.offense !== this.leader) this.sinceSwap = 0;
@@ -218,7 +218,7 @@ export class CameraRig {
     go(this.lookX, lead.x * (1 - share) + wide * g.side * g.pan * clamp01(1 + lead.x / g.fade));
     go(this.lookZ, lead.z * (1 - share));
     go(this.guarding, guards, g.slower);
-    go(this.crossing, crosses ? 1 : 0, g.slower);
+    go(this.crossing, crosses ? 1 - this.tall : 0, g.slower);
     const dunks = view.phase !== 'over' && !this.calm && view.players.some((p) => p.shotKind === 'dunk' && p.airborne);
     this.closer.update(dunks ? CAMERA.dunkPush : 0, dunks ? CAMERA.dunkPace : CAMERA.dunkPace / 2, dt);
     this.started = true;
