@@ -1319,6 +1319,8 @@ export const ROUND = {
   /** Where the dummy stands by, in meters from the hoop: to the side away from the shooter, and out from the hoop. */
   standsX: 2.7,
   standsZ: 1.9,
+  /** Where the shooter and the dummy go after the last try, so that nobody covers a mark: x and z in meters from the hoop. */
+  ends: [[1.2, 2.6], [-1.6, 2.2]],
 };
 
 /* ------------------------------------------------------------------ */

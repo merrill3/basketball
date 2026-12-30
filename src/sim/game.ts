@@ -306,7 +306,7 @@ export class Game {
     this.wentUp = [this.goesUp(this.players[0]), this.goesUp(this.players[1])];
     for (const p of this.players) {
       if (this.phase === 'live') this.act(p, inputs[p.id]);
-      else this.act(p, this.phase === 'over' && !this.round ? this.leaveCourt(p) : IDLE);
+      else this.act(p, this.phase === 'over' ? this.leaveCourt(p) : IDLE);
     }
     // In a round every jump is as fresh as the first.
     if (this.round) this.players[0].stamina = STAMINA.max;
@@ -325,6 +325,7 @@ export class Game {
 
   private markFor(id: PlayerId, offense = this.offense): { x: number; z: number } {
     if (this.round) {
+      if (this.round.tries.length >= this.round.total) return { x: ROUND.ends[id][0], z: ROUND.ends[id][1] };
       if (id === 0) return this.place;
       // Out of the line of the shot, on the other side of the hoop.
       return { x: this.place.x < 0 ? ROUND.standsX : -ROUND.standsX, z: ROUND.standsZ };
@@ -385,12 +386,13 @@ export class Game {
     this.events.push({ type: 'check', offense });
   }
 
-  /** After the game the winner walks to the middle, where the hoop does not hide their block. */
+  /** After the game the winner walks to the middle, where the hoop does not hide their block. After a round both leave the row. */
   private leaveCourt(p: PlayerState): PlayerInput {
     const won = p.id === this.winner;
     const spots = won ? [0, 1.7] : [-5.2, 5.2];
-    const dx = spots[p.id] - p.pos.x;
-    const dz = (won ? 4.6 : 2.2) - p.pos.z;
+    const to = this.round ? this.markFor(p.id) : { x: spots[p.id], z: won ? 4.6 : 2.2 };
+    const dx = to.x - p.pos.x;
+    const dz = to.z - p.pos.z;
     const gap = Math.hypot(dx, dz);
     // The loser is in more of a hurry, and out of the picture of the winner before long.
     const pace = gap < 0.2 ? 0 : Math.min(won ? 0.45 : 0.7, gap) / gap;

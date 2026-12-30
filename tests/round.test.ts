@@ -122,6 +122,22 @@ describe('a round of practice', () => {
     expect(game.round!.tries[0].good).toBe(false);
   });
 
+  it('ends with both off the row, soon after the last ball is down', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const game = round(seed);
+      shootAll(game, () => 0.1);
+      const from = game.time;
+      const [me, dummy] = game.players;
+      const away = (): number => Math.max(Math.hypot(me.pos.x - 1.2, me.pos.z - 2.6), Math.hypot(dummy.pos.x + 1.6, dummy.pos.z - 2.2));
+      while (away() > 0.4 && game.time - from < 6) game.step([idleInput(), idleInput()]);
+      expect(game.time - from).toBeLessThan(2.5);
+      for (let i = 0; i < 2 / STEP; i++) game.step([{ ...idleInput(), shoot: i % 40 < 20 }, idleInput()]);
+      expect(away()).toBeLessThan(0.5);
+      expect(game.phase).toBe('over');
+      expect(game.round!.tries.length).toBe(TRIES);
+    }
+  });
+
   it('any other game knows nothing of it', () => {
     const game = new Game({ seed: 1 });
     expect(game.round).toBeNull();
