@@ -1,4 +1,4 @@
-import type { SpotLight } from 'three';
+import type { Vector3Like } from 'three';
 import { CanvasTexture, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { MIDDLE } from './sunlit.ts';
 
@@ -6,14 +6,14 @@ import { MIDDLE } from './sunlit.ts';
 const SPREAD = 63;
 
 /** The light of the lamp as it lies on the ground: bright on our half, gone at the ends of the full court. */
-export function pool(lamp: SpotLight): CanvasTexture {
+export function pool(lamp: Vector3Like, angle: number): CanvasTexture {
   const W = 192;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = W;
   const c = canvas.getContext('2d')!;
   const image = c.createImageData(W, W);
-  const eye = new PerspectiveCamera((lamp.angle * 360) / Math.PI, 1, 1, 60);
-  eye.position.copy(lamp.position);
+  const eye = new PerspectiveCamera((angle * 360) / Math.PI, 1, 1, 60);
+  eye.position.copy(lamp);
   eye.lookAt(MIDDLE);
   eye.updateMatrixWorld();
   const ray = new Vector3();

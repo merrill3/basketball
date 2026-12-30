@@ -1,5 +1,5 @@
 import type { Vector3 } from 'three';
-import { Group, Mesh, MeshLambertMaterial } from 'three';
+import { Group, MathUtils, Mesh, MeshLambertMaterial } from 'three';
 import type { PersonId } from '../../config.ts';
 import { DAYLIGHT } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
@@ -35,10 +35,10 @@ const FLASHES = /* glsl */ `
 `;
 
 /** How far the game has come, 0..1. Practice has no end, so there it is always the same hour. */
-function partOf({ rules: { target, seconds }, score, time, winner }: GameView): number {
+function partOf({ rules: { target, seconds }, score, clock, winner }: GameView): number {
   if (winner !== null) return 1;
   if (target !== null) return Math.min(1, Math.max(...score) / target);
-  return seconds === null ? 0 : Math.min(1, time / seconds);
+  return seconds === null || clock === null ? 0 : MathUtils.clamp(1 - clock / seconds, 0, 1);
 }
 
 /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
@@ -57,7 +57,7 @@ export class World {
   private light: Daylight | null = null;
   /** The hour at the first throw, and how many pass until the last point. */
   readonly clock = { start: DAYLIGHT.start, hours: DAYLIGHT.hours };
-  /** The ground is a page to read: no long shadows on it, and the hour stands still. */
+  /** The ground is a page to read: trees and houses cast no shadow on it. */
   page = false;
   /** How far the light has followed the game, 0..1. */
   private gone = 0;
@@ -113,7 +113,8 @@ export class World {
   /** How far the game has come moves the hour on, and the shadow climbs the towers. */
   private moveOn(part: number, dt: number): void {
     // Around midnight the clock starts again, so what is eased is the part of the game, not the hour.
-    this.gone += (part - this.gone) * (dt === 0 ? 1 : 1 - Math.exp(-dt / DAYLIGHT.ease));
+    // Only a new game goes back, and that at once: the evening does not run backward.
+    this.gone = part < this.gone ? part : MathUtils.lerp(this.gone, part, dt === 0 ? 1 : 1 - Math.exp(-dt / DAYLIGHT.ease));
     const hour = (this.clock.start + this.clock.hours * this.gone) % 24;
     const shaded = shadeOf(hour);
     const { base, floors, floorHeight } = TOWER;
@@ -142,7 +143,7 @@ export class World {
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);
-    this.moveOn(this.page ? this.gone : partOf(view), dt);
+    this.moveOn(partOf(view), dt);
     this.swifts.update(dt);
     this.homes.update(dt);
     this.cat.update(dt);

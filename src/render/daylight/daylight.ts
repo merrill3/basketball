@@ -11,9 +11,12 @@ const FAR_AWAY = 70;
 /** What the lamp at strength 1 adds in the middle of the court, and all light there at five in the afternoon. */
 const LAMP_ON_COURT = 1.7;
 const AFTERNOON = 2.45;
-/** Hours that have to pass before the light is worked out again. */
+/** Hours that have to pass before the light is worked out again, and before the sky gets new colors, which costs more. */
 const STEP = 0.0075;
+const SKY_STEP = 0.03;
 
+/** No wider than the court needs: a wider cone makes the shadows coarse, and dots appear on skin. */
+const LAMP_ANGLE = 0.72;
 const SHADE = new Color(0xd6c6b4);
 const bright = (c: Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
@@ -34,8 +37,10 @@ export class Daylight {
   private readonly fog = new Fog(0xffffff, 45, 330);
   private readonly background = new Color();
   private readonly blinds = new Blinds();
-  private pool: CanvasTexture | null = null;
+  /** Made before the first game: it takes too long for the middle of one. */
+  readonly pool: CanvasTexture;
   private shown = -1;
+  private told = -1;
   private bare = false;
   private readonly listeners: ((mood: Mood) => void)[] = [];
 
@@ -46,6 +51,7 @@ export class Daylight {
     near.shadow.radius = 1.5;
     near.target.position.copy(MIDDLE);
     front.position.set(6, 5, 14);
+    this.pool = pool(LAMP_AT, LAMP_ANGLE);
     scene.fog = this.fog;
     scene.background = this.background;
     scene.add(near, near.target, around, front, front.target);
@@ -89,6 +95,8 @@ export class Daylight {
     fog.near = m.near;
     fog.far = m.far;
     this.background.set(m.haze);
+    if (Math.abs(hour - this.told) < SKY_STEP) return;
+    this.told = hour;
     for (const tell of this.listeners) tell(m);
   }
 
@@ -109,9 +117,8 @@ export class Daylight {
 
   private lamplight(m: Mood): void {
     const { near } = this;
-    near.position.set(LAMP_AT.x, LAMP_AT.y, LAMP_AT.z);
-    // No wider than the court needs: a wider cone makes the shadows coarse, and dots appear on skin.
-    near.angle = 0.72;
+    near.position.copy(LAMP_AT);
+    near.angle = LAMP_ANGLE;
     near.penumbra = 0.2;
     near.color.set(0xffe0bc);
     near.intensity = 104 * m.lamp;
@@ -119,6 +126,6 @@ export class Daylight {
     near.shadow.camera.far = 42;
     near.shadow.bias = -0.0004;
     near.shadow.normalBias = 0.06;
-    near.map = this.pool ??= pool(near);
+    near.map = this.pool;
   }
 }

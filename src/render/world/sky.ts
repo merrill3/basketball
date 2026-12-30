@@ -78,7 +78,8 @@ export class Sky {
         face(radius - 1, { up: 1.5, k: depth, city: 1 }, tone * 0.86, [r - wide * 0.24, -2], [r, -2], [r, tall], [r - wide * 0.24, tall]);
       }
     };
-    layer(FAR, RADIUS - 6, 0.42);
+    // Well in front of the sky, whose flat pieces sag inward.
+    layer(FAR, RADIUS - 20, 0.42);
     for (let i = 0; i < 90; i++) {
       const turn = rng.range(-180, 180);
       const up = 6 + 80 * rng.next() ** 1.4;

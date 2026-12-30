@@ -46,7 +46,7 @@ export function underTheSun(material: Material, kind: 'far' | 'ground', extra = 
       .replace('#include <lights_fragment_end>', /* glsl */ `
         #include <lights_fragment_end>
         float sunLine = vPlace.z < -115.0 ? shadowLine.x : shadowLine.y - ${FALLS} * dot(vPlace.xz - vec2(${MIDDLE.x}, ${MIDDLE.z}), -normalize(sunAt.xz));
-        float sunny = smoothstep(sunLine - 0.1, sunLine + 0.1, vPlace.y);
+        float sunny = smoothstep(sunLine - 0.5, sunLine + 0.5, vPlace.y);
         float faces = max(dot(normal, (viewMatrix * vec4(sunAt, 0.0)).xyz), 0.0);
         reflectedLight.directDiffuse += faces * sunny * sunLight * BRDF_Lambert(diffuseColor.rgb);
         ${extra}`);

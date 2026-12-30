@@ -37,6 +37,7 @@ export class Scene implements Stage {
   private readonly scuffs = new Scuffs();
   private readonly caterpillar = new Caterpillar();
   private readonly crowd = new Crowd(this.world.viewpoints);
+  private readonly daylight: Daylight;
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Rival, Character>();
   private foe: Character;
@@ -68,9 +69,9 @@ export class Scene implements Stage {
     this.rig.calm = lessMotion.matches;
     lessMotion.addEventListener('change', () => (this.rig.calm = lessMotion.matches));
 
-    const light = new Daylight(this.three);
-    this.world.takeLight(light);
-    light.onChange((mood) => this.court.takeMood(mood));
+    this.daylight = new Daylight(this.three);
+    this.world.takeLight(this.daylight);
+    this.daylight.onChange((mood) => this.court.takeMood(mood));
     this.foe = this.neighbor('lesia');
     this.three.add(
       this.world.group,
@@ -91,6 +92,7 @@ export class Scene implements Stage {
   private warmUp(): void {
     // Handing over all shaders at once lets the graphics card work on them side by side.
     this.renderer.compile(this.three, this.rig.camera);
+    this.renderer.initTexture(this.daylight.pool);
     const before: [Object3D, boolean, boolean][] = [];
     this.three.traverse((o) => {
       before.push([o, o.visible, o.frustumCulled]);
