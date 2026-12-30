@@ -627,6 +627,37 @@ describe.each([
     expect(dips(1, true).slice(0, at(0.8))).toEqual(dips(1, false).slice(0, at(0.8)));
   });
 
+  it('keep the leg on the side of the ball out of its way when they run across', () => {
+    let clips = 0;
+    let through = 0;
+    for (const hand of [1, -1] as const) {
+      for (const [moveX, moveZ] of [[-hand, 0], [-hand, -0.3], [-hand, -1], [0, -1]]) {
+        for (const start of [1.2, 1.3, 1.4, 1.5]) {
+          const game = liveGame({ me: [0, 8], foe: [0, 6.5] });
+          game.players[0].ballHand = game.players[0].handSide = hand;
+          // Cross to one side and right on, so that the ball is in the hand behind them.
+          const cross = start + 0.22;
+          const keys: Keys = (t) =>
+            t < start ? {} : t < cross + 0.05 ? { moveX: -hand, moveZ: -0.3, crossover: t >= cross && t < cross + 0.02 } : { moveX, moveZ };
+          let nearest = Infinity;
+          film(game, cross + 0.8, [keys, nothing], ([me], view, time) => {
+            const p = view.players[0];
+            if (time < cross + 0.1 || !p.dribbling || p.action !== 'free') return;
+            const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+            for (const side of SIDES) {
+              const [hip, knee, ankle] = (['thigh', 'shin', 'foot'] as const).map((part) => me.at(limbBone(side, part)));
+              nearest = Math.min(nearest, fromLine(ball, hip, knee), fromLine(ball, knee, ankle));
+            }
+          });
+          clips++;
+          if (nearest < 0.05) through++;
+        }
+      }
+    }
+    // It still happens when they turn right around, but no longer as a rule.
+    expect(through / clips).toBeLessThan(0.45);
+  });
+
   it('stand up tall while they hesitate', () => {
     for (const start of [0.5, 0.57, 0.64, 0.7, 0.77]) {
       const game = liveGame({ me: [0, 10], foe: [-5, 6] });
