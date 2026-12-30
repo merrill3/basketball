@@ -8,7 +8,6 @@ import type { GameEvent, Round } from '../sim/types.ts';
 import { byId, setText } from './dom.ts';
 import type { Drill } from './drills.ts';
 import { DrilledPage, DrillsPage } from './drills.ts';
-import type { Call } from './hud.ts';
 import { Hud } from './hud.ts';
 import { nameOf } from '../people.ts';
 import { PadView } from './pad.ts';
@@ -19,7 +18,7 @@ import { lettersReady, measurePlan } from './page.ts';
 import { PausePage } from './pause.ts';
 import { SettingsPage } from './settings.ts';
 import { TitlePage } from './title.ts';
-import type { TitleFrame } from '../render/stage.ts';
+import type { Call, TitleFrame } from '../render/stage.ts';
 
 export type Screen = 'title' | 'pick' | 'how' | 'settings' | 'playing' | 'paused' | 'results' | 'numbers' | 'drills' | 'drilled';
 
@@ -286,7 +285,7 @@ export class Ui {
   newGame(rival: Rival, circle: boolean, drill: Drill | null): void {
     document.body.toggleAttribute('data-practice', rival === 'bot' && !drill);
     document.body.toggleAttribute('data-drill', drill !== null);
-    this.hud.newGame(nameOf(rival), rival === 'bot', circle, drill);
+    this.hud.newGame(nameOf(rival), rival === 'bot', circle);
   }
 
   /** The middle of a touch button on the page. */

@@ -81,6 +81,11 @@ const SHOE = 0.14;
 const LAST_STEP = { down: 0.6, past: 0.5, up: 0.2 };
 /** Feet that make room for the ball: a foot stays where it is if it is this share of the way out. */
 const SPLIT = { enough: 0.3 };
+/**
+ * Running with the ball beside the body, a foot comes down this far from the way the ball takes, in meters, and moves over at most so
+ * much for it. Closer to it than `over` it goes to the side of the body. Speeds from which and over which, in m/s.
+ */
+const TRACK = { apart: 0.2, most: 0.2, over: 0.05, from: 1, full: 1.5 };
 /** Heel of the foot without weight, in radians. */
 const LIGHT = 0.32;
 /** Hips and arms are pulled into step with the feet: this fast, and in a run at most by this share of their own pace. The pull itself comes and goes this fast. */
@@ -128,6 +133,10 @@ export interface Ground {
   /** The foot that comes down next to throw the body another way, and in how many seconds. */
   cut: Side | null;
   cutIn: number;
+  /** A ball on the bounce that stays with its hand: where it is, seen from the body, in the world. */
+  beside: boolean;
+  ballX: number;
+  ballZ: number;
   /** Has the ball and does not mean to run over a sideline, or over the baseline or the far line: nobody steps on those then. */
   insideX: boolean;
   insideZ: boolean;
@@ -468,6 +477,19 @@ export class Stride {
     return off;
   }
 
+  /** The body runs over a foot on the ground, and the ball beside it does too: moves the foot out of its way. */
+  private clearTrack(g: Ground, speed: number, home: { x: number; z: number }): void {
+    const [px, pz] = [-this.dirZ, this.dirX];
+    const ball = g.ballX * px + g.ballZ * pz;
+    const gap = (home.x - g.x) * px + (home.z - g.z) * pz - ball;
+    const apart = TRACK.apart / g.units.scale;
+    if (Math.abs(gap) >= apart) return;
+    const way = Math.abs(gap) > TRACK.over ? Math.sign(gap) : -Math.sign(ball || 1);
+    const move = clamp(way * apart - gap, -TRACK.most, TRACK.most) * smooth((speed - TRACK.from) / TRACK.full);
+    home.x += px * move;
+    home.z += pz * move;
+  }
+
   /** Where a foot stands when the body is still. */
   private homeOf(side: Side, g: Ground): { x: number; z: number; yaw: number } {
     const stands = (1 - this.flow) * g.slide;
@@ -569,6 +591,7 @@ export class Stride {
       const off = this.landing(side, g, this.lands(side) * full);
       home.x += this.dirX * lead + off.x;
       home.z += this.dirZ * lead + off.z;
+      if (g.beside) this.clearTrack(g, speed, home);
       keepInside(home, g);
     }
     const strike = going ? -(STRIKE.run + STRIKE.stop * this.braking) * clamp01(this.along) * (1 - g.slide) : 0;

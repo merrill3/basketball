@@ -444,7 +444,13 @@ are in [`src/config.ts`](src/config.ts).
   show the score as well: points past the eleventh floor light a lamp on the roof each.
 - When the page after a game comes up, the scoreboard goes dark. That page has the score in big numbers, and the edge of
   the picture cut the ones on the board in half. With the next game it lights up again.
-- Short calls like "Stolen" lie near you, off other words.
+- Every word during a game is chalk on the court: on the glass are only Pause and the buttons. A reason has no room for a
+  sentence there, so it is the word itself: "Too close" and not "Stolen", which can be seen. How to play has the sentences.
+- Nothing says in words that the ball has to go out after a rebound: the arc lights up, and How to play explains it.
+- The calls lie in front of the hoop. Near you, they slid out of the picture or under the thumbs, because the camera runs
+  along to the hoop: in played games on a phone held sideways a call could be read for about half of its first 1.2 seconds, in front of the
+  hoop for more than 80 %.
+- If the ball was loose after they stole it, "Loose ball" comes first, and the reason once they have it.
 - "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
   seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered

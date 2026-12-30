@@ -14,7 +14,7 @@ import { Crowd } from './crowd/crowd.ts';
 import { addLights } from './light.ts';
 import { PALETTE } from './palette.ts';
 import { Sharpness } from './sharpness.ts';
-import type { Shot, Stage, TitleFrame } from './stage.ts';
+import type { Call, Shot, Stage, TitleFrame } from './stage.ts';
 import { framedAbove, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
 import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
@@ -129,8 +129,8 @@ export class Scene implements Stage {
     this.titleYard.setPerson(rival);
   }
 
-  say(word: string, seconds: number): void {
-    this.chalk.say(word, seconds);
+  say(call: Call): void {
+    this.chalk.say(call);
   }
 
   prepare(rival: Rival): boolean {

@@ -93,7 +93,8 @@ of the game, and nobody notices.
   practiced in practice modes.
 - Guard (hold the big button on defense) stays.
 - During a game the display belongs to the yard: scores and clock on one old electronic scoreboard on the
-  backboard, words in worn chalk on the court. On the glass only Pause, the buttons and one short line.
+  backboard, and every word during a game in worn chalk on the court. On the glass only Pause and the buttons, no
+  words. No worded warning to take the ball out after a rebound: the arc lights up, and How to play explains it.
   Stamina is the ring under your player; there is no bar.
 - The pause shows the frozen game from straight above.
 - Zlata stays strong for now.

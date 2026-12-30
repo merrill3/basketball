@@ -5,6 +5,15 @@ import type { Footfall, GameView } from './view.ts';
 /** Which picture the camera composes: the title from straight above, one neighbor up close, the game, the same from above while it waits, the winner, or the row of a finished practice from above. */
 export type Shot = 'title' | 'pick' | 'play' | 'pause' | 'results' | 'row';
 
+/** A word for the court. */
+export interface Call {
+  word: string;
+  /** How long it lies there. */
+  seconds: number;
+  /** Why you lost the ball. If it was loose first and they got it, the court says this afterward. */
+  why: boolean;
+}
+
 /** How the page is laid out over the yard on the title, in CSS pixels. See src/ui/hopscotch.ts. */
 export interface TitleFrame {
   upright: boolean;
@@ -41,7 +50,7 @@ export interface Stage {
   /** How clearly the circle for the timing of your shot shows, 0..1. */
   showTimingHelp(strength: number): void;
   /** A short call like "Stolen", in chalk on the court. */
-  say(word: string, seconds: number): void;
+  say(call: Call): void;
   /** Whose paintings stay beside the court: everybody you have ever beaten. */
   showBeaten(people: readonly string[]): void;
   /** Fits the yard to the page of the title. */

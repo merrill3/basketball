@@ -16,9 +16,13 @@ combined version goes live, and edits come afterward. No rush: a clean combinati
 the day. **Live since 30 December:** main is at 61e7868 (frozen game code 8505d9c), published with all tests green. Nobody
 has seen the live address itself yet; the owner looks on their phone.
 
-**Next release, in this order unless the owner says otherwise:** dribbling step 2, the shoulder fake (built, a4b1682
-on claude/gameplay, to be combined and checked first); practice, Shooting first; the full court lying across;
-celebrations with the ball; ball and leg in crossovers. Also now due: the audit on the owner's real phone.
+**The owner's plan after the release (30 December), being worked out with them:** (1) small: every word during a
+game is chalk on the floor, and the worded warning to take the ball out after a rebound goes; (2) bigger: the
+background, since the court floor is plain and sky and buildings are drab; a session at high effort, with planning
+first; (3) then character traits and difficulties, and the empty boxes of the hopscotch filled. Side by side only
+where it costs nothing but usage. Already agreed before and to be fitted in: practice (Shooting first), the full
+court lying across, the leg that makes way for the ball, celebrations with the ball. The shoulder fake is combined.
+Also due: the audit on the owner's real phone.
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
 by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
@@ -124,9 +128,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 
 - Running to one side with the ball in the hand on the other side, the near leg passes through the ball for a few
   pictures (after a Cross with the stick held on: 201 of 288 clips). Old, and in the release. Looks only. Also: in about half
-  of the crossovers the ball touches a leg, and in about 1 of 10 it goes through one for a frame or a few. One small
-  joint piece after the release: characters let the leg make way, gameplay puts the ball a little farther out in
-  front, with steals measured.
+  of the crossovers the ball touches a leg, and in about 1 of 10 it goes through one for a frame or a few. Characters' half is built
+  and combined: when running on, the near leg makes way (ball through a leg in 48 of 1152 staged clips, was 106). The
+  Cross itself is unchanged (47 of 288 clips, 1 to 3 pictures long): it happens sooner than a foot can move. A number
+  for gameplay, not hurried, since it may make steals easier: `front` in hands.ts with middle .46 and bend 8.
 
 - In games on the clock the time left is small digits above the big shot clock, too small on a phone; the owner
   missed it altogether. They keep it as it is for now. Idea: in clock games the time left is the big number.

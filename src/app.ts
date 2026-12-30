@@ -326,8 +326,10 @@ export class App {
     this.overFor = 0;
     this.owed = 0;
     this.pace = 1 / 60;
-    this.ui.newGame(rival, this.timingHelp.strength > 0, drill);
-    this.stage.showTimingHelp(rival === 'bot' ? this.timingHelp.strength : 0);
+    // In a round every circle becomes a mark of the row, so there it never fades.
+    const circle = drill ? 1 : rival === 'bot' ? this.timingHelp.strength : 0;
+    this.ui.newGame(rival, circle > 0, drill);
+    this.stage.showTimingHelp(circle);
     this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
     if (this.startIn === 0) this.game.begin();
   }
@@ -437,7 +439,7 @@ export class App {
     this.ui.update(view, this.events, speed > 0 ? dt : 0, this.touch, this.rebounding.active);
     this.learnTiming();
     const call = this.ui.takeCall();
-    if (call) this.stage.say(call.word, call.seconds);
+    if (call) this.stage.say(call);
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.waits ? 'paused' : isMenu(this.screen) ? 'title' : this.screen);
     this.prepare(dt);
@@ -472,7 +474,7 @@ export class App {
 
   /** In practice every shot of yours makes the circle for the timing fainter or clearer. */
   private learnTiming(): void {
-    if (this.rival !== 'bot') return;
+    if (this.rival !== 'bot' || this.drill) return;
     for (const e of this.events) {
       if (e.type !== 'shot' || e.player !== 0 || !hasTiming(e.shot)) continue;
       this.timingHelp.saw(noteOf(e.shot));
