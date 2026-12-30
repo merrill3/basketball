@@ -57,26 +57,37 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   simpler shoes, shorts and shirts. It built a viewer for any body from four sides (tools/lab/bodies.cjs), free for
   all sessions. Next: three versions of Zlata for the owner. Later, once the owner has said who they are: the looks
   of three new neighbors for the empty hopscotch boxes.
+- **The owner's plan for the sessions (30 December, no rush):** approach a freeze; after it Bodies and Yard go on,
+  Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
+  (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a
+  handover (fragile spots, measuring tools, the Zlata and Ihor exceptions in tests/support/season.ts); characters'
+  ground (motion, skeleton, people, crowd, the people at the sides of the full court) and moving main need a new
+  home on the rules page; look's loose ends are named (real Dribbling practice, three empty hopscotch boxes, chalk
+  readable on the painted court).
 - **Yard (its own session since 30 December):** looked, and showed the owner three yards as pictures with a playable
   rough try of each; waits for the pick. Nothing committed. Main cause of the drab look: the sun sets behind the
   houses, so everything shows its dark side, and 98 % of the picture lies between brown and olive.
   Last Sun (its recommendation): the sun goes down as the score goes up, ending at night under the lamp; about
   +10 % cost. Leftover Paint: a clear day, each point paints a floor of a tower; about +8 %. Sky on the Ground: after
   the storm, the wet court mirrors the sky and dries; twice the cost. A town comes into each. It leads the full
-  court. Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
+  court. **The owner picked a mix: Leftover Paint for the court, Last Sun for everything around, and the blank
+  sides between court and town filled.** Next: its plan in pieces with pictures, before anything is built.
+  Its tries sit on an old base and change, for the pictures only, things on others' ground (the crowd's
   clothes, three stances at the sides): those are asked of their owners when the pick is made.
 - **Finds by the yard session's fresh readers.** Look: three of four did not see that the middle number on the
   scoreboard is a clock; the end of practice was not understood and the caterpillar's circles tangle with the court
   lines; the clean yellow frame around Resume and Again looks like a computer's selection; on the title 7, 9 and 11
-  touch their drawings, and court lines run through "Leave" and "PAUSED". Bodies or characters: the ball behind the
-  player's back shows as an orange glow on the yellow shirt and was taken for a stain; the crowd is one dull brown
+  touch their drawings, and court lines run through "Leave" and "PAUSED". Bodies (after Marko's body; a dark shade with the ball's seams, shown to the owner
+  first): the ball behind the player's back shows as an orange glow on the yellow shirt and was taken for a stain.
+  Characters: the crowd is one dull brown
   band; from straight above the people at the side look as if they lie on the ground. Yard: the eleventh floor is in
   the picture only 18 % of the time; the dotted skin is the lamp's own shadow in light.ts, mended with its first
   light piece.
 - **Practice Defense: built and combined (look cf0659d with gameplay 39ca37a).** The bot shoots eleven times, you hold
   Guard and let go as its feet leave; chalk at its feet says "Hold Guard", then "Let go", for the first tries. To
-  come from gameplay: the big button no longer lights up white when the opponent shoots (the owner's wish).
-- **The men (bodies), plan:** one man's body from real measures, tried on Marko if the owner confirms "short"; then
+  The owner played it: letting go in time feels a bit too easy, but it stays for beginners; a harder practice bot
+  comes later, with the difficulties.
+- **The men (bodies), plan:** one man's body from real measures, tried on Marko (confirmed: Marko is the most muscular) in three builds for the owner to pick from; then
   Ostap and the player; then handsomer faces for the player, Marko, Ihor. A lighter outline is part of step one.
 - **Full court lying across (the yard session leads), decided by the owner, after the release:** our half court is
   its middle, the ground runs on to both sides with a faded key and a hoop at each end, the side fences stand farther
@@ -178,8 +189,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   between opponent and hoop, late like eyes, at up to 80 % of a run (70 was announced), and for 0.42 s after a
   crossover, spin or hesitation they go on the old way. Simulated slow thumb, 600 games: in front 73/68/69 ->
   77/72/72 %, wins 84/57/27 -> 88/61/26, steals unchanged; fooled 21/7/5 % less on Easy/Medium/Hard (the owner allows
-  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner on a real
-  thumb: "the strength of guard is fine". To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
+  20). A thumb that only holds Guard: wins 69/38/25 -> 87/45/26. An exact thumb gains nothing. The owner after a few
+  games: too strong. Now (gameplay 0b734bf, combined): sideways at half, straight back at two thirds; the button
+  no longer lights up when they shoot. Simulated: a slow thumb that steers wins 89/51/26, one that only holds Guard
+  83/43/24. The ring no longer
+  turns white at a shot in a game either, only in practice (gameplay 60a673b, combined). To watch: whether the
+  owner still finds the block in a game. To watch: Easy sits at the limit, and holding Guard without steering now wins Easy as
   often as steering.
 - **The kind of game on the neighbor's page: built and combined (look 1df08d7).** A row of chalk boxes at the
   neighbor's feet, swiped or tapped; squares are points, circles are minutes. Settings is now a page of large boxes

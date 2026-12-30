@@ -95,26 +95,25 @@ are in [`src/config.ts`](src/config.ts).
   of it. Let go nearer than .55 m, 1 of 120 perfect ones went in, from farther out about 93%. It hit those hardest who live
   off layups: the scripted player's wins against Zlata on Medium went from 65 to 47% (200 games).
 - A blocked ball looks for a way past both bodies. It went through the blocker's own head in about one block in a hundred.
-- The ring under you is filled where a jump would smother a shot. It and the Jump button
-  turn white when they go up and a jump would still reach the ball, also when you are
-  running at them, and go dark once it is too late. They say nothing about steals, which
-  are over before anybody could react to a light.
+- The ring under you is filled where a jump would smother a shot, and goes dark once it is too late for one. In
+  practice it also turns white when they go up and a jump would still reach the ball. In a game nothing lights up at their
+  shot any more, neither the ring nor the button: the owner found that it gives away too much. The ring says nothing about
+  steals, which are over before anybody could react to a light.
 - A jump at a shot counts for more than it did, for the neighbor too. In return Lesia, on
   Medium, stands a step farther off and jumps a little less often.
 - Guarding help is on at the start. It does nothing while your thumb rests, once you
   are beaten, or for a loose ball, and it leaves reading a crossover to you. Push hard
   against their run for a moment and it lets go.
-- On guard you give ground by yourself. In half of the drives past a slow, simulated thumb it was at rest
-  half a second before, because it stood right. With it the thumb was beaten in 36% of the attacks instead of 58, over 300
-  games. Its wins stayed the same within chance (53 instead of 54%): they shoot from in front of you instead. A larger distance alone changed almost
-  nothing.
-- On guard your feet also go sideways, back between them and the hoop. The owner asked for it: a thumb is not exact enough. Limits:
-  only while Guard is held, 0.28 s late like the rebound help, at most 80% of a run, and a push the other way wins. For 0.42 s after
-  a crossover the feet go on the old way unless the thumb has read it, because without that you tripped over crossovers half as
-  often. Now a slow, simulated thumb is fooled 5 to 21% less often per crossover (the owner allows 20). Over 600 games on Easy,
-  Medium and Hard it stands in front 77, 72 and 72% of the time instead of 73, 68 and 69, and is passed as often as before: mostly
-  they are simply faster. A thumb that only holds Guard gains most: 69 to 76% instead of 54 to 57 (200 games). An exact one gains nothing.
-  Running back by itself once you are passed was tried and changed nothing.
+- On guard your feet move by themselves: straight back when they come on, and sideways, back between them and the hoop. The
+  owner asked for the sideways part, because a thumb is not exact enough, then found the whole too strong after a few games and
+  wanted between half and two thirds of it, "so that some thumb movement is still required". It is half of the sideways part (at
+  most 40% of a run) and two thirds of the way back (47%). Cutting only the sideways part changed nothing for a thumb that
+  just holds Guard. Now moving it pays: on Easy, Medium and Hard a simulated slow thumb that steers wins 89, 51 and
+  26% of the games, one that only holds Guard 83, 43 and 24, over 300 each. Both get passed more often than before: on Medium in 50% of the
+  attacks instead of about 35.
+- Other limits of it: only while Guard is held, 0.28 s late like the rebound help, and a push the other way wins. For 0.42 s after a
+  crossover the feet go on the old way unless the thumb has read it, because without that you tripped over crossovers half as
+  often. Running back by itself once you are passed was tried and changed nothing.
 - Zlata is harder than their level since fast layups go in, and that is accepted until the levels get a step of their own.
 - One press on Rebound is enough. It cannot see where a ball goes until 0.28 s after it
   came off the ring, leaves a ball alone that goes out off the neighbor, and ends when you
@@ -415,7 +414,7 @@ are in [`src/config.ts`](src/config.ts).
 - In a tall window the camera comes closer and looks lower, so the players are not
   tiny and stay above the thumbs.
 - The buttons stay plain and round, with a word and no picture.
-- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. It stays ochre while you hold it on defense, so that this moment still shows.
+- The big one turns red while a press would be a dunk. White is for a press. It stays ochre while you hold it on defense, and does not light up when they shoot: the owner found that it gives away too much.
 - On defense the big one says Guard, and Jump once they go up. A fake gets the same word as a shot, or the button would give it away.
   While the ball is loose it only gets a light edge, and turns white once you are on your way to the ball.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on

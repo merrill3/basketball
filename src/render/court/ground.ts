@@ -17,7 +17,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import { clamp01, lerp } from '../../sim/vec.ts';
 import { ease } from '../camera.ts';
 import { PALETTE } from '../palette.ts';
-import { guardOf } from '../guard.ts';
+import { callsYou, guardOf } from '../guard.ts';
 import type { GameView } from '../view.ts';
 import type { Tile } from './facets.ts';
 import { cutShape, scatter, triangulate } from './facets.ts';
@@ -73,7 +73,7 @@ const spotless = (): Vector4 => new Vector4(0, 0, 1, 0);
 export class Ground {
   readonly mesh: Mesh;
   private readonly material = new MeshLambertMaterial({ vertexColors: true });
-  /** The ring under you calls for a jump. */
+  /** A jump at their shot would still get there. */
   private goesUp = false;
   private readonly uniforms = {
     wearMap: { value: wearMap() },
@@ -192,7 +192,7 @@ export class Ground {
     covering.value = ease(covering.value, guard.covered ? COVERED : 0, 0.07, dt);
     const holds = you.feetSet && view.phase === 'live' && view.ball.owner === 1;
     this.uniforms.ringHalf.value = ease(this.uniforms.ringHalf.value, holds ? SET_HALF : RING_HALF, holds ? 0.03 : 0.06, dt);
-    if (guard.goesUp) staminaColor.value.copy(ACT_NOW).multiplyScalar(1.5);
+    if (callsYou(view, guard.goesUp)) staminaColor.value.copy(ACT_NOW).multiplyScalar(1.5);
     this.uniforms.gasping.value = ease(this.uniforms.gasping.value, you.winded ? GASP[0] + (GASP[1] - GASP[0]) * beat : 0, 0.05, dt);
   }
 

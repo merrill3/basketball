@@ -22,7 +22,7 @@ Home ground, so everybody knows whom to tell:
 - Look and interface: `src/ui/`, `index.html`, `public/`, `src/render/court/`, the interface parts of `src/app.ts`.
 - Yard: `src/render/world/` (without `neighbors.ts` and `lookouts.ts`), `src/render/light.ts`, `src/render/palette.ts`.
   It shares `src/render/court/` (floor, fence, wear, dust) with look and interface: each tells the other before a push.
-- Bodies: `src/render/characters/shape/` and the bodies' paint and outline in `src/render/see-through.ts`. The skeleton
+- Bodies: `src/render/characters/shape/` and `src/render/see-through.ts` (the bodies' paint and outline, the ball seen through a body). The skeleton
   stays where it is, a body keeps the size its person has in the rules, and hands and limbs are checked with the ball.
 - Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/` without `shape/`,
   `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
@@ -92,7 +92,7 @@ of the game, and nobody notices.
 
 - The people should look more like real people: faces, bodies, skin, clothes, inside the game's own painted style.
   Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
-  Marko, Ostap and the player: a more muscular build. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
+  Marko, Ostap and the player: a more muscular build, Marko the most. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
   Tymko keep their looks as they are. Height and weight stay what the rules use.
 - Characters are looks, body and motion for now. Habits, specialties and weaknesses come later, for
   all of them in one step. Difficulties come after that. Sound comes later still.
@@ -117,11 +117,14 @@ of the game, and nobody notices.
 - The yard gets a full court lying across, as background: the game stays on the half court in its middle, with the
   same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
   the new fence.
-- Behind the two towers stands a town, so that the background no longer looks like a sky-colored dome.
+- The yard: the court is painted with what was left over, and older layers show where it is worn. Around it the sun
+  goes down as the score goes up: a game starts in the late afternoon and ends at night under the lamp. Behind the
+  two towers stands a town, and the ground between the court and the town, at the sides too, is filled, not blank.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than
   rebound help, and fooled by a fake as an opponent is (being fooled up to a fifth less often than without it is fine). Guarding help and rebound help each have their own switch
-  in Settings.
+  in Settings. It moves you at about half strength, so that the thumb still has to work. In a game neither the
+  big button nor the ring under the player shows when the opponent shoots: that gives away too much.
 - Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
 - Shots: realism before comfort. A perfect release shows that you shot well; it does not promise a basket.
   Chances change smoothly with timing, distance and defender, without steps, at heights like in real games.
