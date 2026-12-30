@@ -9,6 +9,7 @@ import { clamp, clamp01, lerp, radians } from '../sim/vec.ts';
 /**
  * Help for a person on defense: near the ball handler your push works from where they are, not from
  * where the court is. You run along with them, and what you push comes on top of that.
+ * On guard you also give ground by yourself when they come at you, but never to the side.
  * It changes nothing but the push. The rules, the speeds and the jumps stay the same for both players.
  */
 export class Guarding {
@@ -37,7 +38,9 @@ export class Guarding {
     const d = Math.hypot(foe.pos.x, foe.pos.z);
     const pushed = Math.min(1, Math.hypot(input.moveX, input.moveZ));
     const canRun = !me.airborne && (me.action === 'free' || me.action === 'land');
-    if (!this.on || pushed < 0.05 || !canRun) return;
+    // The big button is held, and the arms are up.
+    const onGuard = input.shoot && me.hands > 0;
+    if (!this.on || (pushed < 0.05 && !onGuard) || !canRun) return;
     if (game.phase !== 'live' || game.ball.owner !== foe.id || foe.airborne || d < 0.3) return;
     // Everything is seen from the ball handler: `a` is the way from them to the hoop, `s` the way across it.
     const ax = -foe.pos.x / d;
@@ -72,9 +75,27 @@ export class Guarding {
     const own = (input.moveX * ax + input.moveZ * az) * top;
     const along = join(own, runAlong, own < 0 ? runAlong - room * GUARD_HELP.firm : own, strength);
 
-    const speed = Math.hypot(across, along);
-    const k = Math.min(1, top / Math.max(1e-6, speed)) / top;
-    turnTo(input, (ax * along + sx * across) * k, (az * along + sz * across) * k, radians(GUARD_HELP.mostTurn));
+    if (pushed >= 0.05) {
+      const speed = Math.hypot(across, along);
+      const k = Math.min(1, top / Math.max(1e-6, speed)) / top;
+      turnTo(input, (ax * along + sx * across) * k, (az * along + sz * across) * k, radians(GUARD_HELP.mostTurn));
+    }
+    if (onGuard) this.giveGround(input, ax, az, dx * ax + dz * az, Math.hypot(me.pos.x, me.pos.z), run.x * ax + run.z * az, strength, top);
+  }
+
+  /** They come at you while you are on guard: your feet go back with them. Only straight back, the side is up to you. */
+  private giveGround(input: PlayerInput, ax: number, az: number, ahead: number, fromHoop: number, coming: number, strength: number, top: number): void {
+    const { room, share, from, hoop } = GUARD_HELP.back;
+    const quick = clamp01((coming - from[0]) / (from[1] - from[0]));
+    const back = (clamp(coming + (room - ahead) * GUARD_HELP.firm, 0, top) / top) * share * quick * strength * clamp01((fromHoop - hoop[0]) / (hoop[1] - hoop[0]));
+    const more = back - (input.moveX * ax + input.moveZ * az);
+    if (more <= 0) return;
+    input.moveX += ax * more;
+    input.moveZ += az * more;
+    const length = Math.hypot(input.moveX, input.moveZ);
+    if (length <= 1) return;
+    input.moveX /= length;
+    input.moveZ /= length;
   }
 }
 
