@@ -397,12 +397,12 @@ are in [`src/config.ts`](src/config.ts).
 - Who you play, how hard, the kind of game, sound and Guarding help are remembered.
 - What can be drawn in the yard is drawn there, in one chalk. The upper edge only keeps stamina, pause and one line that
   says why something happened: that is too long for the court.
-- The scores lie inside the arc, yours on the left in yellow, theirs on the right in red. Until the first basket the names
-  lie there instead. Outside the arc the thumbs would cover them. The lit floors show the score as well: points past the
-  eleventh floor light a lamp on the roof each.
-- The clock stands on the backboard, where it is on every court and where you look when you shoot. It never left the
-  picture in tests. In the last four seconds the sign is chalk all over and the number is dark.
-- Short calls like "Stolen" lie near you, off the scores and off other words.
+- Scores and clock stand together on the backboard, on three boards: yours on yellow, the seconds on dark, theirs on
+  red. On one board the three numbers ran together. You look there when you shoot, and the clock never left the picture
+  in tests. For a while the scores lay inside the arc, where players stood on them and thumbs covered them. A score that
+  changes trades its colors for a moment, and so does the clock in its last four seconds. The lit floors show the score
+  as well: points past the eleventh floor light a lamp on the roof each.
+- Short calls like "Stolen" lie near you, off other words.
 - "Loose ball" lies on the court like the words for your shot, larger and near the ball. That you were blocked can be
   seen, but not always that the ball is still in play.
 - One small word for your own shot lies on the court instead: its timing, or the name of the dunk. Up there it covered

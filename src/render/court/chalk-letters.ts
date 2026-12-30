@@ -39,7 +39,7 @@ function rub(ink: CanvasRenderingContext2D, size: number, strength: number, rng:
 /**
  * Writes in chalk across the whole canvas: soft at the edges, with dust around the letters, and the
  * grain of the ground showing through. `size` is the height of the letters, `base` where they stand.
- * Every further line stands `size` lower. `fresh` chalk is sharper and less worn, for what has to be read from far away.
+ * Every further line stands `size` lower. `fresh` chalk is sharper, narrower and less worn, for what has to be read from far away.
  */
 export function writeInChalk(ink: CanvasRenderingContext2D, word: string, size: number, base: number, color: string, rng: Rng, fresh = false): void {
   const worn = fresh ? 0.45 : 1;
@@ -51,7 +51,7 @@ export function writeInChalk(ink: CanvasRenderingContext2D, word: string, size: 
   ink.textBaseline = 'alphabetic';
   const set = (px: number): void => {
     ink.font = `800 ${px}px ${FONT}`;
-    if ('fontStretch' in ink) ink.fontStretch = 'ultra-expanded';
+    if ('fontStretch' in ink) ink.fontStretch = fresh ? 'normal' : 'ultra-expanded';
   };
   set(size);
   const room = width - size * 0.3;

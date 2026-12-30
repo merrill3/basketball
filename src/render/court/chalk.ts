@@ -9,7 +9,6 @@ import { LooseBall } from '../loose.ts';
 import { floorWord } from '../shot-note.ts';
 import type { GameView } from '../view.ts';
 import { loadLetters, writeInChalk } from './chalk-letters.ts';
-import { SCORES } from './floor-score.ts';
 import { floorPaint } from './floor-paint.ts';
 import { FREE_THROW_CIRCLE } from './ground-shader.ts';
 
@@ -234,14 +233,6 @@ class FloorWord {
     for (const other of others) {
       const them = this.onScreen(other, picture);
       if (them.x > x0 - 15 && them.x < x1 + 15 && them.y > top.y - 10) cost += 60;
-    }
-    // In the ground plane, seen from the word: how far each score is from its box.
-    for (const score of SCORES) {
-      const x = score.x - spot.x;
-      const z = score.z - spot.z;
-      const right = Math.abs(x * Math.cos(yaw) - z * Math.sin(yaw)) - wide / 2 - score.reach;
-      const away = Math.abs(x * Math.sin(yaw) + z * Math.cos(yaw)) - tall / 2 - score.reach;
-      if (right < 0 && away < 0) cost += 220 * Math.min(1, -right, -away);
     }
     for (const box of taken) if (x0 < box.right && x1 > box.left && top.y < box.bottom && near.y > box.top) cost += 400;
     if (cost >= this.least) return;

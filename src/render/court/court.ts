@@ -62,7 +62,7 @@ export class Court {
   update(view: GameView, events: readonly GameEvent[], steps: readonly Footfall[], dt: number, gameDt: number): void {
     this.ground.update(view, events, gameDt);
     this.hoop.update(events, gameDt);
-    this.slate.update(view);
+    this.slate.update(view, gameDt);
     this.net.update(view.ball, events, this.hoop.ring.matrixWorld, this.hoop.moving, gameDt);
     this.ball.update(view, gameDt);
     this.trail.update(view, gameDt);

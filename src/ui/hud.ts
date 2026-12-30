@@ -38,8 +38,8 @@ export interface Call {
 }
 
 /**
- * The in-game display. What can be drawn in the yard is drawn there: the scores and the short calls lie on the court,
- * and the clock stands on the backboard. Here they only have words for those who listen instead of looking.
+ * The in-game display. What can be drawn in the yard is drawn there: the short calls lie on the court, the scores
+ * and the clock stand on the backboard. Here they only have words for those who listen instead of looking.
  */
 export class Hud {
   private readonly el = byId('hud');
