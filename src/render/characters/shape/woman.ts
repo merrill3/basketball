@@ -70,12 +70,18 @@ const shape = ({ cut, seat }: Woman): Hill[] => [
   [0, 0.925, 0.13, -0.006, 0.02, 0.06, 0.06],
 ];
 
-const bust = ({ bust: k }: Woman): Hill[] => [
-  // Two low hills over each other: round from the side, where a single one comes to a point.
-  [0.06, 1.424, -0.11, 0.0125 * k, 0.066, 0.052, 0.09],
-  [0.06, 1.374, -0.11, 0.0125 * k, 0.066, 0.045, 0.09],
-  [0, 1.394, -0.11, 0.0135 * k, 0.036, 0.05, 0.05],
-];
+const bust = ({ bust: size }: Woman): Hill[] => {
+  // From here on a fuller one gets rounder and wider rather than standing out further.
+  const more = Math.max(0, size - 2.2);
+  const k = size - more * 0.5;
+  return [
+    // Two low hills over each other: round from the side, where a single one comes to a point.
+    [0.06 + more * 0.004, 1.424, -0.11, 0.0125 * k, 0.066, 0.052 + more * 0.006, 0.09],
+    [0.06 + more * 0.004, 1.374 - more * 0.004, -0.11, 0.0125 * k, 0.066, 0.045 + more * 0.002, 0.09],
+    [0, 1.394, -0.11, 0.0135 * k, 0.036, 0.05, 0.05],
+    [0.112, 1.392, -0.075, 0.012 * more, 0.036, 0.05, 0.055],
+  ];
+};
 
 const arm: readonly Slice[] = [
   { down: -0.034, size: [0.02, 0.024, 0.026, -0.018, 0], slope: 0.004, bones: { girdle: 0.1, upperArm: 0.9 } },

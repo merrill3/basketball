@@ -44,7 +44,7 @@ export const LESIA = {
   limbs: 1,
   portrait,
   coiffure,
-  figure: woman({ hips: 0.197, waist: 0.115, ribs: 0.146, seat: 0.94, bust: 1.9, thigh: 1, calf: 1, cut: 0.6 }, {
+  figure: woman({ hips: 0.197, waist: 0.115, ribs: 0.146, seat: 0.94, bust: 3.4, thigh: 1, calf: 1, cut: 0.6 }, {
     bra: { low: 1.068, neck: 1.548, side: 1.455, strap: 0.094 },
     jersey: { loose: 0.003, trim: PALETTE.lines },
     shorts: { waist: 1.09, hem: 0.745, ease: 0.006, flare: 0.015, rise: 0.018 },
