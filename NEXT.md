@@ -14,8 +14,8 @@ One step at a time, with a version to play after each.
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
-- **Dropped by the owner:** a way back into the play after being beaten on defense. Being beaten is part of the game.
-  Come back to it only if they feel helpless there after the guarding help.
+- **Kept by the owner:** a way back into the play after being beaten on defense. Its place in the order is open.
+- **In progress with the owner:** softer shot timing (gameplay).
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
