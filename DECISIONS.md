@@ -323,7 +323,8 @@ are in [`src/config.ts`](src/config.ts).
   tiny and stay above the thumbs. The stamina is a strip at the foot
   of your score, where neither thumb nor stick gets.
 - The buttons stay plain and round, with a word and no picture.
-- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. Jump stays ochre while you hold it, so that this moment still shows.
+- The big one turns red while a press would be a dunk. White is for a press, and for the moment to jump at a shot. It stays ochre while you hold it on defense, so that this moment still shows.
+- On defense the big one says Guard, and Jump once they go up. A fake gets the same word as a shot, or the button would give it away.
   While the ball is loose it only gets a light edge, and turns white once you are on your way to the ball.
 - The small button rests for 0.3 s when the ball changes hands, so a second tap on
   Steal does not turn into a crossover.
