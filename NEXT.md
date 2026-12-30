@@ -14,7 +14,8 @@ One step at a time, with a version to play after each.
 **Going live, by the owner's word (30 December):** when the sessions have finished the work they have in hand, the
 combined version goes live, and edits come afterward. No rush: a clean combination without bugs matters more than
 the day. The owner's word: wait for the scoreboard repair on the page after a game (look and interface), then freeze. Then
-the release check on that one commit, then the owner's yes. Not part of it: dribbling steps 2 and 3, building practice, the full court.
+the release check on that one commit, then the owner's yes. Not part of it: dribbling steps 2 and 3, the full court, and practice (the owner: "Go out without it, practice in
+the next one").
 
 **Blender: dropped by the owner (30 December),** after outside advice said it only pays with a person shaping bodies
 by hand at a computer. Their wish behind it stands: characters that look more like real people (faces, bodies, skin, clothes;
