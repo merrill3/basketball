@@ -32,10 +32,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - **Dribbling (gameplay with characters), three steps:** (1) lower and quicker with a defender close: built and
   combined. Leftovers, looks only: in some spins the palm is over 20 cm from the ball for a few frames, and one
   spin direction has the ball near a leg. On Easy, Zlata takes the ball a little more often from somebody who stands
-  still (60 -> 66 %). (2) and (3) after going live: first step, shoulder fake by Cross, crossover out of it; a fake
+  still (60 -> 66 %). (2) in work by the owner's word ("go on with the next step"), not part of the release unless they say so. First step, shoulder fake by Cross, crossover out of it; a fake
   stop, and a second Cross that may come sooner.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
-- **Practice plan (look and interface): drawn and with the owner, nothing built.** One idea for all three parts: the
+- **Practice plan (look and interface): the owner said yes to the idea** ("I like that idea, go for it!"). Built after
+  going live, Shooting first.  One idea for all three parts: the
   closing circle stays on the court where the thumb came, eleven tries make a row seen from above at the end, a chalk
   caterpillar. Order if the owner says yes: Shooting, Defense, Dribbling. Gameplay checked its half: medium work (a round of
   eleven tries; a mannequin that does one thing per part); the hard part is knowing the moment for Cross a second
@@ -99,8 +100,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
 - Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
-- A wish by the owner: celebrations with the ball, for a winner who holds it when a game on the clock ends. Throwing
-  it up stays. Proposed by characters as a small step after going live, one for each person, looks only.
+- Celebrations with the ball, decided by the owner: after a win, half the time they celebrate without the ball as
+  now, half the time they go and get it and celebrate with it. A small step by characters after going live, one for
+  each person, looks only. Ideas shown, none picked: Zlata hugs it, Marko stands on it, Ihor punts it over the fence,
+  Halyna steers it like a wheel, Ostap holds it out in one hand, Vasyl sits on it.
 
 ## Seen in real games and still open
 
