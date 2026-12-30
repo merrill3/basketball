@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAIR, GAME_LENGTHS, SCORING, SHOULDER } from '../src/config.ts';
+import { FLAIR, GAMES, SHOULDER } from '../src/config.ts';
 import { ViewBuffer } from '../src/render/view.ts';
 import type { Game } from '../src/sim/game.ts';
 import { STEP } from '../src/sim/game.ts';
@@ -8,16 +8,16 @@ import { isPractice, practiceRules, rulesOf } from '../src/sim/rules.ts';
 import { scriptedMatch } from '../tools/match.ts';
 import { find, has, liveGame, play } from './support/court.ts';
 
-const rules = practiceRules('1-2');
+const rules = practiceRules('11');
 /** You with the ball, the bot in front of you. */
 const facing = (seed = 1, gap = 1.6): Game => liveGame({ seed, me: [0, 8], foe: [0, 8 - gap], rules });
 
 describe('practice', () => {
-  it('has no clock, no winner and the scoring you chose', () => {
-    for (const scoring of SCORING) {
-      expect(isPractice(practiceRules(scoring))).toBe(true);
-      expect(practiceRules(scoring)).toMatchObject({ inside: +scoring[0], outside: +scoring[2] });
-      for (const length of GAME_LENGTHS) expect(isPractice(rulesOf(length, scoring))).toBe(false);
+  it('has no clock, no winner and the points of the game you chose', () => {
+    for (const { name, inside, outside } of GAMES) {
+      expect(practiceRules(name)).toEqual({ inside, outside, target: null, seconds: null });
+      expect(isPractice(practiceRules(name))).toBe(true);
+      expect(isPractice(rulesOf(name))).toBe(false);
     }
     const game = facing();
     const seen = play(game, 40);
