@@ -1,5 +1,5 @@
 import type { PersonId, Rival } from '../config.ts';
-import type { GameEvent } from '../sim/types.ts';
+import type { GameEvent, PlayerId } from '../sim/types.ts';
 import type { Footfall, GameView } from './view.ts';
 
 /** Which picture the camera composes. */
@@ -23,6 +23,10 @@ export interface Stage {
   setShot(shot: Shot): number;
   /** How clearly the circle for the timing of your shot shows, 0..1. */
   showTimingHelp(strength: number): void;
+  /** Whose paintings stay beside the court: everybody you have ever beaten. */
+  showBeaten(people: readonly string[]): void;
+  /** Where a score belongs on screen, in CSS pixels: at the outer edge of that block, on top of so many lit floors. */
+  scoreOnScreen(player: PlayerId, floors: number): { x: number; y: number };
   /** Where that neighbor's window is on screen, in CSS pixels. */
   windowOnScreen(person: PersonId): { x: number; y: number };
   /**

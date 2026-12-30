@@ -71,6 +71,8 @@ export class App {
   private readonly rebounding = new Rebounding(0);
   private readonly ui: Ui;
   private readonly timingHelp = new TimingHelp(stored.read('timing-help'));
+  /** Everybody you have ever beaten, at any level. Names this version does not know are kept. */
+  private readonly beaten = new Set((stored.read('beaten') ?? '').split(',').filter(Boolean));
   private readonly backButton = new BackButton(() => this.back());
 
   /** Called whenever the title comes up again: the one moment when nothing of a game can be lost. */
@@ -185,6 +187,7 @@ export class App {
       if (document.hidden) this.pause();
     });
 
+    this.stage.showBeaten([...this.beaten]);
     this.resize();
     this.toTitle();
     this.last = performance.now();
@@ -368,13 +371,23 @@ export class App {
     this.learnTiming();
     this.stage.render(view, this.events, dt, dt * speed);
     this.sound.update(view, this.events, this.stage.steps, dt, this.screen === 'settings' ? 'title' : this.screen);
+    if (this.screen === 'playing' || this.screen === 'paused') this.ui.pinScores(view, this.stage, dt);
     if (this.screen === 'title') this.ui.pinCard(this.stage.windowOnScreen(this.person));
     this.events.length = 0;
 
     if (this.screen === 'playing' && this.game.phase === 'over') {
+      if (this.overFor === 0) this.keepWin();
       this.overFor += dt;
       if (this.overFor >= FEEL.resultsDelay) this.finish();
     }
+  }
+
+  /** Once you have beaten somebody, their painting stays beside the court. */
+  private keepWin(): void {
+    if (this.rival === 'bot' || this.game.winner !== 0) return;
+    this.beaten.add(this.rival);
+    stored.write('beaten', [...this.beaten].join(','));
+    this.stage.showBeaten([...this.beaten]);
   }
 
   /** In practice every shot of yours makes the circle for the timing fainter or clearer. */

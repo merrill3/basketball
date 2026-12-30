@@ -58,7 +58,7 @@ Hold it upright or sideways. The controls appear by themselves.
 | Big button, loose ball | **Rebound:** one tap, and you run to it and go up in time | The same |
 | Small button | **Cross, Spin, Step back, Fake stop** or **Shoulder:** the left thumb picks the move, the button says which | **Steal:** reach for the ball. Dim while there is nothing to reach for |
 
-The two bars below the other score pause the game. The pause screen also shows how
+The two bars in the corner pause the game. The pause screen also shows how
 many pictures per second the game reaches on your device.
 
 ### On both
@@ -175,6 +175,11 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
 | Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all | Stays near the hoop, so shots from outside are open. After a few of those in a row Ihor comes out a step or two, but hardly on Easy. Likes to throw from far out as well, and misses many |
 | Ostap | 11 | The wall | Blocks, rebounds, spins | Turns slowly, tires soon |
+
+Everybody painted something of their own on the court. You see it as a game begins, until play wears it away.
+Once you have beaten somebody, at any level, a small one stays beside the court for good.
+
+When your crossover makes them stumble, their shoes scrape the paint off the court. The streaks stay until the game is over.
 
 Easy, Medium and Hard change how fast they see things, how well they judge them and how steady
 their hands are. Their body, their moves and their favorites stay the same, so a hard Tymko is
