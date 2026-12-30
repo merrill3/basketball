@@ -16,12 +16,16 @@ export interface Figure {
   shape: readonly Hill[];
   /** The chest under a sports bra: one wide form, not two. */
   bust: readonly Hill[];
+  /** How dark the shade under it is on the cloth, 0 to 1. */
+  shade: number;
   arm?: readonly Slice[];
   leg?: readonly Slice[];
   /** Lower edge, the dip of the neckline in front, the height under the arm, and how far out the straps sit. */
   bra: { low: number; neck: number; side: number; strap: number };
   /** Upper edge of the waistband, the hem, how loose the legs are at the hip and at the hem, and the thigh in them. */
   shorts: { waist: number; hem: number; ease: number; flare: number };
+  /** A short pleated skirt over them: its hem, and how far it stands off there. */
+  skirt?: { hem: number; flare: number };
   /** 0 cut planes, 1 smooth. */
   soft: number;
   /** Fewer and larger planes, as if cut with a wide chisel. */
@@ -52,7 +56,7 @@ export function figure(sculpt: Sculpt, outfit: Outfit, own: Figure): void {
 }
 
 const levels = (from: number, to: number, every: number): number[] => {
-  const n = Math.max(1, Math.round((to - from) / every));
+  const n = Math.max(1, Math.round(Math.abs((to - from) / every)));
   return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
 };
 
@@ -118,9 +122,15 @@ function bra(sculpt: Sculpt, { shirt: cloth, shirtDark: dark }: Outfit, own: Fig
   const steps = levels(0.17, 0.95, Math.min(0.16, 0.033 / (neck - low)));
   const at = (share: number, off: number) => (turn: number): Corner => ({ ...body.at(turn, low + 0.022 + (top(turn) - low - 0.022) * share, off), over: OVER.bra });
   const flat = (y: number, off: number) => (turn: number): Corner => ({ ...body.at(turn, y, off), over: OVER.bra });
-  const rows = [flat(low + 0.012, -0.001), flat(low, 0.004), flat(low + 0.003, 0.009), flat(low + 0.02, 0.009), flat(low + 0.023, 0.006), ...steps.map((t) => at(t, 0.006)), at(0.96, 0.0068), at(1, 0.0062), at(0.99, -0.002)];
+  // Tucked into the shorts it has no band of its own to show.
+  const rim = low < own.shorts.waist ? 0.003 : 0.009;
+  const rows = [flat(low + 0.012, -0.001), flat(low, rim / 2), flat(low + 0.003, rim), flat(low + 0.02, rim), flat(low + 0.023, rim < 0.006 ? 0.004 : 0.006), ...steps.map((t) => at(t, 0.006)), at(0.96, 0.0068), at(1, 0.0062), at(0.99, -0.002)];
   const paints: Paint[] = [dark, dark, dark, dark, ...steps.map(() => cloth), cloth, cloth, cloth];
-  sculpt.skin(rows.map((row) => TURNS.map(row)), paints, { across: 1, every: 1, soft: 0.62, hollows: 0.9 });
+  sculpt.skin(rows.map((row) => TURNS.map(row)), paints, {
+    across: 1, every: 1, soft: 0.8, hollows: 0.9,
+    // The light comes from above, so it is the shade below that shows the form from the front.
+    tone: ({ x, y, z }) => 1 - own.shade * Math.exp(-(((y - 1.338) / 0.024) ** 2) - (x / 0.115) ** 4) * smooth((-z - 0.05) / 0.04),
+  });
 
   const wide = 0.021;
   for (const s of [-1, 1]) {
@@ -156,10 +166,13 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
   const row = (y: number, off: number, over = 0): Corner[] => TURNS.map((turn) => ({ ...body.at(turn, y, off), skin: y < 1 ? [[BONE.hips, 1]] : body.at(turn, y).skin, over }));
   const seat = [
     row(waist - 0.012, -0.002), row(waist, 0.004, OVER.band), row(waist - 0.003, 0.009, OVER.band), row(waist - 0.028, 0.0095, OVER.band), row(waist - 0.031, 0.006),
+    // A high waistband has the curve of the hip below it.
+    ...(waist > 1.07 ? levels(waist - 0.055, 1.0, -0.027).map((y) => row(y, 0.006)) : []),
     row(0.975, 0.006), row(0.945, 0.007), row(0.915, 0.007), row(0.885, 0.004), row(0.862, -0.012),
   ];
-  sculpt.skin(seat, [dark, stripe, stripe, stripe, ...Array.from({ length: 6 }, () => lined)], { end: true, across: 1, every: 1, soft: 0.6 });
+  sculpt.skin(seat, [dark, stripe, stripe, stripe, ...seat.slice(4).map(() => lined)], { end: true, across: 1, every: 1, soft: 0.6 });
 
+  if (own.skirt) skirt(sculpt, outfit, own.skirt, waist, body);
   const slices = own.leg;
   if (!slices) return;
   for (const side of SIDES) {
@@ -193,6 +206,28 @@ function shorts(sculpt: Sculpt, outfit: Outfit, own: Figure, body: Form): void {
     rows.push(at(hem - 0.004, flare, own1, OVER.shorts), at(hem, flare - 0.006, own1, OVER.shorts), at(hem + 0.05, -0.004, own1, 0));
     sculpt.skin(rows, rows.map((_, i) => (i >= rows.length - 3 ? dark : line)), { across: 1, every: 1, soft: 0.6 });
   }
+}
+
+/** Hangs from the hips. Lower down each half goes along with its thigh, and the middle with both. */
+function skirt(sculpt: Sculpt, { shorts: cloth, shortsStripe: stripe }: Outfit, { hem, flare }: NonNullable<Figure['skirt']>, waist: number, body: Form): void {
+  const TURNS = around(sculpt.rough ? 14 : 44);
+  const top = waist - 0.026;
+  const row = (y: number, thin = 0): Corner[] => TURNS.map((turn, i) => {
+    const t = clamp01((top - y) / (top - hem));
+    const pleat = sculpt.rough ? 0 : (i % 2 ? -0.5 : 0.5) * 0.013 * smooth(t * 1.6 - 0.3);
+    // Below the widest place cloth falls straight down.
+    const on = body.at(turn, Math.max(y, 0.915), 0.0075 + flare * t ** 1.3 + pleat - thin);
+    const swing = 0.97 * smooth((1.0 - y) / 0.13);
+    const right = clamp01(0.5 + on.x / 0.15);
+    const bones: Skin = [[BONE.hips, 1 - swing], ...SIDES.flatMap((side) => skinOf(side, { thigh: swing * (signOf(side) > 0 ? right : 1 - right) }))];
+    return { ...on, y, skin: bones, over: thin ? 0 : 0.02 + 0.035 * t };
+  });
+  const rows = [row(top + 0.004, 0.01), ...levels(top, hem + 0.016, -0.034).map((y) => row(y)), row(hem + 0.013), row(hem), row(hem + 0.003, 0.005),
+    // The inside, seen from the front when the knees are far apart.
+    ...levels(hem + 0.02, 0.92, 0.05).map((y) => row(y, 0.007))];
+  const dark = darker(cloth, 0.6);
+  const edge = 1 + levels(top, hem + 0.016, -0.034).length;
+  sculpt.skin(rows, rows.map((_, i) => (i > edge ? dark : i === edge ? stripe : cloth)), { across: 1, every: 1, soft: 0.35 });
 }
 
 /** Half width, reach to the front and back, and offset of a leg at a distance below the hip. */

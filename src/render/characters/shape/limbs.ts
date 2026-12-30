@@ -163,11 +163,13 @@ export function leg(sculpt: Sculpt, side: Side, outfit: Outfit): void {
   const cuff = JOINT.hip.y - sock.top;
   const own = outfit.figure?.leg ?? LEG;
   const ankle = own[own.length - 1].down;
+  /** Close shorts show no more of the leg than what looks out of them. */
+  const top = outfit.figure ? Math.max(own[0].down, JOINT.hip.y - outfit.figure.shorts.hem - 0.06) : own[0].down;
   /** Where the light begins to reach under the shorts. */
   const lit = outfit.figure ? outfit.figure.shorts.hem - 0.035 : 0.57;
   sculpt.loft(
     LEG_SHAPE,
-    rings(stretch(own, [own[0].down, ...cutsOf(outfit, 'leg').filter((down) => down < cuff), cuff + 0.02]), side, JOINT.hip, { amount, paint: shell(outfit, 'leg') }),
+    rings(stretch(own, [top, ...cutsOf(outfit, 'leg').filter((down) => down < cuff), cuff + 0.02]), side, JOINT.hip, { amount, paint: shell(outfit, 'leg') }),
     // Dark up inside the shorts.
     { start: true, relief: muscles, flush: flushed, tone: ({ y }) => 1 - 0.35 * Math.min(1, Math.max(0, (y - lit) / 0.08)) },
   );

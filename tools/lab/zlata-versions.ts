@@ -6,17 +6,17 @@ import type { Hill, Girth } from '../../src/render/characters/shape/form.ts';
 import type { Slice } from '../../src/render/characters/shape/limbs.ts';
 
 /** Measurements that make the difference between the three. Half widths in meters. */
-interface Build { hips: number; seat: number; waist: number; ribs: number; bust: number; thigh: number; cut: number }
+interface Build { hips: number; seat: number; waist: number; ribs: number; bust: number; thigh: number; cut: number; /** How much higher than usual the waist sits. */ high?: number; /** Slimmer arms and shoulders than the first drafts, 1 is as they were. */ arms?: number }
 
-const trunkOf = ({ hips, seat, waist, ribs }: Build): Girth[] => [
+const trunkOf = ({ hips, seat, waist, ribs, high = 0 }: Build): Girth[] => [
   { y: 0.85, width: hips * 0.93, front: 0.09, back: 0.1 * seat, z: 0.004 },
   { y: 0.9, width: hips, front: 0.1, back: 0.126 * seat },
   { y: 0.95, width: hips * 0.985, front: 0.102, back: 0.13 * seat },
   { y: 1.0, width: hips * 0.91, front: 0.1, back: 0.117 * seat },
-  { y: 1.05, width: (hips * 0.42 + waist * 0.58) * 1.02, front: 0.097, back: 0.1 },
-  { y: 1.1, width: waist * 1.02, front: 0.092, back: 0.087 },
-  { y: 1.15, width: waist, front: 0.09, back: 0.085 },
-  { y: 1.21, width: waist * 0.45 + ribs * 0.52, front: 0.095, back: 0.092 },
+  { y: 1.05 + high * 0.6, width: (hips * 0.42 + waist * 0.58) * 1.02, front: 0.097, back: 0.1 },
+  { y: 1.1 + high, width: waist * 1.02, front: 0.092, back: 0.087 },
+  { y: 1.15 + high, width: waist, front: 0.09, back: 0.085 },
+  { y: 1.21 + high * 0.7, width: waist * 0.45 + ribs * 0.52, front: 0.095, back: 0.092 },
   { y: 1.29, width: ribs * 0.94, front: 0.104, back: 0.106 },
   { y: 1.38, width: ribs, front: 0.106, back: 0.12 },
   { y: 1.46, width: ribs * 1.02, front: 0.101, back: 0.126 },
@@ -49,18 +49,20 @@ const shapeOf = ({ cut }: Build): Hill[] => [
   [0.036, 1.12, 0.09, 0.005 * cut, 0.022, 0.1, 0.05],
   [0.082, 1.485, 0.115, 0.007, 0.036, 0.05, 0.05],
   [0, 1.5, 0.12, -0.005, 0.022, 0.07, 0.05],
-  [0.072, 0.912, 0.12, 0.011, 0.055, 0.052, 0.05],
+  [0.075, 0.915, 0.12, 0.009, 0.06, 0.066, 0.06],
   [0, 0.9, 0.13, -0.007, 0.018, 0.05, 0.05],
 ];
 
 const bustOf = ({ bust }: Build): Hill[] => [
-  [0.064, 1.398, -0.11, 0.0215 * bust, 0.057, 0.056, 0.06],
+  // Two low hills over each other: round from the side, where a single one comes to a point.
+  [0.06, 1.424, -0.11, 0.0125 * bust, 0.066, 0.052, 0.09],
+  [0.06, 1.374, -0.11, 0.0125 * bust, 0.066, 0.045, 0.09],
   [0, 1.394, -0.11, 0.0135 * bust, 0.036, 0.05, 0.05],
 ];
 
 const ARM: Slice[] = [
-  { down: -0.026, size: [0.032, 0.034, 0.037, -0.03, 0], slope: 0.014, bones: { girdle: 0.55, upperArm: 0.45 } },
-  { down: -0.006, size: [0.047, 0.047, 0.051, -0.013, 0], slope: 0.022, bones: { girdle: 0.25, upperArm: 0.75 } },
+  { down: -0.034, size: [0.022, 0.026, 0.028, -0.018, 0], slope: 0.004, bones: { girdle: 0.1, upperArm: 0.9 } },
+  { down: -0.012, size: [0.043, 0.044, 0.047, -0.012, 0], slope: 0.014, bones: { girdle: 0.05, upperArm: 0.95 } },
   { down: 0.024, size: [0.051, 0.053, 0.055, -0.005, 0], slope: 0.018, bones: { upperArm: 1 } },
   { down: 0.068, size: [0.05, 0.053, 0.053, -0.004, 0], slope: 0.006, bones: { upperArm: 1 } },
   { down: 0.125, size: [0.0405, 0.047, 0.047, -0.003, 0], bones: { upperArm: 1 } },
@@ -74,24 +76,33 @@ const ARM: Slice[] = [
   { down: 0.6, size: [0.021, 0.028, 0.0265, 0, 0], bones: { hand: 1 } },
 ];
 
+const armOf = ({ arms = 1 }: Build): Slice[] => ARM.map((slice) => {
+  // The wrist is thin already.
+  const k = slice.down > 0.45 ? 1 : arms;
+  const [w, f, b, x, z] = slice.size;
+  return { ...slice, size: [w * k, f * k, b * k, x, z] };
+});
+
 const legOf = ({ thigh: k }: Build): Slice[] => [
-  { down: 0.1, size: [0.083 * k, 0.09, 0.098, 0.004, 0.006], bones: { thigh: 1 } },
-  { down: 0.16, size: [0.081 * k, 0.09 * k, 0.093, 0.003, 0.003], bones: { thigh: 1 } },
+  // The seat runs out into the back of the thigh.
+  { down: 0.05, size: [0.082 * k, 0.09, 0.122, 0.004, 0.006], bones: { thigh: 1 } },
+  { down: 0.1, size: [0.084 * k, 0.092, 0.112, 0.005, 0.006], bones: { thigh: 1 } },
+  { down: 0.16, size: [0.082 * k, 0.093 * k, 0.098, 0.005, 0.003], bones: { thigh: 1 } },
   { down: 0.22, size: [0.076 * k, 0.086 * k, 0.085, 0.003, 0], bones: { thigh: 1 } },
   { down: 0.28, size: [0.069 * k, 0.079 * k, 0.077, 0.002, -0.001], bones: { thigh: 1 } },
   { down: 0.33, size: [0.0635, 0.073, 0.069, 0.001, -0.001], bones: { thigh: 1 } },
   { down: 0.375, size: [0.058, 0.066, 0.062, 0, 0], bones: { thigh: 1 } },
   { down: 0.44, size: [0.053, 0.062, 0.053, 0, 0], bones: { knee: 1 } },
   { down: 0.49, size: [0.05, 0.053, 0.053, 0, 0], bones: { shin: 1 } },
-  { down: 0.56, size: [0.0535, 0.047, 0.067, 0.003, 0.002], bones: { shin: 1 } },
-  { down: 0.635, size: [0.051, 0.044, 0.063, 0.003, 0.002], bones: { shin: 1 } },
-  { down: 0.74, size: [0.035, 0.036, 0.041, 0, 0], bones: { shin: 1 } },
+  { down: 0.55, size: [0.055, 0.047, 0.07, 0.004, 0.002], bones: { shin: 1 } },
+  { down: 0.635, size: [0.049, 0.043, 0.06, 0.003, 0.002], bones: { shin: 1 } },
+  { down: 0.74, size: [0.0335, 0.035, 0.039, 0, 0], bones: { shin: 1 } },
   { down: 0.81, size: [0.029, 0.033, 0.035, 0, 0.002], bones: { shin: 0.75, foot: 0.25 } },
   { down: 0.865, size: [0.031, 0.037, 0.037, 0, 0.002], bones: { shin: 0.2, foot: 0.8 } },
 ];
 
 const figureOf = (b: Build, more: Pick<Figure, 'bra' | 'shorts' | 'soft'> & Partial<Figure>): Figure =>
-  ({ trunk: trunkOf(b), shape: shapeOf(b), bust: bustOf(b), arm: ARM, leg: legOf(b), ...more });
+  ({ trunk: trunkOf(b), shape: shapeOf(b), bust: bustOf(b), shade: Math.min(0.34, 0.13 * b.bust), arm: armOf(b), leg: legOf(b), ...more });
 
 /** Heads: height, half width, reach to the front and to the back. */
 type Skull = readonly (readonly [number, number, number, number])[];
@@ -160,6 +171,14 @@ const sunny: Face = {
 
 const LINE = [[0, 1.873], [16, 1.871], [32, 1.866], [46, 1.849], [58, 1.822], [68, 1.794], [75, 1.782], [84, 1.79], [96, 1.806], [112, 1.782], [130, 1.752], [155, 1.728], [180, 1.722]] as const;
 
+/** Short socks show the whole calf. */
+const SOCKS: Partial<Outfit>['socks'] = [0, 1].map(() => ({ color: 0xd9ccb2, top: 0.2, stripes: { color: 0xa8321f, count: 1 } })) as Outfit['socks'];
+const PONYTAIL: Outfit['coiffure'] = { line: LINE, side: 0.009, top: 0.019, tail: 1, locks: [
+  { width: 0.004, path: [[36, 1.882, 0.006], [50, 1.845, 0.01], [60, 1.8, 0.013], [62, 1.768, 0.01], [58, 1.74, 0.009]] },
+  { width: 0.004, path: [[-36, 1.882, 0.006], [-50, 1.845, 0.01], [-60, 1.8, 0.013], [-62, 1.768, 0.01], [-58, 1.74, 0.009]] },
+] };
+const HEAD = { portrait: oval, coiffure: PONYTAIL, socks: SOCKS, narrow: 0.004 };
+
 export const ZLATA: Record<string, Partial<Outfit>> = {
   runner: {
     figure: figureOf({ hips: 0.181, seat: 1.02, waist: 0.12, ribs: 0.152, bust: 0.9, thigh: 1.02, cut: 0.8 },
@@ -186,5 +205,18 @@ export const ZLATA: Record<string, Partial<Outfit>> = {
       { width: 0.005, path: [[12, 1.882, 0.012], [28, 1.86, 0.019], [44, 1.825, 0.016], [54, 1.8, 0.013]] },
       { width: 0.005, path: [[-6, 1.882, 0.012], [-24, 1.86, 0.019], [-42, 1.825, 0.016], [-53, 1.8, 0.013]] },
     ] },
+  },
+  // The owner picked the runner's face. Three bodies for it, with longer legs and a fuller figure.
+  long: { ...HEAD,
+    figure: figureOf({ hips: 0.187, seat: 1.02, waist: 0.114, ribs: 0.15, bust: 2.2, thigh: 1.03, cut: 0.7, high: 0.035, arms: 0.92 },
+      { bra: { low: 1.315, neck: 1.468, side: 1.455, strap: 0.094 }, shorts: { waist: 1.09, hem: 0.8, ease: 0.006, flare: 0.013 }, soft: 0.8 }),
+  },
+  curvy: { ...HEAD,
+    figure: figureOf({ hips: 0.202, seat: 1.06, waist: 0.111, ribs: 0.15, bust: 2.7, thigh: 1.16, cut: 0.4, high: 0.03, arms: 0.92 },
+      { bra: { low: 1.2, neck: 1.475, side: 1.455, strap: 0.096 }, shorts: { waist: 1.1, hem: 0.765, ease: 0.003, flare: 0.004 }, soft: 0.8 }),
+  },
+  tennis: { ...HEAD,
+    figure: figureOf({ hips: 0.194, seat: 1.04, waist: 0.114, ribs: 0.151, bust: 2.6, thigh: 1.14, cut: 0.6, high: 0.03, arms: 0.92 },
+      { bra: { low: 1.045, neck: 1.475, side: 1.455, strap: 0.092 }, shorts: { waist: 1.085, hem: 0.755, ease: 0.003, flare: 0.004 }, skirt: { hem: 0.8, flare: 0.04 }, soft: 0.8 }),
   },
 };
