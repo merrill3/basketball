@@ -24,6 +24,6 @@ export const LOOKOUTS: Record<PersonId, Lookout> = {
   marko: at('marko', 2, 0.1),
   lesia: at('lesia', 0, -0.25),
   zlata: at('zlata', 4, -0.1),
-  ihor: at('ihor', 0, 0.05),
+  ihor: at('ihor', 2, 0.05),
   ostap: at('ostap', 2, 0.12),
 };

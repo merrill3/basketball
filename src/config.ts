@@ -1371,7 +1371,7 @@ export const BUILDS: Record<Who, Build> = {
   lesia: { height: 1.8, mass: 70, arms: 1, spring: 0.4, quick: 0.85, strength: 0.55, engine: 0.9, handling: 0.85, hands: 0.5 },
   /** All engine: never tired, first to every ball, and hands that find it. Not much of a jump, and the ring is out of reach. */
   zlata: { height: 1.76, mass: 69, arms: 1.03, spring: 0.3, quick: 0.9, strength: 0.5, engine: 1, handling: 0.75, hands: 1 },
-  /** Kept goal in handball before the knees grew tired of the hall floor. All reach: nobody touches a higher ball, and anybody can push past. */
+  /** Kept goal in handball before the knees grew tired of the hall floor. All reach and no hurry: hardly a jump, slow to turn, and still the highest hands around. */
   ihor: { height: 2.08, mass: 92, arms: 1.02, spring: 0.15, quick: 0.22, strength: 0.25, engine: 0.45, handling: 0.45, hands: 0.45 },
   /** A wall with long arms. Hard to move, and hard to stop on the spot as well. */
   ostap: { height: 2.02, mass: 116, arms: 1.05, spring: 0.7, quick: 0.45, strength: 0.9, engine: 0.3, handling: 0.7, hands: 0.5 },

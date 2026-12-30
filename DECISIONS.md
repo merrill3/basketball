@@ -235,14 +235,14 @@ are in [`src/config.ts`](src/config.ts).
 ## Who you play, and how hard
 
 - The person and the level are two choices. The level stays when you pick somebody else.
-- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia and Zlata on Medium, Ostap on Hard. The other two
+- Everybody is tuned on one level of their own: Tymko on Easy, Vasyl, Marko, Lesia, Zlata and Ihor on Medium, Ostap on Hard. The other two
   levels follow from it. Whoever already played keeps the level of the person they played last.
 - A level is a step on one ladder of skill (`LADDER` in `src/config.ts`): how fast they see, how well they judge, how
   steady they shoot, how often they see a chance. Somebody who is better or worse at one of these than their level stays so
   by the same factor on another one: Lesia shoots better than others on every level, Ostap worse.
 - What somebody is known for has to be true on every level. At first Tymko blocked more shots than Ostap on Easy and Medium,
   because a slower eye costs a blocker most. Now Ostap keeps most of their eye for a shot on every level, and Tymko makes up
-  their mind later. `tests/support/season.ts` checks on every level that Ostap blocks the most and Zlata steals the most.
+  their mind later. `tests/support/season.ts` checks on every level that Ihor blocks the most, Ostap comes second, and Zlata steals the most.
 - The body, the moves and the favorites do not change. I tried a fitter body on Hard as well: it moved the win rate by no
   more than a few points, so the simpler and more honest rule stayed.
 - So the same level is not equally hard for everybody. On Hard, Ostap is the hardest by far, because of what the body adds.
@@ -253,6 +253,12 @@ are in [`src/config.ts`](src/config.ts).
   Fakes are the other half (`fakeShare`, `fakesFrom`): from farther away than others, because the jump is too low to shoot over a hand.
   The scripted player of the balance check goes up at about six fakes in ten. Somebody who stays down wins about 73% on Medium
   instead of the 66% in the table.
+- Ihor is not a basketball player but a handball goalkeeper. A tall slim shot blocker was the plan, and a second Ostap would have been
+  dull. So Ihor does what a goalkeeper does: stays within about 3.5 m of the hoop (`staysWithin`), jumps with arms and legs spread, and throws
+  from far out (`longShots`), because their goal is empty anyway. That leaves the shot from outside open, and it is the way to beat them:
+  on Medium the scripted player wins about 58% of the games in its usual way and about 75% when it mostly shoots from outside.
+  After a few of your shots from out there Ihor comes out by up to 1.4 m more (`comesOut` times `learning`), so it does not work forever without a hand in the way.
+- With a perfect moment for every jump Ihor blocked eight shots a game, and nobody could score inside. So they jump a little late, and leap low.
 - Zlata lives from quick hands (`hands` in `BUILDS`): whoever minds the ball holds on to it less often against them, and they can
   reach again sooner after a miss. For everybody else that number changes nothing. They wait for a real chance, so somebody
   who only stands there with the ball loses it within five seconds six times out of ten, on every level.

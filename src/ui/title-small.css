@@ -175,3 +175,10 @@
     display: none;
   }
 }
+
+/* The narrowest: seven names side by side need some air between them. */
+@media (max-width: 379px) {
+  #floors label span {
+    font-size: 12px;
+  }
+}
