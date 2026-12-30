@@ -44,8 +44,10 @@ export const COURT = {
   /** Free-throw line and paint, for the painted markings. */
   freeThrowZ: 4.225,
   keyHalfWidth: 2.45,
-  /** Gap between the lines and the fence. */
+  /** Gap between the lines and the fence behind the hoop and at the far end, in meters. At the sides feet stop this far out as well. */
   fenceMargin: 1.9,
+  /** Gap between the side lines and the fences at the sides, in meters. Only a loose ball gets that far. */
+  sideMargin: 1.9,
   /** Where each possession starts: the offense here, the defender this far in front. */
   checkSpotZ: 7.7,
   checkGap: 1.9,

@@ -1,9 +1,10 @@
 import { Color, IcosahedronGeometry, Mesh, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import type { Material } from 'three';
 import { BALL, PRIZE } from '../../config.ts';
 import { rightX, rightZ } from '../../sim/vec.ts';
 import { turnsAt, wheelAt } from '../../sim/prize.ts';
 import { PALETTE } from '../palette.ts';
-import { DRAW_ORDER, ballOutlineMaterial } from '../see-through.ts';
+import { BEHIND, DRAW_ORDER, ballOutlineMaterial } from '../see-through.ts';
 import type { GameView, PlayerView } from '../view.ts';
 import { PAINT_TOOLS } from './paint-shader.ts';
 
@@ -29,7 +30,7 @@ const BACK = new Vector3(0, 0, 1);
 /** The ball and how it turns: by its own spin while it is free, by the hands while someone has it. */
 export class Ball {
   readonly mesh = new Mesh(new IcosahedronGeometry(BALL.radius, 3), ballMaterial());
-  private readonly outline = new Mesh(this.mesh.geometry, ballOutlineMaterial());
+  private readonly outline = new Mesh(this.mesh.geometry, withSeams(ballOutlineMaterial(), BEHIND.seams, BEHIND.wide));
   private readonly spin = new Vector3();
   private readonly wanted = new Vector3();
   private readonly axis = new Vector3();
@@ -78,10 +79,26 @@ export class Ball {
 
 /** Orange leather with the seams of a real ball: two circles around it, and an oval on each side. */
 function ballMaterial(): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({ color: PALETTE.ball, flatShading: true });
-  const seam = { value: new Color(PALETTE.ballSeam) };
+  const material = withSeams(new MeshLambertMaterial({ color: PALETTE.ball, flatShading: true }), PALETTE.ballSeam, SEAM);
+  const paint = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    paint.call(material, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ${GLOW.toFixed(5)};`,
+    );
+  };
+  return material;
+}
+
+/** Draws the seams on a ball of any material, `wide` is half their width in meters. */
+function withSeams<M extends Material>(material: M, color: number, wide: number): M {
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  const seam = { value: new Color(color) };
   const n = (v: number): string => v.toFixed(5);
-  material.onBeforeCompile = (shader) => {
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
     shader.uniforms.seamColor = seam;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSkin;')
@@ -99,13 +116,10 @@ function ballMaterial(): MeshLambertMaterial {
         float oval = length(stretched);
         float slope = length(stretched / vec2(0.88, 0.52)) / oval;
         float toSeam = min(min(abs(skin.x), abs(skin.y)), abs(oval - 1.0) / slope) * ${n(BALL.radius)};
-        diffuseColor.rgb = mix(diffuseColor.rgb, seamColor, stripe(toSeam, ${n(SEAM)}, px));
+        diffuseColor.rgb = mix(diffuseColor.rgb, seamColor, stripe(toSeam, ${n(wide)}, px));
         `,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ${n(GLOW)};`,
       );
   };
+  material.customProgramCacheKey = () => `seams ${wide} ${key}`;
   return material;
 }

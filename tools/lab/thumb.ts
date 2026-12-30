@@ -18,6 +18,8 @@ import { ScriptedPlayer } from '../scripted-player.ts';
 export const SLOW = { eyes: 0.38, swing: 0.12, look: 0.18, aim: 24, jumpSpread: 0.09, steal: 0.45, panic: 0.12 };
 export const GOOD = { eyes: 0.26, swing: 0.07, look: 0.1, aim: 9, jumpSpread: 0.05, steal: 0.3, panic: 0.02 };
 type Skill = typeof SLOW;
+/** Without Guard they jump when they see somebody this close go up, or fake it, in meters. In a game nothing on the screen says so. `ring` in the options: by the ring, as in practice. */
+const NEAR = 2.2;
 const J = STEP;
 
 /** Defends like a person: sees late, steers with a direction on the SCREEN that is off by some degrees, goes through the real help. */
@@ -40,7 +42,7 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
     const [me, foe] = game.players;
     const view = views.sample(1);
     const g = guardOf(view as any, lit); lit = g.goesUp;
-    seen.push({ fx: foe.pos.x, fz: foe.pos.z, vx: foe.vel.x, vz: foe.vel.z, mx: me.pos.x, mz: me.pos.z, yaw: rig.yaw, up: g.goesUp, going: foe.shot !== null || foe.action === 'fake', reach: canReachFor(view as any), own: game.ball.owner, phase: game.phase, bx: game.ball.pos.x, bz: game.ball.pos.z });
+    seen.push({ fx: foe.pos.x, fz: foe.pos.z, vx: foe.vel.x, vz: foe.vel.z, mx: me.pos.x, mz: me.pos.z, yaw: rig.yaw, up: opt.ring ? g.goesUp : (foe.shot !== null || foe.action === 'fake') && Math.hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < NEAR, going: foe.shot !== null || foe.action === 'fake', reach: canReachFor(view as any), own: game.ball.owner, phase: game.phase, bx: game.ball.pos.x, bz: game.ball.pos.z });
     if (seen.length > delay) seen.shift();
     const s = seen[0];
     let input;

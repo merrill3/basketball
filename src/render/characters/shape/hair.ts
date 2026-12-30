@@ -94,7 +94,7 @@ function cap(sculpt: Sculpt, paint: number, line: number[], thick: number, quiff
 }
 
 /** Twisted up and tied on top of the head, a little to the back. */
-function knot(sculpt: Sculpt, outfit: Outfit): void {
+export function knot(sculpt: Sculpt, outfit: Outfit): void {
   const place = new Matrix4();
   const turn = new Quaternion();
   const lump = (x: number, y: number, z: number, lean: number, size: readonly [number, number, number], paint: number): void => {

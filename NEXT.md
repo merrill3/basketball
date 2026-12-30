@@ -61,7 +61,17 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   the defender's legs slower; nothing shows that it worked. Matters for real Dribbling practice; characters gave look
   an idea for the mannequin. The owner has not chosen it.
 - Handovers written: tools/lab/HANDOVER-look.md, HANDOVER-characters.md (with tools/lab/hands-and-legs.ts for hand to
-  ball and ball in a leg for any person). Gameplay's is asked for.
+  ball and ball in a leg for any person). HANDOVER-gameplay.md with four measuring scripts.
+- **From gameplay's handover (30 December):** the full court's rules half is ready: COURT.sideMargin 1.9 -> 8.4
+  moves the fence, feet keep their limit, wins move by half a point at most; left for piece 4: people at the sides
+  stop a ball softly. The white ring stays in practice for good (the owner). Corrected numbers for the weaker
+  guarding help, 300 games: a slow thumb that steers wins 88/54/22, one that only holds Guard 84/43/27; passed per
+  attack 31/37/26 % (the earlier 37/50/43 were wrong). Win table, 500 games, Easy/Medium/Hard: Tymko 91/71/50,
+  Vasyl 86/51/25, Marko 91/61/41, Lesia 87/51/40, Halyna 95/66/37, Zlata 83/47/29, Ihor 89/37/13, Ostap 95/46/16;
+  the README says 78 for Zlata on Easy. The four exceptions in season.ts would pass without them today, Ihor on
+  Medium only just; left in. For difficulties: layups, floaters, reverses and hooks still have a small step at the
+  edge of "perfect" (the owner said "without steps"; only jump shots were changed). For traits: euro steps nearly
+  never happen (5 of 30 chosen ones came out in 150 games).
 - **The owner's plan for the sessions (30 December, no rush):** approach a freeze; after it Bodies and Yard go on,
   Characters, Gameplay and Look and interface are put down, and ONE new session does traits and then difficulties
   (one session, two steps: same files, same win-rate measurements). Before that: gameplay finishes and writes a

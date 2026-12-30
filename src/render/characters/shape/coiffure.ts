@@ -97,14 +97,14 @@ export function coiffure(sculpt: Sculpt, outfit: Outfit, face: Face, own: Coiffu
   else tail(sculpt, outfit, own);
 }
 
-function heightAt(line: Coiffure['line'], turn: number): number {
+export function heightAt(line: Coiffure['line'], turn: number): number {
   const k = Math.max(1, line.findIndex(([t]) => t >= turn));
   const [a, b] = [line[k - 1], line[k]];
   return a[1] + (b[1] - a[1]) * smooth((turn - a[0]) / (b[0] - a[0]));
 }
 
 /** One loose lock: flat, thin at the root and running out to a point. */
-function strandOf(sculpt: Sculpt, head: Form, { width, path }: Coiffure['locks'][number], paint: number): void {
+export function strandOf(sculpt: Sculpt, head: Form, { width, path }: Coiffure['locks'][number], paint: number): void {
   const thick = [0.5, 1, 1, 0.8, 0.5, 0.1];
   const rings = path.map(([d, y, off], i): Corner[] => {
     const w = width * thick[Math.min(thick.length - 1, Math.round((i / (path.length - 1)) * (thick.length - 1)))];
@@ -122,13 +122,13 @@ function strandOf(sculpt: Sculpt, head: Form, { width, path }: Coiffure['locks']
 }
 
 /** Around the head: on the hair in front, behind the ears, and low in the neck. */
-function band(sculpt: Sculpt, paint: number, on: (turn: number, y: number, off: number) => Corner): void {
+export function band(sculpt: Sculpt, paint: number, on: (turn: number, y: number, off: number) => Corner, front = 1.8765): void {
   const n = 28;
   const row = (up: number, off: number): Corner[] =>
     Array.from({ length: n }, (_, i) => {
       const turn = ((i + n / 2) % n - n / 2) / n * Math.PI * 2;
       // Drawn in front of the strands it holds down.
-      return { ...on(turn, 1.8765 - 0.026 * (1 - Math.cos(turn)) + up, off), over: 0.014 };
+      return { ...on(turn, front - 0.026 * (1 - Math.cos(turn)) + up, off), over: 0.014 };
     });
   sculpt.skin([row(0, -0.006), row(0, 0.0028), row(0.011, 0.0036), row(0.022, 0.0028), row(0.023, -0.008)], [paint, paint, paint, paint, paint], { across: 1, every: 1, soft: 0.8 });
 }
