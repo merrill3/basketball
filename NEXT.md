@@ -17,10 +17,13 @@ the day. In hand: the tight dribble (gameplay with characters; the owner lets Ih
 like Zlata, until the difficulties step) and Zlata's celebration (characters, if it is still
 there). Not waited for: dribbling steps 2 and 3, building practice, Blender.
 
-**Blender, by the owner's word (30 December): "Lets use blender starting now."** First the owner asks outside advice
-with a prompt from the orchestrator. Nothing changes in the code or on the rules page until they have said what
-Blender is for; the rule "all art is made in code" stands until then. Open: who runs it (the owner plays on a phone;
-sessions would have to run it without a screen), and what it would replace.
+**Blender (30 December): the owner asked for it and took outside advice twice. Both answers say the same:** not
+worth it unless a person shapes a body in Blender by hand at a computer; sessions scripting it blind would only move
+the problem. What helps first, without Blender: a pose sheet, a tool that freezes any moment of the real game and
+shows the body from four sides, with the distance between ball and body, so that sessions see what they change.
+Proposed for after going live, on the characters' ground; waits for the owner's word. The rule "all art is made in
+code" stands. If the owner ever has a computer or an artist for a weekend: one shared base body, built around the
+game's own skeleton, and clips for celebrations only; never the yard, the crowd, or dribbling and shooting.
 
 - **Gameplay, before the next version goes live:** more room in the guarding help (built, waits for the owner's
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
