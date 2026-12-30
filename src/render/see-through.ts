@@ -13,7 +13,8 @@ import { PALETTE } from './palette.ts';
 /**
  * The camera is behind the ball, so one player often covers the other, and the
  * dribbler covers the ball. The covered part shows through as a flat shape in a
- * dark shade of its own color, like a shadow on the shirt in front of it.
+ * dark shade of its own color, like a shadow on the shirt in front of it. The ball
+ * keeps its color and its seams.
  *
  * Each body leaves its own mark in the stencil buffer. A flat shape is then
  * drawn only where a mark is on top and only behind it, and it wipes the mark
@@ -25,6 +26,8 @@ const MARK: Record<Team, number> = { you: 1, foe: 2 };
 /** Strength of the flat shapes: 0 invisible, 1 solid. */
 const BODY_OPACITY = 0.46;
 const BALL_OPACITY = 0.65;
+/** The covered ball and its seams, `wide` is half their width in meters. Without them it was taken for a stain on a yellow shirt. */
+export const BEHIND = { ball: PALETTE.ball, seams: PALETTE.ballSeam, wide: 0.0085 };
 /** The ball shows only through what is this far in front of it, so the hands that hold it stay solid. In meters. */
 const BALL_CLEARANCE = 0.26;
 
@@ -78,7 +81,7 @@ export const outlineMaterial = (team: Team): MeshBasicMaterial =>
 
 export function ballOutlineMaterial(): MeshBasicMaterial {
   const material = new MeshBasicMaterial({
-    color: PALETTE.ball,
+    color: BEHIND.ball,
     transparent: true,
     opacity: BALL_OPACITY,
     depthWrite: false,

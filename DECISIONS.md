@@ -529,3 +529,5 @@ are in [`src/config.ts`](src/config.ts).
   and back over a narrow waist. `shape/man.ts` builds a strong man's body from a few values. The jersey is tucked in, or it hides the back.
 - Ostap is a weightlifter: thick everywhere, a strong belly, the tank hanging over it. You are a fit all-rounder, less than Marko. Only Marko
   tucks the shirt in, so the three are told apart from behind too.
+- The ball seen through a body keeps its orange and shows its seams, turning as the real one does. As a flat orange disk it was taken for a
+  stain on the yellow shirt. The owner picked it over a ball in chalk lines.

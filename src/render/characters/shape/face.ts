@@ -30,6 +30,33 @@ export interface Face {
   soft: number;
   /** Fewer and larger planes, as if cut with a wide chisel. */
   wide?: boolean;
+  beard?: Beard;
+  /** How strongly light and shade are laid on, 1 as usual. Dark skin needs more of it, or the face is one tone at dusk. */
+  carve?: number;
+  /** How much lighter the middle of the face is than the rest of the skin, so that it stands out from hair and neck. */
+  lit?: number;
+}
+
+/** What grows on a jaw: 0.3 is the shadow of a day, 1 a full short beard. */
+export interface Beard {
+  color: number;
+  full: number;
+  /** Only around the mouth and on the chin. */
+  chin?: boolean;
+}
+
+/** Where a beard grows, 0..1: along the jaw up to the ears, and over the upper lip. */
+function grows({ beard, mouth, nose }: Face): (x: number, y: number, z: number) => number {
+  if (!beard) return () => 0;
+  return (x, y, z) => {
+    const out = Math.abs(x);
+    const edge = mouth.y + 0.002 + (1.79 - mouth.y) * (0.45 * smooth((z + 0.094) / 0.04) + 0.55 * smooth((z + 0.05) / 0.04));
+    const jaw = smooth((edge - y) / 0.009 + 0.5) * (1 - smooth((z - 0.006) / 0.014)) * (beard.chin ? 1 - smooth((out - 0.024) / 0.01) : 1);
+    const under = nose.y - 0.013;
+    const lip = smooth((under - y) / 0.004) * (1 - smooth((out - mouth.half * 1.05) / 0.008)) * (z < -0.05 ? 1 : 0);
+    const mouthAt = Math.exp(-((out / (mouth.half * 0.95)) ** 4) - ((y - mouth.y + 0.001) / 0.0065) ** 4);
+    return Math.max(jaw, lip * 0.9) * (1 - mouthAt);
+  };
 }
 
 /** From the ears up every head is alike: height, half width, reach to the front and to the back. */
@@ -95,7 +122,9 @@ function noseOf({ eyes, nose }: Face): (x: number, y: number) => number {
 export function headOf(face: Face): Form {
   const bones = hills([...EVERY(face), ...face.bones]);
   const nose = noseOf(face);
-  return new Form(face.head, (x, y, z) => bones(x, y, z) + (z < -0.03 ? nose(x, y) : 0), () => SKULL);
+  const beard = grows(face);
+  const thick = Math.max(0, (face.beard?.full ?? 0) - 0.4) * 0.007;
+  return new Form(face.head, (x, y, z) => bones(x, y, z) + (z < -0.03 ? nose(x, y) : 0) + (thick ? thick * beard(x, y, z) : 0), () => SKULL);
 }
 
 export function portrait(sculpt: Sculpt, face: Face, skin: number): void {
@@ -123,6 +152,10 @@ export function portrait(sculpt: Sculpt, face: Face, skin: number): void {
     [0, eyes.y - 0.02, -0.11, 0.09, 0.0045, 0.022, 0.05],
     [0, chin + 0.013, -0.1, 0.05, 0.012, 0.008, 0.05],
   ]);
+  const carve = face.carve ?? 1;
+  const middle = hills([[0, eyes.y - 0.012, -0.1, face.lit ?? 0, 0.062, 0.062, 0.09]]);
+  const beard = grows(face);
+  const full = face.beard?.full ?? 0;
   const every = face.wide ? ALL_WIDE : ALL_TURNS;
   const turns = sculpt.rough ? every.filter((_, i) => i % 4 === 0) : every;
   const surface = sculpt.skin(
@@ -131,8 +164,9 @@ export function portrait(sculpt: Sculpt, face: Face, skin: number): void {
     {
       start: true, end: true, across: 1, every: 1, soft: face.soft, hollows: face.wide ? 0.25 : 0.7,
       flush: ({ x, y, z }) => face.blush * cheeks(x, y, z),
+      dye: face.beard && { color: face.beard.color, share: ({ x, y, z }) => full * 0.92 * beard(x, y, z) },
       // The underside of the jaw lies in the shade.
-      tone: ({ x, y, z }) => (1 + shade(x, y, z)) * (1 - (face.wide ? 0.12 : 0.3) * (1 - smooth((y - chin) / 0.009)) * smooth((0.05 - z) / 0.03)),
+      tone: ({ x, y, z }) => (1 + carve * shade(x, y, z)) * (1 + middle(x, y, z)) * (1 - (face.wide ? 0.12 : 0.3) * (1 - smooth((y - chin) / 0.009)) * smooth((0.05 - z) / 0.03)),
     },
   );
   if (sculpt.rough || !sculpt.fine) return;
