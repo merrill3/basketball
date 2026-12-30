@@ -15,9 +15,10 @@ One step at a time, with a version to play after each.
   verdict), then dribbling with the characters session: wrists, weight shifts, fakes, quick and skilled dribbles.
 - **Parked by the owner:** a calmer camera when the ball changes hands; practice in three parts (below).
 - **After going live, by the owner's word:** a way back into the play after being beaten on defense (gameplay).
-- **Shot chances, with the owner (gameplay):** timing is halfway between the old and the soft version for now. It will
-  be reshaped: the owner wants realism, a smooth curve, and a perfect release that shows a good shot but does not
-  promise a basket. Not before that is settled: going live, and measuring the README's win table again.
+- **Shot chances (gameplay), chosen by the owner, built before dribbling:** a jump shot's chance follows smooth curves
+  for timing, distance and defender, at realistic heights (open and exactly at the top about 77 / 66 / 45 % from
+  3 / 4.5 / 7 m). "Perfect" grades the release and promises nothing. Not part of it: layups, floaters, hooks, shots on
+  the run, tiredness. Not before it is in: going live, and measuring the README's win table again.
 - **After going live:** one new session for everybody's unique points, then difficulties; and the audit on a real phone.
 - **Gameplay with look and interface:** practice in three parts, Shooting, Dribbling and Defense. The owner decided on
   the split and sees one plan with a picture before anyone builds.
@@ -25,10 +26,8 @@ One step at a time, with a version to play after each.
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
   1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
-- **Look and interface:** the hopscotch title, part 1, is built and waits for the owner's verdict. Next, by the owner's
-  word: go through every page and moment as a player would and fix the five things that look most generic or too
-  full. That includes How to play, Settings, the pause and the results. Not part of it: rules, characters, the camera
-  during play, the buttons, practice itself, the title's boxes.
+- **Look and interface:** the hopscotch title and the five improvements (How to play, Settings, pause, results, the
+  corners during play) are built and combined. The owner has not judged them yet.
 
 ## To come back to
 
@@ -46,6 +45,8 @@ One step at a time, with a version to play after each.
   outside the arc, and guards the owner's shots from outside the arc well. They are thinking about more than three
   levels for each person. On hard levels the game must not turn into shooting from outside the arc only; on easy
   levels it is fine if the owner wins that way. With softer shot timing a shot "does seem easy", so harder levels have to make up for it.
+- For the step about difficulties: on Hard almost half of the opponents' shots come from outside the arc. Teaching
+  them the true chances brought that to 20 %, but then the scripted player won only 18 %.
 - For the step about difficulties, the owner's idea: "the ball being far from the hand is a useful idea for easy mode
   bots that lose their dribbles".
 - When a spin or a fake stop starts with the ball near the floor, the ball jumps to the hand for about 0.1 s. In a
@@ -65,8 +66,9 @@ One step at a time, with a version to play after each.
   characters session to remove: the figures in `src/render/world/neighbors.ts`, `windowOf` in `world.ts`, the title
   part of `world/scoreboard.ts`, and `LOOKOUTS` as far as the title used it.
 
-- The phone still remembers the old "scoring" value, which nobody reads any more (look and interface, with the
-  settings). On a neighbor's page Ihor's raised hands may touch the top edge.
+- At the start of a game on 780 x 360 the opponent is cut off at the top edge while the camera comes down (gameplay).
+- An idea for the owner some day, from look and interface: stamina as the ring under your feet, which would empty
+  that corner of the glass. It goes against a decision on the rules page, so it is only an idea.
 
 ## Seen in real games and still open
 

@@ -2002,10 +2002,11 @@ export const CAMERA = {
   pickTime: 0.55,
   /**
    * The results: close to the winner, with their lit block next to them. Both
-   * sit on the right, this many degrees from the middle, so the table fits on the left.
-   * On an upright phone there is no table beside them: the winner stands closer to the middle.
+   * sit on the left, this many degrees from the middle (positive would be the right), so that the
+   * words and Rematch stand on the right, as on every page.
+   * On an upright phone nothing is beside them: the winner stands closer to the middle.
    */
-  results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: 14, tallWinnerSide: 3, blockSide: 4, fov: 34, sideFov: 56, drift: 0.05 },
+  results: { distance: 4.1, height: 1.2, tilt: 4, winnerSide: -17, tallWinnerSide: -3, blockSide: -7, fov: 34, sideFov: 56, drift: 0.05 },
 };
 
 /* ------------------------------------------------------------------ */

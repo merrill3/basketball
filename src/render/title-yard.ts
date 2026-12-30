@@ -25,7 +25,7 @@ const BESIDE = 1.2;
 /** The box a neighbor stands in on their own page: its middle, its side, and how far behind the middle they stand. */
 const BOX = { x: 0, z: 9.1, side: 1.9, behind: 0.42 };
 /** Where the camera stands for that, how high it looks, and its lens. */
-const NEAR = { height: 3.15, z: 14.5, look: 0.9, fov: 29 };
+const NEAR = { height: 3.15, z: 14.5, look: 0.97, fov: 30.5 };
 const NEAR_UPRIGHT = { height: 3, z: 15 };
 /** Top of the tallest neighbor with a hand up, in meters. */
 const REACH = 2.3;
@@ -90,6 +90,36 @@ function framedBetween(head: number, feet: number, height: number): Framing {
     fov: (Math.atan(middle / lens(tip)) * 360) / Math.PI,
     drift: DRIFT,
   };
+}
+
+/** The pause: at least this many meters of ground from top to bottom, and at most. Around everybody stays a little room. */
+const PAUSED = { least: 6, most: 13, room: 1.3 };
+
+/** Straight down on both players and the ball as they are, turned as the game was, in the part of the page that is left to them. */
+export function framedPause({ players: [me, foe], ball }: GameView, yaw: number, { free }: TitleFrame, width: number, height: number): Framing {
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  // To the right and down on the screen.
+  const seen = [me, foe, ball].map(({ x, z }): [number, number] => [x * cos - z * sin, x * sin + z * cos]);
+  const span = (i: 0 | 1): [middle: number, size: number] => {
+    const all = seen.map((each) => each[i]);
+    const [least, most] = [Math.min(...all), Math.max(...all)];
+    return [(least + most) / 2, most - least + 2 * PAUSED.room];
+  };
+  let [right, wide] = span(0);
+  let [down, high] = span(1);
+  const { least, most } = PAUSED;
+  const wanted = Math.max((high * height) / free.h, (wide * height) / free.w);
+  const meters = clamp(wanted, least, most);
+  // Too far apart to see everybody: then you are the one in the middle.
+  if (wanted > most) [right, down] = seen[0];
+  const per = meters / height;
+  right += (width / 2 - free.x - free.w / 2) * per;
+  down += (height / 2 - free.y - free.h / 2) * per;
+  const x = right * cos + down * sin;
+  const z = -right * sin + down * cos;
+  // A hair off, so that it is clear which way is up.
+  return { from: [x + sin * 0.0001, heightFor(meters), z + cos * 0.0001], at: [x, 0, z], fov: ABOVE_FOV, drift: 0 };
 }
 
 /** What the title shows instead of the game: the ball in a box, seen from above, or a neighbor who shows off in theirs. */
