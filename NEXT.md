@@ -89,6 +89,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **Yard piece 2, the phone's real hour, built (3292ca1), not judged, not combined.** A late player sees mostly
+  night: put to the owner. With daylight: the Pause sign on the glass is weak on a pale morning sky (look mends
+  it once piece 2 is combined); stick and small button by day not looked at; red jersey a little under the floor
+  on bright mornings.
 - **Yard piece 1, the light, combined (cd2b0f2), NOT live:** the owner judged it from a picture ("Looks good!",
   31 December), took nothing back, the moon stays. 791 pass. Still to hear: whether the moving light stutters on
   the phone in a one-minute game. Piece 2 (the phone's real hour) has begun.
