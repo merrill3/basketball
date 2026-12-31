@@ -5,12 +5,13 @@ import { phoneHour } from './moods.ts';
 /** More than this many seconds back means another game: a picture between two steps can lie one step behind the last. */
 const ANOTHER = 0.02;
 
-/** How many hours pass in a game begun at this hour: always as many, but one begun late in the evening lasts until sunrise. */
+/** How many hours pass in a game begun at this hour: always as many, but the later in the evening, the closer to sunrise it ends. */
 export function hoursFrom(start: number, hours: number = DAYLIGHT.hours): number {
   const { late, sunrise } = DAYLIGHT;
   if (hours === 0) return 0;
-  if (start >= late) return Math.max(hours, 24 + sunrise - start);
-  return start < sunrise - hours ? sunrise - start : hours;
+  if (start < sunrise - hours) return sunrise - start;
+  const share = MathUtils.clamp((start - late[0]) / (late[1] - late[0]), 0, 1);
+  return MathUtils.lerp(hours, 24 + sunrise - start, share);
 }
 
 /**
