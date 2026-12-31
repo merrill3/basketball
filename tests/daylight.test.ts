@@ -1,7 +1,6 @@
 import { Color, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { DAYLIGHT } from '../src/config.ts';
-import { GameClock } from '../src/render/daylight/game-clock.ts';
+import { GameClock, hoursFrom } from '../src/render/daylight/game-clock.ts';
 import { lampOn, moodAt, phoneHour, shadeOf, sunAt } from '../src/render/daylight/moods.ts';
 
 const STEP = 0.05;
@@ -44,7 +43,7 @@ describe('daylight', () => {
     for (let start = 0; start < 24; start += 0.5) {
       let before = moodAt(start);
       for (let part = 0; part <= 1; part += 0.01) {
-        const m = moodAt((start + DAYLIGHT.hours * part) % 24);
+        const m = moodAt((start + hoursFrom(start) * part) % 24);
         expect(Math.abs(bright(m.sky[3]) - bright(before.sky[3])), `from ${start}, part ${part}`).toBeLessThan(0.05);
         before = m;
       }
@@ -88,14 +87,25 @@ describe('the clock of a game', () => {
     expect(clock.hour).toBe(0.01);
   });
 
-  it('starts a game at the hour of the phone and then follows only the game, past midnight too', () => {
-    const { clock, phone } = clockAt(22);
+  it('starts a game at the hour of the phone and then follows only the game', () => {
+    const { clock, phone } = clockAt(17);
     clock.follow(0, 1, true, 0.02);
-    phone(23);
+    phone(18);
     clock.follow(0, 60, true, 0.02);
-    expect(clock.hour).toBe(22);
+    expect(clock.hour).toBe(17);
     clock.follow(0.5, 90, true, 60);
-    expect(clock.hour).toBeCloseTo((22 + clock.hours / 2) % 24, 3);
+    expect(clock.hour).toBeCloseTo(17 + clock.hours / 2, 3);
+  });
+
+  it('lets a game begun late in the evening end at sunrise, and every other one after five hours', () => {
+    const endOf = (start: number): number => {
+      const { clock } = clockAt(start);
+      clock.follow(0, 1, true, 0.02);
+      clock.follow(1, 90, true, 60);
+      return clock.hour;
+    };
+    for (const start of [21, 22, 23.99, 0, 0.5, 1]) expect(endOf(start), `from ${start}`).toBeCloseTo(6, 3);
+    for (const start of [1.5, 5, 8, 12.5, 17, 20.9]) expect(endOf(start), `from ${start}`).toBeCloseTo((start + 5) % 24, 3);
   });
 
   it('keeps the hour while a game at 0:0 is paused and somebody opens Settings', () => {

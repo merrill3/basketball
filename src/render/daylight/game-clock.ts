@@ -5,12 +5,20 @@ import { phoneHour } from './moods.ts';
 /** More than this many seconds back means another game: a picture between two steps can lie one step behind the last. */
 const ANOTHER = 0.02;
 
+/** How many hours pass in a game begun at this hour: always as many, but one begun late in the evening lasts until sunrise. */
+export function hoursFrom(start: number, hours: number = DAYLIGHT.hours): number {
+  const { late, sunrise } = DAYLIGHT;
+  if (hours === 0) return 0;
+  if (start >= late) return Math.max(hours, 24 + sunrise - start);
+  return start < sunrise - hours ? sunrise - start : hours;
+}
+
 /**
  * What time it is in the yard. The phone's clock counts until somebody plays the game that waits, and again for a new
  * game. From then on only the game moves the hour, also while it is paused and somebody reads another page.
  */
 export class GameClock {
-  /** Tells the hour, and how many pass from the first throw to the last point. */
+  /** Tells the hour, and how many pass in a game that does not start late. */
   now = (): number => DAYLIGHT.start ?? phoneHour();
   hours = DAYLIGHT.hours;
   /** The hour at the first throw of this game, and how far the light has followed it, 0..1. */
@@ -22,7 +30,7 @@ export class GameClock {
 
   get hour(): number {
     // Around midnight the clock starts again, so what is eased is the part of the game, not the hour.
-    return (this.start + this.hours * this.gone) % 24;
+    return (this.start + hoursFrom(this.start, this.hours) * this.gone) % 24;
   }
 
   /** `part` is how much of the game is over, 0..1, `played` its seconds, `live` whether the screen shows play. */
