@@ -556,3 +556,5 @@ are in [`src/config.ts`](src/config.ts).
 - Between the last sun on the court and the lamp the shade is lit more than it would be outdoors, and warmer. Measured, lines and
   jerseys would sink into the court there. No hour may read worse than the old fixed dusk (`tools/lab/yard/readable.cjs`).
 - The ground gets darker behind the words of a page as more light lies on it, since the chalk of a page is always the same cream.
+- No hand takes a ball while any part of it is over the ring, as in real rules, and nobody reaches for one through the net. Hands pull a ball in
+  from up to 0.8 m away, which is fine for a loose ball. At the ring they pulled it down through the hoop, and the basket did not count.

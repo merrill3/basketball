@@ -259,8 +259,10 @@ export class Opponent {
     const swing = Math.min(1, STEP / TACTICS.stickTime);
     this.stickX += (out.moveX - this.stickX) * swing;
     this.stickZ += (out.moveZ - this.stickZ) * swing;
-    out.moveX = this.stickX;
-    out.moveZ = this.stickZ;
+    // Several wishes at once can add up to more, but no stick goes farther than all the way.
+    const pushed = Math.max(1, Math.hypot(this.stickX, this.stickZ));
+    out.moveX = this.stickX / pushed;
+    out.moveZ = this.stickZ / pushed;
     return out;
   }
 

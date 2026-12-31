@@ -71,7 +71,8 @@ function substep(ball: BallState, h: number, listener: BallListener): void {
   hitFloor(ball, h, listener);
 
   if (ball.inNet || Math.hypot(pos.x, pos.z) >= HOOP.rimRadius) return;
-  if (vel.y < 0 && beforeY >= RIM_CENTER.y && pos.y < RIM_CENTER.y) {
+  // Inside the ring and higher than the net lets a ball from below, it came from above. After a rattle it may have got there with its way up.
+  if (vel.y < 0 && pos.y < RIM_CENTER.y && (beforeY >= RIM_CENTER.y || pos.y > NET_STOPS)) {
     ball.inNet = true;
     listener.onThrough();
   } else if (vel.y > 0 && beforeY < NET_STOPS && pos.y >= NET_STOPS) {

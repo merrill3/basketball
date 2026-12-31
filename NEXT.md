@@ -89,6 +89,14 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **The mend for the live fault: gameplay 2a36fab, directly on cc7401b, able to go live alone.** Checked by the
+  orchestrator: full suite on 2a36fab 792 pass, 1 skipped; three of its five new tests fail on cc7401b. In the
+  rules since the very first commit, both players. Before > after, 300 games each with Rebound pressed: baskets
+  taken away Lesia 52 > 0, Ostap 65 > 0, Marko 32 > 0, Zlata 42 > 0; wins within chance; shots made up by about
+  half a point. Chosen by gameplay: nobody takes a ball while any part of it is over the ring; nobody reaches
+  through the net; an opponent's stick no longer goes past all the way (opponent.ts, test made stricter).
+  Combined into claude/audit too. Not mended, to watch: short airballs fall through the side of the net from in
+  front and can look like a basket.
 - **FAULT IN THE LIVE VERSION, from the owner's phone (31 December):** "players can catch balls that have already
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
