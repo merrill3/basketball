@@ -1,9 +1,10 @@
 # Eleven Floors
 
 A 1-on-1 half-court basketball game for the browser. You play a neighbor on the
-court between two eleven-floor housing blocks at dusk. Baskets light your
+court between two eleven-floor housing blocks. Baskets light your
 block floor by floor, and the first block that is lit to the top wins.
-The sun goes down as the score goes up, and in the end you play under the lamp.
+A game starts at the time of day on your phone, and the light moves on as the score goes up.
+A game begun late in the evening ends at sunrise.
 
 TypeScript, Vite and Three.js. Characters, court and sounds are all made in code.
 There is no backend and no account.

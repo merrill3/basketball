@@ -2259,10 +2259,14 @@ export const PRACTICE = {
 /* ------------------------------------------------------------------ */
 
 export const DAYLIGHT = {
-  /** The hour at the first throw, 0..24. */
-  start: 17,
+  /** The hour at the first throw, 0..24. Null: the time on the player's phone. */
+  start: null as number | null,
   /** So many hours pass from the first throw to the last point. 0 lets the light stand still. */
   hours: 5,
+  /** A game begun at this hour or later, or soon after midnight, lasts until sunrise: five hours of night all look the same. 0..24. */
+  late: 21,
+  /** The hour at which such a game ends, 0..24. The sky is bright by then, and the first sun is on the towers. */
+  sunrise: 6,
   /** After a basket the light moves on to its new hour over about this many seconds. */
   ease: 1.1,
 };

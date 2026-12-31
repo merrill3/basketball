@@ -1,11 +1,11 @@
 import type { Vector3 } from 'three';
 import { Group, MathUtils, Mesh, MeshLambertMaterial } from 'three';
 import type { PersonId } from '../../config.ts';
-import { DAYLIGHT } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
 import type { Daylight } from '../daylight/daylight.ts';
+import { GameClock } from '../daylight/game-clock.ts';
 import { shadeOf } from '../daylight/moods.ts';
 import { underTheSun } from '../daylight/sunlit.ts';
 import { PALETTE } from '../palette.ts';
@@ -58,12 +58,11 @@ export class World {
   private readonly cat: Cat;
   private readonly earth = paint('earth');
   private light: Daylight | null = null;
-  /** The hour at the first throw, and how many pass until the last point. */
-  readonly clock = { start: DAYLIGHT.start, hours: DAYLIGHT.hours };
+  readonly clock = new GameClock();
   /** The ground is a page to read: trees and houses cast no shadow on it. */
   page = false;
-  /** How far the light has followed the game, 0..1. */
-  private gone = 0;
+  /** The screen shows play. */
+  live = false;
   private person: PersonId = 'lesia';
   private shot: Shot = 'play';
 
@@ -110,15 +109,13 @@ export class World {
       this.lamps.dim(Math.min(1, 0.06 + mood.homes * 5));
       this.lamps.color(this.lamps.puddles, mood.sky[4]);
     });
-    this.moveOn(0, 0);
+    this.moveOn(0, 0, 0);
   }
 
   /** How far the game has come moves the hour on, and the shadow climbs the towers. */
-  private moveOn(part: number, dt: number): void {
-    // Around midnight the clock starts again, so what is eased is the part of the game, not the hour.
-    // Only a new game goes back, and that at once: the evening does not run backward.
-    this.gone = part < this.gone ? part : MathUtils.lerp(this.gone, part, dt === 0 ? 1 : 1 - Math.exp(-dt / DAYLIGHT.ease));
-    const hour = (this.clock.start + this.clock.hours * this.gone) % 24;
+  private moveOn(part: number, played: number, dt: number): void {
+    this.clock.follow(part, played, this.live, dt);
+    const { hour } = this.clock;
     const shaded = shadeOf(hour);
     const { base, floors, floorHeight } = TOWER;
     // Clear of the foot and of the roof, or a stripe of light would stay.
@@ -151,7 +148,7 @@ export class World {
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);
-    this.moveOn(partOf(view), dt);
+    this.moveOn(partOf(view), view.time, dt);
     this.swifts.update(dt);
     this.homes.update(dt);
     this.cat.update(dt);

@@ -123,7 +123,7 @@ function meter() {
   const table = {};
   const settle = async (page, h, still) => page.evaluate(([h, still]) => {
     const a = window.elevenFloors;
-    if (h !== null) { { const w = window.elevenFloors.stage.world; w.clock.start = h; w.clock.hours = 0; } }
+    if (h !== null) { { const w = window.elevenFloors.stage.world; w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; } }
     const { world } = a.stage;
     if (h !== null && !world.__up) { world.__up = world.update.bind(world); world.update = (v, e) => world.__up(v, e, 0.4); }
     for (let i = 0; i < 4; i++) a.frame(window.now);

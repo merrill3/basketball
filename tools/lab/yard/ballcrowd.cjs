@@ -5,7 +5,7 @@ const { open } = require('./drive.cjs');
   const solo = s.court.ball.group ?? s.court.ball.mesh; const V = cam.position.constructor;
   const lab = (p, i) => { const f = [0, 1, 2].map((k) => { const v = p[i + k] / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); const X = (0.4124 * f[0] + 0.3576 * f[1] + 0.1805 * f[2]) / 0.9505, Y = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], Z = (0.0193 * f[0] + 0.1192 * f[1] + 0.9505 * f[2]) / 1.089; const g = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * g(Y) - 16, 500 * (g(X) - g(Y)), 200 * (g(Y) - g(Z))]; };
   const out = {};
-  for (const h of hours) { if (h) { Object.assign(w.clock, { start: h, hours: 0 }); w.update(window.elevenFloors.view ?? { rules: { target: 11 }, score: [0, 0], players: [] , winner: null }, [], 0.4); }
+  for (const h of hours) { if (h) { w.clock.start = h; Object.assign(w.clock, { now: () => h, hours: 0 }); w.update(window.elevenFloors.view ?? { rules: { target: 11 }, score: [0, 0], players: [] , winner: null }, [], 0.4); }
    for (const [n, x, z] of [['line', 0, 11], ['left', -6, 10], ['right', 6, 10]]) { cam.position.set(x, 4.6, z + 5); cam.lookAt(x * 0.2, 1.6, 0); cam.updateMatrixWorld(); const all = [];
     const size = r.domElement; const grab = () => { r.render(s.three, cam); const d = new Uint8Array(size.width * size.height * 4); gl.readPixels(0, 0, size.width, size.height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
     const old = solo.position.clone();
