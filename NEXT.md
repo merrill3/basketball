@@ -93,6 +93,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **Yard piece 2 combined (88cb4a1), NOT live:** a game starts at the phone's hour; begun from 21:00 it ends at
+  sunrise (6:00), the owner's B. 798 pass. Not judged: mist in the early morning, practice at the phone's hour.
+  Open: the seam (20:59 ends at 1:59, 21:00 at 6:00). Not tested: a phone, a clock game begun late.
 - **Yard piece 2, the phone's real hour, built (3292ca1), not judged, not combined.** A late player sees mostly
   night: put to the owner. With daylight: the Pause sign on the glass is weak on a pale morning sky (look mends
   it once piece 2 is combined); stick and small button by day not looked at; red jersey a little under the floor
