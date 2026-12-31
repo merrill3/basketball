@@ -38,7 +38,7 @@ import type { Body } from './body.ts';
 import { girth, shoveOf, USUAL_BODY } from './body.ts';
 import { createPrize, facingFor, goTo, leaves, placeBall, steerLap, stepKicked } from './prize.ts';
 import type { Prize } from './prize.ts';
-import { hoopDistance, isBeyondArc, isInBounds } from './court.ts';
+import { hoopDistance, isBeyondArc, isInBounds, isOverRing } from './court.ts';
 import {
   beginCarry,
   blockingHand,
@@ -2525,7 +2525,7 @@ export class Game {
 
   private tryGrab(): void {
     const { ball } = this;
-    if (ball.inNet) return;
+    if (ball.inNet || isOverRing(ball.pos.x, ball.pos.y, ball.pos.z)) return;
     let best: PlayerState | null = null;
     let bestGap = Infinity;
     for (const p of this.players) {
@@ -2535,7 +2535,7 @@ export class Game {
       if (above > (p.action === 'gather' ? p.body.scoop : p.body.reach) || above < 0) continue;
       const reach = p.airborne ? p.body.airGrab : p.body.grab;
       const gap = flatDistance(p.pos, ball.pos);
-      if (gap > reach || boardBetween(p.pos, ball.pos)) continue;
+      if (gap > reach || boardBetween(p.pos, ball.pos) || netBetween(p, ball.pos)) continue;
       // Between two players in reach, the closer hands win.
       const score = gap - (p.airborne ? 0.12 : 0);
       if (score < bestGap) {

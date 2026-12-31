@@ -1,5 +1,5 @@
 import { BALL, JUMP, REBOUND, REBOUND_HELP, SIM } from '../config.ts';
-import { isInBounds } from './court.ts';
+import { isInBounds, isOverRing } from './court.ts';
 import { STEP } from './game.ts';
 import type { PlayerState } from './types.ts';
 
@@ -50,7 +50,7 @@ export function meetBall(me: PlayerState, ball: Flight, old = 0): Meeting {
   const step = 2 * STEP;
   for (let t = -old; t < REBOUND_HELP.ahead; t += step) {
     const rise = riseTime(me, y);
-    if (t >= 0 && rise !== null && (rise === 0 || t >= rise + JUMP.gather) && runTime(me, x, z) <= t) return { x, y, z, wait: t };
+    if (t >= 0 && !isOverRing(x, y, z) && rise !== null && (rise === 0 || t >= rise + JUMP.gather) && runTime(me, x, z) <= t) return { x, y, z, wait: t };
     vy -= SIM.gravity * step;
     x += vx * step;
     y += vy * step;

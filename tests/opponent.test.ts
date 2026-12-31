@@ -18,7 +18,7 @@ describe('the opponent plays fair', () => {
       const input = foe.update(game);
       const after = JSON.stringify([game.players, game.ball, game.score, game.shotClock, game.rng]);
       expect(after === before).toBe(true);
-      expect(Math.hypot(input.moveX, input.moveZ)).toBeLessThan(1.5);
+      expect(Math.hypot(input.moveX, input.moveZ)).toBeLessThan(1.000001);
       game.step([me.update(game), input]);
     }
   });
