@@ -105,7 +105,15 @@ describe('the clock of a game', () => {
       return clock.hour;
     };
     for (const start of [21, 22, 23.99, 0, 0.5, 1]) expect(endOf(start), `from ${start}`).toBeCloseTo(6, 3);
-    for (const start of [1.5, 5, 8, 12.5, 17, 20.9]) expect(endOf(start), `from ${start}`).toBeCloseTo((start + 5) % 24, 3);
+    for (const start of [1.5, 5, 8, 12.5, 17, 19]) expect(endOf(start), `from ${start}`).toBeCloseTo((start + 5) % 24, 3);
+  });
+
+  it('makes no two kinds of game out of a few minutes', () => {
+    for (let start = 0; start < 24; start += 0.1) {
+      const [a, b] = [start, start + 0.1].map((h) => h + hoursFrom(h % 24));
+      expect(Math.abs(b - a), `from ${start.toFixed(1)}`).toBeLessThan(0.55);
+      expect(b, `from ${start.toFixed(1)}`).toBeGreaterThanOrEqual(a - 1e-6);
+    }
   });
 
   it('keeps the hour while a game at 0:0 is paused and somebody opens Settings', () => {
