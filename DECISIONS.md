@@ -558,3 +558,7 @@ are in [`src/config.ts`](src/config.ts).
 - The ground gets darker behind the words of a page as more light lies on it, since the chalk of a page is always the same cream.
 - No hand takes a ball while any part of it is over the ring, as in real rules, and nobody reaches for one through the net. Hands pull a ball in
   from up to 0.8 m away, which is fine for a loose ball. At the ring they pulled it down through the hoop, and the basket did not count.
+- A town stands behind the two towers, because the background looked like a dome in the color of the sky. The far town is one mesh on
+  a hill, with its windows drawn by the shader; low houses, a bus depot, a sports hall and a school fill the way there. The towers
+  moved 20 m back to make room, and nothing near them is as tall. The middle behind the ring stays pale and calm.
+- In morning mist the town fades with the towers, so that nothing farther away is clearer than something near.

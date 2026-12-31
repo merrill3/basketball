@@ -101,6 +101,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **Yard piece 3, the town, combined (b40ee08), NOT live, not judged:** low houses with red roofs between and
+  beside the towers, a hazy town on a hill with two chimneys behind. Beyond the sentence, for the owner: the
+  towers stand 20 m farther back and look smaller; a school, a bus depot and a sports hall. Cost: about 190,000 to
+  195,000 triangles in play (176,357), 47 or 48 calls. 804 pass with gameplay's mend in. Not tested: a phone,
+  shimmer of small windows while the camera moves. Built before the mist was answered.
 - **Yard piece 2 combined (88cb4a1), NOT live:** a game starts at the phone's hour; begun from 21:00 it ends at
   sunrise (6:00), the owner's B. 798 pass. Not judged: mist in the early morning, practice at the phone's hour.
   Open: the seam (20:59 ends at 1:59, 21:00 at 6:00). Not tested: a phone, a clock game begun late.

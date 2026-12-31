@@ -2,6 +2,7 @@ import type { BufferGeometry } from 'three';
 import { Rng } from '../../sim/rng.ts';
 import { merge } from '../lowpoly.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
+import { buildBetween } from './between.ts';
 import { hatchback } from './car.ts';
 import type { Faces } from './faces.ts';
 import { puddle } from './ground.ts';
@@ -89,6 +90,7 @@ export function buildYard(f: Faces, lamps: Lamps): Yard {
     roundTree(rng, { x: -18.9, z: -18.4, height: 8, whitewash: true }, 14),
     ...BUSHES.map(([x, z, size]) => bush(rng, x, z, size)),
     ...blocks.flatMap((block) => block.lines.map(([from, to]) => washing(rng, from, to))),
+    ...buildBetween(f, lamps, new Rng(61)),
     carpet.carpet,
     swing.seats,
   ];
