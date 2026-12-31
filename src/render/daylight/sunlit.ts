@@ -7,6 +7,8 @@ export const LAMP_AT = { x: -16.9, y: 12.6, z: 5.2 };
 export const MIDDLE = new Vector3(0.6, 0, 3.6);
 /** The houses' shadow gets lower by so much per meter away from the sun. */
 const FALLS = 0.315;
+/** Beyond this z the shadow climbs as on the towers. No house stands across it, or the light would break in the middle of a wall. */
+const BEHIND = -136.5;
 
 /** What every sunlit material reads. `Daylight` writes it. */
 export const sun = {
@@ -30,9 +32,10 @@ const LAMP_FADES = ShaderChunk.lights_fragment_begin.replace('getSpotLightInfo( 
 
 /**
  * Sunlight for everything far from the court: one direction, no shadow map, and a
- * line above which the sun still shines. `ground` also takes the lamp's light and shadows.
+ * line above which the sun still shines. `ground` also takes the lamp's light and shadows, and the `town` stands on
+ * a hill, where the shadow is as high as over the court.
  */
-export function underTheSun(material: Material, kind: 'far' | 'ground', extra = ''): void {
+export function underTheSun(material: Material, kind: 'far' | 'ground' | 'town', extra = ''): void {
   const before = material.onBeforeCompile.bind(material);
   material.onBeforeCompile = (shader, renderer) => {
     before(shader, renderer);
@@ -45,7 +48,7 @@ export function underTheSun(material: Material, kind: 'far' | 'ground', extra = 
       .replace('#include <lights_fragment_begin>', kind === 'ground' ? LAMP_FADES : NO_SPOT)
       .replace('#include <lights_fragment_end>', /* glsl */ `
         #include <lights_fragment_end>
-        float sunLine = vPlace.z < -115.0 ? shadowLine.x : shadowLine.y - ${FALLS} * dot(vPlace.xz - vec2(${MIDDLE.x}, ${MIDDLE.z}), -normalize(sunAt.xz));
+        float sunLine = ${kind === 'town' ? 'shadowLine.y + 2.0' : `vPlace.z < ${BEHIND.toFixed(1)} ? shadowLine.x : shadowLine.y - ${FALLS} * dot(vPlace.xz - vec2(${MIDDLE.x}, ${MIDDLE.z}), -normalize(sunAt.xz))`};
         float sunny = smoothstep(sunLine - 0.5, sunLine + 0.5, vPlace.y);
         float faces = max(dot(normal, (viewMatrix * vec4(sunAt, 0.0)).xyz), 0.0);
         reflectedLight.directDiffuse += faces * sunny * sunLight * BRDF_Lambert(diffuseColor.rgb);

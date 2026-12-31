@@ -556,3 +556,7 @@ are in [`src/config.ts`](src/config.ts).
 - Between the last sun on the court and the lamp the shade is lit more than it would be outdoors, and warmer. Measured, lines and
   jerseys would sink into the court there. No hour may read worse than the old fixed dusk (`tools/lab/yard/readable.cjs`).
 - The ground gets darker behind the words of a page as more light lies on it, since the chalk of a page is always the same cream.
+- A town stands behind the two towers, because the background looked like a dome in the color of the sky. The far town is one mesh on
+  a hill, with its windows drawn by the shader; low houses, a bus depot, a sports hall and a school fill the way there. The towers
+  moved 20 m back to make room, and nothing near them is as tall. The middle behind the ring stays pale and calm.
+- In morning mist the town fades with the towers, so that nothing farther away is clearer than something near.

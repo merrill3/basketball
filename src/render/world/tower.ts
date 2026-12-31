@@ -13,8 +13,8 @@ import type { Lookout } from './lookouts.ts';
 
 /** The two eleven-floor blocks: yours on the left (-x), the neighbor's on the right (+x). */
 export const TOWER = {
-  x: 37,
-  z: -132,
+  x: 42,
+  z: -152,
   width: 17,
   depth: 12,
   floorHeight: 2.8,

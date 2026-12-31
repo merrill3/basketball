@@ -23,6 +23,7 @@ import { Scoreboard } from './scoreboard.ts';
 import { Sky } from './sky.ts';
 import { Swifts } from './swifts.ts';
 import { buildTower, TOWER, windowSpot } from './tower.ts';
+import { Town } from './town.ts';
 import { buildYard } from './yard.ts';
 
 export { TOWER };
@@ -51,6 +52,7 @@ export class World {
   private readonly lamps = new Lamps();
   private readonly breeze = new Breeze();
   private readonly sky = new Sky();
+  private readonly town = new Town();
   private readonly swifts = new Swifts();
   private readonly neighbors = new Neighbors();
   private readonly scoreboard: Scoreboard;
@@ -96,6 +98,7 @@ export class World {
       this.cat.group,
       this.neighbors.group,
       this.swifts.mesh,
+      this.town.mesh,
       this.sky.group,
     );
   }
@@ -105,6 +108,7 @@ export class World {
     this.light = light;
     light.onChange((mood) => {
       this.sky.show(mood);
+      this.town.show(mood);
       this.homes.settle(mood.homes);
       this.lamps.dim(Math.min(1, 0.06 + mood.homes * 5));
       this.lamps.color(this.lamps.puddles, mood.sky[4]);

@@ -147,9 +147,9 @@ export function buildGround(): BufferGeometry {
     // The lawn behind the hoop. Dark and even, so the ring stands out.
     patch([[-15.5, -13], [-11, -9.4], [-6.2, -11.8], [-1, -9.9], [3.4, -12], [8.2, -9.6], [12.6, -13.2], [13.2, -24], [12.6, -38], [9.6, -45.6], [6.4, -52], [-13, -55], [-19.6, -48], [-19.4, -34], [-16.4, -21]], 0.012, LAWN_EDGE, rng, 0.05),
     patch([[-13, -14.6], [-9.6, -12.4], [-5, -14.4], [0.6, -12.4], [5.6, -14.8], [9.4, -12.6], [11.4, -17], [12, -25], [11.2, -37], [8, -44.4], [4.6, -49.6], [-12.4, -52.6], [-18, -46], [-17.6, -35], [-14.4, -23]], 0.024, LAWN, rng, 0.05),
-    // Drive along the left block, then across in front of the two tall ones.
+    // Drive along the left block, then across in front of the two tall ones, as far as the school.
     patch([[-25.6, 40], [-20.6, 40], [-20.6, -58], [-25.6, -58]], 0.03, ROAD, rng),
-    patch([[-120, -58], [120, -58], [120, -66], [-120, -66]], 0.036, ROAD, rng),
+    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, ROAD, rng),
     // Forecourt of the kiosk, and on to the garages.
     patch([[13.4, 40], [28, 40], [28, -36], [14.4, -36], [13.4, -18]], 0.03, ROAD, rng),
     patch([[14.4, -36], [28, -36], [28, -47], [8.2, -47], [9.4, -41]], 0.03, ROAD, rng),

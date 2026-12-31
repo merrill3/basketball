@@ -11,7 +11,7 @@ const WINDOW_WIDTH = 2.06;
 /** How far the glass sits behind the wall. */
 export const REVEAL = 0.24;
 const BALCONY = { width: 3.06, depth: 1.15 };
-/** Thickness of anything laid on a wall that stands 140 m away. Thinner layers would fight for the same pixels. */
+/** Thickness of anything laid on a wall that stands 160 m away. Thinner layers would fight for the same pixels. */
 export const LAYER = 0.05;
 
 /** What people clad their balconies with, and the frames they chose. */
