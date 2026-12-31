@@ -47,7 +47,7 @@ const EVENING: [number, Mood][] = [
     cloudLit: 0x6d7cb4, cloudShade: 0x3f4b7c, stars: 1, moon: 0xfff5dc, moonUp: 10.4, homes: 0.32, line: 60, wire: 0.7 }],
 ];
 
-const NOON: Mood = { sun: 0xfff1d6, sunK: 3.9, court: 1, lamp: 0, above: 0xb4d0ee, below: 0xa98c6a, aroundK: 1.75, front: 0xffe8cc, frontK: 0.25,
+const NOON: Mood = { sun: 0xfff1d6, sunK: 3.3, court: 1, lamp: 0, above: 0xb4d0ee, below: 0xa98c6a, aroundK: 1.75, front: 0xffe8cc, frontK: 0.6,
   sky: [0xeef0e4, 0xdbe8e4, 0xbfdce2, 0x9fcadb, 0x82b9d4, 0x6ba8cb, 0x5595c0, 0x4585b4], haze: 0xe4e7dc, near: 90, far: 950, city: 0xcfd3cb,
   cloudLit: 0xffffff, cloudShade: 0xb4c6d6, stars: 0, moon: 0xffffff, moonUp: -20, homes: 0, line: -80, wire: 1.6 };
 
@@ -63,7 +63,7 @@ const DAWN: [number, Mood][] = [
   [6.8, { sun: 0xffc08c, sunK: 4, court: 0, lamp: 0.5, above: 0x9fb4dc, below: 0x78706a, aroundK: 1.62, front: 0x9caed0, frontK: 0.3,
     sky: [0xfbe2b8, 0xf2dcc0, 0xd8d6cc, 0xb4cad6, 0x92b6d2, 0x74a0c6, 0x5a8ab6, 0x4677a6], haze: 0xddd8cc, near: 24, far: 300, city: 0xc0b4ae,
     cloudLit: 0xffe2bc, cloudShade: 0xacb0c8, stars: 0, moon: 0xffffff, moonUp: -8, homes: 0.12, line: 8, wire: 1.2 }],
-  [8, { sun: 0xffe0b0, sunK: 4.3, court: 1, lamp: 0, above: 0xa9c6ea, below: 0x8f806a, aroundK: 1.7, front: 0xd6d0c8, frontK: 0.75,
+  [8, { sun: 0xffe0b0, sunK: 4.3, court: 1, lamp: 0, above: 0xa9c6ea, below: 0x8f806a, aroundK: 1.7, front: 0xe2d6c8, frontK: 1.25,
     sky: [0xf6ecd2, 0xe6e8dc, 0xc6dce2, 0xa4cadc, 0x86b8d6, 0x6ca4cb, 0x5690bf, 0x447fb0], haze: 0xe8e4d4, near: 45, far: 560, city: 0xd0c8bc,
     cloudLit: 0xfff6e0, cloudShade: 0xb0bed0, stars: 0, moon: 0xffffff, moonUp: -20, homes: 0.03, line: -7, wire: 1.4 }],
   [12.5, { ...NOON, line: -60 }],
@@ -75,8 +75,13 @@ const DAY: [number, Mood][] = [...DAWN, ...EVENING.map(([p, m]): [number, Mood] 
   [26, { ...EVENING[EVENING.length - 1][1], homes: 0.07, moonUp: 11, city: 0x2c3560,
     sky: [0x3a4a80, 0x364678, 0x31406f, 0x2a3866, 0x24305c, 0x1e2854, 0x182149, 0x141b3d] }],
   [28.6, { ...DAWN[0][1] }]];
-/** Where the sun stands, by the clock. While it is down it goes around to the other side. */
-const COURSE: [number, [number, number, number]][] = [[0, [0.66, 0.36, 0.66]], [8, [0.66, 0.36, 0.66]], [12.5, [0.22, 0.84, 0.5]], [15, [-0.3, 0.66, 0.62]], [17, [-0.62, 0.36, 0.7]], [22.5, [-0.62, 0.36, 0.7]], [22.6, [0.66, 0.36, 0.66]], [29, [0.66, 0.36, 0.66]]];
+/** Where the sun stands, by the clock. While it is down it goes around to the other side, slowly: clouds and moonlit walls follow it. */
+const COURSE: [number, [number, number, number]][] = [[0, [-0.23, 0.36, 0.69]], [4.6, [0.66, 0.36, 0.66]], [8, [0.66, 0.36, 0.66]], [12.5, [0.22, 0.84, 0.5]], [15, [-0.3, 0.66, 0.62]], [17, [-0.62, 0.36, 0.7]], [22, [-0.62, 0.36, 0.7]], [24, [-0.23, 0.36, 0.69]]];
+
+/** The time on this phone, in hours, 0..24. */
+export function phoneHour(at = new Date()): number {
+  return at.getHours() + at.getMinutes() / 60 + at.getSeconds() / 3600;
+}
 
 /** When the sun has left the whole court in the evening, and when it is back in the morning. */
 export const LAMP_ON = 18.2;

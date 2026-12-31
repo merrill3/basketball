@@ -46,7 +46,7 @@ const POSES = {
     await page.evaluate(async ([pose, h]) => {
       const a = window.elevenFloors;
       // Hours of the day; the light stands still.
-      if (a.stage.world.clock) Object.assign(a.stage.world.clock, { start: h, hours: 0 });
+      if (a.stage.world.clock) { const w = a.stage.world; w.clock.start = h; Object.assign(w.clock, { now: () => h, hours: 0 }); }
       const c = a.stage.rig.camera;
       c.position.set(...pose[0]); c.fov = pose[2]; c.updateProjectionMatrix(); c.lookAt(...pose[1]);
       // Time stands still for the players, the yard gets a moment.

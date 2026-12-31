@@ -2259,8 +2259,8 @@ export const PRACTICE = {
 /* ------------------------------------------------------------------ */
 
 export const DAYLIGHT = {
-  /** The hour at the first throw, 0..24. */
-  start: 17,
+  /** The hour at the first throw, 0..24. Null: the time on the player's phone. */
+  start: null as number | null,
   /** So many hours pass from the first throw to the last point. 0 lets the light stand still. */
   hours: 5,
   /** After a basket the light moves on to its new hour over about this many seconds. */

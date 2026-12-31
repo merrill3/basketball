@@ -1,7 +1,8 @@
 import { Color, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { DAYLIGHT } from '../src/config.ts';
-import { lampOn, moodAt, shadeOf, sunAt } from '../src/render/daylight/moods.ts';
+import { GameClock } from '../src/render/daylight/game-clock.ts';
+import { lampOn, moodAt, phoneHour, shadeOf, sunAt } from '../src/render/daylight/moods.ts';
 
 const STEP = 0.05;
 const HOURS = Array.from({ length: 24 / STEP }, (_, i) => i * STEP);
@@ -39,11 +40,82 @@ describe('daylight', () => {
     }
   });
 
-  it('starts a game in the sun and ends it under the lamp', () => {
-    const end = (DAYLIGHT.start + DAYLIGHT.hours) % 24;
-    expect(lampOn(DAYLIGHT.start)).toBe(false);
-    expect(shadeOf(DAYLIGHT.start)).toBe(0);
-    expect(lampOn(end)).toBe(true);
-    expect(shadeOf(end)).toBe(1);
+  it('takes a game from any hour of the day through the next hours without a jump', () => {
+    for (let start = 0; start < 24; start += 0.5) {
+      let before = moodAt(start);
+      for (let part = 0; part <= 1; part += 0.01) {
+        const m = moodAt((start + DAYLIGHT.hours * part) % 24);
+        expect(Math.abs(bright(m.sky[3]) - bright(before.sky[3])), `from ${start}, part ${part}`).toBeLessThan(0.05);
+        before = m;
+      }
+    }
+  });
+
+  it('brings the sun around to the other side without a jump', () => {
+    for (const hour of HOURS) {
+      const [a, b] = [sunAt(hour, new Vector3()), sunAt((hour + STEP) % 24, new Vector3())];
+      expect(a.angleTo(b), `at ${hour}`).toBeLessThan(0.05);
+    }
+  });
+
+  it('reads the time on the phone, in the zone the phone is in', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'Asia/Kathmandu';
+    try {
+      expect(phoneHour(new Date(Date.UTC(2026, 5, 1, 12, 0, 0)))).toBe(17.75);
+      expect(phoneHour(new Date(Date.UTC(2026, 5, 1, 18, 14, 59)))).toBeLessThan(24);
+      expect(phoneHour(new Date(Date.UTC(2026, 5, 1, 18, 15, 0)))).toBe(0);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+});
+
+describe('the clock of a game', () => {
+  const clockAt = (hour: number): { clock: GameClock; phone: (hour: number) => void } => {
+    const clock = new GameClock();
+    let phone = hour;
+    clock.now = () => phone;
+    clock.follow(0, 0, false, 0.02);
+    return { clock, phone: (h) => { phone = h; } };
+  };
+
+  it('goes with the phone on the title, though the game behind it already runs', () => {
+    const { clock, phone } = clockAt(23.99);
+    phone(0.01);
+    clock.follow(0, 40, false, 0.02);
+    expect(clock.hour).toBe(0.01);
+  });
+
+  it('starts a game at the hour of the phone and then follows only the game, past midnight too', () => {
+    const { clock, phone } = clockAt(22);
+    clock.follow(0, 1, true, 0.02);
+    phone(23);
+    clock.follow(0, 60, true, 0.02);
+    expect(clock.hour).toBe(22);
+    clock.follow(0.5, 90, true, 60);
+    expect(clock.hour).toBeCloseTo((22 + clock.hours / 2) % 24, 3);
+  });
+
+  it('keeps the hour while a game at 0:0 is paused and somebody opens Settings', () => {
+    const { clock, phone } = clockAt(22);
+    clock.follow(0, 5, true, 0.02);
+    phone(23);
+    clock.follow(0, 5 - 1 / 120, false, 0.02);
+    expect(clock.hour).toBe(22);
+  });
+
+  it('asks the phone again for every new game, after 0:0 as after a full one', () => {
+    for (const part of [0, 1]) {
+      const { clock, phone } = clockAt(17);
+      clock.follow(part, 5, true, 60);
+      phone(20);
+      clock.follow(0, 0, true, 0.02);
+      expect(clock.hour).toBe(20);
+      phone(21);
+      clock.follow(0, 1, true, 0.02);
+      expect(clock.hour).toBe(20);
+    }
   });
 });
