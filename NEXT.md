@@ -89,6 +89,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **LIVE since 31 December 07:37 UTC: 49ed3d5** (the hoop mend alone, on cc7401b). The owner's "Yup! Talk to
+  audit first though" in the characters session's chat; publishing run passed. Light, mist, town: in claude/audit
+  only. The owner's phone is the check.
 - **Named for a small release of its own: 49ed3d5** (characters' second check holds: 201 games with 0 uncounted
   baskets, 0 catches in the ring, 0 baskets from below; 200,000 throws from below equal the old code; rebounds
   and blocks at the rim look right). Characters asks the owner in its chat and moves main on their yes.
