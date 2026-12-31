@@ -1,4 +1,7 @@
-import { Group, Mesh, MeshLambertMaterial } from 'three';
+import type { MeshBasicMaterial } from 'three';
+import { Color, Group, Mesh, MeshLambertMaterial } from 'three';
+import type { Mood } from '../daylight/moods.ts';
+import { sun } from '../daylight/sunlit.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import { merge, solid } from '../lowpoly.ts';
 import type { Footfall, GameView } from '../view.ts';
@@ -21,6 +24,8 @@ import { Trail } from './trail.ts';
  * therefore drawn a little farther away than they are.
  */
 const steel = new MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: 1 });
+
+const WHITE = new Color(0xffffff);
 
 /** The court inside the fence: ground, lines, hoop, net, ball, lamp pole, dust and marks. */
 export class Court {
@@ -51,6 +56,12 @@ export class Court {
       mesh.renderOrder = i + 1;
       this.group.add(mesh);
     });
+  }
+
+  /** The wire takes the color of the sky, and the lamp comes on when the sun leaves the court. */
+  takeMood(mood: Mood): void {
+    (this.chainLink.mesh.material as MeshBasicMaterial).color.set(mood.above).lerp(WHITE, 0.5).multiplyScalar(mood.wire);
+    this.lamp.group.visible = sun.lampShare.value > 0;
   }
 
   /** How clearly the circle for the timing of your shot shows, 0..1. */

@@ -1,5 +1,5 @@
 import type { Camera, Object3D } from 'three';
-import { Color, Fog, PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
+import { PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
 import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { CameraRig, ease } from './camera.ts';
@@ -13,8 +13,8 @@ import { rowOf } from './court/row.ts';
 import { Snake } from './court/snake.ts';
 import { groundOf } from './court/bends.ts';
 import { Crowd } from './crowd/crowd.ts';
-import { addLights } from './light.ts';
-import { PALETTE } from './palette.ts';
+import { Daylight } from './daylight/daylight.ts';
+import { sun } from './daylight/sunlit.ts';
 import { Sharpness } from './sharpness.ts';
 import type { Call, Shot, Stage, TitleFrame } from './stage.ts';
 import { framedAbove, framedAlong, framedNear, framedPause, framedRow, TitleYard } from './title-yard.ts';
@@ -22,7 +22,7 @@ import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
 /** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
-const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.7, 0.2] };
+const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.54, 0.26] };
 const DIM_TIME = 0.5;
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
@@ -40,6 +40,7 @@ export class Scene implements Stage {
   private readonly caterpillar = new Caterpillar();
   private readonly snake = new Snake();
   private readonly crowd = new Crowd(this.world.viewpoints);
+  private readonly daylight: Daylight;
   private readonly you = new Character('you');
   private readonly neighbors = new Map<Rival, Character>();
   private foe: Character;
@@ -71,9 +72,9 @@ export class Scene implements Stage {
     this.rig.calm = lessMotion.matches;
     lessMotion.addEventListener('change', () => (this.rig.calm = lessMotion.matches));
 
-    this.three.background = new Color(PALETTE.skyLow);
-    this.three.fog = new Fog(PALETTE.haze, 45, 330);
-    addLights(this.three);
+    this.daylight = new Daylight(this.three);
+    this.world.takeLight(this.daylight);
+    this.daylight.onChange((mood) => this.court.takeMood(mood));
     this.foe = this.neighbor('lesia');
     this.three.add(
       this.world.group,
@@ -95,6 +96,7 @@ export class Scene implements Stage {
   private warmUp(): void {
     // Handing over all shaders at once lets the graphics card work on them side by side.
     this.renderer.compile(this.three, this.rig.camera);
+    this.renderer.initTexture(this.daylight.pool);
     const before: [Object3D, boolean, boolean][] = [];
     this.three.traverse((o) => {
       before.push([o, o.visible, o.frustumCulled]);
@@ -147,6 +149,7 @@ export class Scene implements Stage {
     this.shot = shot;
     // From above nobody sees the windows, so the blocks keep them dark.
     this.world.setShot(shot === 'results' ? shot : 'play');
+    this.world.page = shot === 'title' || shot === 'pick' || shot === 'row';
     this.titleYard.setNear(shot === 'pick');
     // On its way to the page above the court and back, the camera still sees it.
     if (shot !== 'title') this.boardOn = shot !== 'results';
@@ -255,13 +258,18 @@ export class Scene implements Stage {
   }
 
   private light(dt: number): void {
-    const [ground, lines] = DIM[this.shot] ?? [1, 1];
+    const page = DIM[this.shot];
+    // Chalk on a page is always the same cream, so the ground behind it gives way when more light lies on it.
+    const less = page ? Math.min(1, 1 / sun.glare.value) : 1;
+    const [ground, lines] = page ? [page[0] * less, page[1] * less] : [1, 1];
     const { dim } = this;
     if (dim[0] === ground && dim[1] === lines) return;
     const close = (from: number, to: number): number => (Math.abs(from - to) < 0.002 ? to : ease(from, to, DIM_TIME, dt));
     dim[0] = close(dim[0], ground);
     dim[1] = close(dim[1], lines);
     this.court.dim(dim[0], dim[1]);
+    // The sand beyond the fence is far paler than the court, so it has to give way more.
+    this.world.ground = dim[0] ** 2.5;
   }
 
   draw(camera: Camera = this.rig.camera): void {

@@ -10,14 +10,14 @@ export const GROUND = -0.05;
 
 type Spot = readonly [x: number, z: number];
 
-const ROAD = 0x57504a;
-const LAWN = 0x4f4c33;
+const ROAD = 0x7a7671;
+const LAWN = 0x85954f;
 /** Where the lawn gives up and turns into dirt. */
-const LAWN_EDGE = 0x5e5239;
-const GARDEN = 0x50502f;
-const CURB = 0xa89e8c;
-const TRODDEN = 0x7d6547;
-const SAND = 0x8f7654;
+const LAWN_EDGE = 0xb0a469;
+const GARDEN = 0x5f7038;
+const CURB = 0xcac2b2;
+const TRODDEN = 0xd2ba90;
+const SAND = 0xcdb285;
 
 /** Lines of the ground grid: close together near the court, wide apart in the distance. */
 const DEPTHS = [44, 26, 14, 6, -1, -8, -14, -20, -27, -35, -44, -54, -66, -80, -98, -122, -155, -205, -280, -380, -520];
@@ -162,7 +162,7 @@ export function buildGround(): BufferGeometry {
     patch([[23.4, -41.4], [28, -41.4], [28, -50], [24.4, -50]], 0.05, GARDEN, rng, 0.06),
     // Shortcuts that people have walked into the grass.
     patch([[-20.8, -23.5], [-20.8, -25], [-9.5, -9], [-7.6, -7.4], [-9.8, -7.4]], 0.045, TRODDEN, rng),
-    patch([[14.4, -26.5], [14.2, -28.2], [2, -40], [-6, -58], [-8, -58], [0.4, -39]], 0.045, 0x625038, rng),
+    patch([[14.4, -26.5], [14.2, -28.2], [2, -40], [-6, -58], [-8, -58], [0.4, -39]], 0.045, 0xa38c64, rng),
     // Sand under the climbing frame.
     patch([[-20, -28.6], [-17, -26.4], [-13.6, -26.9], [-12.8, -30], [-14.6, -33], [-18.4, -33.2], [-20.2, -31.4]], 0.05, SAND, rng),
     ...curb(rng, [-20.4, 6], [-20.4, -57.6]),

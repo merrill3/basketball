@@ -1,10 +1,13 @@
 import type { Vector3 } from 'three';
-import { Group, Mesh } from 'three';
+import { Group, MathUtils, Mesh, MeshLambertMaterial } from 'three';
 import type { PersonId } from '../../config.ts';
+import { DAYLIGHT } from '../../config.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
-import { solid } from '../lowpoly.ts';
+import type { Daylight } from '../daylight/daylight.ts';
+import { shadeOf } from '../daylight/moods.ts';
+import { underTheSun } from '../daylight/sunlit.ts';
 import { PALETTE } from '../palette.ts';
 import type { Shot } from '../stage.ts';
 import type { GameView } from '../view.ts';
@@ -24,6 +27,22 @@ import { buildYard } from './yard.ts';
 
 export { TOWER };
 
+/** Glass that faces the sun throws it back, each pane a little differently. */
+const FLASHES = /* glsl */ `
+  float pane = floor(vPlace.y / 1.4) * 7.0 + floor((vPlace.x - vPlace.z) / 1.7) * 3.0;
+  float flash = smoothstep(0.66, 1.0, fract(sin(pane * 91.7) * 4375.5));
+  reflectedLight.directDiffuse += vGlass * sunny * faces * sunLight * (0.03 + 0.2 * flash);
+`;
+
+/** How far the game has come, 0..1. Practice has no end, so there it is always the same hour. */
+function partOf({ rules: { target, seconds }, score, clock, winner }: GameView): number {
+  if (winner !== null) return 1;
+  if (target !== null) return Math.min(1, Math.max(...score) / target);
+  return seconds === null || clock === null ? 0 : MathUtils.clamp(1 - clock / seconds, 0, 1);
+}
+
+const paint = (name: string): MeshLambertMaterial => new MeshLambertMaterial({ vertexColors: true, flatShading: true, name });
+
 /** The yard outside the fence: sky, ground, the two blocks that keep score, and all around them. */
 export class World {
   readonly group = new Group();
@@ -37,6 +56,14 @@ export class World {
   private readonly scoreboard: Scoreboard;
   private readonly homes: HomeLights;
   private readonly cat: Cat;
+  private readonly earth = paint('earth');
+  private light: Daylight | null = null;
+  /** The hour at the first throw, and how many pass until the last point. */
+  readonly clock = { start: DAYLIGHT.start, hours: DAYLIGHT.hours };
+  /** The ground is a page to read: trees and houses cast no shadow on it. */
+  page = false;
+  /** How far the light has followed the game, 0..1. */
+  private gone = 0;
   private person: PersonId = 'lesia';
   private shot: Shot = 'play';
 
@@ -52,19 +79,56 @@ export class World {
     this.viewpoints = yard.viewpoints;
     this.homes = new HomeLights(lamps, yard.homes, new Rng(55));
     this.cat = new Cat(yard.garages);
-    const ground = new Mesh(buildGround(), solid);
+    const { earth } = this;
+    const props = paint('props');
+    lamps.material.name = 'walls';
+    this.breeze.material.name = 'breeze';
+    underTheSun(earth, 'ground');
+    underTheSun(props, 'far');
+    underTheSun(lamps.material, 'far', FLASHES);
+    underTheSun(this.breeze.material, 'far');
+    const ground = new Mesh(buildGround(), earth);
     ground.receiveShadow = true;
     this.group.add(
       new Mesh(walls.build(), lamps.material),
-      new Mesh(yard.props, solid),
+      new Mesh(yard.props, props),
       new Mesh(yard.loose, this.breeze.material),
       ground,
       this.cat.group,
       this.neighbors.group,
       this.swifts.mesh,
-      this.sky.backdrop,
-      this.sky.clouds,
+      this.sky.group,
     );
+  }
+
+  /** The sky, the homes and the lamps at the doors follow the light. */
+  takeLight(light: Daylight): void {
+    this.light = light;
+    light.onChange((mood) => {
+      this.sky.show(mood);
+      this.homes.settle(mood.homes);
+      this.lamps.dim(Math.min(1, 0.06 + mood.homes * 5));
+      this.lamps.color(this.lamps.puddles, mood.sky[4]);
+    });
+    this.moveOn(0, 0);
+  }
+
+  /** How far the game has come moves the hour on, and the shadow climbs the towers. */
+  private moveOn(part: number, dt: number): void {
+    // Around midnight the clock starts again, so what is eased is the part of the game, not the hour.
+    // Only a new game goes back, and that at once: the evening does not run backward.
+    this.gone = part < this.gone ? part : MathUtils.lerp(this.gone, part, dt === 0 ? 1 : 1 - Math.exp(-dt / DAYLIGHT.ease));
+    const hour = (this.clock.start + this.clock.hours * this.gone) % 24;
+    const shaded = shadeOf(hour);
+    const { base, floors, floorHeight } = TOWER;
+    // Clear of the foot and of the roof, or a stripe of light would stay.
+    const line = shaded <= 0 ? base - 9 : base + shaded * floors * floorHeight + (shaded >= 1 ? 9 : 0);
+    this.light?.set(hour, line, this.page);
+  }
+
+  /** How bright the ground outside the fence is, 1 as in the game. Words of a page can reach that far. */
+  set ground(share: number) {
+    this.earth.color.setScalar(share);
   }
 
   /** The middle of that neighbor's window, which the title screen labels. */
@@ -87,6 +151,7 @@ export class World {
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);
+    this.moveOn(partOf(view), dt);
     this.swifts.update(dt);
     this.homes.update(dt);
     this.cat.update(dt);

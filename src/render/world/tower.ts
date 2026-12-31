@@ -29,7 +29,7 @@ const BAYS = [2.7, 3.45, 2.7, 3.45, 2.7];
 /** Lamps on the roof: one for every floor that the points are worth past the eleventh. */
 const ROOF_LAMPS = 9;
 /** Paint of the insulation that some people put around their own flat. */
-const PATCHES = [0xa5906c, 0x7d8471, 0x9a7a62, 0x808387, 0xb3a68f];
+const PATCHES = [0xd9c39a, 0xa3b79a, 0xcf9f82, 0x9fb4c2, 0xe0d5bf, 0xb9a5b4];
 
 const half = TOWER.width / 2;
 const front = TOWER.z + TOWER.depth / 2;
@@ -204,7 +204,7 @@ export function buildTower(f: Faces, lamps: Lamps, rng: Rng, side: 1 | -1, team:
     const floor = TOWER.base + k * TOWER.floorHeight;
     BAYS.forEach((width, i) => {
       const m = bayMiddle(i);
-      const own = rng.chance(0.13) ? PATCHES[Math.floor(rng.next() * PATCHES.length)] : PALETTE.concrete;
+      const own = rng.chance(0.3) ? PATCHES[Math.floor(rng.next() * PATCHES.length)] : PALETTE.concrete;
       const bay: Bay = {
         left: m - width / 2,
         right: m + width / 2,

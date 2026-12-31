@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { BALL, COURT, SIM } from '../../config.ts';
 import { FENCE } from '../../sim/court.ts';
+import { sun } from '../daylight/sunlit.ts';
 import { hasHit } from '../../sim/loose.ts';
 import { Rng } from '../../sim/rng.ts';
 import type { GameEvent } from '../../sim/types.ts';
@@ -83,6 +84,7 @@ export class Ground {
     asphalt: { value: new Color(PALETTE.asphalt).lerp(new Color(PALETTE.apron), 0.12) },
     chalk: { value: new Color(PALETTE.lines) },
     chalkWorn: { value: new Color(PALETTE.lineWear) },
+    glare: sun.glare,
     contacts: { value: [spotless(), spotless(), spotless()] },
     stamina: { value: spotless() },
     ringHalf: { value: RING_HALF },

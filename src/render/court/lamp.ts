@@ -16,7 +16,7 @@ import {
   Sphere,
   Vector3,
 } from 'three';
-import { FLOODLIGHT } from '../light.ts';
+import { LAMP_AT } from '../daylight/sunlit.ts';
 import { box, place, tube } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
 import { rod } from './pipes.ts';
@@ -35,11 +35,11 @@ const MOTHS = 6;
 
 /** Turns a part of the lamp head from "looking up at the origin" to where the lamp looks. */
 const aim = (part: BufferGeometry): BufferGeometry =>
-  place(place(part, { sx: 0.7, sz: 1.25 }), { ...FLOODLIGHT, ry: TURN, rz: -Math.PI / 2 - TIP });
+  place(place(part, { sx: 0.7, sz: 1.25 }), { ...LAMP_AT, ry: TURN, rz: -Math.PI / 2 - TIP });
 
 /** The pole, the arm and the housing of the lamp. */
 export function lampPost(): BufferGeometry[] {
-  const { x, y, z } = FLOODLIGHT;
+  const { x, y, z } = LAMP_AT;
   const px = x - BEHIND;
   return [
     tube(0.07, 0.13, y + 0.4, 8, PALETTE.metal, { x: px, y: (y + 0.4) / 2 - 0.1, z }, 0.05),
@@ -63,9 +63,9 @@ export class LampLight {
   private readonly matrix = new Matrix4();
 
   constructor() {
-    this.group.position.set(FLOODLIGHT.x, FLOODLIGHT.y, FLOODLIGHT.z);
+    this.group.position.set(LAMP_AT.x, LAMP_AT.y, LAMP_AT.z);
     const glass = new Mesh(
-      aim(tube(0.27, 0.27, 0.02, 4, PALETTE.floodlight, { ry: Math.PI / 4 })).translate(-FLOODLIGHT.x, -FLOODLIGHT.y, -FLOODLIGHT.z),
+      aim(tube(0.27, 0.27, 0.02, 4, PALETTE.floodlight, { ry: Math.PI / 4 })).translate(-LAMP_AT.x, -LAMP_AT.y, -LAMP_AT.z),
       new MeshBasicMaterial({ color: PALETTE.floodlight }),
     );
     const glow = new Mesh(new PlaneGeometry(GLOW_SIZE * 2, GLOW_SIZE * 2), glowMaterial());

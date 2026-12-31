@@ -2,7 +2,6 @@ import type { BufferGeometry } from 'three';
 import { Rng } from '../../sim/rng.ts';
 import { merge } from '../lowpoly.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
-import { PALETTE } from '../palette.ts';
 import { hatchback } from './car.ts';
 import type { Faces } from './faces.ts';
 import { puddle } from './ground.ts';
@@ -61,13 +60,14 @@ export interface Yard {
 export function buildYard(f: Faces, lamps: Lamps): Yard {
   const rng = new Rng(5);
   const blocks = [
-    buildOldBlock(f, lamps, new Rng(8), { x: -28, near: -9, bays: 12, wall: 0x9a8d7e, trim: 0xb9ad98, balconies: [1, 2, 5, 6, 9, 10], stairs: [3, 8], roof: 'flat' }),
-    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 12, wall: 0xa5875f, trim: 0xc6b598, balconies: [2, 5, 7, 10], stairs: [4, 9], roof: 'pitched', painted: true }),
+    buildOldBlock(f, lamps, new Rng(8), { x: -28, near: -9, bays: 12, wall: 0xc9bcab, trim: 0xb9ad98, balconies: [1, 2, 5, 6, 9, 10], stairs: [3, 8], roof: 'flat' }),
+    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 12, wall: 0xe3cda9, trim: 0xc6b598, balconies: [2, 5, 7, 10], stairs: [4, 9], roof: 'pitched', painted: true }),
   ];
   buildKiosk(f, lamps, 17.4, -19, -0.62);
-  const evening = lamps.add(PALETTE.skyLow);
-  lamps.set(evening, 0.72);
-  for (const [x, z, wide, deep] of PUDDLES) puddle(f, evening, rng, x, z, wide, deep);
+  const sky = lamps.add(0xffffff);
+  lamps.set(sky, 0.72);
+  lamps.puddles = sky;
+  for (const [x, z, wide, deep] of PUDDLES) puddle(f, sky, rng, x, z, wide, deep);
 
   const carpet = carpetFrame(-15.2, -21, 0.35);
   const swing = swings(-10.6, -33);

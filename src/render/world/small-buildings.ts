@@ -8,8 +8,8 @@ import { lightPool } from './ground.ts';
 import type { Lamps } from './lamps.ts';
 import { facets } from './shapes.ts';
 
-/** Faded paint of the garages, dark and close to each other: they stand behind the hoop from some angles. */
-const GARAGE_PAINT = [0x6a5a45, 0x5f6b58, 0x7a4c38, 0x5c6468, 0x6b6250, 0x72553c];
+/** Faded paint of the garages, close to each other: they stand behind the hoop from some angles. */
+const GARAGE_PAINT = [0xb39b72, 0x86a08c, 0xb06f52, 0x7f98a6, 0xa99f7c, 0xb98d62];
 
 export interface GarageRow {
   /** The left end and the fronts. */
@@ -102,10 +102,10 @@ export function buildBooth(x: number, z: number): BufferGeometry {
 /** A kiosk that sells bread, water and ice cream. The brightest thing at the edge of the yard, and it is small. */
 export function buildKiosk(f: Faces, lamps: Lamps, x: number, z: number, turn: number): void {
   const lamp = lamps.add(0xf0bd77);
-  lamps.set(lamp, 0.66);
+  lamps.atDusk(lamp, 0.66);
   const w = 1.5;
   const d = 2.1;
-  const body = 0x6d7c74;
+  const body = 0x7fa39a;
   const pane = (r0: number, r1: number, u0: number, u1: number): void => {
     f.rect(r0, u0, r1, u1, 0.02, 0x3a332c, shine(lamp, 0.82, 1.08));
   };

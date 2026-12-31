@@ -9,7 +9,7 @@ import { GATE, gateTurn, panels } from './fence.ts';
 /** Distance between two wires, their thickness, and how much of what lies behind they hide. */
 const WEAVE = 0.112;
 const WIRE = 0.0095;
-const STRENGTH = 0.62;
+const STRENGTH = 0.4;
 /** Each wire is spread over this many pixels at least, so the mesh melts into an even veil far away. */
 const SOFTNESS = 1.7;
 /** Wires going down to the right catch less light than the ones going up. */

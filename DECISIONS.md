@@ -546,3 +546,9 @@ are in [`src/config.ts`](src/config.ts).
 - The player got a friendly face, Marko a grin with a small beard on the chin, Ihor a full red beard: three men who are handsome in three ways.
   The owner picked each from three. Marko's flat top and Ihor's knot stayed, they are how one knows them from far away.
 - Marko's face is painted lighter in the middle than the rest of the skin. At dusk it was one dark tone, and nobody could read it.
+- The sun shines from behind you, not from behind the houses as before: there it showed only the dark side of everything. A game
+  goes from five in the afternoon to ten at night with the score of whoever leads (or with the clock), and the shadow of the houses
+  climbs the towers. When it has covered the court, the lamp comes on. A new game starts in the afternoon at once. `DAYLIGHT` in `src/config.ts` holds the hour and the hours.
+- Between the last sun on the court and the lamp the shade is lit more than it would be outdoors, and warmer. Measured, lines and
+  jerseys would sink into the court there. No hour may read worse than the old fixed dusk (`tools/lab/yard/readable.cjs`).
+- The ground gets darker behind the words of a page as more light lies on it, since the chalk of a page is always the same cream.
