@@ -89,6 +89,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **LIVE since 31 December 00:17 UTC: cc7401b.** main moved by the characters session after the owner's "Yup!"
+  typed in its chat (and in look's); the publishing run passed with its full tests. Nobody here can open the
+  live address: the owner's phone is the check. The freeze is over; next into the combined version: Yard's piece
+  1 (cd2b0f2), once judged.
 - **The commit for the release is the one that holds this line** (cda899f from look plus NEXT.md): the one mend
   after the freeze moves the chalk words of Dribbling practice clear of the snake (chalk.ts only). Full suite on
   cda899f by look: 787 pass, 1 skipped; installed-app check passed twice (update with the app open, offline,
