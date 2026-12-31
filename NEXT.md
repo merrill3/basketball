@@ -89,6 +89,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **The mend, second version: gameplay 49ed3d5 (on cc7401b; replaces 2a36fab, which counted a ball that came up
+  from below and touched the ring: found by characters, 1 false point in 300 games).** The ball now remembers that
+  it was over the ring. Orchestrator: full suite on 49ed3d5 alone 793 pass, 1 skipped. It carries a measuring
+  tool (tools/lab/ring.ts) and one DECISIONS line besides the game. Blocks unchanged; a ball on the ring is
+  nobody's until it rolls off (longest 1.7 s). Waits for characters' second check, then the owner.
 - **The mend for the live fault: gameplay 2a36fab, directly on cc7401b, able to go live alone.** Checked by the
   orchestrator: full suite on 2a36fab 792 pass, 1 skipped; three of its five new tests fail on cc7401b. In the
   rules since the very first commit, both players. Before > after, 300 games each with Rebound pressed: baskets
