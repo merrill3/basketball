@@ -50,7 +50,7 @@ export function looseBall(
   ball.owner = null;
   ball.shot = null;
   ball.freeTime = 0;
-  ball.inNet = false;
+  ball.inNet = ball.wasOver = false;
   ball.lastTouch = lastTouch;
   set(ball.pos, ...pos);
   set(ball.vel, ...vel);

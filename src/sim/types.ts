@@ -388,6 +388,8 @@ export interface BallState {
   shot: ShotFlight | null;
   /** Dropping through the net. */
   inNet: boolean;
+  /** It has been higher than the ring and has not left by the side since, so if it drops now, it drops through. */
+  wasOver: boolean;
   /** Seconds since the ball was last in someone's hands. */
   freeTime: number;
   /** Seconds a free ball has hardly moved. */

@@ -118,6 +118,39 @@ describe('a ball at the ring', () => {
     }
   });
 
+  it('does not count when it comes up from below and the ring sends it down again', () => {
+    // Place, speed and spin of balls that touch the ring from below while the net stops them.
+    const known: [Place, Place, Place][] = [
+      [[-0.15, 2.52, -0.043], [-0.006, 7.533, -1.303], [-5.852, 0, 11.993]],
+      [[0.143, 2.709, 0.081], [-1.047, 5.468, 1.758], [-3.3, 0, 10.748]],
+      [[0.017, 2.757, 0.077], [2.131, 2.843, -2.367], [-11.12, 0, 4.161]],
+      [[0.105, 2.685, 0.143], [0.525, 7.423, -0.691], [7.629, 0, -10.466]],
+    ];
+    const rng = new Rng(4);
+    let touched = 0;
+    for (let n = 0; n < 8000; n++) {
+      const [pos, vel, spin] = known[n] ?? [
+        [rng.range(-0.35, 0.35), rng.range(2.3, 2.9), rng.range(-0.35, 0.35)],
+        [rng.range(-2.5, 2.5), rng.range(1, 8), rng.range(-2.5, 2.5)],
+        [rng.range(-12, 12), 0, rng.range(-12, 12)],
+      ];
+      const ball = createBall();
+      set(ball.pos, ...pos);
+      set(ball.vel, ...vel);
+      set(ball.spin, ...spin);
+      let through = 0;
+      let rim = false;
+      let highest = 0;
+      for (let i = 0; i < 2 / STEP && ball.pos.y > 2 && highest < HOOP.rimHeight; i++) {
+        stepLooseBall(ball, STEP, { onContact: (surface) => (rim ||= surface === 'rim'), onThrough: () => through++ });
+        highest = Math.max(highest, ball.pos.y);
+      }
+      if (rim) touched++;
+      expect(through, `${n}: ${pos}`).toBe(0);
+    }
+    expect(touched).toBeGreaterThan(1000);
+  });
+
   it('never falls through without being noticed, however it rattles', () => {
     const rng = new Rng(3);
     let fell = 0;

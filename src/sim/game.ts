@@ -389,7 +389,7 @@ export class Game {
     ball.owner = offense;
     ball.lastTouch = offense;
     ball.shot = null;
-    ball.inNet = false;
+    ball.inNet = ball.wasOver = false;
     ball.freeTime = 0;
     set(ball.spin, 0, 0, 0);
     // Everybody starts with their better hand.
@@ -645,7 +645,7 @@ export class Game {
     set(ball.spin, 0, 0, 0);
     ball.owner = null;
     ball.shot = null;
-    ball.inNet = false;
+    ball.inNet = ball.wasOver = false;
     ball.freeTime = 0;
     p.holding = false;
   }
@@ -1696,7 +1696,7 @@ export class Game {
     ball.owner = null;
     ball.lastTouch = p.id;
     ball.shot = flight;
-    ball.inNet = false;
+    ball.inNet = ball.wasOver = false;
     ball.freeTime = 0;
     p.shot = null;
     p.noGrab = 0.25;
@@ -2554,7 +2554,7 @@ export class Game {
     ball.owner = p.id;
     ball.lastTouch = p.id;
     ball.shot = null;
-    ball.inNet = false;
+    ball.inNet = ball.wasOver = false;
     ball.freeTime = 0;
     set(ball.spin, 0, 0, 0);
     // A new dribble, whatever the last one was.
