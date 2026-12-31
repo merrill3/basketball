@@ -546,3 +546,5 @@ are in [`src/config.ts`](src/config.ts).
 - The player got a friendly face, Marko a grin with a small beard on the chin, Ihor a full red beard: three men who are handsome in three ways.
   The owner picked each from three. Marko's flat top and Ihor's knot stayed, they are how one knows them from far away.
 - Marko's face is painted lighter in the middle than the rest of the skin. At dusk it was one dark tone, and nobody could read it.
+- No hand takes a ball while any part of it is over the ring, as in real rules, and nobody reaches for one through the net. Hands pull a ball in
+  from up to 0.8 m away, which is fine for a loose ball. At the ring they pulled it down through the hoop, and the basket did not count.
