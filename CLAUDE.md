@@ -124,7 +124,7 @@ of the game, and nobody notices.
   same lines, bounds and rules. The people at the sides stay where they are and sit right beside the game, inside
   the new fence.
 - The yard: a game starts at the real time of day on the phone, and the light moves on about five hours with the
-  score (for now; this may change). The court can be chosen in Settings:
+  score (for now; this may change); a game begun late in the evening runs on until sunrise. The court can be chosen in Settings:
   painted with what was left over (older layers show where it is worn), a new green rubber court, and the other
   courts shown, with no difference in play. Behind the two towers stands a town, and the ground between the court,
   the side buildings and the town is filled, not blank.

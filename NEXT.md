@@ -89,6 +89,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **FAULT IN THE LIVE VERSION, from the owner's phone (31 December):** "players can catch balls that have already
+  gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
+  counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
+  so, and measurements if rates move. Then a small release of its own.
 - **Yard piece 2, the phone's real hour, built (3292ca1), not judged, not combined.** A late player sees mostly
   night: put to the owner. With daylight: the Pause sign on the glass is weak on a pale morning sky (look mends
   it once piece 2 is combined); stick and small button by day not looked at; red jersey a little under the floor
