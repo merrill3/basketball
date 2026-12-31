@@ -89,6 +89,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   installed-app check by look, bodies' look at the round, then the owner's yes to the exact commit, here and in
   the characters session. Chosen without the owner in the round: the bot stands half a step to the side; camera
   1.5 m higher and 2 m back; words "Go right/left", "Cross", then "It fell for it", "Wait longer", "Late".
+- **Named for a small release of its own: 49ed3d5** (characters' second check holds: 201 games with 0 uncounted
+  baskets, 0 catches in the ring, 0 baskets from below; 200,000 throws from below equal the old code; rebounds
+  and blocks at the rim look right). Characters asks the owner in its chat and moves main on their yes.
+- **Yard's budget, counted:** at most 209,000 triangles in play for the whole yard; now 194,535; about 14,500 left
+  for pieces 4, 5 and 6; the 17 small trees of the town cost more than its houses and are the first place to save.
 - **The mend, second version: gameplay 49ed3d5 (on cc7401b; replaces 2a36fab, which counted a ball that came up
   from below and touched the ring: found by characters, 1 false point in 300 games).** The ball now remembers that
   it was over the ring. Orchestrator: full suite on 49ed3d5 alone 793 pass, 1 skipped. It carries a measuring
