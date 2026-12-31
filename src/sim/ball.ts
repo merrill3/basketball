@@ -20,6 +20,7 @@ export const createBall = (owner: PlayerId | null = null): BallState => ({
   lastTouch: owner ?? 0,
   shot: null,
   inNet: false,
+  wasOver: false,
   freeTime: 0,
   stillTime: 0,
   hold: vec(),
@@ -70,9 +71,13 @@ function substep(ball: BallState, h: number, listener: BallListener): void {
   hitFence(ball, listener);
   hitFloor(ball, h, listener);
 
-  if (ball.inNet || Math.hypot(pos.x, pos.z) >= HOOP.rimRadius) return;
-  // Inside the ring and higher than the net lets a ball from below, it came from above. After a rattle it may have got there with its way up.
-  if (vel.y < 0 && pos.y < RIM_CENTER.y && (beforeY >= RIM_CENTER.y || pos.y > NET_STOPS)) {
+  // A rattle may send the ball up again just as it gets below the ring, so where it was one moment ago is not enough to go by.
+  if (beforeY >= RIM_CENTER.y) ball.wasOver = true;
+  if (ball.inNet) return;
+  if (Math.hypot(pos.x, pos.z) >= HOOP.rimRadius) {
+    if (pos.y < RIM_CENTER.y) ball.wasOver = false;
+  } else if (vel.y < 0 && pos.y < RIM_CENTER.y && ball.wasOver) {
+    ball.wasOver = false;
     ball.inNet = true;
     listener.onThrough();
   } else if (vel.y > 0 && beforeY < NET_STOPS && pos.y >= NET_STOPS) {
