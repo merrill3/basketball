@@ -57,7 +57,7 @@ const FARTHEST = 0.62;
 const PIVOT = 0.7;
 /** The ball of the foot stands this far in front of the hip, and the heel this far behind the ball. */
 const BALL_AHEAD = 0.07;
-const HEEL = 0.165;
+export const HEEL = 0.165;
 /**
  * A foot that has to push the body another way comes down on the far side, this many meters out per
  * radian of lean: ahead to stop, wide to cut, behind to get going. Toward the other leg only a share of that.

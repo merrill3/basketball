@@ -549,9 +549,11 @@ are in [`src/config.ts`](src/config.ts).
 - Halyna, Vasyl, Tymko and Ostap kept their faces but got the finer eyes of the others, each their own: Halyna's
   a little sleepy and without make-up, one of Vasyl's half shut from taking aim, one brow of Tymko's already up, and a scar
   through one of Ostap's. The top of the skull under thick hair is left out to pay for it.
-- Who was fooled by a crossover or a fake shows it in their own way, first Ostap, Zlata and Vasyl: a big step that cannot stop, a slide with a
-  hand on the ground, head and shoulders that go without the feet. Only the picture: how long the legs are heavy stays in the rules. When they
-  trip over their own feet after a crossover, it is the same picture, and not the fall that everybody else has.
+- Who was fooled by a crossover or a fake shows it in their own way, and it comes from what they are. Ostap: a big step that cannot stop. Zlata:
+  a slide with a hand on the ground. Vasyl: head and shoulders go without the feet. Tymko: long legs cross, the arms row for balance. Marko: two
+  hops on one leg. Lesia: one full turn, and back. Halyna: both heels into the ground and both hands on the wheel. Ihor: the whole body goes for
+  the wrong corner of a goal. Only the picture: how long the legs are heavy stays in the rules. When they trip over their own feet after a
+  crossover, it is the same picture. Only the player still falls the way everybody did.
 - The sun shines from behind you, not from behind the houses as before: there it showed only the dark side of everything. A game
   starts at the time on the phone, and the light moves on five hours with the score of whoever leads (or with the clock). A game begun
   from nine in the evening until one runs on until sunrise at six instead: the owner chose it, because five hours of night all look the same. From seven on a game

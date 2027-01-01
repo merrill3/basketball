@@ -70,7 +70,7 @@ export const STYLES: Record<Look, Style> = {
   /** Tymko, all arms and legs: tall, a little bent over, everything swings, and the arm stays up to be admired. */
   tymko: {
     hold: 0.62, kick: 0.14, low: -0.035, slouch: 0.1, wide: -0.02, bulk: 0.01,
-    bob: 1.3, roll: 1.5, twist: 1.35, swing: 1.45, quick: 0.86, loose: 1.45, sink: 0.55, sells: 1.7, sway: 1.25, every: 1, look: 8.5, rest: 4.4,
+    bob: 1.3, roll: 1.5, twist: 1.35, swing: 1.45, quick: 0.86, loose: 1.45, sink: 0.55, sells: 1.7, sway: 1.25, every: 1, look: 8.5, rest: 4.4, fooled: FALLS.tangle,
     pleased: [SHOWS.wave], thrilled: [SHOWS.plane, SHOWS.bow, SHOWS.flap], stuffed: [SHOWS.flap], beaten: SHOWS.headache,
     won: [SHOWS.flying, SHOWS.dance, SHOWS.bow, SHOWS.dance, SHOWS.cheer],
   },
@@ -84,14 +84,14 @@ export const STYLES: Record<Look, Style> = {
   /** Marko, on springs: up on the toes, a hop in every step, and the biggest show for the smallest man. */
   marko: {
     hold: 0.4, kick: 0.12, low: -0.01, slouch: 0.02, wide: 0.01, bulk: 0.03,
-    bob: 1.6, roll: 1.2, twist: 1.1, swing: 1.25, quick: 1.15, loose: 1.15, sink: 0.6, sells: 1.3, sway: 0.75, every: 1, look: 15, rest: 1.6,
+    bob: 1.6, roll: 1.2, twist: 1.1, swing: 1.25, quick: 1.15, loose: 1.15, sink: 0.6, sells: 1.3, sway: 0.75, every: 1, look: 15, rest: 1.6, fooled: FALLS.hop,
     pleased: [SHOWS.pump], thrilled: [SHOWS.roof, SHOWS.plane, SHOWS.small], stuffed: [SHOWS.wag], beaten: SHOWS.headache,
     won: [SHOWS.cheer, SHOWS.roof, SHOWS.flying, SHOWS.ear],
   },
   /** Lesia, low and quick: nothing swings that does not have to, and nothing hangs around longer than it must. */
   lesia: {
     hold: 0.16, kick: 0.05, low: 0.035, slouch: 0.05, wide: 0.02, legs: 0.04, bulk: 0,
-    bob: 0.7, roll: 0.6, twist: 0.8, swing: 0.78, quick: 1.2, loose: 0.55, sink: 1, sells: 0.8, sway: 0.9, every: 1, look: 19, rest: 1.9,
+    bob: 0.7, roll: 0.6, twist: 0.8, swing: 0.78, quick: 1.2, loose: 0.55, sink: 1, sells: 0.8, sway: 0.9, every: 1, look: 19, rest: 1.9, fooled: FALLS.whirl,
     pleased: [SHOWS.pump], thrilled: [SHOWS.point, SHOWS.easy, SHOWS.slap], stuffed: [SHOWS.slap], beaten: SHOWS.clap,
     won: [SHOWS.pump, SHOWS.ear, SHOWS.easy, SHOWS.louder],
   },
@@ -105,14 +105,14 @@ export const STYLES: Record<Look, Style> = {
   /** Halyna, heavy and square: short steps, the weight on the heels, the shoulders do the steering, and nothing is worth a hurry. */
   halyna: {
     hold: 0.3, kick: 0, low: 0.015, slouch: 0.06, wide: 0.04, bulk: 0.045,
-    bob: 0.75, roll: 1.75, twist: 0.9, swing: 0.75, quick: 0.86, loose: 0.65, sink: 0.4, sells: 0.6, sway: 1, every: 2, look: 10, rest: 4.6,
+    bob: 0.75, roll: 1.75, twist: 0.9, swing: 0.75, quick: 0.86, loose: 0.65, sink: 0.4, sells: 0.6, sway: 1, every: 2, look: 10, rest: 4.6, fooled: FALLS.brake,
     pleased: [SHOWS.wheel], thrilled: [SHOWS.wheel, SHOWS.easy], stuffed: [SHOWS.doors], beaten: SHOWS.sigh,
     won: [SHOWS.wheel, SHOWS.doors, SHOWS.wave, SHOWS.wheel],
   },
   /** Ihor, a goalkeeper: long and loose, feet wide, arms out, and the head turns before the rest does. */
   ihor: {
     hold: 0.3, kick: 0.04, low: 0, slouch: 0.07, wide: 0.05, bulk: 0.02,
-    bob: 0.8, roll: 0.75, twist: 0.8, swing: 1.1, quick: 0.95, loose: 1.2, sink: 0.45, sells: 0.7, sway: 1.1, every: 2, look: 17, rest: 2.4, keeps: true,
+    bob: 0.8, roll: 0.75, twist: 0.8, swing: 1.1, quick: 0.95, loose: 1.2, sink: 0.45, sells: 0.7, sway: 1.1, every: 2, look: 17, rest: 2.4, fooled: FALLS.dive, keeps: true,
     pleased: [SHOWS.point], thrilled: [SHOWS.sky, SHOWS.cheer], stuffed: [SHOWS.posts], beaten: SHOWS.sigh,
     won: [SHOWS.posts, SHOWS.cheer, SHOWS.sky, SHOWS.wave],
   },

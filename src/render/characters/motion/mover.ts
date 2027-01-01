@@ -231,7 +231,8 @@ export class Mover {
       this.around.reset();
       this.goesBack = Infinity;
     }
-    const turn = this.turnAround(me.yaw, dt) + mood.spin;
+    if (cut) this.fooled?.cut();
+    const turn = this.turnAround(me.yaw, dt) + mood.spin + (this.fooled?.turn(dt) ?? 0);
     m.read(me, foe, view, turn, dt);
     body.growArms(m.units.arms);
     this.lastX = me.x;
@@ -300,7 +301,6 @@ export class Mover {
     this.posture.reset();
     this.hands.reset();
     this.doll?.reset();
-    this.fooled?.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
     for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.sells, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
@@ -660,6 +660,8 @@ export class Mover {
         if (!f.planted) continue;
         body.hipJoint(side, hip);
         m.toMe(f.x, 0, f.z, goal);
+        const own = this.fooled?.foot(side, goal);
+        if (own && own.share > 0.5 && own.up > 0.01) continue;
         turnFoot(foot, f.yaw - m.yaw, lerp(f.pitch, TIPTOE, this.tiptoe(m)));
         goal.add(foot.along(0, JOINT.ankle.y, JOINT.ankle.z - JOINT.toes.z, airGoal));
         const flat = Math.hypot(goal.x - hip.x, goal.z - hip.z);
@@ -714,6 +716,13 @@ export class Mover {
     if (own.share > 0) {
       pitch = lerp(pitch, own.pitch, own.share);
       flat = lerp(flat, 1, own.share);
+    }
+
+    const fooled = this.fooled?.foot(side, goal);
+    if (fooled && fooled.share > 0) {
+      yaw += wrapAngle(fooled.yaw - yaw) * fooled.share;
+      pitch = lerp(pitch, fooled.pitch, fooled.share);
+      flat = lerp(flat, fooled.pitch < 0 || fooled.up > 0.01 ? 0 : 1, fooled.share);
     }
 
     // Knees go where the toes and the hips point, and a little apart in a wide stance.
