@@ -565,3 +565,6 @@ are in [`src/config.ts`](src/config.ts).
   a hill, with its windows drawn by the shader; low houses, a bus depot, a sports hall and a school fill the way there. The towers
   moved 20 m back to make room, and nothing near them is as tall. The middle behind the ring stays pale and calm.
 - In morning mist the town fades with the towers, so that nothing farther away is clearer than something near.
+- The near light draws its shadows into a picture made here instead of the library's own. With one channel of color instead of four
+  it takes 12 MB less memory and there is less to write in every frame; nobody reads that color. Not one pixel looks different
+  (`tools/lab/yard/shadow-proof.cjs`, `memory.cjs`).
