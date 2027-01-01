@@ -135,6 +135,17 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January (their time), after a few seconds of play on the combined version:**
+  "lesia's stop feels unnatural. Really people don't slide THAT much, plus it seems lesia is fooled too easily
+  by basic crosses instead of maintaining guard. That prolly goes for the others too, although I havent tested
+  it myself. Also, i want these two to be the basic color scheme, with the new ones as selectable added
+  options. Otherwise go ahead with building the town." (two pictures of the live version: the opening picture
+  and the title, olive ground with brown patches). Sent on: the sliding and how big a small catch shows to
+  bodies; how often a plain crossover fools each neighbor, measured first, to traits (a step of the
+  difficulties: on Easy they bite, on Hard they keep their feet); the town's yes and the colors to yard. The
+  colors are on the rules page: the first version's colors are the basic court, the new ones are choices. The
+  orchestrator's reading, told to the owner: ground and court colors, not the light by the hour. The other seven
+  reactions are still unjudged.
 - **Marko and Ihor tuned (traits de5b300), combined, NOT live:** 838 pass in the orchestrator's full run (the
   session's own full run had one fail, its own new Ihor test, rewritten). Ihor stands 1 m too close out there
   and backs up facing the ball; Marko stops for a jump shot when somebody waits at the hoop. Ihor, guarding
