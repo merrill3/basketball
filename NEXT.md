@@ -135,6 +135,15 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The combined town plan is with the owner as pictures (yard 627c293, drafts only, nothing in the game):** A as
+  base, from B the old road and red roofs, from C houses bent around yards and the open meadow behind the hoop;
+  each borrowed part numbered so it can be struck. C's second court with people left out, its own question later.
+  6,858 triangles against 18,178. The ball against the night sky: as dark as the sky from about 22 to 3 h, but
+  its color stands out nearly twice as strongly as in the live version; nothing changed, wait for the owner.
+  Finds by yard, without an owner: a blank end wall at the right edge (yard, with piece 6); one single star in the
+  middle of the night sky; the scoreboard can read like a clock ("0 11 0"); the left bar of the Pause sign
+  vanishes against the house in the evening; from the left side the Cross button covers part of the player's
+  head and the opponent turns half transparent.
 - **Hands and heads in the other player during the reactions, mended (bodies 10490d5), combined, NOT live:** an
   arm goes around the other player and nobody leans in from closer than about 1 m, so up close every reaction is
   a little smaller. Pictures with contact, all eight, six games: 114 without reactions, 89 before, 48 now; in 14
