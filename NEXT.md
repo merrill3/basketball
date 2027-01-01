@@ -135,6 +135,56 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Marko and Ihor tuned (traits de5b300), combined, NOT live:** 838 pass in the orchestrator's full run (the
+  session's own full run had one fail, its own new Ihor test, rewritten). Ihor stands 1 m too close out there
+  and backs up facing the ball; Marko stops for a jump shot when somebody waits at the hoop. Ihor, guarding
+  thumb, to 11, E/M/H: mixed 94/55/26, changing (outside made: drive; inside made: shoot) 95/76/41, only drives
+  89/40/10, only shoots 94/49/22; the reader was changed AFTER it failed, so weigh that; reading where Ihor
+  stands still gains nothing. Marko: does not know 70/54/50, knows 96/76/56; 4:00 Medium 37 and 82. OPEN: Marko
+  on Easy 90 to 70 for who does not know it (three tries, stopped; left for the owner's play); the gap in 4:00.
+  League (tools/lab/league.ts), Medium, 200 games a pair, mean wins: Vasyl 64, Lesia 60, Tymko 58, Zlata 58,
+  Ostap 45, Marko 39, Ihor 39, Halyna 36; one circle: Halyna beats Ihor 60, Ihor beats Ostap 62, Ostap beats
+  Halyna 62. Lesia still waits for the owner.
+- **"What else would be useful" (owner, 1 January): five angles proposed, three checkers tried to knock each idea
+  down; 40 ideas, 13 dropped. Nothing is decided or planned.** Kept by all three checkers:
+  - The phone hands a played game back: a small file with every press, the version and the pictures per second,
+    sent by the owner to a session, replayed here bounce for bounce. Carries about ten other ideas. First step,
+    tiny: the version shown on the pause page (the word exists in tools/offline.ts and is shown nowhere).
+  - "All numbers" says why: a bigger mark for early, a smaller for late, the sign Shooting practice teaches.
+  - Remember every finished game (neighbor, level, kind of game, score), storing only. Cheap now, not repairable
+    later; the difficulties have nowhere to keep "beaten on which level". Ask first: the log says on purpose
+    "The level does not matter" (DECISIONS.md, README).
+  - How to play: one sentence for the number in the middle of the scoreboard (the time to shoot, explained
+    nowhere), together with the false "Every point lights a floor".
+  - A first game a stranger can win: a phone that never played offers Lesia on Medium to 11; the lowest square
+    (Tymko, Easy, to 5) instead. Thin proof (one clumsy script). Question behind it: is the game for others?
+  - Tools: a second referee riding along in every test game (calls what cannot happen: a ball through the ring
+    and no point); a fingerprint of the rules (48 games in 6 s, "no change seen" for picture-only steps); a
+    first-day player among the stand-ins, for the Easy column only.
+  Kept in a smaller form: who is at the sides depends on the hour (from the people there are, chosen at the
+  start, with the full court); at match point the people who can get up do so; doors on the test page to a
+  staged moment, one per question to the owner; a Rematch keeps what the neighbor just learned (inside the
+  difficulties step); a soft tick of the phone in the last four seconds of a clock game.
+  Dropped: check ball, a shot for the first ball, a game kept across a call (no loss ever reported), a judging
+  round with ticks, the court wearing where you play, replays from All numbers, left-handed layout.
+  The checkers' own point: the owner's finds from real games (frozen 0.7 s after a missed steal, the camera far
+  out on the right wing, the ball on a head after a basket, the block out of Guard, button words under 0.3 s)
+  and the owner's own ideas (a strong side; where perfect lies) come before all of these, and nearly everything
+  a player would see lies on the ground of a resting session: it is one choice, to wake one for a short list.
+- **Finds on the way, 1 January, none mended:** the game never draws finer than 2 dots per point
+  (src/render/scene.ts applySize; the owner's phone has 3, so two thirds of its sharpness each way: likely part
+  of the wish for "a higher resolution"; costs frames, to try on the phone). Rematch lies where Shoot and
+  Rebound are, and a thumb still tapping after the last basket started a rematch twice before the results
+  could be read. Tymko on Easy: six times in two and a half games called out of bounds within a second of a
+  rebound (not looked into). The app always gives the first ball to the player, the measuring tools by turns:
+  in a game to 5, 60 against 38 % (Lesia, Medium). The crowd's "close to eleven" is a fixed 9 points
+  (src/audio/neighbors.ts), wrong for every other kind of game. The ring of stamina is full again before every
+  play, so "tires soon" and "never tired" on the cards change little. A power layup let go under the ring can
+  go up through it, drop back and count (1 in 250 games). The only alarm for steals in whole games is
+  tests/games-ostap.test.ts: do not remove it as a duplicate. The eight paintings for beaten neighbors lie
+  0.95 m outside the side lines, where the full court will be floor. Seven tools in tools/lab, thumb.ts among
+  them, are outside the typecheck. Nothing listens for the phone taking the graphics away in the background.
+  The yard's sound is fixed at dusk while the light follows the hour. "push" on a card, "Shoulder" in How to play.
 - **Traits piece 3, Marko and Ihor, combined (traits 5a17954), NOT live and NOT for a release as it stands:**
   838 pass. Marko needs a run-up down the middle to dunk (still dunks without one too): run-ups 5.2/4.1/2.7 a
   game E/M/H; the guarding thumb's wins 90/69/49 to 73/50/45, and 92/78/57 for one who knows it (with the habit
@@ -317,7 +367,7 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   the split and sees one plan with a picture before anyone builds.
 - **Kinds of game, by the owner's word, and "up to change":** to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4
   minutes on the clock. To 5 and 11 a basket counts 1 and 2; to 20, 30 and 50 it counts 2 and 3. Clock games count
-  1 and 2 until the owner says otherwise. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
+  2 and 3 since 1 January, by the owner's word. One list in `src/config.ts`, easy to change. Rules: gameplay. The choice
   on screen: look and interface, as part of the new settings.
 - **Look and interface:** the hopscotch title and the first round are accepted by the owner ("the screens all stay").
   Combined and waiting for their verdict: no stamina bar (the ring empties toward both sides, red when out of
@@ -368,7 +418,6 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   saw it. Looks only. To be mended in the tight-dribble step, with the close defender added to the test.
 
 - A game starts with empty ground and cut-off players while the camera comes down (camera, parked).
-- Ostap's folded arms float a little (characters).
 - For the audit on the phone: whether Android swaps the icon of an app that is already installed.
 
 - **Celebrations with the ball: built and combined (characters feb387c).** After a win, half the time without the
