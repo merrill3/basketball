@@ -9,6 +9,8 @@ const PORT = process.env.PORT ?? 5199;
 async function open(browser, size = { width: 780, height: 360 }, sharp = 1) {
   const page = await (await browser.newContext({ viewport: size, deviceScaleFactor: sharp, hasTouch: true, isMobile: true })).newPage();
   page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 300)));
+  // HOUR=21.5 in front of the command: the light of that time of day.
+  if (process.env.HOUR) await page.addInitScript((h) => { Date.prototype.getHours = () => Math.floor(h); Date.prototype.getMinutes = () => Math.round((h % 1) * 60); }, Number(process.env.HOUR));
   await page.goto(`http://localhost:${PORT}/`);
   await page.waitForFunction(() => window.elevenFloors, null, { timeout: 120000 });
   await page.evaluate(() => import('/tools/lab/bodies-page.ts').then(() => 0));
