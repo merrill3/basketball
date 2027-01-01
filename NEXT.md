@@ -114,6 +114,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **Finer eyes for Halyna, Vasyl, Tymko and Ostap, combined (bodies 66f9a31), NOT live:** 805 pass. With the
+  owner's "If you have any creative tweaks you wanna make, that's great": Halyna a little blue on the lids,
+  Vasyl one eye half shut, Tymko one brow raised, Ostap a scar through a brow; not yet seen by the owner. Halyna
+  and Tymko sit at 21,870 and 21,844 triangles of 22,000. At phone size the eyes read; the four details only
+  close up. To ask the owner: the blue on Halyna's lids, since they wanted Halyna's looks kept as they are.
 - **Traits, direction chosen by the orchestrator on the owner's word ("I trust you to coordinate with the
   session", 1 January): Tells with Home spots mixed in.** Asked for in the plan: best-at / tell / weakness for all
   eight in one table; a tell is a lean, never a law, and rarer on Hard; no flag or word announces it; each with a
