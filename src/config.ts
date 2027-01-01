@@ -1292,9 +1292,9 @@ export const GAMES = [
   { name: '20', points: 20, inside: 2, outside: 3 },
   { name: '30', points: 30, inside: 2, outside: 3 },
   { name: '50', points: 50, inside: 2, outside: 3 },
-  { name: '1:00', seconds: 60, inside: 1, outside: 2 },
-  { name: '2:30', seconds: 150, inside: 1, outside: 2 },
-  { name: '4:00', seconds: 240, inside: 1, outside: 2 },
+  { name: '1:00', seconds: 60, inside: 2, outside: 3 },
+  { name: '2:30', seconds: 150, inside: 2, outside: 3 },
+  { name: '4:00', seconds: 240, inside: 2, outside: 3 },
 ] as const;
 /** The game a new player gets, and whoever had chosen one that is gone. */
 export const USUAL_GAME: (typeof GAMES)[number]['name'] = '11';

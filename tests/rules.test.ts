@@ -318,7 +318,7 @@ describe('other games', () => {
     for (const name of ['5', '11'] as const) expect(rulesOf(name)).toEqual({ ...ones, target: +name, seconds: null });
     for (const name of ['20', '30', '50'] as const) expect(rulesOf(name)).toEqual({ ...twos, target: +name, seconds: null });
     for (const [name, seconds] of [['1:00', 60], ['2:30', 150], ['4:00', 240]] as const) {
-      expect(rulesOf(name)).toEqual({ ...ones, target: null, seconds });
+      expect(rulesOf(name)).toEqual({ ...twos, target: null, seconds });
     }
   });
 
@@ -382,9 +382,9 @@ describe('other games', () => {
     set(game.ball.pos, 0, 5, 0);
     set(game.ball.vel, 0, 0, 0);
     const seen = nextStop(game);
-    expect(find(seen, 'score')?.points).toBe(2);
+    expect(find(seen, 'score')?.points).toBe(3);
     expect(find(seen, 'over')?.winner).toBe(0);
-    expect(game.score).toEqual([2, 1]);
+    expect(game.score).toEqual([3, 1]);
   });
 
   it('gives a miss at the end no second chance', () => {
@@ -425,9 +425,9 @@ describe('other games', () => {
       for (let p = 1; p <= +target; p++) expect(floorsFor(p, rules)).toBeGreaterThanOrEqual(floorsFor(p - 1, rules));
     }
     // With a clock there is room for a high score: a block has 11 floors, and a few lamps on its roof.
-    expect(floorsFor(30, rulesOf('4:00'))).toBe(15);
-    expect(floorsFor(26, rulesOf('2:30'))).toBe(13);
-    expect(floorsFor(13, rulesOf('1:00'))).toBe(13);
+    expect(floorsFor(60, rulesOf('4:00'))).toBe(15);
+    expect(floorsFor(52, rulesOf('2:30'))).toBe(13);
+    expect(floorsFor(26, rulesOf('1:00'))).toBe(13);
     // The usual game: one floor for every point.
     for (let p = 0; p <= 12; p++) expect(floorsFor(p, STREET_RULES)).toBe(p);
   });

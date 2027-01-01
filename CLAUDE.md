@@ -133,7 +133,8 @@ of the game, and nobody notices.
   rebound help, and fooled by a fake as an opponent is (being fooled up to a fifth less often than without it is fine). Guarding help and rebound help each have their own switch
   in Settings. It moves you at about half strength, so that the thumb still has to work. In a game neither the
   big button nor the ring under the player shows when the opponent shoots: that gives away too much.
-- Kinds of game are a list that will change again: for now to 5, 11, 20, 30 or 50 points, or 1, 2.5 or 4 minutes.
+- Kinds of game are a list that will change again: for now to 5 or 11 points (a basket counts 1, from outside the
+  arc 2), to 20, 30 or 50 points (2 and 3), or 1, 2.5 or 4 minutes on the clock (2 and 3).
 - Shots: realism before comfort. A perfect release shows that you shot well; it does not promise a basket.
   Chances change smoothly with timing, distance and defender, without steps, at heights like in real games.
 - Strong stealing does not come back by accident.
