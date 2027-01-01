@@ -135,6 +135,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Ostap, Zlata and Vasyl show that they were fooled, combined (bodies 7680764), NOT live:** picture only, no
+  rules; nothing in src/sim. 819 pass. Test changed on purpose: doll.test.ts "is the only one who does" no longer
+  asks it of Ostap. Known: Zlata's knee goes a little into the court in about 1 of 100 reaction pictures. The
+  owner has not judged it yet. Not tested on a phone. The traits session's tells should build on these pictures.
 - **The shadow picture takes a quarter of the memory, combined (yard 907f21c), NOT live:** pictures on the
   graphics chip 46.9 MB before, 34.9 MB now; 28 moments compared, not one color value differs. 805 pass. Not
   tested on a phone. A fresh reader on town layout A: best as a place, worst to play on, because the painted sun
