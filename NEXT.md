@@ -135,9 +135,14 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
-- **The owner, 1 January: clock games count 2 and 3, not 1 and 2.** They woke a resting session for it; sent to
-  gameplay (three lines in GAMES, the README sentence, wins before and after in the three clock games). Not yet
-  built. On the rules page.
+- **Clock games count 2 and 3 (owner, 1 January), combined (gameplay ab9e63e), NOT live.** 834 pass. It moves
+  rates: the stand-in's wins on Medium, 200 games, before to after: Marko 1:00 56.5 to 49.5, 2:30 64 to 51.5,
+  4:00 69 to 55; Ihor 40.5 to 33, 35.5 to 19, 26.5 to 17. The neighbors read what a basket is worth and now
+  shoot less from outside (Marko 250 to 117 outside baskets in 200 games of 4:00, Ihor 676 to 439) and score
+  more in all; the stand-in never adapts, so a person probably loses less. The other six not measured. Tests
+  changed on purpose in rules.test.ts (what clock games count; a shot in the air in time; lit floors). Find,
+  without an owner: How to play says "Every point lights a floor of your block" (src/ui/lessons.ts:398), false
+  wherever a basket counts 2; "Baskets light the floors of your block" would be true everywhere.
 - **Difficulties (step 2), the shape the owner agreed to as a direction on 1 January ("Yup, give that to the
   traits session"):** build each neighbor's top first (best honest self inside their character limits; the top
   may differ in hardness per neighbor: "Its okay if the hardest levels actual difficulty is different character
