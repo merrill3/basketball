@@ -114,6 +114,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **Traits, direction chosen by the orchestrator on the owner's word ("I trust you to coordinate with the
+  session", 1 January): Tells with Home spots mixed in.** Asked for in the plan: best-at / tell / weakness for all
+  eight in one table; a tell is a lean, never a law, and rarer on Hard; no flag or word announces it; each with a
+  count per game and what reading it gains; first the chooser's mend alone, then a better stand-in, then two or
+  three neighbors per piece. The owner sees the plan before any trait is built and can still say no.
 - **Traits session started (claude/traits), first finds, nothing built:** the people are more alike than their
   cards (everybody 12 to 66 % of shots from outside; floaters, euro steps and reverses 0 to 3 % for all; no
   crossover trips the stand-in). Why fancy finishes do not happen: in about 70 % of drives the stand-in is
