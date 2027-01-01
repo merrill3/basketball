@@ -9,13 +9,19 @@ import { ViewBuffer } from '../src/render/view.ts';
 import type { PersonId } from '../src/config.ts';
 import type { GameEvent } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
+import { wrapAngle } from '../src/sim/vec.ts';
+import { BODIES } from '../src/sim/body.ts';
+import { Game } from '../src/sim/game.ts';
+import { Opponent } from '../src/sim/opponent.ts';
+import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import { liveGame } from './support/court.ts';
 
 const FPS = 60;
 const UP = new Vector3(0, 1, 0);
-const WHO = ['ostap', 'zlata', 'vasyl'] as const;
+const WHO = ['tymko', 'vasyl', 'marko', 'lesia', 'halyna', 'zlata', 'ihor', 'ostap'] as const;
 const JOINTS = { head: [BONE.head, 0], left: [limbBone(0, 'hand'), LENGTH.palm], right: [limbBone(1, 'hand'), LENGTH.palm], leftFoot: [limbBone(0, 'foot'), 0], rightFoot: [limbBone(1, 'foot'), 0], leftKnee: [limbBone(0, 'shin'), 0], rightKnee: [limbBone(1, 'shin'), 0] } as const;
-type Picture = Record<keyof typeof JOINTS, Vector3> & { x: number };
+/** With where the body is and which way it faces, and how far the right foot is to the right of the left one. */
+type Picture = Record<keyof typeof JOINTS, Vector3> & { x: number; z: number; yaw: number; legs: number };
 
 interface Setup {
   way?: 1 | -1;
@@ -65,7 +71,8 @@ function film(who: PersonId, { way = 1, shows = true, caught, stands = false, ag
     if (crossed === Infinity) continue;
     const at = ([bone, down]: readonly [number, number]): Vector3 =>
       new Vector3(0, -down, 0).applyMatrix4(rig.skeleton.bones[bone].matrixWorld).applyAxisAngle(UP, mover.moment.yaw).multiplyScalar(mover.moment.units.scale).add(new Vector3(me.x, me.y, me.z));
-    pictures.push({ ...(Object.fromEntries(Object.entries(JOINTS).map(([name, j]) => [name, at(j)])) as Record<keyof typeof JOINTS, Vector3>), x: me.x });
+    const local = (bone: number): number => rig.skeleton.bones[bone].matrixWorld.elements[12];
+    pictures.push({ ...(Object.fromEntries(Object.entries(JOINTS).map(([name, j]) => [name, at(j)])) as Record<keyof typeof JOINTS, Vector3>), x: me.x, z: me.z, yaw: mover.moment.yaw, legs: local(limbBone(1, 'foot')) - local(limbBone(0, 'foot')) });
   }
   const [a, b] = game.players;
   return { pictures, caught: was, end: JSON.stringify([a.pos, b.pos, a.vel, b.vel, game.ball.pos, b.action]) };
@@ -76,6 +83,8 @@ const apart = (a: Picture[], b: Picture[], names = Object.keys(JOINTS) as (keyof
   a.map((p, i) => Math.max(...names.map((n) => p[n].distanceTo(b[i][n]))));
 /** How far the feet are from each other. */
 const spread = (p: Picture): number => Math.hypot(p.leftFoot.x - p.rightFoot.x, p.leftFoot.z - p.rightFoot.z);
+/** How far something is to the right of the middle of the body, seen from the body: it may have turned to somebody who ran past. */
+const beside = (p: Picture, name: keyof typeof JOINTS): number => (p[name].x - p.x) * Math.cos(p.yaw) - (p[name].z - p.z) * Math.sin(p.yaw);
 const mean = (list: number[]): number => list.reduce((sum, v) => sum + v, 0) / list.length;
 const during = (pictures: Picture[]): Picture[] => pictures.slice(0.2 * FPS, 0.4 * FPS);
 
@@ -111,6 +120,49 @@ describe.each([1, -1] as const)('somebody who was caught by a crossover, to the 
     const plain = film('vasyl', { way, shows: false }).pictures;
     expect(Math.max(...apart(shown, plain, ['head']))).toBeGreaterThan(0.15);
     expect(Math.max(...apart(shown, plain, ['leftFoot', 'rightFoot']))).toBeLessThan(0.1);
+  });
+
+  it('Tymko: the legs cross, and the arms go round', () => {
+    const shown = film('tymko', { way }).pictures;
+    expect(Math.max(...during(shown).map((p) => p.legs))).toBeLessThan(-0.3);
+    for (const hand of ['left', 'right'] as const) {
+      const high = shown.slice(0, 0.6 * FPS).map((p) => p[hand].y - p.head.y);
+      expect(Math.max(...high) - Math.min(...high)).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('Marko: two hops on one leg, with the other one up', () => {
+    const shown = film('marko', { way }).pictures.slice(0.1 * FPS, 0.56 * FPS);
+    const [stands, up] = way > 0 ? (['leftFoot', 'rightFoot'] as const) : (['rightFoot', 'leftFoot'] as const);
+    expect(Math.min(...shown.map((p) => p[up].y))).toBeGreaterThan(0.25);
+    const ground = Math.min(...shown.map((p) => p[stands].y));
+    const off = shown.map((p) => p[stands].y - ground > 0.02);
+    expect(off.filter((o, i) => o && !off[i - 1]).length).toBe(2);
+  });
+
+  it('Lesia: once all the way around, and then they face the same way as ever', () => {
+    const shown = film('lesia', { way }).pictures;
+    const plain = film('lesia', { way, shows: false }).pictures;
+    const around = (list: Picture[]): number => list.slice(1).reduce((sum, p, i) => sum + wrapAngle(p.yaw - list[i].yaw), 0);
+    expect(Math.abs(around(shown) - around(plain))).toBeCloseTo(Math.PI * 2, 3);
+    expect(wrapAngle(shown.at(-1)!.yaw - plain.at(-1)!.yaw)).toBeCloseTo(0, 3);
+  });
+
+  it('Halyna: heels ahead, back against it, both hands on the wheel', () => {
+    const shown = during(film('halyna', { way }).pictures);
+    // They look at the other player, so their right is the left of the court.
+    const wrong = -way;
+    for (const foot of ['leftFoot', 'rightFoot'] as const) expect(mean(shown.map((p) => wrong * beside(p, foot)))).toBeGreaterThan(0.2);
+    for (const hand of ['left', 'right'] as const) expect(mean(shown.map((p) => wrong * (beside(p, hand) - beside(p, 'head'))))).toBeGreaterThan(0.3);
+    expect(mean(shown.map((p) => wrong * beside(p, 'head')))).toBeLessThan(-0.15);
+  });
+
+  it('Ihor: all of the body goes for the wrong corner, with both hands', () => {
+    const shown = during(film('ihor', { way }).pictures);
+    const wrong = -way;
+    for (const hand of ['left', 'right'] as const) expect(mean(shown.map((p) => wrong * beside(p, hand)))).toBeGreaterThan(0.7);
+    expect(mean(shown.map((p) => wrong * beside(p, 'head')))).toBeGreaterThan(0.45);
+    expect(mean(shown.map(spread))).toBeGreaterThan(0.7);
   });
 
   it('is over after a good second', () => {
@@ -161,5 +213,35 @@ describe('a crossover', () => {
       expect(most(0.35)).toBeLessThan(most(1) * 0.85);
       expect(most(0.35)).toBeGreaterThan(0.05);
     }
+  });
+});
+
+describe('in a game', () => {
+  it('Zlata slides without a knee in the court, however they ran into it', () => {
+    const game = new Game({ seed: 2, firstBall: 0, bodies: [BODIES.you, BODIES.zlata] });
+    const you = new ScriptedPlayer(0, 15);
+    const them = new Opponent(1, 'zlata', 31);
+    const views = new ViewBuffer(game);
+    const hair = hairJoints(OUTFITS.zlata);
+    const rig = new Rig(hair);
+    const mover = new Mover(rig, hair, STYLES.zlata);
+    let fooled = 0;
+    let lowest = Infinity;
+    while (game.time < 30) {
+      const events: GameEvent[] = [];
+      for (let k = 0; k < 2; k++) {
+        const mine = you.update(game);
+        if (game.beatOf(0) === 1) mine.crossover = true;
+        game.step([mine, them.update(game)]);
+        views.capture(game);
+        events.push(...game.events);
+      }
+      const view = views.sample(1);
+      mover.update(view.players[1], view.players[0], view, events, 1 / FPS);
+      if (events.some((e) => (e.type === 'crossover' && e.player === 0 && e.caught > 0.3) || (e.type === 'stumble' && e.player === 1))) fooled++;
+      for (const side of [0, 1] as const) lowest = Math.min(lowest, rig.skeleton.bones[limbBone(side, 'shin')].matrixWorld.elements[13]);
+    }
+    expect(fooled).toBeGreaterThan(0);
+    expect(lowest).toBeGreaterThan(0.05);
   });
 });

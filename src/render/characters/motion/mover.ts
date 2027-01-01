@@ -76,8 +76,9 @@ const ROCK = { shift: 0.078, roll: 0.07, chest: 0.09, loose: 0.35, heel: 0.5, pl
 /**
  * With a defender close the ball bounces low beside the body, and in a play it goes past the legs. The knee on that side
  * points ahead then and not out to the ball: by this share, this far inward, and it gets there this fast, in 1/seconds.
+ * `floor` is how high the middle of a knee stays above the court, in meters.
  */
-const KNEE = { ahead: 1, inward: 0.1, rate: 11 };
+const KNEE = { ahead: 1, inward: 0.1, rate: 11, floor: 0.07 };
 /** The same for a guard, who has no ball to go along with. */
 const SWAY = { shift: 0.034, roll: 0.045, chest: 0.05 };
 /** All the weight on one leg: hips to that side in meters, tilted, and the chest against it, in radians. */
@@ -173,6 +174,8 @@ export class Mover {
   private carries = 0;
   /** 0..1 for each leg: how much its knee makes room for the ball. */
   private readonly room: [number, number] = [0, 0];
+  /** How high the hips are in this picture, in meters. */
+  private hipsAt = 0;
   private readonly joltX = new Spring();
   private readonly joltZ = new Spring();
   private readonly headYaw = new Spring();
@@ -231,7 +234,8 @@ export class Mover {
       this.around.reset();
       this.goesBack = Infinity;
     }
-    const turn = this.turnAround(me.yaw, dt) + mood.spin;
+    if (cut) this.fooled?.cut();
+    const turn = this.turnAround(me.yaw, dt) + mood.spin + (this.fooled?.turn(dt) ?? 0);
     m.read(me, foe, view, turn, dt);
     body.growArms(m.units.arms);
     this.lastX = me.x;
@@ -260,6 +264,7 @@ export class Mover {
     this.fooled?.sway(m, pose);
     this.setHeight(m, pose);
     for (const side of SIDES) this.setLeg(side, m, pose);
+    if (this.fooled?.on) this.liftKnees(m, pose);
     this.look(m, pose);
     this.hands.guard = posture.guard * (1 - posture.open);
     this.hands.onKnees = mood.onKnees;
@@ -300,7 +305,6 @@ export class Mover {
     this.posture.reset();
     this.hands.reset();
     this.doll?.reset();
-    this.fooled?.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
     for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.sells, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
@@ -660,6 +664,8 @@ export class Mover {
         if (!f.planted) continue;
         body.hipJoint(side, hip);
         m.toMe(f.x, 0, f.z, goal);
+        const own = this.fooled?.foot(side, goal);
+        if (own && own.share > 0.5 && own.up > 0.01) continue;
         turnFoot(foot, f.yaw - m.yaw, lerp(f.pitch, TIPTOE, this.tiptoe(m)));
         goal.add(foot.along(0, JOINT.ankle.y, JOINT.ankle.z - JOINT.toes.z, airGoal));
         const flat = Math.hypot(goal.x - hip.x, goal.z - hip.z);
@@ -670,6 +676,20 @@ export class Mover {
     }
     const drop = this.drop.update(need, 32, m.dt);
     if (drop > 0.0005) body.setTrunk(pose, height - drop);
+    this.hipsAt = height - drop;
+  }
+
+  /** Whoever was fooled may end up so low that a knee would go into the court: then the hips come up as far as it needs. */
+  private liftKnees(m: Moment, pose: Pose): void {
+    const { legs } = this.body;
+    for (let i = 0; i < 3; i++) {
+      const under = KNEE.floor - Math.min(legs[0].middle.y, legs[1].middle.y);
+      if (under < 0.001) return;
+      // A knee comes up about half as far as the hips do.
+      this.hipsAt += under * 1.8;
+      this.body.setTrunk(pose, this.hipsAt);
+      for (const side of SIDES) this.setLeg(side, m, pose);
+    }
   }
 
   /** How far the heels are up: at the end of the push for a jump, and for a moment after a hard stop. */
@@ -714,6 +734,13 @@ export class Mover {
     if (own.share > 0) {
       pitch = lerp(pitch, own.pitch, own.share);
       flat = lerp(flat, 1, own.share);
+    }
+
+    const fooled = this.fooled?.foot(side, goal);
+    if (fooled && fooled.share > 0) {
+      yaw += wrapAngle(fooled.yaw - yaw) * fooled.share;
+      pitch = lerp(pitch, fooled.pitch, fooled.share);
+      flat = lerp(flat, fooled.pitch < 0 || fooled.up > 0.01 ? 0 : 1, fooled.share);
     }
 
     // Knees go where the toes and the hips point, and a little apart in a wide stance.
