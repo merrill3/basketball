@@ -1661,6 +1661,11 @@ export const TACTICS = {
   closeout: 3.2,
   /** Near the hoop it gives a finish this long to get the stick there. */
   finishTime: 0.4,
+  /**
+   * A euro step is only picked to a side where the rules are sure to give it: this much slower across than their limit, in m/s,
+   * and with this much more court left in front of the board, in meters.
+   */
+  stepSure: { across: 0.3, room: 0.1 },
   /** Whoever reads a euro step holds the jump back this long. */
   stepWait: 0.22,
   /** Seconds from the moment a floater, a euro step or a reverse is there until the button goes down. */
