@@ -119,6 +119,12 @@ shape of step 2 is in `NEXT.md` (top first, then take away; league, thumb and re
 - About 4 in 10 picked euro steps still run out of speed. Left alone.
 - Open for the owner in piece 3: Ihor takes 60 % of their shots from outside against a guard. A trait or a fault for a goalkeeper?
 
+- From the orchestrator, for the next pieces (not checked here): stamina is full again before every play (`STAMINA.betweenPlays`), so a
+  weakness of tired legs (Ostap, Vasyl) has to be measured before it is promised. The app always gives the player the first ball, the
+  tools by turns: in a game to 5 that was 60 against 38 %, so say which. Tymko on Easy was called out of bounds right after rebounds several
+  times: tell the orchestrator if it shows up. `tools/lab/thumb.ts` is not typechecked. `tests/games-ostap.test.ts` is the only alarm for
+  steals in whole games and stays.
+
 ## Not tested by anybody here
 
 A browser, a phone, a thumb. The simulated thumb never fakes and reads nothing.
