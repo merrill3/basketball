@@ -83,10 +83,25 @@ After piece 3, guard, a game to 11, 200 games, Easy/Medium/Hard:
 | | wins: does not know it | wins: knows it | always drives | how often a game |
 | --- | --- | --- | --- | --- |
 | Marko | 73/50/45 | 92/78/57 | | run-ups 5.2/4.1/2.7, dunks out of them 4.0/3.3/2.2, and 0.3/0.1/0.1 if you know |
-| Ihor | 92/49/19 | 95/49/28 | 89/40/10 | all the way out 0.6/1.3/0.7 if you know; blocks 1.8/3.0/4.0, 0.5/1.8/1.6 if you know |
+| Ihor (see below) | 92/49/19 | 95/49/28 | 89/40/10 | all the way out 0.6/1.3/0.7 if you know; blocks 1.8/3.0/4.0, 0.5/1.8/1.6 if you know |
 
 Scripted: Marko 83/49/35, Ihor 85/37/16. Outside share, guard: Marko 21/23/30, Ihor 65/61/70 %. `npx tsx tools/lab/tells.ts 200 marko medium`;
-`OFF=1` takes the habits away.
+`OFF=1` takes the habits away, `GAME=4:00` plays another kind of game.
+
+- Marko's habit is worth knowing, and it is the habit: with it off the same reader wins 69, and so does one who does not know it. In a game of
+  4:00 (2 and 3) 43 > 89 %. It also makes Marko harder for whoever does not know it: 90 > 73 on Easy, 69 > 50 on Medium.
+- **Ihor's is a change in how they guard, not yet a tell worth reading.** Medium, wins for mixed play / reader / only drives / only outside:
+  to 11 before 48/53/40/56, now 49/49/40/47; 4:00 now 36/26/32/16 (before, in a game to 30: 39/30/33/39). So it takes away the one trick
+  of only shooting, but nobody gains by reading it over mixing, and it makes their weakness (free shots outside) smaller. To settle:
+  come out less far (`TACTICS.comesOut`), or later (`drawnOut`), or slower once out.
+- Outside share on Medium, guard, to 11 / 4:00: Marko 23 / 13 %, Ihor 61 / 46 %.
+
+## For step 2: a league
+
+`playMatch` in `tools/match.ts` takes two `Opponent`s today, nothing to build: `new Opponent(0, ...)` on the player's seat, with both handles and
+bodies given. Two copies of the same neighbor, 200 games each on Medium: the player's seat wins 51 (Marko), 53 (Ihor), 55 % (Zlata), so no
+seat is clearly better. All 28 pairs at 200 games are about 8 minutes of one core, 2 to 3 on four. What is missing is a small script with a table. The
+shape of step 2 is in `NEXT.md` (top first, then take away; league, thumb and reader, the owner's phone).
 
 ## Finds
 

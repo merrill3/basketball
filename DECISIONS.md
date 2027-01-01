@@ -578,6 +578,6 @@ are in [`src/config.ts`](src/config.ts).
   them out turns nearly all of those dunks into layups. On Hard it happens about half as often as on Easy, but it stays.
 - Ihor comes out after baskets you MADE from outside, and no longer after shots you only took (`drawnOut`; replaces the line on `learning`
   above for them): about three on Easy, two on Medium, one or two on Hard. One from inside sends them back by as much. So you can see
-  why they move, and it pays to change between the two.
+  why they move. It makes it worse to do only one thing: who only shoots from outside wins less than before (Medium, to 11: 56 > 47 %).
 - Lesia was meant to charge at you and step back when you back away. Built four ways and taken out again: a simulated thumb never backs
   away, and every charge made a driver of somebody who is known for shots from outside.

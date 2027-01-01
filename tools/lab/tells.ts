@@ -1,25 +1,28 @@
 // @ts-nocheck
 // What a tell is worth: how often it shows, and what a stand-in gains that knows it. Both steer slowly and hold Guard (thumb.ts).
 // Run: npx tsx tools/lab/tells.ts <games> [people] [levels] [first seed]. Numbers are per game, the gain is reader minus guard.
-// Against Ihor also somebody who always drives: the scripted offense mixes its plays, so it half does what a reader would.
+// Against Ihor also somebody who always drives, and one who always shoots from outside: the scripted offense mixes its plays, so it half does what a reader would.
 import { LEVELS } from '../../src/config.ts';
 import { tuningOf } from '../../src/levels.ts';
 import { hoopDistance } from '../../src/sim/court.ts';
+import { rulesOf } from '../../src/sim/rules.ts';
 import { run, SLOW } from './thumb.ts';
 
 const [games = '60', people = 'marko,ihor', levels = LEVELS.join(','), first = '1'] = process.argv.slice(2);
 const n = +games;
+/** GAME=4:00 plays another kind of game than the usual one to 11. */
+const rules = rulesOf(process.env.GAME ?? '11');
 /** OFF=1 switches the habits off, for what the same reader would gain without them. */
 const off = process.env.OFF ? { runUp: 0, drawnOut: 0, home: { x: 0, pull: 0 } } : {};
 
 for (const id of people.split(',')) for (const level of levels.split(',')) {
   const sides = {};
-  for (const reads of id === 'ihor' ? [false, true, 'drives'] : [false, true]) {
+  for (const reads of id === 'ihor' ? [false, true, 'drives', 'shoots'] : [false, true]) {
     const c = {};
     const add = (k, by = 1) => (c[k] = (c[k] ?? 0) + by);
     for (let seed = +first; seed < +first + n; seed++) {
       let foe, was = null, went = -9, stepped = -9, drawn = 0;
-      const g = run(seed, { id, tuning: { ...tuningOf(id, level), ...off } }, SLOW, { hold: 0.72, guard: true, reads: reads === true, play: reads === 'drives' ? 'drive' : undefined }, {
+      const g = run(seed, { id, tuning: { ...tuningOf(id, level), ...off } }, SLOW, { hold: 0.72, guard: true, rules, reads: reads === true, play: { drives: 'drive', shoots: 'outside' }[reads] }, {
         start(o) { foe = o; },
         step(game, rig, t) {
           if (foe.runUp === 'goes' && was !== 'goes') { add('run-ups'); went = t; }
@@ -50,7 +53,7 @@ for (const id of people.split(',')) for (const level of levels.split(',')) {
   }
   const v = (c, k) => (c[k] ?? 0) / n;
   const pc = (c, a, b) => `${Math.round((100 * (c[a] ?? 0)) / Math.max(1, c[b] ?? 0))}%`;
-  for (const [name, c] of [['guard ', sides.false], ['reader', sides.true], ['drives', sides.drives]]) {
+  for (const [name, c] of [['guard ', sides.false], ['reader', sides.true], ['drives', sides.drives], ['shoots', sides.shoots]]) {
     if (!c) continue;
     console.log(`${id.padEnd(5)} ${level.padEnd(6)} ${name} wins ${v(c, 'win').toFixed(0)}% | ${v(c, 'for').toFixed(1)}:${v(c, 'against').toFixed(1)} | shots ${v(c, 'shots').toFixed(1)} in ${pc(c, 'made', 'shots')}, outside ${pc(c, 'outside', 'shots')} (in ${pc(c, 'made outside', 'outside')}, from the left ${pc(c, 'outside left', 'outside')}), dunks ${pc(c, 'dunks', 'shots')}`
       + ` | run-ups ${v(c, 'run-ups').toFixed(1)}: shots ${v(c, 'after run-up').toFixed(1)}, dunks ${v(c, 'run-up dunk').toFixed(1)}, layups ${v(c, 'run-up layup').toFixed(1)} | step backs ${v(c, 'step backs').toFixed(1)}, shots ${v(c, 'step back shots').toFixed(1)}, outside ${v(c, 'step back outside').toFixed(1)}`

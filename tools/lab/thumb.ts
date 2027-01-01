@@ -23,8 +23,8 @@ const NEAR = 2.2;
 const J = STEP;
 
 /** Defends like a person: sees late, steers with a direction on the SCREEN that is off by some degrees, goes through the real help. */
-export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; rest?: boolean; chase?: boolean; reads?: boolean; play?: string } , sink: any) {
-  const game = new Game({ seed, firstBall: (seed % 2) as any, handles: ['calm', (OPPONENT as any)[who.id ?? who].handle], bodies: [BODIES.you, (BODIES as any)[who.id ?? who]] });
+export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; rest?: boolean; chase?: boolean; reads?: boolean; play?: string; rules?: any } , sink: any) {
+  const game = new Game({ seed, rules: opt.rules, firstBall: (seed % 2) as any, handles: ['calm', (OPPONENT as any)[who.id ?? who].handle], bodies: [BODIES.you, (BODIES as any)[who.id ?? who]] });
   const tuning = who.tuning ?? who;
   const foeCtl = new Opponent(1, tuning, seed * 13 + 5);
   const mate = new ScriptedPlayer(0, seed * 7 + 1);
