@@ -10,6 +10,10 @@ import type { PersonId } from '../src/config.ts';
 import type { GameEvent } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
 import { wrapAngle } from '../src/sim/vec.ts';
+import { BODIES } from '../src/sim/body.ts';
+import { Game } from '../src/sim/game.ts';
+import { Opponent } from '../src/sim/opponent.ts';
+import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import { liveGame } from './support/court.ts';
 
 const FPS = 60;
@@ -209,5 +213,35 @@ describe('a crossover', () => {
       expect(most(0.35)).toBeLessThan(most(1) * 0.85);
       expect(most(0.35)).toBeGreaterThan(0.05);
     }
+  });
+});
+
+describe('in a game', () => {
+  it('Zlata slides without a knee in the court, however they ran into it', () => {
+    const game = new Game({ seed: 2, firstBall: 0, bodies: [BODIES.you, BODIES.zlata] });
+    const you = new ScriptedPlayer(0, 15);
+    const them = new Opponent(1, 'zlata', 31);
+    const views = new ViewBuffer(game);
+    const hair = hairJoints(OUTFITS.zlata);
+    const rig = new Rig(hair);
+    const mover = new Mover(rig, hair, STYLES.zlata);
+    let fooled = 0;
+    let lowest = Infinity;
+    while (game.time < 30) {
+      const events: GameEvent[] = [];
+      for (let k = 0; k < 2; k++) {
+        const mine = you.update(game);
+        if (game.beatOf(0) === 1) mine.crossover = true;
+        game.step([mine, them.update(game)]);
+        views.capture(game);
+        events.push(...game.events);
+      }
+      const view = views.sample(1);
+      mover.update(view.players[1], view.players[0], view, events, 1 / FPS);
+      if (events.some((e) => (e.type === 'crossover' && e.player === 0 && e.caught > 0.3) || (e.type === 'stumble' && e.player === 1))) fooled++;
+      for (const side of [0, 1] as const) lowest = Math.min(lowest, rig.skeleton.bones[limbBone(side, 'shin')].matrixWorld.elements[13]);
+    }
+    expect(fooled).toBeGreaterThan(0);
+    expect(lowest).toBeGreaterThan(0.05);
   });
 });
