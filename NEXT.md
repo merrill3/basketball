@@ -135,6 +135,16 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Traits piece 3, Marko and Ihor, combined (traits 5a17954), NOT live and NOT for a release as it stands:**
+  838 pass. Marko needs a run-up down the middle to dunk (still dunks without one too): run-ups 5.2/4.1/2.7 a
+  game E/M/H; the guarding thumb's wins 90/69/49 to 73/50/45, and 92/78/57 for one who knows it (with the habit
+  off, 69 either way). Easy moved most: the owner will feel it. In 4:00 on Medium: 43, and 89 for one who
+  knows. Ihor comes out for baskets MADE from outside and goes back after one from inside: NOT a tell worth
+  reading yet (Medium to 11, mixed/knows/only drives/only outside: 49/49/40/47); tuning left. Lesia open: the
+  owner is asked (the feet, with the step back against an early jump). Test changed on purpose:
+  goalkeeper.test.ts feeds made baskets instead of shots. New: tells.test.ts. A neighbor can sit in the
+  player's seat today (playMatch takes two Opponents; same against same gives 51 to 55 % for that seat); a
+  league of all 28 pairs is 2 to 3 minutes of computing.
 - **Idea of the owner, 1 January, noted, not planned:** "the perfect timing differs based on location, what type
   of shoot it is, and maybe even whether there are defenders". Today: perfect is always the top of the jump; what
   differs by kind of shot is how wide the window is (jump shot 0.05 s, hook 0.06, floater 0.065, reverse 0.07,
