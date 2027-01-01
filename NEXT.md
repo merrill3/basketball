@@ -135,6 +135,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The new town, the owner's pick (1 January): "Personally like A. Lets take parts from all three, tbo".** A is
+  the long street up to a lit cinema; B an old winding road; C yards, with a second court. Yard makes one
+  combined draft on A, each borrowed part named so it can be struck; builds after their yes. The three plans
+  cost about 5,000 to 6,200 triangles (18,178 today) and about 11 MB less memory with the shadow saving.
 - **The town is NOT judged good (owner, 1 January): "Rebuild the town around real streets and yards. Lets plan
   first, then build."** Seen from above it stands in rings around the court with hardly a street. Yard plans
   (a map from above, drafts from the court, nothing pushed), builds on the owner's yes, within today's 18,178
