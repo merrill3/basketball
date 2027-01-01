@@ -39,7 +39,15 @@ the owner decided; this page says where the work stands. Where it disagrees with
    `game.ts` would offer it. It keeps a COPY of those conditions in `useFinish` (`opponent.ts`); `tests/finish-choice.test.ts` fails
    if the two drift apart. Margins of its own: `TACTICS.stepSure`.
 2. **The guarding stand-in: done** (9aaff11). The "reader" half comes with each trait.
-3. Marko, Ihor, Lesia: waits for the owner's yes.
+3. Marko and Ihor: **built**, only tuning left. Lesia: **nothing in the game**, waits for the owner's answer, see below.
+   - Marko (`runUp`, `TACTICS.runUp`, `takesRunUp` in `opponent.ts`) and Ihor (`drawnOut`, `learn` and `guard`). Tests: `tests/tells.test.ts`.
+     `home` (a side they drift to) is in the rules too; only Marko uses it, for the middle.
+   - Lesia, tried four times: charge and step back if you back away. The stand-in never backs away (a person might), 0.5 to 0.9 step
+     backs a game as without it, outside share 46 -> 38 %. Proposal to the owner instead: a hard stop on the left wing and mostly a quick
+     shot; with the defender in the air or crowding, one step back first (rarer on Easy, more on Hard). A lean, never a law, no fake.
+     Before tuning, tell Bodies what the feet must show. Outside share has to go up from 46 %.
+   - A home wing for Lesia (`home: { x: -4.2, pull: 0.85 }`) works (outside shots from the left 31 -> 45 %) and costs nothing, but
+     `tests/fooled.test.ts` and `tests/lefty.test.ts` hold on to how they move today: lefty wants them to pass on both sides alike.
 4. Zlata, Tymko, Vasyl: steals measured first of all.
 5. Halyna, Ostap: with the question to the owner whether Halyna's back-down comes on (open: how often they fall).
 6. Cards (`src/people.ts`, 21 letters at most), three or four pass-or-fail limits per neighbor as tests, the README win table.
@@ -69,6 +77,16 @@ Baseline after piece 1, stand-in's wins Easy/Medium/Hard, 200 games:
 | Zlata | 81/46/24 | 82/63/43 | 28 / 40 % |
 | Ihor | 89/37/16 | 94/48/25 | 50 / 60 % |
 | Ostap | 95/47/17 | 98/61/27 | 32 / 36 % |
+
+After piece 3, guard, a game to 11, 200 games, Easy/Medium/Hard:
+
+| | wins: does not know it | wins: knows it | always drives | how often a game |
+| --- | --- | --- | --- | --- |
+| Marko | 73/50/45 | 92/78/57 | | run-ups 5.2/4.1/2.7, dunks out of them 4.0/3.3/2.2, and 0.3/0.1/0.1 if you know |
+| Ihor | 92/49/19 | 95/49/28 | 89/40/10 | all the way out 0.6/1.3/0.7 if you know; blocks 1.8/3.0/4.0, 0.5/1.8/1.6 if you know |
+
+Scripted: Marko 83/49/35, Ihor 85/37/16. Outside share, guard: Marko 21/23/30, Ihor 65/61/70 %. `npx tsx tools/lab/tells.ts 200 marko medium`;
+`OFF=1` takes the habits away.
 
 ## Finds
 

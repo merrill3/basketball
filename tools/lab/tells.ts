@@ -1,0 +1,59 @@
+// @ts-nocheck
+// What a tell is worth: how often it shows, and what a stand-in gains that knows it. Both steer slowly and hold Guard (thumb.ts).
+// Run: npx tsx tools/lab/tells.ts <games> [people] [levels] [first seed]. Numbers are per game, the gain is reader minus guard.
+// Against Ihor also somebody who always drives: the scripted offense mixes its plays, so it half does what a reader would.
+import { LEVELS } from '../../src/config.ts';
+import { tuningOf } from '../../src/levels.ts';
+import { hoopDistance } from '../../src/sim/court.ts';
+import { run, SLOW } from './thumb.ts';
+
+const [games = '60', people = 'marko,ihor', levels = LEVELS.join(','), first = '1'] = process.argv.slice(2);
+const n = +games;
+/** OFF=1 switches the habits off, for what the same reader would gain without them. */
+const off = process.env.OFF ? { runUp: 0, drawnOut: 0, home: { x: 0, pull: 0 } } : {};
+
+for (const id of people.split(',')) for (const level of levels.split(',')) {
+  const sides = {};
+  for (const reads of id === 'ihor' ? [false, true, 'drives'] : [false, true]) {
+    const c = {};
+    const add = (k, by = 1) => (c[k] = (c[k] ?? 0) + by);
+    for (let seed = +first; seed < +first + n; seed++) {
+      let foe, was = null, went = -9, stepped = -9, drawn = 0;
+      const g = run(seed, { id, tuning: { ...tuningOf(id, level), ...off } }, SLOW, { hold: 0.72, guard: true, reads: reads === true, play: reads === 'drives' ? 'drive' : undefined }, {
+        start(o) { foe = o; },
+        step(game, rig, t) {
+          if (foe.runUp === 'goes' && was !== 'goes') { add('run-ups'); went = t; }
+          was = foe.runUp;
+          if (game.phase === 'live' && game.ball.owner === 0) { add('guards', hoopDistance(game.players[1].pos)); add('guardSteps'); }
+          if (foe.drawn > 0.95 && drawn <= 0.95) add('drawn out');
+          drawn = foe.drawn;
+        },
+        event(e, game, t) {
+          if (e.type === 'move' && e.player === 1 && e.move === 'stepBack') { add('step backs'); stepped = t; }
+          if (e.type === 'shot' && e.player === 1) {
+            add('shots');
+            const far = e.shot.outside;
+            if (far) add('outside');
+            if (e.shot.kind === 'dunk') add('dunks');
+            if (t - went < 2.2) { add('after run-up'); add(`run-up ${e.shot.kind}`); went = -9; }
+            if (t - stepped < 1) { add('step back shots'); if (far) add('step back outside'); stepped = -9; }
+            if (far && game.players[1].pos.x < -2) add('outside left');
+          }
+        },
+      });
+      add('win', g.winner === 0 ? 100 : 0);
+      add('for', g.score[0]); add('against', g.score[1]);
+      add('made', g.stats[1].insideMade + g.stats[1].outsideMade); add('made outside', g.stats[1].outsideMade);
+      add('steals', g.stats[1].steals); add('blocks', g.stats[1].blocks); add('fta', g.time / 60);
+    }
+    sides[String(reads)] = c;
+  }
+  const v = (c, k) => (c[k] ?? 0) / n;
+  const pc = (c, a, b) => `${Math.round((100 * (c[a] ?? 0)) / Math.max(1, c[b] ?? 0))}%`;
+  for (const [name, c] of [['guard ', sides.false], ['reader', sides.true], ['drives', sides.drives]]) {
+    if (!c) continue;
+    console.log(`${id.padEnd(5)} ${level.padEnd(6)} ${name} wins ${v(c, 'win').toFixed(0)}% | ${v(c, 'for').toFixed(1)}:${v(c, 'against').toFixed(1)} | shots ${v(c, 'shots').toFixed(1)} in ${pc(c, 'made', 'shots')}, outside ${pc(c, 'outside', 'shots')} (in ${pc(c, 'made outside', 'outside')}, from the left ${pc(c, 'outside left', 'outside')}), dunks ${pc(c, 'dunks', 'shots')}`
+      + ` | run-ups ${v(c, 'run-ups').toFixed(1)}: shots ${v(c, 'after run-up').toFixed(1)}, dunks ${v(c, 'run-up dunk').toFixed(1)}, layups ${v(c, 'run-up layup').toFixed(1)} | step backs ${v(c, 'step backs').toFixed(1)}, shots ${v(c, 'step back shots').toFixed(1)}, outside ${v(c, 'step back outside').toFixed(1)}`
+      + ` | guards at ${((c.guards ?? 0) / Math.max(1, c.guardSteps)).toFixed(1)} m, drawn out ${v(c, 'drawn out').toFixed(1)} | steals ${v(c, 'steals').toFixed(2)} blocks ${v(c, 'blocks').toFixed(2)}`);
+  }
+}

@@ -23,11 +23,15 @@ const NEAR = 2.2;
 const J = STEP;
 
 /** Defends like a person: sees late, steers with a direction on the SCREEN that is off by some degrees, goes through the real help. */
-export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; rest?: boolean; chase?: boolean } , sink: any) {
+export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean; fixedYaw?: boolean; hold?: number; guard?: boolean; rest?: boolean; chase?: boolean; reads?: boolean; play?: string } , sink: any) {
   const game = new Game({ seed, firstBall: (seed % 2) as any, handles: ['calm', (OPPONENT as any)[who.id ?? who].handle], bodies: [BODIES.you, (BODIES as any)[who.id ?? who]] });
   const tuning = who.tuning ?? who;
   const foeCtl = new Opponent(1, tuning, seed * 13 + 5);
   const mate = new ScriptedPlayer(0, seed * 7 + 1);
+  sink.start?.(foeCtl);
+  // reads: knows what gives this neighbor away, and answers it with what the eyes saw that long ago. Nothing else is better than without.
+  const reads = opt.reads ? (who.id ?? who) : null;
+  let runway = false;
   const guard = new Guarding(0); guard.on = opt.help !== false;
   const reb = new Rebounding(0);
   const rng = new Rng(seed * 31 + 7);
@@ -42,11 +46,15 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
     const [me, foe] = game.players;
     const view = views.sample(1);
     const g = guardOf(view as any, lit); lit = g.goesUp;
+    if (game.ball.owner !== 1 || game.phase !== 'live') runway = false;
     seen.push({ fx: foe.pos.x, fz: foe.pos.z, vx: foe.vel.x, vz: foe.vel.z, mx: me.pos.x, mz: me.pos.z, yaw: rig.yaw, up: opt.ring ? g.goesUp : (foe.shot !== null || foe.action === 'fake') && Math.hypot(foe.pos.x - me.pos.x, foe.pos.z - me.pos.z) < NEAR, going: foe.shot !== null || foe.action === 'fake', reach: canReachFor(view as any), own: game.ball.owner, phase: game.phase, bx: game.ball.pos.x, bz: game.ball.pos.z });
     if (seen.length > delay) seen.shift();
     const s = seen[0];
     let input;
     let press: string | null = null;
+    if (opt.play && s.own === 0 && game.phase === 'live') (mate as any).play = opt.play;
+    // Ihor at the hoop: shoot from outside. Ihor out there: past them.
+    if (reads === 'ihor' && s.own === 0 && game.phase === 'live') (mate as any).play = Math.hypot(s.fx, s.fz) < 4.6 ? 'outside' : 'drive';
     if (game.ball.owner === 0 || game.phase !== 'live') { const m = mate.update(game); input = Object.assign(out, m); right = up = wr = wu = 0; jumpAt = -1; }
     else {
       Object.assign(out, idleInput());
@@ -61,6 +69,13 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
           const behind = Math.hypot(me.pos.x, me.pos.z) > d - 0.1;
           const k = Math.max(0, 1 - (behind ? Math.min(d, 2.2) : room) / d);
           tx = px * k; tz = pz * k;
+          // Marko backing out to the middle behind the arc: wait for them in the lane. Until they are past that or go elsewhere.
+          if (reads === 'marko') {
+            const out = s.vx * s.fx + s.vz * s.fz;
+            if (d > 8 && Math.abs(s.fx) < 2.2 && out > 0.8 * d) runway = true;
+            else if (d < 2.6 || Math.abs(s.fx) > 3) runway = false;
+            if (runway) { const at = Math.min(2.6, d * 0.6) / d; tx = px * at; tz = pz * at; }
+          }
           sprint = behind || Math.hypot(tx - s.mx, tz - s.mz) > 1.6;
         } else { tx = s.bx; tz = s.bz; sprint = true; if (game.ball.owner === null && game.ball.shot && !game.ball.shot.touchedRim) { tx = 0; tz = 1.5; } }
         const dx = tx - me.pos.x, dz = tz - me.pos.z, d = Math.hypot(dx, dz);

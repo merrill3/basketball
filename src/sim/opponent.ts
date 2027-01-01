@@ -205,6 +205,14 @@ export class Opponent {
   private pushesUntil = 0;
   /** Has a sequence of its own, so that these chances do not change what it decides elsewhere. */
   private readonly stepRng: Rng;
+  /** What gives it away. A run-up: on the way out, standing there, or going. Once in a play. Times are on its own clock. */
+  private runUp: 'out' | 'stands' | 'goes' | null = null;
+  private runUntil = 0;
+  private ranUp = false;
+  /** How far your baskets from outside have drawn it away from the hoop, 0 to 1. */
+  private drawn = 0;
+  /** Dice of its own, so that nobody without such a habit plays differently. */
+  private readonly tellRng: Rng;
   /** How often crossovers have fooled it lately, 0 to 1. */
   private crossoverHabit = 0;
   /** 0..1: how often the other player has only faked lately. */
@@ -218,6 +226,7 @@ export class Opponent {
     this.rng = new Rng(seed ^ 0x51ed270b);
     this.handsRng = new Rng(seed ^ 0x1f83d9ab);
     this.stepRng = new Rng(seed ^ 0x3c6ef372);
+    this.tellRng = new Rng(seed ^ 0x6a09e667);
     this.favors = this.tuning.strongSide * HANDLES[this.tuning.handle].shoots;
     this.delay = Math.max(1, Math.round(this.tuning.reaction / STEP));
   }
@@ -250,6 +259,8 @@ export class Opponent {
       this.pressUntil = 0;
       this.reverses = this.weighedPost = false;
       this.backsUntil = 0;
+      this.runUp = null;
+      this.ranUp = false;
     }
     if (mine) this.attack(game, me, seen);
     else if (seen.hasBall) this.guard(me, seen, game.ball.owner === other(this.id) && !game.goesUp(game.players[other(this.id)]));
@@ -277,6 +288,8 @@ export class Opponent {
         this.outsideHabit += ((e.shot.outside ? 1 : -1) - this.outsideHabit) * 0.35;
         this.crossoverHabit *= 0.8;
         this.fakeHabit *= 0.75;
+      } else if (e.type === 'score' && e.player !== this.id && this.tuning.drawnOut > 0) {
+        this.drawn = clamp01(this.drawn + (e.shot.outside ? 1 : -1) / this.tuning.drawnOut);
       } else if (e.type === 'crossover' && e.player !== this.id && e.fake) {
         this.stepHabit += (1 - this.stepHabit) * TACTICS.step.minds;
         this.judgesAt = Infinity;
@@ -325,6 +338,8 @@ export class Opponent {
     this.backsUntil = 0;
     this.waitsUntil = 0;
     this.sells = 0;
+    this.runUp = null;
+    this.ranUp = false;
     this.stickX = 0;
     this.stickZ = 0;
     if (game.phase === 'check') {
@@ -460,8 +475,9 @@ export class Opponent {
 
     const d = hoopDistance(me.pos);
     if (this.backDown(game, me, foe, seen, d)) return;
+    if (this.takesRunUp(game, me, seen)) return;
     const speed = speedOf(me);
-    this.slowTime = this.plan === 'drive' && speed < 1.7 ? this.slowTime + STEP : 0;
+    this.slowTime = this.plan === 'drive' && this.runUp === null && speed < 1.7 ? this.slowTime + STEP : 0;
 
     if (this.clock >= this.nextThought || this.slowTime > 0.3) {
       this.nextThought =
@@ -594,7 +610,10 @@ export class Opponent {
     const v = drive + noise();
     const w = wait + noise();
     if (s >= v && s >= w) this.plan = 'shoot';
-    else if (v >= w || (this.plan === 'drive' && !needsLong)) {
+    else if (this.plan !== 'drive' && !open && !needsLong && !this.canSitOnIt(game) && lane.ahead > 0.7 * gap && this.wantsRunUp(me, left)) {
+      this.side = side;
+      this.plan = 'drive';
+    } else if (v >= w || (this.plan === 'drive' && !needsLong)) {
       const starts = this.plan !== 'drive';
       if (starts || this.slowTime > 0) this.side = side;
       this.plan = 'drive';
@@ -614,6 +633,57 @@ export class Opponent {
     }
   }
 
+  /** Decides to go, and whether that begins with a run-up. Each play has room for one. */
+  private wantsRunUp(me: PlayerState, left: number): boolean {
+    const { tuning, tellRng } = this;
+    const { stamina, time, most } = TACTICS.runUp;
+    if (tuning.runUp === 0 || this.ranUp || !me.body.dunks || me.stamina < stamina || left < time) return false;
+    this.ranUp = true;
+    if (!tellRng.chance(tuning.runUp)) return false;
+    this.runUp = 'out';
+    this.runUntil = this.clock + most;
+    return true;
+  }
+
+  /** A dunk needs speed, and speed needs room: back out to the middle behind the arc, and from there straight down the lane. */
+  private takesRunUp(game: Game, me: PlayerState, seen: Sight): boolean {
+    if (this.runUp === null) return false;
+    const { from, near, stands, goes } = TACTICS.runUp;
+    if (this.needsLong(game)) {
+      // Only a basket from outside still helps: think again.
+      this.runUp = null;
+      this.nextThought = this.clock;
+      return false;
+    }
+    if (this.runUp === 'goes') {
+      if (this.clock > this.runUntil || this.plan !== 'drive') this.runUp = null;
+      return false;
+    }
+    // An opening is worth more than a run-up, and the clock does not wait for one.
+    if (this.clock < this.openUntil || game.shotClock < 3) {
+      this.runUp = null;
+      return false;
+    }
+    const dx = -me.pos.x;
+    const dz = from - me.pos.z;
+    const far = Math.hypot(dx, dz);
+    if (this.runUp === 'out' && far > near && this.clock < this.runUntil) {
+      this.out.moveX = dx / far;
+      this.out.moveZ = dz / far;
+      return true;
+    }
+    if (this.runUp === 'out') {
+      this.runUp = 'stands';
+      this.runUntil = this.clock + this.tellRng.range(...stands);
+    }
+    if (this.clock < this.runUntil) return true;
+    this.plan = 'drive';
+    this.side = this.driveSide(this.lane(me, this.guess(seen)).off, seen, me);
+    this.runUp = 'goes';
+    this.runUntil = this.nextThought = this.clock + goes;
+    return false;
+  }
+
   /** The side of the defender with more room, or the one they are moving away from. */
   private driveSide(off: number, seen: Sight, me: PlayerState): 1 | -1 {
     const d = Math.max(0.1, hoopDistance(me.pos));
@@ -629,6 +699,8 @@ export class Opponent {
       this.legEnds = this.clock + rng.range(0.45, 1);
       const was = this.side;
       this.side = me.pos.x > 3.6 ? -1 : me.pos.x < -3.6 ? 1 : rng.chance(0.6) ? (-this.side as 1 | -1) : this.side;
+      const { x, pull } = tuning.home;
+      if (Math.abs(me.pos.x - x) > TACTICS.homeWithin && this.tellRng.chance(pull)) this.side = x > me.pos.x ? 1 : -1;
       // Turning back anyway: every now and then with a crossover, to see whether you go for it.
       if (this.side !== was && me.crossoverCooldown <= 0 && me.stamina > TACTICS.showStamina && rng.chance(tuning.showChance)) {
         out.crossover = true;
@@ -802,6 +874,8 @@ export class Opponent {
 
   /** Met on a drive, it may spin around you or step back for a shot. On the way to you it may hesitate. */
   private useMove(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight, d: number): boolean {
+    // No playing around on a run-up: it needs every bit of speed.
+    if (this.runUp === 'goes') return false;
     const { rng, tuning, out } = this;
     const dx = foe.x - me.pos.x;
     const dz = foe.z - me.pos.z;
@@ -1158,7 +1232,7 @@ export class Opponent {
     room += tuning.sag;
     if (d > TACTICS.shooterFrom) room -= tuning.learning * this.outsideHabit * TACTICS.crowdShooter;
     // Somebody who guards the hoop like a goal lets you come, until you have shown that you need not.
-    const within = tuning.staysWithin + tuning.learning * Math.max(0, this.outsideHabit) * TACTICS.comesOut;
+    const within = tuning.staysWithin + this.drawn * TACTICS.comesOut;
     const mark = Math.min(Math.max(room, d - within), d - 0.3);
 
     const beaten = myD > d - 0.25 && gap > 0.5;

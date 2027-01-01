@@ -573,3 +573,11 @@ are in [`src/config.ts`](src/config.ts).
 - The near light draws its shadows into a picture made here instead of the library's own. With one channel of color instead of four
   it takes 12 MB less memory and there is less to write in every frame; nobody reads that color. Not one pixel looks different
   (`tools/lab/yard/shadow-proof.cjs`, `memory.cjs`).
+- Marko gives a dunk away: they back out to the middle behind the arc, stand there for a moment and then come straight down the lane. It is
+  the run-up a dunk needs under the same rules (`runUp`), not a sign for the player. Whoever waits in front of the hoop instead of following
+  them out turns nearly all of those dunks into layups. On Hard it happens about half as often as on Easy, but it stays.
+- Ihor comes out after baskets you MADE from outside, and no longer after shots you only took (`drawnOut`; replaces the line on `learning`
+  above for them): about three on Easy, two on Medium, one or two on Hard. One from inside sends them back by as much. So you can see
+  why they move, and it pays to change between the two.
+- Lesia was meant to charge at you and step back when you back away. Built four ways and taken out again: a simulated thumb never backs
+  away, and every charge made a driver of somebody who is known for shots from outside.

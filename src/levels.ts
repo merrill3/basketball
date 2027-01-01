@@ -29,9 +29,11 @@ export function tuningOf(person: PersonId, level: Level): OpponentTuning {
   const to = RUNG[level];
   if (from === to) return own;
   const out = { ...own };
-  const { times, chances, shotEye } = LADDER;
+  const { times, chances, tells, shotEye } = LADDER;
   for (const key of Object.keys(times) as (keyof typeof times)[]) out[key] = moveTime(own[key], times[key], from, to);
   for (const key of Object.keys(chances) as (keyof typeof chances)[]) out[key] = moveChance(own[key], chances[key], from, to);
+  for (const key of Object.keys(tells) as (keyof typeof tells)[]) out[key] = moveChance(own[key], tells[key], from, to);
+  out.drawnOut = moveTime(own.drawnOut, LADDER.drawnOut, from, to);
   out.shotEye = shotEye[person][to];
   const slower = LADDER.pause[to] / LADDER.pause[from];
   out.patience = [own.patience[0] * slower, own.patience[1] * slower];

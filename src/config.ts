@@ -1529,6 +1529,17 @@ export interface OpponentTuning {
   /** How much more a shot from far out seems worth to it than it is, 0 not at all. A sure basket from inside is 1. */
   longShots: number;
   /**
+   * What gives somebody away: habits with a reason inside the rules, which src/levels.ts makes harder to use on a harder level. 0: not theirs.
+   * `runUp`: chance, once in a play and as soon as there is no good shot, of a walk out to the middle behind the arc, for the speed that a
+   * dunk needs.
+   * `drawnOut`: so many baskets of yours from outside bring somebody who stays near the hoop all the way out. One from inside sends
+   * them back by as much.
+   */
+  runUp: number;
+  drawnOut: number;
+  /** Where it likes to be with the ball, in meters to the side of the hoop (above 0 to the right), and how often a turn goes back there, 0 to 1. The same on every level. */
+  home: { x: number; pull: number };
+  /**
    * How much it learns from what you keep doing, 0 to 1: closer to shooters, looser on drivers,
    * harder to fool with a second crossover.
    */
@@ -1559,7 +1570,7 @@ export const TACTICS = {
   farFrom: 8.3,
   /** It gives up to this much less room to someone who only shoots from outside, once it has learned that. */
   crowdShooter: 0.6,
-  /** Somebody who stays near the hoop comes out this much farther, in meters, once it has learned that you only shoot from outside. */
+  /** Somebody who stays near the hoop comes out this much farther, in meters, once you have made enough from outside: see `drawnOut`. */
   comesOut: 4,
   /** It jumps at a shot that is this close: a jump shot, and a layup or dunk. */
   jumpAtShot: 1.75,
@@ -1578,6 +1589,13 @@ export const TACTICS = {
    * Once slow enough it pushes for `pushes` seconds to get one, and it needs this much `time` on the clock.
    */
   step: { within: 3, minds: 0.35, forgets: 0.8, waits: 0.34, share: 0.2, near: 1, far: 2.6, lasts: [0.16, 0.32] as [number, number], most: 0.8, pushes: 0.16, time: 3 },
+  /**
+   * A run-up: out to this far from the hoop in the middle, there within `near` meters or after `most` seconds, standing for so long, and
+   * then it goes for `goes` seconds without a second thought. It needs this much stamina and this much time on the clock, in seconds.
+   */
+  runUp: { from: 9.3, near: 0.5, most: 2.4, stands: [0.2, 0.4] as [number, number], goes: 1.6, stamina: 35, time: 7 },
+  /** At home is within this many meters to the side. */
+  homeWithin: 1.2,
   /** How far ahead it looks for a line that will stop you. */
   lineLook: 0.35,
   /**
@@ -1761,6 +1779,9 @@ export const LADDER = {
   },
   /** An eye for somebody who goes up to shoot, in seconds. It is what Ostap lives from, so it hardly fades when they play easier. */
   shotEye: { tymko: [0.05, 0, 0], vasyl: [0.05, 0, 0], marko: [0.05, 0, 0], lesia: [0.05, 0, 0], zlata: [0.05, 0, 0], halyna: [0.05, 0, 0], ihor: [0.1, 0.02, 0], ostap: [0.14, 0.035, 0] },
+  /** What gives somebody away shows less on a harder level, but never disappears: chances, and the baskets it takes to draw them out. */
+  tells: { runUp: [0.85, 0.7, 0.45] },
+  drawnOut: [3, 2, 1.3],
   /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;
@@ -1808,6 +1829,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.9,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0,
     reboundRead: 0.3,
     pathRead: 0.4,
@@ -1853,6 +1877,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.65,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0.15,
     reboundRead: 0.5,
     pathRead: 0.72,
@@ -1898,6 +1925,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.3,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0.75,
     reboundRead: 0.9,
     pathRead: 0.95,
@@ -1943,6 +1973,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.2,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0.7,
+    drawnOut: 0,
+    home: { x: 0, pull: 0.6 },
     learning: 0.5,
     reboundRead: 0.9,
     pathRead: 0.9,
@@ -1988,6 +2021,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.15,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0.6,
     reboundRead: 0.86,
     pathRead: 0.9,
@@ -2033,6 +2069,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.12,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0.5,
     reboundRead: 0.85,
     pathRead: 0.95,
@@ -2078,6 +2117,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.4,
     staysWithin: 20,
     longShots: -0.3,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0.5,
     reboundRead: 0.85,
     pathRead: 0.72,
@@ -2123,6 +2165,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.15,
     staysWithin: 3.3,
     longShots: 0.35,
+    runUp: 0,
+    drawnOut: 2,
+    home: { x: 0, pull: 0 },
     learning: 0.35,
     reboundRead: 0.35,
     pathRead: 0.62,
@@ -2168,6 +2213,9 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     sag: 0.08,
     staysWithin: 20,
     longShots: 0,
+    runUp: 0,
+    drawnOut: 0,
+    home: { x: 0, pull: 0 },
     learning: 0.6,
     reboundRead: 0.7,
     pathRead: 0.75,
