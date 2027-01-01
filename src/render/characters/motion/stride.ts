@@ -93,6 +93,11 @@ const KEEP = { rate: 14, most: 0.6, eases: 24 };
 /** While dribbling, the steps are pulled this hard into the rhythm of the ball, within these shares of a natural stride. */
 const RHYTHM = { pull: 0.55, least: 0.78, most: 1.18 };
 
+/** How fast a shoe without grip gets to its place under a sliding body, in 1/seconds. */
+const SKID = 11;
+/** The foot that is dragged behind a big step stays back by this share of it. */
+const DRAGS = 0.45;
+
 /** What the legs follow. Positions and yaw are in the world. */
 export interface Ground {
   units: Units;
@@ -133,6 +138,12 @@ export interface Ground {
   /** The foot that comes down next to throw the body another way, and in how many seconds. */
   cut: Side | null;
   cutIn: number;
+  /** Somebody who was fooled steps too far out: with which foot, how far, in the world, and in how many seconds it is down. Or they slide. */
+  lunge: Side | null;
+  lungeX: number;
+  lungeZ: number;
+  lungeIn: number;
+  skids: boolean;
   /** A ball on the bounce that stays with its hand: where it is, seen from the body, in the world. */
   beside: boolean;
   ballX: number;
@@ -223,6 +234,7 @@ export class Stride {
   private plan: 0 | 1 | 2 = 0;
   private parted: -1 | 0 | 1 = 0;
   private cut: Side | null = null;
+  private lunge: Side | null = null;
   /** The feet have just come down from a jump. */
   private landed = false;
   private readonly gait: Gait = { ...WALK };
@@ -290,6 +302,7 @@ export class Stride {
     this.planJump(g, speed);
     this.partFeet(g);
     this.cutFoot(g, speed);
+    this.lungeFoot(g, speed);
     if (this.due && this.plan === 0 && this.parted === 0) this.firstStep(g);
     this.landed = false;
     this.fidget(g, dt);
@@ -297,7 +310,10 @@ export class Stride {
     const moved = going ? speed * dt : 0;
     for (const side of SIDES) {
       const foot = this.feet[side];
-      if (foot.planted) {
+      if (foot.planted && (g.skids || (g.lunge !== null && (side !== g.lunge || g.lungeIn <= 0)))) {
+        // Too fast to stop: the shoes slide on under the body, and the one behind is dragged along.
+        this.skid(side, g, dt);
+      } else if (foot.planted) {
         foot.since += moved;
         this.stand(side, g, dt);
       } else {
@@ -341,6 +357,29 @@ export class Stride {
     const foot = this.feet[g.cut];
     const past = (g.x - foot.x) * this.dirX + (g.z - foot.z) * this.dirZ + speed * g.cutIn;
     if (foot.planted && !(first && past < LAST_STEP.past)) foot.lift(speed * g.cutIn);
+  }
+
+  /** A shoe slides along with the body, and to its place under it. */
+  private skid(side: Side, g: Ground, dt: number): void {
+    const foot = this.feet[side];
+    foot.x += g.vx * dt;
+    foot.z += g.vz * dt;
+    const home = this.homeOf(side, g);
+    const share = 1 - Math.exp(-dt * SKID);
+    foot.x += (home.x - foot.x) * share;
+    foot.z += (home.z - foot.z) * share;
+    foot.yaw += wrapAngle(home.yaw - foot.yaw) * share;
+    foot.tip(foot.pitch * (1 - share));
+    keepInside(foot, g);
+  }
+
+  /** The foot on the wrong side goes out at once. */
+  private lungeFoot(g: Ground, speed: number): void {
+    if (this.lunge === g.lunge) return;
+    this.lunge = g.lunge;
+    if (g.lunge === null) return;
+    const foot = this.feet[g.lunge];
+    if (foot.planted && !g.skids) foot.lift(speed * g.lungeIn);
   }
 
   /** Makes room for a ball that goes through the legs: one foot steps ahead, the other one stays behind or gets there. */
@@ -499,6 +538,13 @@ export class Stride {
     const { home } = this;
     home.x = g.x + rightX(g.yaw) * out + forwardX(g.yaw) * ahead;
     home.z = g.z + rightZ(g.yaw) * out + forwardZ(g.yaw) * ahead;
+    if (side === g.lunge) {
+      home.x += g.lungeX;
+      home.z += g.lungeZ;
+    } else if (g.lunge !== null && !g.skids) {
+      home.x -= g.lungeX * DRAGS;
+      home.z -= g.lungeZ * DRAGS;
+    }
     home.yaw = g.yaw - signOf(side) * g.toeOut;
     keepInside(home, g);
     return home;
@@ -579,6 +625,7 @@ export class Stride {
     let time = (1 - foot.swing) / pace;
     const raised = this.plan === 1 && side === this.knee;
     if (this.plan !== 0 && !raised) time = Math.min(time, Math.max(0.03, g.takeOffIn * LAST_STEP.down));
+    if (side === g.lunge && g.lungeIn > 0) time = Math.max(0.001, g.lungeIn);
     if (this.cut !== null) time = side === this.cut ? Math.max(0.001, g.cutIn) : Math.max(time, g.cutIn + SWING.least);
     if (this.parted !== 0) {
       time = g.splitIn;

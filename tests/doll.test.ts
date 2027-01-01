@@ -72,7 +72,8 @@ describe('the mannequin that fell for a fake', () => {
   });
 
   it('is the only one who does', () => {
-    for (const look of ['you', 'tymko', 'ostap'] as const) {
+    // Ostap, Zlata and Vasyl show it in another way, in every game: see fooled.test.ts.
+    for (const look of ['you', 'tymko', 'marko', 'lesia', 'halyna', 'ihor'] as const) {
       expect(Math.max(...apart(film(look, { ...round, fooled: 1 }), film(look, round)))).toBe(0);
     }
   });
