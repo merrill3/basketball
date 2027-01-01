@@ -99,7 +99,7 @@ of the game, and nobody notices.
 - The people should look more like real people: faces, bodies, skin, clothes, inside the game's own painted style.
   Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
   Marko, Ostap and the player: a more muscular build, Marko the most. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
-  Tymko keep their looks as they are. Height and weight stay what the rules use.
+  Tymko keep their looks as they are; they and Ostap have the finer eyes of the others, and Halyna wears no make-up. Height and weight stay what the rules use.
 - Every neighbor gets unique abilities and weaknesses, all of them in one step, by the traits session.
   Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
