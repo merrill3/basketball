@@ -274,14 +274,14 @@ The arc is 6.75 m from the hoop.
 
 | Scripted player of fixed skill wins against (500 games per number) | Easy | Medium | Hard |
 | --- | --: | --: | --: |
-| Tymko | 91% | 71% | 50% |
-| Vasyl | 86% | 51% | 25% |
-| Marko | 91% | 61% | 41% |
-| Lesia | 87% | 51% | 40% |
-| Halyna | 95% | 66% | 37% |
-| Zlata | 83% | 47% | 29% |
-| Ihor | 89% | 37% | 13% |
-| Ostap | 95% | 46% | 16% |
+| Tymko | 91% | 69% | 50% |
+| Vasyl | 87% | 50% | 25% |
+| Marko | 91% | 61% | 42% |
+| Lesia | 88% | 52% | 39% |
+| Halyna | 95% | 66% | 35% |
+| Zlata | 83% | 48% | 30% |
+| Ihor | 88% | 41% | 16% |
+| Ostap | 95% | 47% | 18% |
 
 All these games finished, in 2.6 minutes each on average. This player never fakes, never uses the shoulder and picks no dribble move on purpose.
 
