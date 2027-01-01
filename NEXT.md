@@ -135,6 +135,14 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Idea of the owner, 1 January, noted, not planned:** "the perfect timing differs based on location, what type
+  of shoot it is, and maybe even whether there are defenders". Today: perfect is always the top of the jump; what
+  differs by kind of shot is how wide the window is (jump shot 0.05 s, hook 0.06, floater 0.065, reverse 0.07,
+  layup 0.085) and how long the jump takes; place and defender change the chance, not the moment. The
+  orchestrator's view: by kind of shot and by the body (tired legs, a shot on the run) yes, since the body and
+  the circle can show it; by place only through the jump; by defender no (a thumb cannot re-aim inside 0.05 s,
+  and the circle would give the guarding away). Gameplay's ground; after traits and difficulties, since it
+  moves every rate.
 - **Clock games count 2 and 3 (owner, 1 January), combined (gameplay ab9e63e), NOT live.** 834 pass. It moves
   rates: the stand-in's wins on Medium, 200 games, before to after: Marko 1:00 56.5 to 49.5, 2:30 64 to 51.5,
   4:00 69 to 55; Ihor 40.5 to 33, 35.5 to 19, 26.5 to 17. The neighbors read what a basket is worth and now
