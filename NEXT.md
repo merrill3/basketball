@@ -114,6 +114,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **Traits session started (claude/traits), first finds, nothing built:** the people are more alike than their
+  cards (everybody 12 to 66 % of shots from outside; floaters, euro steps and reverses 0 to 3 % for all; no
+  crossover trips the stand-in). Why fancy finishes do not happen: in about 70 % of drives the stand-in is
+  already beaten, and where a move is picked the rules mostly do not offer it (reverse 70 picked, 9 came out):
+  the chooser in opponent.ts and the conditions in game.ts disagree. Pitch with the owner: Signature moves /
+  Tells you can read / Home spots; its advice is Tells with Home spots mixed in.
 - **1 January, the owner: Characters, Gameplay and Look rest ("Yup, let them rest"); a new session for traits,
   then difficulties, starts once its prompt is reviewed.** Bodies moves main from now on and needs the owner's yes
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
