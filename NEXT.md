@@ -135,6 +135,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The other five show that they were fooled too, combined (bodies 5c9bcc2), NOT live:** on the owner's "Yup, go
+  ahead with the other five". Picture only, nothing in src/sim. 829 pass. doll.test.ts "is the only one who does"
+  now checks the player alone. Open: hands or head in the other player more often during the reaction (Lesia 8
+  to 19 of 1,492 pictures, Ihor 9 to 18 of 954, Vasyl 2 to 9 of 2,145); Zlata's knee into the court (18 of
+  1,588); Ihor is rarely caught, so rarely seen. The player's own figure shows nothing when fooled; not asked for.
 - **Ostap, Zlata and Vasyl show that they were fooled, combined (bodies 7680764), NOT live:** picture only, no
   rules; nothing in src/sim. 819 pass. Test changed on purpose: doll.test.ts "is the only one who does" no longer
   asks it of Ostap. Known: Zlata's knee goes a little into the court in about 1 of 100 reaction pictures. The
