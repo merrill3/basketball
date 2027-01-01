@@ -12,7 +12,7 @@ say so to the orchestrator instead of working around it.
 | Orchestrator (was: audit) | `claude/audit` | Nothing in the game. Combines the branches, keeps this page and `NEXT.md`, checks, pushes back |
 | Bodies | `claude/brave-franklin-srm6fq` | How the people look and move: faces, bodies, skin, clothes, motion, the crowd. Moves `main` |
 | Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, light, buildings, the town, what stands around; the full court lying across |
-| Traits | (named when the owner starts it) | Who the neighbors are and how they play: traits first, then difficulties |
+| Traits | `claude/traits` | Who the neighbors are and how they play: traits first, then difficulties |
 
 Resting since 1 January, by the owner's word: Characters (`claude/amazing-planck-ozkul1`), Gameplay (`claude/gameplay`),
 Look and interface (`claude/look-and-interface`). Their handovers are `tools/lab/HANDOVER-characters.md`,
