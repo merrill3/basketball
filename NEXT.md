@@ -135,6 +135,15 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The shadow picture takes a quarter of the memory, combined (yard 907f21c), NOT live:** pictures on the
+  graphics chip 46.9 MB before, 34.9 MB now; 28 moments compared, not one color value differs. 805 pass. Not
+  tested on a phone. A fresh reader on town layout A: best as a place, worst to play on, because the painted sun
+  had the ball's color; the front is being changed. A find that is in today's game too: at night a ball in front
+  of the sky is exactly as dark as the sky and stands out by color only; yard measures it.
+- **The new town, the owner's pick (1 January): "Personally like A. Lets take parts from all three, tbo".** A is
+  the long street up to a lit cinema; B an old winding road; C yards, with a second court. Yard makes one
+  combined draft on A, each borrowed part named so it can be struck; builds after their yes. The three plans
+  cost about 5,000 to 6,200 triangles (18,178 today) and about 11 MB less memory with the shadow saving.
 - **The town is NOT judged good (owner, 1 January): "Rebuild the town around real streets and yards. Lets plan
   first, then build."** Seen from above it stands in rings around the court with hardly a street. Yard plans
   (a map from above, drafts from the court, nothing pushed), builds on the owner's yes, within today's 18,178
