@@ -135,6 +135,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Difficulties (step 2), the shape the owner agreed to as a direction on 1 January ("Yup, give that to the
+  traits session"):** build each neighbor's top first (best honest self inside their character limits; the top
+  may differ in hardness per neighbor: "Its okay if the hardest levels actual difficulty is different character
+  to character"), then step down by taking away what a player can see (slower eyes, more mistakes, clearer tell,
+  wider weakness, the ball getting away on the easiest). Measured three ways together: a league of the eight
+  against each other (the owner's idea: "pit our best characters against each other"; for ranking and holes,
+  never tuned toward), the guarding thumb and a reader, and the owner's phone. Number of levels: to ask.
 - **Traits piece 2, a stand-in that guards (tools/lab/people.ts with "guard", a tool only), combined:** its wins
   E/M/H on 814aac8, 200 games: Tymko 87/63/43, Vasyl 78/53/29, Marko 90/69/49, Lesia 83/53/37, Halyna 95/72/49,
   Zlata 82/63/43, Ihor 94/48/25, Ostap 98/61/27. Against a guard everybody turns into an outside shooter (Vasyl
