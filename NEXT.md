@@ -135,6 +135,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Hands and heads in the other player during the reactions, mended (bodies 10490d5), combined, NOT live:** an
+  arm goes around the other player and nobody leans in from closer than about 1 m, so up close every reaction is
+  a little smaller. Pictures with contact, all eight, six games: 114 without reactions, 89 before, 48 now; in 14
+  fresh games Lesia 30/19/7, Ihor 1/9/0, Vasyl 11/23/6. Signs BEFORE a move (bodies with traits): only what the
+  body already does in the rules, so four or five neighbors, not all eight; none for Lesia and Zlata.
 - **The other five show that they were fooled too, combined (bodies 5c9bcc2), NOT live:** on the owner's "Yup, go
   ahead with the other five". Picture only, nothing in src/sim. 829 pass. doll.test.ts "is the only one who does"
   now checks the player alone. Open: hands or head in the other player more often during the reaction (Lesia 8
