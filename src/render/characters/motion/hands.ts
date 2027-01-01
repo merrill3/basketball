@@ -73,6 +73,12 @@ const PASS = 0.36;
 const AWAY = 1.2;
 /** And no faster than this on the way around it. */
 const AROUND = 12;
+/**
+ * A wrist that flies off stays this far from the middle of the other player, up to this height above the ground, in meters.
+ * `back` is how much of that is toward the own body, `ahead` how far their chest is in front of their feet, and `rate` how fast
+ * it goes out of the way, in 1/seconds.
+ */
+const OFF = { room: 0.44, high: 1.9, back: 1, ahead: 0.15, rate: 24 };
 /** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
 const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
 /**
@@ -131,6 +137,8 @@ class Hand {
   sinks = 0;
   /** On its way around the shoulder. */
   around = false;
+  /** How far it goes out of the way of the other player now. */
+  readonly off = new Vector3();
 }
 
 /** The hand of this player has met the shot of the other one. */
@@ -170,6 +178,8 @@ export class Hands {
   onKnees = false;
   /** They show that they were fooled, and with this hand they catch themselves on the ground: see fooled.ts. */
   fooled = false;
+  /** 0..1: how much the arms are in that. */
+  fooledBy = 0;
   floor: Side | null = null;
   private readonly seen = [new Spring(), new Spring(), new Spring()] as const;
 
@@ -180,6 +190,7 @@ export class Hands {
       h.busy.reset();
       h.gap.set(0, 0, 0);
       h.gapSpeed.set(0, 0, 0);
+      h.off.set(0, 0, 0);
     }
   }
 
@@ -297,6 +308,7 @@ export class Hands {
       h.goal.copy(goal);
       h.known = false;
     }
+    this.keepOff(h, m);
     h.last.copy(goal);
 
     const busy = this.started ? h.busy.update(job === 'free' ? 0 : 1, react, dt) : 0;
@@ -351,6 +363,26 @@ export class Hands {
     elbow.addScaledVector(body.chest.z, -1.6 * (near - far)).setLength(near);
     goal.copy(shoulder).add(elbow);
     return true;
+  }
+
+  /** An arm that flies off goes around the other player and not through them. */
+  private keepOff(h: Hand, m: Moment): void {
+    if (this.fooledBy === 0 && h.off.lengthSq() < 1e-6) return;
+    // Their chest is a little ahead of their feet.
+    const yaw = m.foe.yaw - m.yaw;
+    const x = m.foeAt.x - Math.sin(yaw) * OFF.ahead;
+    const z = m.foeAt.z - Math.cos(yaw) * OFF.ahead;
+    const away = Math.hypot(x, z) || 1;
+    turned.set(goal.x - x, 0, goal.z - z);
+    const missing = OFF.room - turned.length();
+    if (missing > 0) {
+      // Out of their middle, and a little back to the own body: right in the middle there would be no way out.
+      turned.x -= (x / away) * OFF.back * missing;
+      turned.z -= (z / away) * OFF.back * missing;
+      turned.setLength(missing * this.fooledBy * smooth((m.foeAt.y + OFF.high - goal.y) / 0.2));
+    } else turned.set(0, 0, 0);
+    h.off.lerp(turned, 1 - Math.exp(-OFF.rate * m.dt));
+    goal.add(h.off);
   }
 
   /** Where the pose and the arm swing put the wrist. */
