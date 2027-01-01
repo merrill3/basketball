@@ -21,8 +21,6 @@ export interface Eyes {
   ball?: number;
   /** How far the skin over the eye hangs down on the lid, most of all outside: 0 not at all, 0.6 a lot. */
   hood?: number;
-  /** Color on the lid. */
-  shadow?: number;
 }
 
 /** Largest piece of what is painted on a face, in meters. */
@@ -88,12 +86,6 @@ export function eye(strip: Paint, eyes: Eyes, skin: number, s: 1 | -1): void {
     }),
     [eyes.x + eyes.half * 1.2, eyes.y + eyes.tilt * 0.85 + lash * 0.5, eyes.y + eyes.tilt * 0.85 + lash * 0.95],
   ], 0.0026, 0x261814);
-  if (eyes.shadow !== undefined) {
-    strip([-0.75, -0.3, 0.2, 0.7, 1.05].map((u): [number, number, number] => {
-      const [x, , high] = lids(u);
-      return [x, high + lash * 0.6, high + lash + 0.0042 * Math.max(0.1, 1 - (u - 0.15) ** 2)];
-    }), 0.0009, eyes.shadow);
-  }
   strip([-0.7, -0.2, 0.3, 0.85].map((u): [number, number, number] => {
     const [x, , high] = lids(u);
     return [x, high + lash + 0.0022, high + lash + 0.0034];

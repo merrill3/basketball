@@ -351,8 +351,8 @@ export const OUTFITS: Record<Look, Outfit> = {
     bust: true,
     jaw: 1.08,
     eyes: 1.04,
-    // Warm, a little sleepy, with the blue on the lids that has been right since the first day on the trolley.
-    gaze: { iris: 0x7a5a34, open: 0.0066, ball: 0.006, tilt: -0.0012, hood: 0.2, lash: 0.0019, shadow: 0x6f95ad },
+    // Warm and a little sleepy.
+    gaze: { iris: 0x7a5a34, open: 0.0066, ball: 0.006, tilt: -0.0012, hood: 0.2, lash: 0.0019 },
     brows: 0.7,
     lips: 1,
     nose: 0.92,
