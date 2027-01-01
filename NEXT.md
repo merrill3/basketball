@@ -135,6 +135,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Traits piece 2, a stand-in that guards (tools/lab/people.ts with "guard", a tool only), combined:** its wins
+  E/M/H on 814aac8, 200 games: Tymko 87/63/43, Vasyl 78/53/29, Marko 90/69/49, Lesia 83/53/37, Halyna 95/72/49,
+  Zlata 82/63/43, Ihor 94/48/25, Ostap 98/61/27. Against a guard everybody turns into an outside shooter (Vasyl
+  30 to 49 % of shots, Lesia 38 to 48, Tymko 33 to 46, Zlata 28 to 40, Halyna 13 to 27, Ihor 50 to 60): the
+  sameness the traits have to break, and it matters for "Hard must not be outside shots only". Marko's dunks fall
+  from 58 to 35 %. Crossovers trip a thumb 0.9 to 2.5 times a game. The simulated thumb never fakes.
 - **Traits piece 1, the chooser's mend, combined (traits 814aac8), NOT live:** on the owner's "Yup, start piece 1".
   Neighbors pick a floater, euro step or reverse only where the rules offer it; no chance raised, no values
   changed. Euro steps about 0.2 to 1 % of shots, floaters about +1 point. Stand-in's wins E/M/H before to after,
