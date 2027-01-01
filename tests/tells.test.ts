@@ -8,16 +8,17 @@ import { run, SLOW } from '../tools/lab/thumb.ts';
 
 /**
  * What gives somebody away, and what it is worth to know it. They play against a simulated thumb that steers slowly and holds Guard.
- * `reads` is the same thumb that knows the tell, `drives` one that takes every ball to the hoop.
+ * `reads` is the same thumb that knows the tell, `drives` one that takes every ball to the hoop, `shoots` one
+ * that only shoots from outside.
  */
-function games(id: PersonId, level: Level, n: number, how: 'guard' | 'reads' | 'drives' = 'guard') {
+function games(id: PersonId, level: Level, n: number, how: 'guard' | 'reads' | 'drives' | 'shoots' = 'guard') {
   const c = { wins: 0, shots: 0, outside: 0, runUps: 0, runUpDunks: 0, drawnOut: 0, blocks: 0 };
   for (let seed = 1; seed <= n; seed++) {
     let foe: Opponent | null = null;
     let time = 0;
     let went = -Infinity;
     let before: { runUp: string | null; drawn: number } = { runUp: null, drawn: 0 };
-    const options = { hold: 0.72, guard: true, reads: how === 'reads', play: how === 'drives' ? 'drive' : undefined };
+    const options = { hold: 0.72, guard: true, reads: how === 'reads', play: how === 'drives' ? 'drive' : how === 'shoots' ? 'outside' : undefined };
     const game = run(seed, { id, tuning: tuningOf(id, level) }, SLOW, options, {
       start: (opponent: Opponent) => void (foe = opponent),
       step: (_game: unknown, _rig: unknown, t: number) => {
@@ -76,13 +77,16 @@ describe('Marko', () => {
 });
 
 describe('Ihor', () => {
-  it('is drawn away from the hoop by somebody who knows how, and then blocks far less than at somebody who only drives', { timeout: 90_000 }, () => {
+  it('comes out for baskets from outside, so that changing beats both driving all game and shooting all game', { timeout: 120_000 }, () => {
     const reads = games('ihor', 'medium', 40, 'reads');
     const drives = games('ihor', 'medium', 40, 'drives');
-    expect(reads.drawnOut).toBeGreaterThan(0.6);
-    expect(reads.outside).toBeGreaterThan(0.45);
+    const shoots = games('ihor', 'medium', 40, 'shoots');
     expect(drives.drawnOut).toBe(0);
-    // Who wins takes more games than a test has: 200 a number in tools/lab/tells.ts.
-    expect(reads.blocks).toBeLessThan(drives.blocks * 0.65);
+    expect(shoots.drawnOut).toBeGreaterThan(0.6);
+    // Wins move by chance over so few games. 200 a number, in tools/lab/tells.ts: 76 for changing, 49 for shooting, 40 for driving.
+    expect(reads.wins).toBeGreaterThan(drives.wins + 0.1);
+    expect(reads.wins).toBeGreaterThan(shoots.wins + 0.1);
+    expect(reads.blocks).toBeLessThan(drives.blocks * 0.5);
+    expect(reads.outside).toBeGreaterThan(0.45);
   });
 });

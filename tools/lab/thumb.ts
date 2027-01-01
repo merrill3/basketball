@@ -31,7 +31,7 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
   sink.start?.(foeCtl);
   // reads: knows what gives this neighbor away, and answers it with what the eyes saw that long ago. Nothing else is better than without.
   const reads = opt.reads ? (who.id ?? who) : null;
-  let runway = false;
+  let runway = false, past = false;
   const guard = new Guarding(0); guard.on = opt.help !== false;
   const reb = new Rebounding(0);
   const rng = new Rng(seed * 31 + 7);
@@ -53,8 +53,8 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
     let input;
     let press: string | null = null;
     if (opt.play && s.own === 0 && game.phase === 'live') (mate as any).play = opt.play;
-    // Ihor at the hoop: shoot from outside. Ihor out there: past them.
-    if (reads === 'ihor' && s.own === 0 && game.phase === 'live') (mate as any).play = Math.hypot(s.fx, s.fz) < 4.6 ? 'outside' : 'drive';
+    // Ihor comes out for a basket from outside and goes home after one from inside: so after the one try the other.
+    if (reads === 'ihor' && s.own === 0 && game.phase === 'live') (mate as any).play = past ? 'drive' : 'outside';
     if (game.ball.owner === 0 || game.phase !== 'live') { const m = mate.update(game); input = Object.assign(out, m); right = up = wr = wu = 0; jumpAt = -1; }
     else {
       Object.assign(out, idleInput());
@@ -127,6 +127,7 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
     }
     if (press) sink.press?.(press, game);
     game.step([input, foeCtl.update(game)]);
+    for (const e of game.events) if (e.type === 'score' && e.player === 0) past = e.shot.outside;
     views.capture(game);
     if (Math.round(t / J) % 2 === 0) rig.update(views.sample(1), 2 * J);
     for (const e of game.events) sink.event?.(e, game, t);

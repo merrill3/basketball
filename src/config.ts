@@ -1572,6 +1572,10 @@ export const TACTICS = {
   crowdShooter: 0.6,
   /** Somebody who stays near the hoop comes out this much farther, in meters, once you have made enough from outside: see `drawnOut`. */
   comesOut: 4,
+  /** And out there, away from home, it stands this much too close to you, in meters: that makes it easy to get past. */
+  crowdsOut: 1,
+  /** Farther from home than this, in meters, it backs up facing the ball, as a goalkeeper does, and does not turn and sprint back. */
+  backsUp: 0,
   /** It jumps at a shot that is this close: a jump shot, and a layup or dunk. */
   jumpAtShot: 1.75,
   jumpAtFinish: 1.9,
@@ -1594,6 +1598,11 @@ export const TACTICS = {
    * then it goes for `goes` seconds without a second thought. It needs this much stamina and this much time on the clock, in seconds.
    */
   runUp: { from: 9.3, near: 0.5, most: 2.4, stands: [0.2, 0.4] as [number, number], goes: 1.6, stamina: 35, time: 7 },
+  /**
+   * Somebody waits within `waits` meters of the hoop for that run-up: it may notice (`finishRead`) and stop for a jump shot between
+   * `from` and `to` meters instead of running into them.
+   */
+  stopsShort: { waits: 3.6, from: 6.2, to: 4 },
   /** At home is within this many meters to the side. */
   homeWithin: 1.2,
   /** How far ahead it looks for a line that will stop you. */

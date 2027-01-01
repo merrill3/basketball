@@ -183,7 +183,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
 | Halyna | 7 | Trolley driver | Strong legs: hard to push, and shoves others off their spot. A way of playing of their own comes later | Slow to start and to turn, hardly jumps, no dunks |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
-| Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all | Stays near the hoop, so shots from outside are open. Once you have made a few of those Ihor comes out, later on Easy than on Hard, and goes back after a basket from inside. Likes to throw from far out as well, and misses many |
+| Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all | Stays near the hoop, so shots from outside are open. Once you have made a few of those Ihor comes out, later on Easy than on Hard, stands too close to you there and is slow to get home. After a basket from inside Ihor goes back. So change between the two. Likes to throw from far out as well, and misses many |
 | Ostap | 11 | The wall | Blocks, rebounds, spins | Turns slowly, tires soon |
 
 Everybody painted something of their own on the court. You see it as a game begins, until play wears it away.
