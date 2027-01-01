@@ -147,7 +147,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   200 games: Tymko 90/71/47 to 91/67/50, Vasyl 85/49/29 to 87/40/29 (Medium rechecked at 600: 50 to 47), Marko
   89/60/42 to 87/58/38, Lesia 89/50/43 to 88/47/44, Halyna 94/67/40 to 95/61/41, Zlata 81/51/28 to 81/46/24,
   Ihor 88/37/17 to 89/37/16, Ostap 96/49/17 to 95/47/17. Steals unchanged. 832 pass. Watch: Zlata a few points
-  harder. The rules' conditions are now written twice (game.ts and opponent.ts) and can drift apart.
+  harder: rechecked at 600 games, Medium 47 to 46, Hard 30 to 26, within chance, Hard leans harder. The rules'
+  conditions stand twice (game.ts and opponent.ts); a test now ties them (floors: floater 35 %, euro step 40 %,
+  reverse 35 % of picks come out; the reverse floor rests on only 11 picks).
 - **The combined town plan is with the owner as pictures (yard 627c293, drafts only, nothing in the game):** A as
   base, from B the old road and red roofs, from C houses bent around yards and the open meadow behind the hoop;
   each borrowed part numbered so it can be struck. C's second court with people left out, its own question later.
