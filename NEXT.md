@@ -135,6 +135,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Traits piece 1, the chooser's mend, combined (traits 814aac8), NOT live:** on the owner's "Yup, start piece 1".
+  Neighbors pick a floater, euro step or reverse only where the rules offer it; no chance raised, no values
+  changed. Euro steps about 0.2 to 1 % of shots, floaters about +1 point. Stand-in's wins E/M/H before to after,
+  200 games: Tymko 90/71/47 to 91/67/50, Vasyl 85/49/29 to 87/40/29 (Medium rechecked at 600: 50 to 47), Marko
+  89/60/42 to 87/58/38, Lesia 89/50/43 to 88/47/44, Halyna 94/67/40 to 95/61/41, Zlata 81/51/28 to 81/46/24,
+  Ihor 88/37/17 to 89/37/16, Ostap 96/49/17 to 95/47/17. Steals unchanged. 832 pass. Watch: Zlata a few points
+  harder. The rules' conditions are now written twice (game.ts and opponent.ts) and can drift apart.
 - **The combined town plan is with the owner as pictures (yard 627c293, drafts only, nothing in the game):** A as
   base, from B the old road and red roofs, from C houses bent around yards and the open meadow behind the hoop;
   each borrowed part numbered so it can be struck. C's second court with people left out, its own question later.
