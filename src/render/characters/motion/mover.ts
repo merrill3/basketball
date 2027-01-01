@@ -10,6 +10,7 @@ import { Body, Frame, turnFoot } from './body.ts';
 import { bendsFor, eyesFor, footFor, prizeOf, seated, showOf } from './prize.ts';
 import { Cloth } from './cloth.ts';
 import { Doll } from './doll.ts';
+import { Fooled } from './fooled.ts';
 import { Hands } from './hands.ts';
 import { Moment } from './moment.ts';
 import { Mood } from './mood.ts';
@@ -142,6 +143,7 @@ export class Mover {
   private readonly stride = new Stride();
   private readonly hands = new Hands();
   private readonly doll: Doll | null;
+  private readonly fooled: Fooled | null;
   private readonly cloth: Cloth;
   private readonly shown: Pose;
   private readonly ground: Ground = {
@@ -149,7 +151,7 @@ export class Mover {
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
     leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1,
     split: 0, splitBy: 0, splitIn: 0,
-    cut: null,
+    cut: null, lunge: null, lungeX: 0, lungeZ: 0, lungeIn: 0, skids: false,
     cutIn: 0, beside: false, ballX: 0, ballZ: 0, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
@@ -214,6 +216,7 @@ export class Mover {
     this.mood = new Mood(style);
     this.hands.style = style;
     this.doll = style.strings ? new Doll() : null;
+    this.fooled = style.fooled ? new Fooled(style.fooled) : null;
     this.posture = new Posture(style);
     this.body = new Body(rig, style.legs);
     this.cloth = new Cloth(rig, hair);
@@ -241,22 +244,27 @@ export class Mover {
     body.begin(cut ? Infinity : dt);
     mood.update(m, events);
     this.feel(m, events);
+    this.fooled?.notice(m, events);
 
     this.readGround(m);
     stride.falls.length = 0;
     if (!me.airborne) stride.update(this.ground, dt);
     else if (me.vy < 0) stride.hover(this.ground, me.vx * m.toLanding, me.vz * m.toLanding);
     posture.offOne = this.offOne;
+    posture.fooled = this.fooled?.on ?? false;
     posture.held = this.holdsFollowThrough(m) ? 1 : 0;
     posture.update(m, stride, mood);
 
     const pose = this.addLife(m);
     this.doll?.swing(m, events, pose);
+    this.fooled?.sway(m, pose);
     this.setHeight(m, pose);
     for (const side of SIDES) this.setLeg(side, m, pose);
     this.look(m, pose);
     this.hands.guard = posture.guard * (1 - posture.open);
     this.hands.onKnees = mood.onKnees;
+    this.hands.fooled = this.fooled?.flails ?? false;
+    this.hands.floor = this.fooled?.floor ?? null;
     this.hands.update(body, m, pose, stride);
     this.cloth.update(body, m);
   }
@@ -292,6 +300,7 @@ export class Mover {
     this.posture.reset();
     this.hands.reset();
     this.doll?.reset();
+    this.fooled?.reset();
     this.cloth.reset();
     this.sinceLanding = SQUASH;
     for (const s of [this.leg, this.brakes, this.rises, this.drop, this.sink, this.sells, this.tall, this.wind, this.joltX, this.joltZ, this.headYaw, this.headPitch, ...this.long]) s.reset();
@@ -339,6 +348,8 @@ export class Mover {
     g.weight = this.rock;
     const steps = me.action === 'gather' && me.actionTime < me.shotSteps;
     this.euroStep(me, steps);
+    this.fooled?.step(g);
+    g.skids = this.fooled?.skids ?? false;
     if (me.action !== 'gather' || me.shotKind === 'jumper' || steps) g.takeOff = 0;
     else if (g.takeOff === 0) {
       // Off both feet from a stand, off one from a run.
@@ -730,7 +741,7 @@ export class Mover {
     else goal.copy(m.ball);
     // The eyes are where the body wants to go before it gets there.
     if (!over && me.shotKind === null && !me.airborne) goal.addScaledVector(m.want, me.hasBall ? 0.4 : 0.15);
-    goal.x += me.firstStep * STEPS_IN.eyes;
+    goal.x += me.firstStep * STEPS_IN.eyes + (this.fooled?.eyes ?? 0);
 
     this.body.chest.point(0, (JOINT.head.y + 0.1 - JOINT.chest.y) * this.body.trunk, 0, eyes);
     const dx = goal.x - eyes.x;
@@ -745,6 +756,6 @@ export class Mover {
     const pitch = clamp(-Math.atan2(dy, Math.max(0.3, Math.hypot(dx, dz))), LOOK.up, LOOK.down);
     const turned = this.headYaw.update(yaw, this.style.look, m.dt);
     const nodded = this.headPitch.update(pitch, this.style.look, m.dt);
-    this.body.setHead(chestYaw + turned, nodded + pose[P.nod], pose[P.chestRoll] * 0.35 + (this.doll?.head ?? 0));
+    this.body.setHead(chestYaw + turned, nodded + pose[P.nod], pose[P.chestRoll] * 0.35 + (this.doll?.head ?? 0) + (this.fooled?.head ?? 0));
   }
 }
