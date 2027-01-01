@@ -135,6 +135,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 1 January: clock games count 2 and 3, not 1 and 2.** They woke a resting session for it; sent to
+  gameplay (three lines in GAMES, the README sentence, wins before and after in the three clock games). Not yet
+  built. On the rules page.
 - **Difficulties (step 2), the shape the owner agreed to as a direction on 1 January ("Yup, give that to the
   traits session"):** build each neighbor's top first (best honest self inside their character limits; the top
   may differ in hardness per neighbor: "Its okay if the hardest levels actual difficulty is different character
