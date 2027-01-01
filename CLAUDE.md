@@ -127,7 +127,7 @@ of the game, and nobody notices.
   score (for now; this may change); a game begun late in the evening runs on until sunrise. Early morning is misty. Practice uses the phone's time too, and its light stays at that hour. The court can be chosen in Settings.
   The basic one keeps the colors of the first version (the olive ground with brown patches of the title and the
   opening picture); the new ones are added choices: painted with what was left over (older layers show where it is
-  worn), a new green rubber court, and the other courts shown. No difference in play. Behind the two towers stands a town built around real streets and yards (the plan is agreed: a long street up to a cinema, an old winding road, houses around yards), and the ground between the court,
+  worn), a new green rubber court, and the other courts shown. No difference in play. Behind the two towers stands a town built around real streets and yards (the plan is agreed: a long street up to a cinema, an old winding road, houses around yards; it goes on behind the camera too, so that seen from the sky the court lies inside the town, not in its exact middle), and the ground between the court,
   the side buildings and the town is filled, not blank.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than

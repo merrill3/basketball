@@ -135,6 +135,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner to yard, 2 January:** "on the sky map, the area near the basketball court seems empty. I want the
+  court to be somewhat in the middle although NOT dead center of the town, so expanding the town behind the
+  court would be nice, albeit with the same modeling real life sky maps rule as before." On the rules page.
+  Part of the town step; the houses behind the camera get a mesh that is not drawn in play. Yard's order:
+  the first version's colors back first (paint mixed to look as it did under the new light; 0x66735c had become
+  0x54807b), then the town, then it asks the owner about the court choice in Settings before the full court.
 - **The owner, 2 January (their time), after a few seconds of play on the combined version:**
   "lesia's stop feels unnatural. Really people don't slide THAT much, plus it seems lesia is fooled too easily
   by basic crosses instead of maintaining guard. That prolly goes for the others too, although I havent tested
