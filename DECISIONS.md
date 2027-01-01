@@ -18,8 +18,8 @@ are in [`src/config.ts`](src/config.ts).
 - What a game is played for is one small set of values, `GameRules` in `src/sim/rules.ts`: points for
   each basket, points to win, seconds on the clock. Another mode is another set.
 - Games to any number of points fill the same eleven floors, and the top floor is for the winner. With a clock
-  every floor is worth one point, or two in games of more than two minutes: otherwise the roof runs out of lamps.
-- Every game brings its own count: 1 and 2 to 5 or 11 points and with a clock, 2 and 3 to 20, 30 or 50.
+  every floor is worth one basket from inside, or two in games of more than two minutes: otherwise the roof runs out of lamps.
+- Every game brings its own count: 1 and 2 to 5 or 11 points, 2 and 3 to 20, 30 or 50 and with a clock.
   All of them are one list, `GAMES` in `src/config.ts`. To 20 takes as long as to 11: ten baskets instead of eleven.
 - After a tie at the end of the clock, whoever did not have the first ball of the game gets it, and the
   next basket wins. The shot clock never shows more than what is left of the game.
