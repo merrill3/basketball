@@ -1,8 +1,11 @@
-Three drafts of the town behind the towers (streets and yards), before the owner has picked. Not part of the game.
-Made on commit 1b98991. To look at them: a worktree of that commit, `git apply` this file there, start Vite,
-open the page with ?town=a, ?town=b or ?town=c (with &all=1 for pictures from above; &shadow=small for the smaller shadow picture).
-tools/lab/yard/town/ in it: draft.cjs (pictures and cost), skyshot.cjs (straight from above), flight.cjs (film),
-checkplan.py (houses on roads, steep streets, roofs too high). This file goes when the town is built.
+Drafts of the town behind the towers (streets and yards). Not part of the game.
+a, b and c were shown to the owner, who picked a with parts from all three; d, "Two ways up", is that as a plan: a's long street
+to the cinema, b's old road and red roofs, c's houses around gardens and the open meadow behind the hoop.
+Made on commit 1b98991. To look at them: a worktree of that commit, `git apply` this file there, start Vite, open the page with
+?town=a, b, c or d (with &all=1 for pictures from above; &shadow=small for the smaller shadow picture).
+tools/lab/yard/town/ in it: draft.cjs (pictures and cost), skyshot.cjs (straight from above), flight.cjs (film), frontball.cjs (how near
+the lit cinema front comes to the flying ball), ballair.cjs and ballsky.cjs (the flying ball against what stands behind it, and against the
+plain sky), checkplan.py (houses on roads, steep streets, roofs too high). This file goes when the town is built.
 
 diff --git a/src/render/daylight/daylight.ts b/src/render/daylight/daylight.ts
 index b9a74b3..fac2dcb 100644
@@ -45,6 +48,45 @@ index 70f9b14..d863652 100644
  
  /** What every sunlit material reads. `Daylight` writes it. */
  export const sun = {
+diff --git a/src/render/world/ground.ts b/src/render/world/ground.ts
+index e978aa7..5969808 100644
+--- a/src/render/world/ground.ts
++++ b/src/render/world/ground.ts
+@@ -11,6 +11,11 @@ export const GROUND = -0.05;
+ type Spot = readonly [x: number, z: number];
+ 
+ const ROAD = 0x7a7671;
++/** The cross street is the town's, and so are its colors: asphalt, pavement, and the gravel and the grass of the old road. */
++const STREET = 0x8b857e;
++const PAVING = 0xcbbfa8;
++const GRAVEL = 0xe0d2ab;
++const TUFTS = 0xaeab78;
+ const LAWN = 0x85954f;
+ /** Where the lawn gives up and turns into dirt. */
+ const LAWN_EDGE = 0xb0a469;
+@@ -67,6 +72,8 @@ function earth(rng: Rng): BufferGeometry {
+   const dirt = new Color(PALETTE.dirt);
+   const grass = new Color(LAWN);
+   const face = (a: Spot, b: Spot, d: Spot): void => {
++    // Past here the town brings its own land.
++    if ([a, b, d].every(([px, pz]) => Math.hypot(px, pz - 14) > 90)) return;
+     const x = (a[0] + b[0] + d[0]) / 3;
+     const z = (a[1] + b[1] + d[1]) / 3;
+     // Trodden around the court, greener farther away.
+@@ -149,7 +156,12 @@ export function buildGround(): BufferGeometry {
+     patch([[-13, -14.6], [-9.6, -12.4], [-5, -14.4], [0.6, -12.4], [5.6, -14.8], [9.4, -12.6], [11.4, -17], [12, -25], [11.2, -37], [8, -44.4], [4.6, -49.6], [-12.4, -52.6], [-18, -46], [-17.6, -35], [-14.4, -23]], 0.024, LAWN, rng, 0.05),
+     // Drive along the left block, then across in front of the two tall ones, as far as the school.
+     patch([[-25.6, 40], [-20.6, 40], [-20.6, -58], [-25.6, -58]], 0.03, ROAD, rng),
+-    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, ROAD, rng),
++    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, STREET, rng, 0.012),
++    // Its pavement is open where the two drives, the long street and the old road come in.
++    ...([[-62, -26.2, -55], [-20, 23.6, -55], [28.6, 62, -55], [-62, -45, -69], [-24, 17.2, -69], [24.8, 62, -69]] as const).map(([from, to, edge]) => patch([[from, edge], [to, edge], [to, edge < -62 ? -65.9 : -58.1], [from, edge < -62 ? -65.9 : -58.1]], 0.033, PAVING, rng, 0.02)),
++    // The old road: two tracks of pale gravel, and grass between them.
++    patch([[17.7, -65], [24.3, -65], [24.5, -73], [18, -73]], 0.034, GRAVEL, rng, 0.01),
++    patch([[20.4, -65.8], [21.6, -65.8], [21.8, -73], [20.7, -73]], 0.04, TUFTS, rng, 0.01),
+     // Forecourt of the kiosk, and on to the garages.
+     patch([[13.4, 40], [28, 40], [28, -36], [14.4, -36], [13.4, -18]], 0.03, ROAD, rng),
+     patch([[14.4, -36], [28, -36], [28, -47], [8.2, -47], [9.4, -41]], 0.03, ROAD, rng),
 diff --git a/src/render/world/tower.ts b/src/render/world/tower.ts
 index d209cdb..8ba8715 100644
 --- a/src/render/world/tower.ts
@@ -61,10 +103,10 @@ index d209cdb..8ba8715 100644
    depth: 12,
    floorHeight: 2.8,
 diff --git a/src/render/world/town.ts b/src/render/world/town.ts
-index aa4faf0..3d22ada 100644
+index aa4faf0..238b7a2 100644
 --- a/src/render/world/town.ts
 +++ b/src/render/world/town.ts
-@@ -1,281 +1,130 @@
+@@ -1,281 +1,136 @@
 -import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, MathUtils, Mesh, MeshLambertMaterial, Vector2, Vector3 } from 'three';
 -import { Rng } from '../../sim/rng.ts';
 +import { Color, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
@@ -289,6 +331,8 @@ index aa4faf0..3d22ada 100644
  float lights = 0.0;
 +float shine = 0.0;
 +float lit = 0.0;
++// How much of a surface stands dark against the night sky.
++float solid = 1.0;
 +vec2 vMap;
 +${POLAR ? MAPPED : `vMap = (vPlace.xz - vec2(${REGION.x.toFixed(1)}, ${REGION.z.toFixed(1)})) / vec2(${REGION.wide.toFixed(1)}, ${REGION.deep.toFixed(1)});`}
 +vec4 mapped = texture2D(townMap, vMap);
@@ -300,11 +344,12 @@ index aa4faf0..3d22ada 100644
 +  if (kind == ${KIND.land}.0) {
 +    diffuseColor.rgb *= mapped.rgb;
 +    shine = mapped.a;
++    solid = 0.55;
 +  } else if (kind == ${KIND.glow}.0) {
 +    lights = lampsOn * 1.25;
 +  } else if (kind == ${KIND.lit}.0) {
-+    shine = 0.5;
-+    lit = lampsOn;
++    shine = 0.5 * front;
++    lit = lampsOn * front;
 +  } else if (kind > 0.5) {
 +    shine = mapped.a * 0.8 * exp(-max(vWall.y, 0.0) / 5.0);
 +    vec2 cell = vec2(vWall.x / 3.2, vWall.y / 2.85);
@@ -362,6 +407,8 @@ index aa4faf0..3d22ada 100644
 +  private readonly lamps = { value: 0 };
    private readonly tint = { value: new Color() };
 +  readonly above = { value: 0 };
++  /** How bright the cinema's front is lit, 0..1. */
++  readonly front = { value: 1 };
    private readonly veil = { value: new Vector2(...VEIL) };
  
    constructor() {
@@ -379,17 +426,18 @@ index aa4faf0..3d22ada 100644
      const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'town', fog: false });
      material.onBeforeCompile = (shader) => {
 -      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, windowTint: this.tint, veil: this.veil });
-+      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: map, above: this.above });
++      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: map, above: this.above, front: this.front });
        shader.vertexShader = shader.vertexShader
          .replace('#include <common>', '#include <common>\nattribute vec4 wall;\nvarying vec4 vWall;')
          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;');
        shader.fragmentShader = shader.fragmentShader
 -        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform vec3 windowTint;\nuniform vec2 veil;')
 -        .replace('#include <color_fragment>', WINDOWS)
-+        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform float lampsOn;\nuniform vec3 windowTint;\nuniform vec2 veil;\nuniform sampler2D townMap;\nuniform float above;')
++        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform float lampsOn;\nuniform vec3 windowTint;\nuniform vec2 veil;\nuniform sampler2D townMap;\nuniform float above;\nuniform float front;')
 +        .replace('#include <color_fragment>', SURFACE)
          .replace('#include <opaque_fragment>', /* glsl */ `
-+          outgoingLight += shine * lampsOn * diffuseColor.rgb * vec3(2.0, 1.36, 0.76);
++          // A picture on a wall is lit in white, or the warm street light would turn every color in it into the ball's.
++          outgoingLight += shine * lampsOn * diffuseColor.rgb * mix(vec3(2.0, 1.36, 0.76), vec3(1.55, 1.4, 1.12), step(0.001, lit));
            #include <opaque_fragment>
 -          float away = smoothstep(${FIRST.toFixed(1)}, ${LAST.toFixed(1)}, length(vPlace.xz));
 +          float away = smoothstep(${NEAR.toFixed(1)}, ${LAST.toFixed(1)}, length(vPlace.xz));
@@ -399,7 +447,7 @@ index aa4faf0..3d22ada 100644
 -          gl_FragColor.rgb = mix(gl_FragColor.rgb, townHaze, thick);
 -          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.75, 0.54, 0.315), lights * (1.0 - 0.55 * thick));`);
 +          thick = mix(thick, 1.0, calm * 0.26 * smoothstep(0.1, 0.6, away)) * (1.0 - above);
-+          gl_FragColor.rgb = mix(gl_FragColor.rgb, townHaze, thick * (1.0 - 0.7 * lit));
++          gl_FragColor.rgb = mix(gl_FragColor.rgb, townHaze * (1.0 - 0.34 * lampsOn * solid), thick * (1.0 - 0.7 * lit));
 +          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.75, 0.54, 0.315), min(lights, 1.0) * (1.0 - 0.55 * thick) * (1.0 - 0.5 * calm));`);
      };
      underTheSun(material, 'town');
@@ -422,11 +470,10 @@ index aa4faf0..3d22ada 100644
  }
 diff --git a/src/render/world/town/a.ts b/src/render/world/town/a.ts
 new file mode 100644
-index 0000000..3d7802b
+index 0000000..f49af55
 --- /dev/null
 +++ b/src/render/world/town/a.ts
-@@ -0,0 +1,235 @@
-+import type { Rng } from '../../../sim/rng.ts';
+@@ -0,0 +1,243 @@
 +import type { Shapes } from './build.ts';
 +import { KIND } from './build.ts';
 +import type { At, House, Patch, Street, Thing, TownPlan, Tree } from './plan.ts';
@@ -496,6 +543,12 @@ index 0000000..3d7802b
 +const TRACK: At = [5, -259];
 +/** The cinema at the end of the long street. */
 +const TOP = 462;
++/** The picture on the cinema: the wall around it, and its colors. Three rings make the sun, palest outside. */
++const SIDE = 4;
++const WALL = 0x8f8674;
++const GROUND = 0x4d8792;
++const SUN: readonly (readonly [number, number])[] = [[8, 0x86b3ae], [6.4, 0xf3ecc9], [4.4, 0xf1d76a]];
++const HILLS = [0x7a5a73, 0x35605a];
 +
 +export const longStreet: TownPlan = {
 +  name: 'The long street',
@@ -629,38 +682,41 @@ index 0000000..3d7802b
 +  woods: [
 +    { ring: [[-28, -152], [28, -152], [24, -172], [-24, -170]], gap: 14, size: 3.2 },
 +  ],
-+  extra: (x: Shapes, rng: Rng): void => {
-+    void rng;
-+    // The cinema: glass below, and above it one wall with a picture in colored stone, the sun over the hills. Lamps keep it lit at night.
-+    x.part = 'extra';
-+    const WIDE = 40;
-+    const GLASS = 3.6;
-+    const TALL = 12;
-+    const foot = hill(...s(0, TOP)) + 1.4;
-+    const q = (r: number, y: number, out = 0): readonly [number, number, number] => { const [a, b] = frame(s(0, TOP), TURN)(r, -out); return [a, foot + y, b]; };
-+    const w = WIDE / 2;
-+    x.box(s(0, TOP - 4), foot - 1.4, TURN, WIDE + 8, 9, 1.4, 0xcabda6, 0xd8cbb2, 0xb3a68f, -4);
-+    x.quad(q(-w + 2, 0), q(w - 2, 0), q(w - 2, GLASS), q(-w + 2, GLASS), 0xb9ad98, 1, 35.2, 0, 2.6, 5, KIND.shops);
-+    const plate = (r0: number, y0: number, r1: number, y1: number, out: number, color: number, kind: number): void => x.quad(q(r0, y0, out), q(r1, y0, out), q(r1, y1, out), q(r0, y1, out), color, 1, 0, 0, 0, 0, kind);
-+    plate(-w, GLASS, w, GLASS + TALL, 1, 0xe9dcc0, KIND.lit);
-+    const [B, T] = [GLASS + 0.7, GLASS + TALL - 0.7];
-+    plate(-w + 0.8, B, w - 0.8, T, 2, 0x5f9aa6, KIND.lit);
-+    // The sun stands left of the middle, half behind the hills.
-+    const disc = (r: number, y: number, size: number, out: number, color: number): void => {
-+      for (let i = 0; i < 12; i++) {
-+        const p = (k: number): readonly [number, number, number] => { const a = (k / 12) * Math.PI; return q(r + Math.cos(a) * size, y + Math.sin(a) * size, out); };
-+        x.tri(q(r, y, out), p(i), p(i + 1), color, 1, undefined, 0, KIND.lit);
-+      }
-+    };
-+    disc(-5, B + 2.2, 7.6, 3, 0xf0d9a0);
-+    disc(-5, B + 2.2, 5.6, 4, 0xe9a63c);
-+    const ridge = (out: number, color: number, tops: readonly (readonly [number, number])[]): void => {
-+      for (let i = 0; i + 1 < tops.length; i++) { const [[r0, y0], [r1, y1]] = [tops[i], tops[i + 1]]; x.quad(q(r0, B, out), q(r1, B, out), q(r1, B + y1, out), q(r0, B + y0, out), color, 1, 0, 0, 0, 0, KIND.lit); }
-+    };
-+    ridge(5, 0xb5654a, [[-w + 0.8, 3.4], [-12, 2.4], [-4, 3.6], [6, 4.8], [13, 3.4], [w - 0.8, 5]]);
-+    ridge(6, 0x3f6a63, [[-w + 0.8, 1.6], [-9, 2.5], [1, 1.4], [10, 2.1], [w - 0.8, 1.2]]);
-+  },
++  extra: (x: Shapes): void => cinema(x, hill),
 +};
++
++/** The cinema at the top of the long street, on whatever hill it stands. */
++export function cinema(x: Shapes, hill: (x: number, z: number) => number): void {
++  // The cinema: glass below, and above it one wall with a picture in colored stone, the sun over the hills. Lamps keep it lit at
++  // night. Nothing in it has the color of the ball, and the wall around it shows that it is a picture.
++  x.part = 'extra';
++  const WIDE = 44;
++  const GLASS = 3.6;
++  const TALL = 14.4;
++  const at = hill(...s(0, TOP)) + 1.4;
++  const q = (r: number, y: number, out = 0): readonly [number, number, number] => { const [a, b] = frame(s(0, TOP), TURN)(r, -out); return [a, at + y, b]; };
++  const w = WIDE / 2;
++  x.box(s(0, TOP - 4), at - 1.4, TURN, WIDE + 6, 9, 1.4, 0xcabda6, 0xd8cbb2, 0xb3a68f, -4);
++  x.box(s(0, TOP + 11), at, TURN, WIDE, 20, GLASS + TALL, 0x8f8674, 0x9a938a, 0x857c6b, -4);
++  x.quad(q(-w + 2, 0, 0.6), q(w - 2, 0, 0.6), q(w - 2, GLASS, 0.6), q(-w + 2, GLASS, 0.6), 0xb9ad98, 1, 35.2, 0, 2.6, 5, KIND.shops);
++  const plate = (r0: number, y0: number, r1: number, y1: number, out: number, color: number, kind: number): void => x.quad(q(r0, y0, out), q(r1, y0, out), q(r1, y1, out), q(r0, y1, out), color, 1, 0, 0, 0, 0, kind);
++  plate(-w, GLASS, w, GLASS + TALL, 1, WALL, KIND.lit);
++  const [L, B, T] = [w - SIDE, GLASS + 1.7, GLASS + TALL - 2];
++  plate(-L, B, L, T, 2, GROUND, KIND.lit);
++  // The sun stands left of the middle, half behind the hills.
++  const disc = (r: number, y: number, size: number, out: number, color: number): void => {
++    for (let i = 0; i < 12; i++) {
++      const p = (k: number): readonly [number, number, number] => { const a = (k / 12) * Math.PI; return q(r + Math.cos(a) * size, y + Math.sin(a) * size, out); };
++      x.tri(q(r, y, out), p(i), p(i + 1), color, 1, undefined, 0, KIND.lit);
++    }
++  };
++  SUN.forEach(([size, color], i) => disc(-4.5, B + 2.4, size, 3 + i, color));
++  const ridge = (out: number, color: number, tops: readonly (readonly [number, number])[]): void => {
++    for (let i = 0; i + 1 < tops.length; i++) { const [[r0, y0], [r1, y1]] = [tops[i], tops[i + 1]]; x.quad(q(r0, B, out), q(r1, B, out), q(r1, B + y1, out), q(r0, B + y0, out), color, 1, 0, 0, 0, 0, KIND.lit); }
++  };
++  ridge(6, HILLS[0], [[-L, 3.4], [-12, 2.5], [-4, 3.6], [6, 4.9], [12, 3.5], [L, 5]]);
++  ridge(7, HILLS[1], [[-L, 1.6], [-9, 2.6], [1, 1.5], [10, 2.2], [L, 1.3]]);
++}
 diff --git a/src/render/world/town/b.ts b/src/render/world/town/b.ts
 new file mode 100644
 index 0000000..f644ac7
@@ -854,10 +910,10 @@ index 0000000..f644ac7
 +};
 diff --git a/src/render/world/town/build.ts b/src/render/world/town/build.ts
 new file mode 100644
-index 0000000..641411c
+index 0000000..f46dc7b
 --- /dev/null
 +++ b/src/render/world/town/build.ts
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,350 @@
 +import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, MathUtils, Vector3 } from 'three';
 +import { Rng } from '../../../sim/rng.ts';
 +import type { At, House, TownPlan } from './plan.ts';
@@ -930,13 +986,13 @@ index 0000000..641411c
 +/** Land in broad facets: fine where the court looks, coarse at the sides. */
 +function land(s: Shapes, plan: TownPlan, rng: Rng): void {
 +  s.part = 'land';
-+  const DEPTH = [84, 104, 126, 148, 170, 194, 220, 248, 278, 310, 346, 386, 430, 480, 545];
++  const DEPTH = [84, 104, 126, 148, 170, 194, 220, 248, 278, 310, 346, 386, 422, 446, 480, 545];
 +  const TURN = [-112, -92, -74, -60, -50, -43, -38, -34, -30.5, -27.5, -24, -20.5, -17, -13.5, -10, -6.5, -3, 0.5, 4, 7.5, 11, 14.5, 18, 21.5, 25, 29, 34, 40, 47, 54, 61, 68, 75, 84, 98, 112];
 +  const rows = DEPTH.map((away, k) => TURN.map((turn, i): P => {
 +    const t = ((turn + (k && i && i < TURN.length - 1 ? rng.range(-0.8, 0.8) : 0)) * Math.PI) / 180;
-+    const d = away + (k ? rng.range(-6, 6) : 0);
++    const d = away + (k ? rng.range(-6, 6) * (away > 400 ? 0.4 : 1) : 0);
 +    const [x, z] = [EYE[0] + Math.sin(t) * d, EYE[1] - Math.cos(t) * d];
-+    return [x, k ? plan.hill(x, z) : -0.3, z];
++    return [x, k ? plan.hill(x, z) : -0.03, z];
 +  }));
 +  for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i + 1 < TURN.length; i++) {
 +    const [a, b, c, d] = [rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]];
@@ -1046,11 +1102,12 @@ index 0000000..641411c
 +  for (const street of plan.streets) {
 +    const line = lineOf(street);
 +    const wide = street.wide ?? WIDE[street.kind];
-+    const beside = (gap: number, off: number, from: number, put: (at: At, way: At, side: number, i: number) => void): void => {
++    const beside = (gap: number, off: number, from: number, put: (at: At, way: At, side: number, i: number) => void, loose = 0): void => {
 +      for (const side of [-1, 1]) along(line, gap, from + (side > 0 ? gap * 0.3 : 0)).forEach(({ at, way }, i) => {
-+        const spot: At = [at[0] - way[1] * off * side, at[1] + way[0] * off * side];
++        const slip = loose ? rng.range(-loose, loose) * gap : 0;
++        const spot: At = [at[0] - way[1] * off * side + way[0] * slip, at[1] + way[0] * off * side + way[1] * slip];
 +        // Crossings stay open.
-+        const crosses = plan.streets.some((o) => o !== street && o.kind !== 'path' && along(lineOf(o), 3, 0).some(({ at: q }) => Math.hypot(q[0] - spot[0], q[1] - spot[1]) < (o.wide ?? WIDE[o.kind]) / 2 + 1.5));
++        const crosses = plan.streets.some((o) => o !== street && (o.kind !== 'path' || o.over) && along(lineOf(o), 3, 0).some(({ at: q }) => Math.hypot(q[0] - spot[0], q[1] - spot[1]) < (o.wide ?? WIDE[o.kind]) / 2 + 1.5));
 +        if (!crosses && free(spot)) put(spot, way, side, i);
 +      });
 +    };
@@ -1068,17 +1125,20 @@ index 0000000..641411c
 +        s.quad([x - r, foot + tall, z + 0.1], [x + r, foot + tall, z + 0.1], [x + r * 0.7, foot + tall + h, z + 0.1], [x - r * 0.7, foot + tall + h, z + 0.1], 0xb9b4a6, 1, 0, 0, 0, 0, KIND.glow);
 +      });
 +    }
++    // Nobody planted them with a ruler, and here and there one is gone.
 +    if (street.trees) beside(street.trees, wide / 2 + 2.4, 4, ([x, z]) => {
++      if (rng.chance(street.poplars ? 0.05 : 0.24)) return;
 +      const foot = plan.hill(x, z);
 +      if (street.poplars) poplar(s, rng, x, z, foot, rng.range(13, 18));
-+      else { const size = rng.range(2.2, 3); tree(s, rng, x, z, foot, size, size * 2.5); }
-+    });
++      else { const size = rng.range(1.9, 3.3); tree(s, rng, x, z, foot, size, size * rng.range(2.2, 2.8)); }
++    }, street.poplars ? 0.08 : 0.3);
 +    if (street.cars) beside(street.cars, wide / 2 - 1.1, 9, ([x, z], way) => { if (rng.chance(0.72)) car(s, [x, z], plan.hill(x, z), MathUtils.radToDeg(Math.atan2(way[0], -way[1])), rng); });
 +  }
 +}
 +
 +function things(s: Shapes, plan: TownPlan, rng: Rng): void {
 +  for (const t of plan.things) {
++    if (t.flat) continue;
 +    const turn = -(t.turn ?? 0);
 +    const here = frame(t.at, turn);
 +    const foot = plan.hill(...t.at);
@@ -1114,6 +1174,29 @@ index 0000000..641411c
 +    if (t.what === 'parking') {
 +      const half = (t.long ?? 30) / 2;
 +      for (let r = -half + 1.35; r < half; r += 2.7) if (rng.chance(0.62)) { const q = here(r, 3.8); car(s, q, plan.hill(...q), turn, rng); s.part = 'things'; }
++    }
++    if (t.what === 'stalls') {
++      // A market in two rows, each stall under a cloth of its own color. None has the color of the ball.
++      const long = t.long ?? 30;
++      const CLOTH = [0x4f86a0, 0xe9e2d2, 0x8f3f4a, 0x7c9a6a, 0xe3c56a, 0x6f5f86];
++      for (const row of [-3.6, 3.6]) for (let r = -long / 2 + 2; r < long / 2; r += 4.6) {
++        const q = here(r + rng.range(-0.4, 0.4), row);
++        const y = plan.hill(...q);
++        const color = CLOTH[Math.floor(rng.next() * CLOTH.length)];
++        s.box(q, y, turn, 3, 2, 1, 0x9a8f80);
++        s.box(q, y + 2.1, turn, 3.6, 2.8, 0.45, color, color);
++      }
++    }
++    if (t.what === 'stop') {
++      // A roof to wait under, and a bus that has just come.
++      const q = here(0, 0);
++      s.box(q, plan.hill(...q) + 2.3, turn, 1.8, 5, 0.25, 0x6f9a97, 0x6f9a97);
++      s.box(here(0.8, 0), plan.hill(...q), turn, 0.15, 4.6, 2.3, 0xaebfbd);
++      const b = here(-3.7, 4);
++      const y = plan.hill(...b) + 0.45;
++      s.box(b, y, turn, 2.5, 11, 1.15, t.color ?? 0xd9c27a);
++      s.box(b, y + 1.15, turn, 2.44, 10.8, 1, 0x3c4a52);
++      s.box(b, y + 2.15, turn, 2.5, 11, 0.4, 0xeee6d2, 0xeee6d2);
 +    }
 +    if (t.what === 'washing') {
 +      const COL = [0xe9e2d2, 0xc8563e, 0x6f9ab0, 0xe0b04a, 0xe9e2d2, 0x8a6f86];
@@ -1178,6 +1261,7 @@ index 0000000..641411c
 +  }
 +  s.part = 'extra';
 +  plan.extra?.(s, rng);
++  if (ALL) for (const x of [-37, 37]) s.box([x, -132], 0, 0, 17, 12, 31.6, 0xb9ad9c, x < 0 ? 0xd9952f : 0xc8452f);
 +  return s;
 +}
 diff --git a/src/render/world/town/c.ts b/src/render/world/town/c.ts
@@ -1321,16 +1405,310 @@ index 0000000..47affcd
 +    }
 +  },
 +};
+diff --git a/src/render/world/town/d.ts b/src/render/world/town/d.ts
+new file mode 100644
+index 0000000..ee9211d
+--- /dev/null
++++ b/src/render/world/town/d.ts
+@@ -0,0 +1,288 @@
++import { MathUtils } from 'three';
++import { cinema } from './a.ts';
++import type { Shapes } from './build.ts';
++import { KIND } from './build.ts';
++import type { At, House, Patch, Street, Thing, TownPlan, Tree } from './plan.ts';
++import { along, frame, rounded, seenAt, slope } from './plan.ts';
++
++/**
++ * Two ways up. Both leave our cross street and both end at the cinema. The long street was drawn with a ruler. The old road was
++ * there before it: it goes out between the two towers, around the school, winds up over the meadow, and runs along the crest.
++ */
++
++/** The long street points back at the left half of the court, and its far end stands clear of our own poplar. */
++const TURN = -20;
++/** Right of the long street, and up along it. */
++const s = frame([-4.9, 14], TURN);
++/** The same for the short street behind the red tower. */
++const u = frame([0, 14], 22.5);
++
++const CREAM = 0xe6dac2;
++const BLUE = 0xa9bac2;
++const SAND = 0xdcb985;
++const GRAY = 0xcbcdc0;
++const ROSE = 0xd49d86;
++const SAGE = 0xa2b49e;
++const OCHRE = 0xdda763;
++const RUST = 0xb0694a;
++const TILE = 0xa9593f;
++const OLD_TILE = 0x8d4f3c;
++const ROOFS = [0xb0533a, 0xa34a36, 0xb9603f, 0x9c5140];
++const PLASTER = [0xe9dfc8, 0xd9c08f, 0xdfd6c4, 0xc9d0c4, 0xe3c7a6];
++
++/** A shallow valley for the long street, and a fuller hill behind the hoop for the village and the meadow. */
++const rising = slope((turn) => 0.081 + 0.019 * Math.exp(-((turn / 14) ** 2)) - 0.016 * Math.exp(-(((turn + 20) / 8) ** 2)));
++/** Past its crest the hill falls away again, so that the sky begins low over the meadow. */
++const CREST = 436;
++const hill = (x: number, z: number): number => rising(x, z) - 0.0026 * Math.max(0, seenAt(x, z).away - CREST) ** 2;
++
++const block = (floors: number, wall: number, ...line: At[]): House => ({ line, floors, wall });
++const shops = (floors: number, wall: number, ...line: At[]): House => ({ line, floors, wall, shops: true });
++const old = (floors: number, wall: number, roof: number, ...line: At[]): House => ({ line, floors, wall, roof, deep: 11 });
++const low = (wall: number, deep: number, ...line: At[]): House => ({ line, floors: 1, wall, deep, joins: true });
++const thing = (what: Thing['what'], at: At, turn: number, extra: Partial<Thing> = {}): Thing => ({ what, at, turn: -turn, ...extra });
++const street = (line: At[], more: Partial<Street> = {}): Street => ({ kind: 'street', line, bends: true, ...more });
++const lane = (...line: At[]): Street => ({ kind: 'lane', line, bends: line.length > 3 });
++const path = (...line: At[]): Street => ({ kind: 'path', line, bends: line.length > 2 });
++const patch = (what: Patch['what'], ...ring: At[]): Patch => ({ what, ring });
++const oval = (at: At, turn: number, half: number, r: number): At[] => {
++  const f = frame(at, turn);
++  return Array.from({ length: 20 }, (_, i): At => {
++    const a = (i / 20) * Math.PI * 2 + 0.01;
++    return f(Math.cos(a) * r + Math.sign(Math.cos(a)) * (half - r), Math.sin(a) * r);
++  });
++};
++/** Grass and woods end nowhere at a corner. */
++const soft = (...ring: At[]): At[] => {
++  let out = ring;
++  for (let again = 0; again < 3; again++) out = out.flatMap((a, i): At[] => { const b = out[(i + 1) % out.length]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]]; });
++  return out;
++};
++const round = (x: number, z: number, size: number): Tree => ({ at: [x, z], size });
++
++/** The old road, from our cross street to the place before the cinema. Its two bends on the meadow are what the court sees of it. */
++const OLD: At[] = [
++  [21, -60], [21.3, -92], [18, -124], [20, -150], [34, -169], [48, -188], [57, -212], [60, -238], [57, -266], [51, -288],
++  [44, -305], [27, -320], [6, -331], [-1, -345], [8, -358], [26, -366], [34, -378], [27, -392], [7, -402], [-14, -411], [-36, -420], [-56, -421],
++  [-76, -415], [-97, -416], [-124, -407], s(0, 434),
++];
++/** And the way from it through the upper half of the village, back to it. */
++const ABOVE: At[] = [[0, -339], [-21, -351], [-45, -362], [-60, -379], [-61, -398], [-76, -415]];
++/** The little lane through the lower half of the village. */
++const DOWN: At[] = [[-34, -279], [-40, -299], [-34, -319], [-40, -341], [-46, -361]];
++/** Meters between two lamps on the old road. Over the meadow, right behind the hoop, there are none. */
++const LAMPS = 15;
++const DARK = 3;
++
++/**
++ * The village. Nobody measured anything here; every house looks at the road or the lane it stands on. None stands straight behind
++ * another as the court sees them, or their roofs would pile up.
++ */
++const COTTAGES: [from: At, to: At, floors: number][] = [
++  // Along the little lane.
++  [[-57, -299], [-46, -301], 1], [[-27, -300], [-17, -303], 1], [[-64, -321], [-52, -322], 2], [[-17.5, -322], [-6.5, -324], 1], [[-60, -343], [-49, -346], 1], [[-33, -338], [-22, -336], 1],
++  // On the old road, above and below.
++  [[-25.5, -366], [-14.5, -363], 1], [[-47, -383], [-40, -374], 1], [[-80, -357], [-69, -353], 1], [[-87, -390], [-76, -387], 2],
++  [[-15.5, -385], [-4.5, -386], 1], [[-53.5, -400], [-42.5, -402], 1], [[-36, -406], [-25, -408], 1], [[-103, -403], [-92, -405], 1],
++  // Where it comes up on the right.
++  [[46, -327], [55, -319], 1], [[19, -345], [30, -340], 1],
++];
++const cottages = COTTAGES.map(([from, to, floors], i): House => ({ line: [from, to], deep: 8.5, floors, wall: PLASTER[i % PLASTER.length], roof: ROOFS[(i * 3) % ROOFS.length] }));
++
++/** The school, and its running track behind it. */
++const c = frame([10, -208], -3);
++const TRACK: At = [9, -260];
++
++/**
++ * Hedges where the old road winds over the meadow, always on the side away from the court. A road that lies across our view is thinner
++ * than a line; the dark hedge behind it is what makes it show.
++ */
++const HEDGES: At[][] = [[[41, -311], [26, -324.5], [6, -336]], [[-5.5, -347], [3, -361], [14, -367.5], [25, -371]], [[22, -399], [6, -406.5], [-8, -412.5]]];
++function hedges(x: Shapes): void {
++  x.part = 'trees';
++  for (const line of HEDGES) {
++    const points = along(rounded(line), 6, 0).map(({ at }) => at);
++    // Low at both ends, and nowhere cut with a ruler.
++    const tall = points.map((_, i) => (i === 0 || i === points.length - 1 ? 0.5 : 1.3 + 0.25 * ((i * 5) % 3)));
++    points.slice(1).forEach((end, i) => {
++      const [j, k] = end[0] > points[i][0] ? [i, i + 1] : [i + 1, i];
++      const [p, q] = [points[j], points[k]];
++      const [f0, f1] = [hill(...p), hill(...q)];
++      x.quad([p[0], f0 - 0.3, p[1]], [q[0], f1 - 0.3, q[1]], [q[0], f1 + tall[k], q[1]], [p[0], f0 + tall[j], p[1]], 0x72904a);
++    });
++  }
++}
++
++/** The old road's lamps hang lower than others, and there is no post one could see from the court. */
++function lamps(x: Shapes): void {
++  x.part = 'lamps';
++  [OLD, ABOVE].flatMap((line) => along(rounded(line), LAMPS)).forEach(({ at, way }, i) => {
++    const { turn, away } = seenAt(...at);
++    if (Math.abs(turn) < DARK || away < 180) return;
++    const off = i % 2 ? 4.4 : -4.4;
++    const [px, pz] = [at[0] - way[1] * off, at[1] + way[0] * off + 0.3];
++    const y = hill(px, pz) + 4.5;
++    const k = 0.2 + 0.0019 * away;
++    x.quad([px - k, y, pz], [px + k, y, pz], [px + k * 0.7, y + k * 1.3, pz], [px - k * 0.7, y + k * 1.3, pz], 0xb9b4a6, 1, 0, 0, 0, 0, KIND.glow);
++  });
++}
++
++export const twoWays: TownPlan = {
++  name: 'Two ways up',
++  hill,
++  streets: [
++    // Our own cross street goes on: to the left out of the town, to the right as far as the next street.
++    street([[-50, -62], [-112, -62], [-170, -68], [-240, -86], [-330, -98]], { trees: 19, lamps: 34 }),
++    street([[50, -62], [90, -62], [129, -62]], { lamps: 34 }),
++    // The long street in three parts: poplars below, the market halfway, low round trees above.
++    { kind: 'avenue', line: [s(0, 81), s(0, 290)], lamps: 24, trees: 15, poplars: true, cars: 19 },
++    { kind: 'avenue', line: [s(0, 290), s(0, 342)], lamps: 13 },
++    { kind: 'avenue', line: [s(0, 342), s(0, 434)], lamps: 24, trees: 14, cars: 19 },
++    // The lower street: out of the long one at a right angle, then it gives in to the hill.
++    street([s(0, 190), [-38, -175], [8, -184], [56, -184], [104, -190], [150, -209.7]], { lamps: 32, cars: 26, trees: 17 }),
++    street([s(0, 190), s(-45, 192), s(-98, 206), s(-150, 236), [-330, -140]], { lamps: 32, trees: 18 }),
++    // The middle street: straight for as long as the ruler was long.
++    street([s(0, 285), s(36, 285), s(75, 285)], { lamps: 34, trees: 17 }),
++    // No trees where one looks over it at the old road.
++    street([s(75, 285), s(140, 287), [72, -303], u(0, 304)], { lamps: 34, cars: 30 }),
++    street([s(0, 285), s(-50, 285), s(-112, 302), s(-190, 330)], { lamps: 34, trees: 18 }),
++    // The upper street ends where the old road was before it.
++    street([s(0, 385), s(30, 386), s(58, 389), [-59, -378]], { lamps: 34, trees: 17 }),
++    street([s(0, 385), s(-56, 390), s(-122, 418), s(-190, 440)], { lamps: 34, trees: 18 }),
++    // In front of the cinema.
++    street([s(0, 438), s(-66, 434), s(-122, 418)], { wide: 7 }),
++    // The short street behind the red tower, and out of the town over the hill.
++    { kind: 'street', line: [[90, -124.8], [84, -152], u(0, 214), u(0, 260), u(0, 304)], lamps: 22, cars: 15, trees: 15 },
++    street([u(0, 304), [124, -300], [119, -340], [126, -384], [150, -412], [196, -424], [262, -430]], { wide: 7, trees: 20 }),
++
++    // Past what the court can see they only go on, so that no street ends in the grass.
++    street([[-330, -98], [-480, -112]]), street([[-330, -140], [-480, -170]]), street([s(-190, 330), s(-360, 372)]), street([s(-190, 440), s(-360, 474)]), { ...street([[262, -430], [330, -426], [480, -396]]), wide: 7 },
++
++    // The old road lies over everything that came later.
++    { kind: 'path', line: OLD, bends: true, wide: 6.5, over: true },
++    { kind: 'path', line: ABOVE, bends: true, wide: 4.5, over: true },
++    { ...lane(...DOWN), wide: 4 },
++
++    // Behind the towers: to their doors, and to the cars between them.
++    lane([20, -147], [0, -147], [-37, -150], [-38, -175]),
++    lane([-6, -147], [-6, -158]),
++    path([19, -131], [29, -131]),
++    path([-37, -149], [-37, -137]),
++    // Lanes to the doors.
++    lane([-104, -62], s(-68, 118), s(-71, 160), s(-66, 196)),
++    lane(s(-69, 147), s(-40, 147)),
++    lane(s(-98, 206), s(-122, 250), s(-124, 306), s(-108, 360), s(-122, 418)),
++    { ...lane(s(75, 285), [-33, -262], [-32, -235], [-37, -205], [-38, -175]), trees: 14 },
++    lane([-32, -228], s(40, 238), s(37, 214), s(34, 190)),
++    lane(s(-66, 196), s(-70, 232), s(-65, 262), s(-65, 289)),
++    lane(s(-58, 286), s(-60, 332), s(-58, 362), s(-52, 389)),
++    lane(s(-60, 332), s(-76, 340)),
++    lane(s(40, 387), s(44, 412), s(46, 431)),
++    // Into the yard with the gardens, and into the one with the old tree.
++    lane([67, -303], [71, -319], [69, -335]),
++    lane([121, -284], [136, -279], [148, -268]),
++    lane([126, -384], [146, -368], [164, -340]),
++    path([-52, -421], [-54, -434]),
++    path(s(-26, 458), s(26, 458)),
++    path([-86, -62], [-80, -34], [-88, -4], [-74, 30], [-80, 70]),
++    path([112, -62], [113, -44], [106, -30]),
++    path([8, -184], [10, -197]),
++    // Footpaths: from the school up to the old road, and from its last bend over the crest and from yard to yard.
++    path([34, -240], [57, -248]),
++    path([12, -275], [14, -302], [12, -328]),
++    path([30, -388], [44, -400], [52, -420], [46, -450], [30, -500]),
++    path([44, -400], [62, -401], [90, -398], [126, -384]),
++    path([148, -268], [140, -288], [146, -306], [160, -300], [158, -280], [148, -268]),
++  ],
++  houses: [
++    // Where the long street begins: around one yard.
++    shops(5, CREAM, s(-20, 108), s(-20, 166), s(-58, 166)),
++    block(5, SAGE, s(-93, 128), s(-98, 148), s(-88, 174)),
++    // Across from the school: a long house around its yard, its shops on the long street.
++    shops(5, SAND, s(20, 206), s(20, 267), s(54, 267)),
++    { line: [c(-26, 0), c(26, 0)], floors: 1, wall: SAGE, deep: 13 },
++    low(SAGE, 12, c(-20, 6), c(-20, 21)),
++    low(SAGE, 14, c(16, 6), c(16, 19)),
++    block(5, ROSE, [71, -206], [86, -241], [82, -270]),
++    // Left of the long street.
++    shops(5, ROSE, s(-20, 206), s(-20, 267), s(-52, 267)),
++    block(5, CREAM, s(-98, 226), s(-102, 252), s(-92, 272)),
++    // Around the market.
++    shops(5, ROSE, s(42, 300), s(42, 344), s(19, 344), s(19, 372)),
++    shops(5, CREAM, s(-42, 300), s(-42, 346), s(-19, 346), s(-19, 372)),
++    block(9, GRAY, s(-94, 318), s(-90, 362), s(-72, 365)),
++    ...cottages,
++    // The long house on the crest winds with its lane, and leaves the sky open behind the hoop.
++    { line: [[-82, -437], [-62, -442], [-42, -441], [-25, -435]], floors: 5, wall: CREAM },
++    // A house like an open book around its gardens.
++    { line: [[42, -350], [68, -381], [102, -351]], floors: 5, wall: RUST, end: CREAM },
++    // A horseshoe around the oldest tree in town.
++    { line: [[132, -332], [156, -326], [173, -306], [177, -276], [168, -246]], floors: 5, wall: OCHRE, end: RUST },
++    // Up by the cinema, all low.
++    old(3, ROSE, TILE, s(18, 400), s(18, 424)),
++    old(3, SAND, OLD_TILE, s(-18, 400), s(-18, 424)),
++    old(3, CREAM, TILE, s(-60, 411), s(-82, 415)),
++    // Farther out.
++    block(5, BLUE, [120, -222], [143, -231]),
++    block(9, SAGE, [176, -352], [180, -380], [204, -388]),
++    block(9, GRAY, [-106, -452], [-88, -466], [-66, -464]),
++  ],
++  patches: [
++    // The market, and the place before the cinema.
++    patch('paving', s(-36, 293), s(36, 293), s(36, 338), s(-36, 338)),
++    patch('paving', s(-26, 440), s(26, 440), s(26, 452), s(-26, 452)),
++    patch('grass', ...oval(s(-24, 316), TURN + 90, 15, 7)),
++    // The open meadow right behind the hoop, up to the sky.
++    patch('meadow', ...soft([-10, -288], [14, -299], [36, -314], [40, -332], [30, -350], [44, -372], [60, -388], [64, -412], [56, -440], [34, -466], [4, -476], [-22, -462], [-34, -440], [-22, -424], [-4, -412], [0, -386], [-5, -356], [0, -322])),
++    // The running track: sand around grass.
++    patch('sand', ...oval(TRACK, -10, 33, 15)),
++    patch('grass', ...oval(TRACK, -10, 28.5, 10.5)),
++    patch('paving', c(-28, -12), c(30, -12), c(30, -7), c(-28, -7)),
++    // Gardens: between the cottages, and in the arms of the open book.
++    patch('plots', [-66, -304], [-48, -306], [-47, -338], [-68, -338]),
++    patch('plots', [-30, -305], [-13, -308], [-11, -333], [-30, -335]),
++    patch('plots', [-53, -384], [-13, -368], [-12, -403], [-53, -411]),
++    patch('plots', [48, -342], [97, -342], [95, -348], [68, -371], [48, -349]),
++    // Where the town ends on the left, and the corner on the right that only a bird sees.
++    patch('wood', ...soft([-290, -66], [-214, -62], [-160, -44], [-134, -46], [-112, -20], [-118, 10], [-96, 34], [-104, 70], [-180, 90], [-290, 60])),
++    patch('plots', [70, -44], [104, -46], [106, -16], [72, -14]),
++    patch('wood', s(-100, 470), s(-34, 474), s(36, 474), [-112, -474], [-60, -478], s(40, 540), s(-90, 528)),
++  ],
++  things: [
++    thing('stalls', s(21, 316), TURN + 90, { long: 38 }),
++    thing('stop', s(-9.5, 226), TURN),
++    thing('playground', s(46, 250), TURN, { flat: true }),
++    thing('washing', s(32, 222), TURN, { flat: true }),
++    thing('court', s(-46, 236), TURN, { color: 0x6f5f86, flat: true }),
++    thing('playground', s(-82, 250), TURN, { flat: true }),
++    thing('parking', s(-52, 139), TURN + 180, { long: 20, flat: true }),
++    thing('playground', s(-74, 350), TURN, { flat: true }),
++    thing('parking', [-6, -164], 0, { long: 34 }),
++    thing('garages', [85, -323], -18, { long: 20 }),
++    thing('playground', [147, -309], 30, { flat: true }),
++    thing('parking', [150, -258], 70, { long: 18, flat: true }),
++    thing('watertower', [140, -356], 0, { long: 27 }),
++  ],
++  trees: [
++    // Around the market.
++    ...[-32, 33].flatMap((r) => [300, 314, 328].map((a) => ({ at: s(r, a), size: 2.6 }))),
++    // In the yards.
++    round(-41, -240, 3.2), round(-45, -200, 3), { at: [148, -289], size: 6.5, tall: 16 },
++    // Beside the cinema.
++    ...[-40, -31, 30, 38, 47].map((r, i): Tree => ({ at: s(r, 464 + (i % 2) * 7), size: 4 + (i % 3) * 0.5 })),
++    // Old ones in the village.
++    round(-52, -310, 3), round(-29, -311, 2.8), round(-50, -332, 3), round(-68, -350, 3.2), round(-32, -377, 3), round(-46, -391, 2.8), round(-34, -393, 3.2), round(-67, -384, 2.8), round(-66, -428, 3.4), round(-17, -401, 3.2), round(-10, -334, 2.6),
++    // Single ones on the meadow, and a few against the sky.
++    round(25, -372, 3.8), round(31, -378, 3),
++    // Two groves on the crest, and between them the sky comes down to the grass.
++    ...([[24, -423, 3.4], [35, -424, 5.2], [46, -423, 3.6], [-13, -426, 3], [-24, -426, 3.6]] as const).map(([x, z, size]): Tree => ({ at: [x, z], size, tall: size * 1.75 })),
++    ...([[28.5, -427, 13], [41, -428, 10.5], [-18, -428, 12]] as const).map(([x, z, size]): Tree => ({ at: [x, z], size, poplar: true })),
++    round(104, -430, 4.4), round(80, -424, 4),
++    // Where the old road comes up.
++    round(41, -334, 3), round(59, -331, 2.8), round(67, -243, 3.4), round(68, -256, 3), round(50, -276, 3),
++  ],
++  woods: [
++    { ring: [[-30, -153], [12, -153], [16, -175], [-26, -173]], gap: 14, size: 3.2 },
++  ],
++  extra: (x) => { cinema(x, hill); lamps(x); hedges(x); void MathUtils; },
++};
 diff --git a/src/render/world/town/map-polar.ts b/src/render/world/town/map-polar.ts
 new file mode 100644
-index 0000000..bf55f1c
+index 0000000..1907fc6
 --- /dev/null
 +++ b/src/render/world/town/map-polar.ts
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,294 @@
 +import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
 +import { Rng } from '../../../sim/rng.ts';
 +import type { At, Street, TownPlan } from './plan.ts';
-+import { along, doorPaths, EYE, frame, inside, lineOf, pieces, WIDE } from './plan.ts';
++import { along, doorPaths, EYE, frame, inside, lineOf, outline, pieces, WIDE, yardPaths } from './plan.ts';
 +
 +/**
 + * The town's ground from above, drawn once: streets, yards, gardens. It is laid out the way the court sees it, by direction and by
@@ -1345,10 +1723,69 @@ index 0000000..bf55f1c
 +const DEEP = Math.log(VIEW.far / VIEW.near);
 +
 +const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
-+const GREENS = [0x8aa055, 0x7f9a50, 0x95a95c, 0x768f4c, 0x86a058];
++const GREENS = [0x8aa055, 0x849d53, 0x8fa558, 0x80974f, 0x88a157];
++/** The lawn and the bare earth of our own yard. */
++const OWN_LAWN = 0x85954f;
++const DIRT = 0xb89a68;
++const mixed = (a: number, b: number, k: number): number => [16, 8, 0].reduce((sum, at) => sum | (Math.round(((a >> at) & 255) * (1 - k) + ((b >> at) & 255) * k) << at), 0);
 +const PAVING = 0xcbbfa8;
++/** The old road: two tracks of pale gravel, and grass between them. */
++const GRAVEL = 0xe0d2ab;
++const TUFTS = 0xaeab78;
 +const ROAD = { avenue: 0x86807a, street: 0x8b857e, lane: 0x99928a, path: 0xd6c49c };
-+const PATCH = { grass: 0x8fae5a, meadow: 0xb0b066, paving: 0xc2b8a6, sand: 0xdcc48e, plots: 0xa58d62, wood: 0x5c7a3c };
++const PATCH = { grass: 0x8fae5a, meadow: 0xa4aa5b, paving: 0xc2b8a6, sand: 0xdcc48e, plots: 0xa58d62, wood: 0x5c7a3c };
++
++/** Where people cross: the middle of each crossing, the way the street runs there, and how wide it is. */
++function crossings(plan: TownPlan): [at: At, way: At, wide: number][] {
++  const widthOf = (s: Street): number => s.wide ?? WIDE[s.kind];
++  const big = plan.streets.filter((s) => s.kind === 'street' || s.kind === 'avenue');
++  const lines = new Map(plan.streets.map((s) => [s, along(lineOf(s), 1, 0)]));
++  const out: [At, At, number][] = [];
++  for (const a of big) for (const b of plan.streets) {
++    if (a === b || (b.kind !== 'street' && b.kind !== 'avenue' && !b.over)) continue;
++    const mine = lines.get(a)!;
++    const other = lines.get(b)!;
++    const apart = mine.map(({ at }) => Math.min(...other.map(({ at: q }) => Math.hypot(q[0] - at[0], q[1] - at[1]))));
++    apart.forEach((d, i) => {
++      if (d > 1 || d > (apart[i - 1] ?? 9) || d >= (apart[i + 1] ?? 9)) return;
++      // Two ends that meet are one street that goes on.
++      const [first, last] = [other[0].at, other[other.length - 1].at];
++      const ends = (line: typeof mine, k: number): boolean => k < 3 || k > line.length - 4;
++      if (ends(mine, i) && Math.min(Math.hypot(first[0] - mine[i].at[0], first[1] - mine[i].at[1]), Math.hypot(last[0] - mine[i].at[0], last[1] - mine[i].at[1])) < 3) return;
++      for (const side of [-1, 1]) {
++        const k = i + side * Math.round(widthOf(b) / 2 + 5);
++        if (k > 1 && k < mine.length - 2) out.push([mine[k].at, mine[k].way, widthOf(a)]);
++      }
++    });
++  }
++  return out;
++}
++
++/** Trees and bushes under the windows of the long houses, as people have planted them. They are painted and cost nothing. */
++function yardTrees(plan: TownPlan, page: Sheet, rng: Rng): void {
++  const roads = plan.streets.map((s) => ({ half: (s.wide ?? WIDE[s.kind]) / 2 + (s.kind === 'street' || s.kind === 'avenue' ? 4.5 : 2), points: along(lineOf(s), 3, 0) }));
++  const paths = [...doorPaths(plan), ...yardPaths(plan)].map((l) => along(l, 2, 0));
++  const rings = plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; });
++  const things = plan.things.map((t) => ({ at: t.at, far: t.what === 'court' ? 19 : t.what === 'parking' ? (t.long ?? 30) / 2 + 3 : t.what === 'garages' ? (t.long ?? 30) / 2 + 2 : 12 }));
++  const free = ([x, z]: At): boolean => !rings.some((r) => inside(r, [x, z])) && !roads.some(({ half, points }) => points.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < half)) && !paths.some((l) => l.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 2.6)) && !things.some(({ at, far }) => Math.hypot(at[0] - x, at[1] - z) < far) && !plan.patches.some((q) => q.what !== 'grass' && inside(q.ring, [x, z]));
++  const crown = (at: At, size: number): void => {
++    const ring = (dx: number, dz: number, k: number): At[] => Array.from({ length: 7 }, (_, i): At => [at[0] + dx + Math.cos(i * 0.9) * size * k, at[1] + dz + Math.sin(i * 0.9) * size * k]);
++    page.fill(ring(0.9, 0.9, 1.05), css(0x6d8244));
++    page.fill(ring(0, 0, 1), css([0x58793a, 0x648741, 0x4f6f35, 0x6f9148][Math.floor(rng.next() * 4)]));
++  };
++  plan.houses.forEach((h, i) => {
++    if (h.roof !== undefined) return;
++    for (const { ring: [l0, l1, r1, r0] } of pieces(h, () => 0, i)) for (const [a, b, o] of [[l0, l1, r0], [r0, r1, l0]] as const) {
++      const deep = Math.hypot(a[0] - o[0], a[1] - o[1]);
++      const out: At = [(a[0] - o[0]) / deep, (a[1] - o[1]) / deep];
++      for (const t of [0.12, 0.34, 0.66, 0.88]) for (const [off, chance] of [[5.5, 0.62], [11.5, 0.4], [18, 0.26]]) {
++        const spot: At = [a[0] + (b[0] - a[0]) * t + out[0] * (off + rng.range(-1.5, 1.5)) + rng.range(-1.6, 1.6), a[1] + (b[1] - a[1]) * t + out[1] * (off + rng.range(-1.5, 1.5)) + rng.range(-1.6, 1.6)];
++        const size = rng.range(1.3, 2.9);
++        if (rng.chance(chance) && free(spot)) crown(spot, size);
++      }
++    }
++  });
++}
 +
 +/** A sheet of paper on which a place in the town is put down by direction and distance. */
 +class Sheet {
@@ -1429,8 +1866,12 @@ index 0000000..bf55f1c
 +    return EYE[1] - z > -60 && u > -60 && u < W + 60 && v > -40 && v < H + 40;
 +  };
 +  for (let i = -26; i <= 26; i++) for (let j = -26; j <= (ALL ? 14 : 4); j++) for (const t of [[at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)]]) {
-+    const color = GREENS[Math.floor(rng.next() * GREENS.length)];
++    let color = GREENS[Math.floor(rng.next() * GREENS.length)];
++    const worn = rng.range(0, 0.42);
 +    if (!t.every(seen)) continue;
++    // Toward our own yard the grass gets as thin as it is there, so that nobody sees where one ground ends and the other begins.
++    const near = Math.max(0, 1 - (Math.hypot((t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3 - EYE[1]) - 84) / 70);
++    color = mixed(mixed(color, OWN_LAWN, near), DIRT, worn * near);
 +    fill(t, color);
 +    page.g.strokeStyle = css(color);
 +    page.g.lineWidth = 0.7;
@@ -1439,10 +1880,14 @@ index 0000000..bf55f1c
 +  // A wood from above: crown beside crown.
 +  const crowns = (ring: readonly At[]): void => {
 +    const [xs, zs] = [ring.map((q) => q[0]), ring.map((q) => q[1])];
-+    for (let x = Math.min(...xs); x < Math.max(...xs); x += 7) for (let z = Math.min(...zs); z < Math.max(...zs); z += 7) {
-+      const at: At = [x + rng.range(-3, 3), z + rng.range(-3, 3)];
-+      const size = rng.range(2.4, 4.4);
-+      if (inside(ring, at)) fill(Array.from({ length: 6 }, (_, k): At => [at[0] + Math.cos(k * 1.05) * size, at[1] + Math.sin(k * 1.05) * size]), [0x4f6f35, 0x587a3a, 0x648741, 0x4a6832][Math.floor(rng.next() * 4)]);
++    for (let x = Math.min(...xs); x < Math.max(...xs); x += 5.5) for (let z = Math.min(...zs); z < Math.max(...zs); z += 5.5) {
++      const at: At = [x + rng.range(-4.5, 4.5), z + rng.range(-4.5, 4.5)];
++      const size = rng.range(1.5, 4.6);
++      if (!inside(ring, at)) continue;
++      const turn = rng.range(0, 1);
++      const crown = (dx: number, k: number): At[] => Array.from({ length: 9 }, (_, i): At => { const r = size * k * (1 + 0.14 * Math.sin(i * 2.6 + turn * 9)); return [at[0] + dx + Math.cos(i * 0.698 + turn) * r, at[1] + dx + Math.sin(i * 0.698 + turn) * r]; });
++      fill(crown(0.9, 1.08), 0x46632f);
++      fill(crown(0, 1), [0x547538, 0x587a3a, 0x5f813e, 0x50703a][Math.floor(rng.next() * 4)]);
 +    }
 +  };
 +  for (const p of plan.patches) {
@@ -1461,15 +1906,28 @@ index 0000000..bf55f1c
 +    page.g.restore();
 +  }
 +  for (const w of plan.woods) { fill(w.ring, PATCH.wood); crowns(w.ring); }
++  // Around every small house some grass is left between its walls and the beds.
++  for (const h of plan.houses) if (h.roof !== undefined) { const { left, right } = outline(h); const ring = [...left, ...[...right].reverse()]; stroke([...ring, ring[0]], GREENS[2], 5); fill(ring, GREENS[2]); }
++  yardTrees(plan, page, rng);
 +
 +  const widthOf = (s: Street): number => s.wide ?? WIDE[s.kind];
-+  for (const way of doorPaths(plan)) stroke(way, ROAD.path, 1.7);
++  for (const way of [...doorPaths(plan), ...yardPaths(plan)]) stroke(way, ROAD.path, 1.7);
 +  // Sidewalks under all the roads first, so that crossings stay open.
 +  for (const s of plan.streets) if (s.kind === 'street' || s.kind === 'avenue') stroke(lineOf(s), PAVING, widthOf(s) + 6);
 +  for (const s of plan.streets) if (s.kind === 'lane') stroke(lineOf(s), PAVING, widthOf(s) + 1.6);
-+  for (const kind of ['path', 'lane', 'street', 'avenue'] as const) for (const s of plan.streets) if (s.kind === kind) stroke(lineOf(s), ROAD[kind], widthOf(s));
-+  for (const s of plan.streets) if (s.over) { stroke(lineOf(s), PAVING, widthOf(s) + 1.6); stroke(lineOf(s), ROAD[s.kind], widthOf(s)); }
++  const roads = (kind: Street['kind']): void => { for (const s of plan.streets) if (s.kind === kind && !s.over) stroke(lineOf(s), ROAD[kind], widthOf(s)); };
++  roads('path');
++  roads('lane');
++  // The old road was there before the streets, and where they cross it their asphalt goes over it.
++  for (const s of plan.streets) if (s.over) { stroke(lineOf(s), GRAVEL, widthOf(s)); stroke(lineOf(s), TUFTS, 1.1); }
++  roads('street');
++  roads('avenue');
 +  for (const s of plan.streets) if (s.kind === 'avenue') for (const { at: p, way } of along(lineOf(s), 11)) stroke([[p[0] - way[0] * 2.5, p[1] - way[1] * 2.5], [p[0] + way[0] * 2.5, p[1] + way[1] * 2.5]], 0xe6dfd0, 0.7);
++
++  for (const [at, way, wide] of crossings(plan)) for (let k = -wide / 2 + 0.6; k < wide / 2; k += 1.15) {
++    const q = (along: number): At => [at[0] - way[1] * k + way[0] * along, at[1] + way[0] * k + way[1] * along];
++    stroke([q(-1.6), q(1.6)], 0xece4d4, 0.55);
++  }
 +
 +  const light = new Sheet();
 +  light.g.fillStyle = '#000';
@@ -1492,14 +1950,18 @@ index 0000000..bf55f1c
 +      if (t.lit) light.glow(t.at, 26, 0.95);
 +    }
 +    if (t.what === 'playground') {
-+      fill(block(-9, -7, 9, 7), 0xdcc48e);
-+      fill(block(-7, -4, -3, 0), 0xc8563e);
-+      fill(block(1, 1, 6, 4), 0x4f86a0);
++      // No two yards have the same: swings on sand, a little football pitch, a round place with a ring of benches.
++      const kind = plan.things.filter((o) => o.what === 'playground').indexOf(t) % 3;
++      if (kind === 0) { fill(block(-9, -7, 9, 7), 0xd6c092); fill(block(-7, -4, -3, 0), 0xb9614a); fill(block(1, 1, 6, 4), 0x5f88a0); }
++      if (kind === 1) { fill(block(-10, -6, 10, 6), 0x7fa05a); stroke([...block(-9.4, -5.4, 9.4, 5.4), here(-9.4, -5.4)], 0xe9e6d2, 0.45); stroke([here(0, -5.4), here(0, 5.4)], 0xe9e6d2, 0.45); }
++      if (kind === 2) { const round = (r: number): At[] => Array.from({ length: 16 }, (_, k) => here(Math.cos(k * 0.3927) * r, Math.sin(k * 0.3927) * r)); fill(round(8), 0xc2b8a6); fill(round(5.4), 0x8fae5a); fill(round(2.4), 0xd6c092); }
 +      if (t.lit) light.glow(t.at, 20, 0.8);
 +    }
 +    if (t.what === 'parking') {
 +      fill(block(-half, -6, half, 6), 0x99928a);
 +      for (let r = -half; r <= half; r += 2.7) stroke([here(r, 1.4), here(r, 6)], 0xe6dfd0, 0.3);
++      // Cars that nobody ever sees from the court are only painted.
++      if (t.flat) for (let r = -half + 1.35; r < half; r += 2.7) if (rng.chance(0.62)) { fill(block(r - 0.9, 1.7, r + 0.9, 5.7), [0xb9473a, 0xe6e0d2, 0x4d6f86, 0x8a8f8c, 0xd2a13e, 0x5a6b4b][Math.floor(rng.next() * 6)]); fill(block(r - 0.75, 2.9, r + 0.75, 4.6), 0x3c4147); }
 +    }
 +    if (t.what === 'garages') fill(block(-half - 1, -9, half + 1, 4), 0xa69d90);
 +  }
@@ -1689,10 +2151,10 @@ index 0000000..d6d81a0
 +}
 diff --git a/src/render/world/town/plan.ts b/src/render/world/town/plan.ts
 new file mode 100644
-index 0000000..abaef9a
+index 0000000..df939da
 --- /dev/null
 +++ b/src/render/world/town/plan.ts
-@@ -0,0 +1,227 @@
+@@ -0,0 +1,262 @@
 +import type { Rng } from '../../../sim/rng.ts';
 +import type { Shapes } from './build.ts';
 +
@@ -1740,7 +2202,7 @@ index 0000000..abaef9a
 +}
 +
 +export interface Thing {
-+  what: 'court' | 'playground' | 'garages' | 'parking' | 'washing' | 'chimney' | 'watertower' | 'crane';
++  what: 'court' | 'playground' | 'garages' | 'parking' | 'washing' | 'chimney' | 'watertower' | 'crane' | 'stalls' | 'stop';
 +  at: At;
 +  /** Degrees; 0 looks at the court. */
 +  turn?: number;
@@ -1748,6 +2210,8 @@ index 0000000..abaef9a
 +  color?: number;
 +  /** Shines at night. */
 +  lit?: boolean;
++  /** Only painted on the ground, for places the court never looks at. */
++  flat?: boolean;
 +}
 +
 +export interface Tree { at: At; size: number; tall?: number; poplar?: boolean }
@@ -1891,11 +2355,11 @@ index 0000000..abaef9a
 +
 +/** The short ways from the doors to the nearest lane. They are only drawn on the map and cost nothing. */
 +export function doorPaths(plan: TownPlan): At[][] {
-+  const roads = plan.streets.filter((s) => s.kind !== 'path').flatMap((s) => along(lineOf(s), 2.5, 0).map(({ at }) => at));
++  const roads = plan.streets.filter((s) => s.kind !== 'path' || s.over).flatMap((s) => along(lineOf(s), 2.5, 0).map(({ at }) => at));
 +  const rings = plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; });
 +  const out: At[][] = [];
 +  plan.houses.forEach((h, i) => {
-+    if (h.floors < 4) return;
++    if (h.floors < 4 && h.roof === undefined) return;
 +    for (const { ring: [l0, l1, r1, r0] } of pieces(h, () => 0, i)) {
 +      const doors = ([[l0, l1], [r0, r1]] as const).map(([p, q]): At => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
 +      let best: [number, At, At] | null = null;
@@ -1906,6 +2370,39 @@ index 0000000..abaef9a
 +      if (!through) out.push([door, road]);
 +    }
 +  });
++  return out;
++}
++
++/**
++ * Where people walk in the yards: past the doors of every long house, out to the nearest street at both ends, and across to the next
++ * house. Only drawn on the map.
++ */
++export function yardPaths(plan: TownPlan): At[][] {
++  const roads = plan.streets.flatMap((s) => along(lineOf(s), 2.5, 0).map(({ at }) => at));
++  const ringOf = (h: House): At[] => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; };
++  const rings = plan.houses.map(ringOf);
++  const apart = (a: At, b: At): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
++  const free = (a: At, b: At): boolean => {
++    const n = Math.ceil(apart(a, b) / 2);
++    return Array.from({ length: n + 1 }, (_, k): At => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]).every((q) => !rings.some((r) => inside(r, q)));
++  };
++  const nearest = (from: At, spots: readonly At[]): At => spots.reduce((best, q) => (apart(from, q) < apart(from, best) ? q : best));
++  const out: At[][] = [];
++  const ends: At[][] = [];
++  for (const h of plan.houses) {
++    if (h.floors < 4 || h.roof !== undefined || h.joins) continue;
++    const { left, right } = outline({ ...h, deep: (h.deep ?? 12) + 9 });
++    const middle = (line: At[]): At => { const k = Math.floor((line.length - 1) / 2); return [(line[k][0] + line[k + 1][0]) / 2, (line[k][1] + line[k + 1][1]) / 2]; };
++    const [l, r] = [middle(left), middle(right)];
++    const walk = apart(l, nearest(l, roads)) < apart(r, nearest(r, roads)) ? left : right;
++    out.push(walk);
++    for (const end of [walk[0], walk[walk.length - 1]]) { const road = nearest(end, roads); if (apart(end, road) > 3 && apart(end, road) < 42 && free(end, road)) out.push([end, road]); }
++    ends.push([walk[0], walk[walk.length - 1]]);
++  }
++  ends.forEach((mine, i) => ends.slice(i + 1).forEach((other) => {
++    const pairs = mine.flatMap((a) => other.map((b): [At, At] => [a, b])).sort((p, q) => apart(...p) - apart(...q));
++    if (apart(...pairs[0]) > 6 && apart(...pairs[0]) < 58 && free(...pairs[0])) out.push(pairs[0]);
++  }));
 +  return out;
 +}
 +
@@ -1922,22 +2419,23 @@ index 0000000..abaef9a
 +};
 diff --git a/src/render/world/town/plans.ts b/src/render/world/town/plans.ts
 new file mode 100644
-index 0000000..df3e9e0
+index 0000000..bcf69e0
 --- /dev/null
 +++ b/src/render/world/town/plans.ts
-@@ -0,0 +1,6 @@
+@@ -0,0 +1,7 @@
 +import type { TownPlan } from './plan.ts';
 +import { longStreet } from './a.ts';
 +import { oldRoad } from './b.ts';
 +import { openYards } from './c.ts';
++import { twoWays } from './d.ts';
 +
-+export const PLANS: Record<string, TownPlan> = { a: longStreet, b: oldRoad, c: openYards };
++export const PLANS: Record<string, TownPlan> = { a: longStreet, b: oldRoad, c: openYards, d: twoWays };
 diff --git a/src/render/world/town/sides.ts b/src/render/world/town/sides.ts
 new file mode 100644
-index 0000000..62c87b3
+index 0000000..a0731d6
 --- /dev/null
 +++ b/src/render/world/town/sides.ts
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,26 @@
 +import type { At, House, Street, Thing } from './plan.ts';
 +import { frame } from './plan.ts';
 +
@@ -1946,12 +2444,14 @@ index 0000000..62c87b3
 +const b = (floors: number, wall: number, ...line: At[]): House => ({ line, floors, wall });
 +
 +export const SIDE_STREETS: Street[] = [
-+  { kind: 'street', line: [r(-70, 150), r(90, 150)], trees: 15, cars: 16, lamps: 30 },
++  { kind: 'street', line: [r(-70, 150), r(170, 150)], trees: 15, cars: 16, lamps: 30 },
 +  { kind: 'street', line: [r(10, 150), r(10, 330)], trees: 16, cars: 18, lamps: 30 },
 +  { kind: 'street', line: [r(-110, 246), r(110, 246)], trees: 17, lamps: 32 },
++  { kind: 'street', line: [r(10, 330), r(10, 540)] },
++  { kind: 'street', line: [r(110, 246), r(330, 246)] },
 +];
 +export const SIDE_HOUSES: House[] = [
-+  { line: [r(-52, 126), r(-14, 126)], floors: 3, wall: 0xdcb985, roof: 0xa9593f },
++  { line: [r(-62, 126), r(-27, 126)], floors: 3, wall: 0xdcb985, roof: 0xa9593f },
 +  { line: [r(30, 124), r(66, 124)], floors: 2, wall: 0xd49d86, roof: 0x8d4f3c },
 +  b(5, 0xe6dac2, r(24, 166), r(24, 228), r(66, 228)),
 +  b(5, 0xa9bac2, r(-8, 166), r(-8, 228), r(-44, 228)),
@@ -1984,6 +2484,60 @@ index 171c1a2..a3ba147 100644
      carpet.carpet,
      swing.seats,
    ];
+diff --git a/tools/lab/yard/town/ballair.cjs b/tools/lab/yard/town/ballair.cjs
+new file mode 100644
+index 0000000..7e95965
+--- /dev/null
++++ b/tools/lab/yard/town/ballair.cjs
+@@ -0,0 +1,21 @@
++// The ball in the air, in front of whatever stands behind the hoop: how far its color is from what it covers (0 = the same, 100 = black on white).
++// ballair.cjs <url> <hours,hours>    Ball along real arcs above the rim, seen from the middle, both wings and while guarding.
++const { open } = require('./drive.cjs');
++(async () => { const { browser, page, errors } = await open(process.argv[2], { scale: 2 });
++ const res = await page.evaluate((hours) => { window.ride(60); window.reseed(17); document.querySelector('#start').click(); window.ride(290); document.querySelectorAll('#hud, #pad').forEach((e) => (e.style.visibility = 'hidden'));
++  const a = window.elevenFloors, s = a.stage, w = s.world, r = s.renderer, gl = r.getContext(), cam = s.rig.camera; s.rig.update = () => {}; w.update = ((u) => (v, e) => u(v, e, 0.4))(w.update.bind(w));
++  const solo = s.court.ball.group ?? s.court.ball.mesh;
++  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
++  const lab = (p, i) => { const f = [0, 1, 2].map((k) => lin(p[i + k] / 255)); const X = (0.4124 * f[0] + 0.3576 * f[1] + 0.1805 * f[2]) / 0.9505, Y = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], Z = (0.0193 * f[0] + 0.1192 * f[1] + 0.9505 * f[2]) / 1.089; const g = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * g(Y) - 16, 500 * (g(X) - g(Y)), 200 * (g(Y) - g(Z))]; };
++  const size = r.domElement; const grab = () => { r.render(s.three, cam); const d = new Uint8Array(size.width * size.height * 4); gl.readPixels(0, 0, size.width, size.height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
++  const out = {};
++  for (const h of hours) { w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0); a.frame(window.now); a.frame(window.now);
++   const all = [], busy = [];
++   for (const [pos, at] of [[[0.2, 4.3, 16.6], [0, 2.6, 3.7]], [[-9.3, 4.3, 14.5], [-2.83, 2.6, 2.5]], [[9.3, 4.3, 14.5], [2.83, 2.6, 2.5]], [[2.6, 5, 13.4], [1.1, 2.4, 2.4]]]) {
++    cam.position.set(...pos); cam.fov = 39; cam.updateProjectionMatrix(); cam.lookAt(...at); cam.updateMatrixWorld(); const old = solo.position.clone(); solo.visible = false; const off = grab(); solo.visible = true;
++    for (const t of [0.15, 0.3, 0.45, 0.6, 0.75, 0.88]) for (const top of [5.2, 6.4]) { const from = [at[0] * 2, 2.3, 7]; const y = 2.3 + (3.05 - 2.3) * t + 4 * (top - 2.7) * t * (1 - t); solo.position.set(from[0] * (1 - t), y, from[2] * (1 - t)); const on = grab(); let n = 0, sum = 0, sq = 0;
++      for (let i = 0; i < on.length; i += 4) { if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) < 24) continue; const [m, q] = [lab(on, i), lab(off, i)]; all.push(Math.hypot(m[0] - q[0], m[1] - q[1], m[2] - q[2])); n++; sum += q[0]; sq += q[0] * q[0]; } if (n) busy.push(Math.sqrt(Math.max(0, sq / n - (sum / n) ** 2))); }
++    solo.position.copy(old); }
++   all.sort((p, q) => p - q); busy.sort((p, q) => p - q); out[h] = { mid: +all[all.length >> 1].toFixed(1), weakTenth: +all[Math.floor(all.length / 10)].toFixed(1), busy: +busy[busy.length >> 1].toFixed(1), busiest: +busy[Math.floor(busy.length * 0.9)].toFixed(1) }; }
++  return out; }, process.argv[3].split(',').map(Number));
++ console.log(process.argv[2], JSON.stringify(res), errors.slice(0, 2)); await browser.close(); })();
+diff --git a/tools/lab/yard/town/ballsky.cjs b/tools/lab/yard/town/ballsky.cjs
+new file mode 100644
+index 0000000..064795e
+--- /dev/null
++++ b/tools/lab/yard/town/ballsky.cjs
+@@ -0,0 +1,21 @@
++// How light the flying ball is against the plain sky behind it: ballsky.cjs <url> [hours,hours]   (without hours: a version that has only one hour)
++const { open } = require('./drive.cjs');
++(async () => { const { browser, page, errors } = await open(process.argv[2], { scale: 2 }); const hours = process.argv[3] ? process.argv[3].split(',').map(Number) : [null];
++ const res = await page.evaluate((hours) => { window.ride(60); window.reseed(17); document.querySelector('#start').click(); window.ride(290); document.querySelectorAll('#hud, #pad').forEach((e) => (e.style.visibility = 'hidden'));
++  const a = window.elevenFloors, s = a.stage, w = s.world, r = s.renderer, gl = r.getContext(), cam = s.rig.camera; s.rig.update = () => {}; if (w?.update) w.update = ((u) => (v, e) => u(v, e, 0.4))(w.update.bind(w));
++  const solo = s.court.ball.group ?? s.court.ball.mesh; const V = cam.position.constructor;
++  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
++  const lab = (p, i) => { const f = [0, 1, 2].map((k) => lin(p[i + k] / 255)); const X = (0.4124 * f[0] + 0.3576 * f[1] + 0.1805 * f[2]) / 0.9505, Y = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], Z = (0.0193 * f[0] + 0.1192 * f[1] + 0.9505 * f[2]) / 1.089; const g = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116); return [116 * g(Y) - 16, 500 * (g(X) - g(Y)), 200 * (g(Y) - g(Z))]; };
++  const size = r.domElement; const grab = () => { r.render(s.three, cam); const d = new Uint8Array(size.width * size.height * 4); gl.readPixels(0, 0, size.width, size.height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
++  const out = {};
++  for (const h of hours) { if (h !== null) { w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0); } a.frame(window.now); a.frame(window.now);
++   const ball = [], sky = [], apart = [];
++   // The middle of the sky between the towers, where a shot from the front is at its highest.
++   for (const [pos, at] of [[[0.2, 4.3, 16.6], [0, 2.6, 3.7]], [[2.6, 5, 13.4], [1.1, 2.4, 2.4]]]) { cam.position.set(...pos); cam.fov = 39; cam.updateProjectionMatrix(); cam.lookAt(...at); cam.updateMatrixWorld(); const old = solo.position.clone(); solo.visible = false; const off = grab(); solo.visible = true;
++    for (const [nx, ny] of [[-0.05, 0.88], [0.05, 0.8], [0.12, 0.9]]) { const d = new V(nx, ny, 0.5).unproject(cam).sub(cam.position).normalize(); solo.position.copy(cam.position).addScaledVector(d, 11); const on = grab(); const L = [], K = [];
++     for (let i = 0; i < on.length; i += 4) { if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) < 24) continue; const [m, q] = [lab(on, i), lab(off, i)]; L.push(m[0]); K.push(q[0]); apart.push(Math.hypot(m[0] - q[0], m[1] - q[1], m[2] - q[2])); }
++     const mean = (x) => x.reduce((p, q) => p + q, 0) / x.length; if (L.length) { ball.push(mean(L)); sky.push(mean(K)); } }
++    solo.position.copy(old); }
++   const mean = (x) => +(x.reduce((p, q) => p + q, 0) / x.length).toFixed(1); out[h ?? 'its one hour'] = { ball: mean(ball), sky: mean(sky), colorApart: mean(apart) }; }
++  return out; }, hours);
++ console.log(process.argv[2]); for (const [k, v] of Object.entries(res)) console.log(' ', k, JSON.stringify(v)); if (errors.length) console.log(errors.slice(0, 2)); await browser.close(); })();
 diff --git a/tools/lab/yard/town/checkplan.py b/tools/lab/yard/town/checkplan.py
 new file mode 100644
 index 0000000..53ae762
@@ -2055,14 +2609,14 @@ index 0000000..53ae762
 +print('\n'.join(bad) if bad else 'nothing wrong'); print(f"in sight: {n} houses, {bent} bent; {100*built:.1f} % built on (real 14.6); streets {L(('street','avenue')):.1f} km per km2 (real 5.9), lanes {L(('lane',)):.1f} (real 12.6)")
 diff --git a/tools/lab/yard/town/draft.cjs b/tools/lab/yard/town/draft.cjs
 new file mode 100644
-index 0000000..8592ba7
+index 0000000..fb92f1e
 --- /dev/null
 +++ b/tools/lab/yard/town/draft.cjs
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,31 @@
 +// A draft of the town: pictures from the court, its cost, and its plan as data.
 +// draft.cjs <plan letter> <out prefix> <view@hour,view@hour,...> [scale]   (server on 5330)
 +const fs = require('fs');
-+const { open } = require('/home/user/basketball/tools/lab/yard/drive.cjs');
++const { open } = require('./drive.cjs');
 +const [letter, out, list, scale = '1.3'] = process.argv.slice(2);
 +const PORT = process.env.PORT || 5330;
 +const POSES = {
@@ -2076,6 +2630,8 @@ index 0000000..8592ba7
 +  const { browser, page, errors } = await open(`http://localhost:${PORT}/?town=${letter}`, { scale: +scale });
 +  await page.evaluate(() => { window.ride(60); window.reseed(17); document.querySelector('#start').click(); window.ride(290);
 +    window.elevenFloors.stage.rig.update = () => {}; document.querySelectorAll('#hud, #pad').forEach((e) => { e.style.visibility = 'hidden'; }); });
++  // SCORE=6:4 holds a score, as in the middle of a game: the towers and the board show it.
++  if (process.env.SCORE) await page.evaluate((held) => { const a = window.elevenFloors, sample = a.views.sample.bind(a.views); a.views.sample = (t) => { const v = sample(t); v.score[0] = held[0]; v.score[1] = held[1]; return v; }; for (let i = 0; i < 240; i++) a.frame(window.now); }, process.env.SCORE.split(':').map(Number));
 +  for (const item of list.split(',').filter(Boolean)) {
 +    const [view, hour = '18.5'] = item.split('@');
 +    await page.evaluate(([pose, h]) => { const a = window.elevenFloors, w = a.stage.world; w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0);
@@ -2195,30 +2751,32 @@ index 0000000..23c280a
 +module.exports = { open, autopilot, shot };
 diff --git a/tools/lab/yard/town/flight.cjs b/tools/lab/yard/town/flight.cjs
 new file mode 100644
-index 0000000..092175a
+index 0000000..83159b7
 --- /dev/null
 +++ b/tools/lab/yard/town/flight.cjs
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,29 @@
 +// From straight above down to where the game is played, then from evening to night: flight.cjs <letter> <out.mp4> [scale] [every nth frame as a picture only: outdir]
 +const { spawn } = require('child_process'); const fs = require('fs');
-+const { open } = require('/home/user/basketball/tools/lab/yard/drive.cjs');
++const { open } = require('./drive.cjs');
 +const [letter, out, scale = '1.5', trial] = process.argv.slice(2);
 +const FPS = 24, HOLD = 1.3, DOWN = 4.6, STAY = 1.1, DUSK = 2.6, END = 1.5;
 +(async () => {
 +  const { browser, page, errors } = await open(`http://localhost:5331/?town=${letter}&all=1`, { scale: +scale });
 +  await page.evaluate(([HOLD, DOWN, STAY, DUSK]) => {
 +    window.ride(60); window.reseed(17); document.querySelector('#start').click(); window.ride(290); document.querySelectorAll('#hud, #pad').forEach((e) => { e.style.visibility = 'hidden'; });
-+    const a = window.elevenFloors, st = a.stage, w = st.world, c = st.rig.camera; st.rig.update = () => {}; const up = w.update.bind(w); w.update = (v, e) => up(v, e, 0);
-+    const V = c.position.constructor, Q = c.quaternion.constructor; const from = new V(-6, 575, -236), to = new V(0.2, 4.3, 16.6);
++    const a = window.elevenFloors, st = a.stage, w = st.world, c = st.rig.camera; st.rig.update = () => {}; const up = w.update.bind(w); w.update = (v, e) => up(v, e, window.tick ?? 0);
++    const V = c.position.constructor, Q = c.quaternion.constructor; const from = new V(-6, 470, -262), to = new V(0.2, 4.3, 16.6);
 +    c.position.copy(to); c.up.set(0, 1, 0); c.lookAt(0, 2.6, 3.7); const q1 = c.quaternion.clone(); const q0 = new Q().setFromAxisAngle(new V(1, 0, 0), -Math.PI / 2);
 +    const smooth = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); }; const draw = st.draw.bind(st);
 +    window.at = (t) => {
 +      const k = Math.max(0, Math.min(1, (t - HOLD) / DOWN)), e = smooth(k);
 +      const h = t < HOLD + DOWN + STAY ? 13 + 5.5 * smooth(k * 1.05) : 18.5 + 3.9 * Math.min(1, (t - HOLD - DOWN - STAY) / DUSK);
 +      w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; st.draw = () => {}; w.moveOn(0, w.clock.played, 0); a.frame(window.now); a.frame(window.now);
-+      const high = Math.pow(1 - e, 2.1); c.position.set(-6 + 6.2 * e, 4.3 + (575 - 4.3) * high, -236 + (16.6 + 236) * smooth(k * 1.12)); c.quaternion.slerpQuaternions(q0, q1, smooth(Math.max(0, k - 0.06) / 0.94)); c.fov = 39; c.near = 0.1; c.far = 1200; c.updateProjectionMatrix(); c.updateMatrixWorld();
++      const high = Math.pow(1 - e, 2.1); c.position.set(-6 + 6.2 * e, 4.3 + (470 - 4.3) * high, -262 + (16.6 + 262) * smooth(k * 1.12)); c.quaternion.slerpQuaternions(q0, q1, smooth(Math.max(0, k - 0.06) / 0.94)); c.fov = 39; c.near = 0.1; c.far = 1200; c.updateProjectionMatrix(); c.updateMatrixWorld();
 +      w.sky.group.visible = c.position.y < 150; w.town.above.value = smooth(high * 3); const fog = st.three.fog, f = smooth(high * 4); const [n0, f0] = [fog.near, fog.far]; fog.near = n0 + f * 3000; fog.far = f0 + f * 9000; draw(); fog.near = n0; fog.far = f0; };
 +  }, [HOLD, DOWN, STAY, DUSK]);
++  // SCORE=6:4 holds a score, as in the middle of a game.
++  if (process.env.SCORE) await page.evaluate((held) => { const a = window.elevenFloors, sample = a.views.sample.bind(a.views); a.views.sample = (t) => { const v = sample(t); v.score[0] = held[0]; v.score[1] = held[1]; return v; }; window.tick = 0.4; for (let i = 0; i < 40; i++) a.frame(window.now); window.tick = 0; }, process.env.SCORE.split(':').map(Number));
 +  const all = Math.round((HOLD + DOWN + STAY + DUSK + END) * FPS);
 +  if (trial) { fs.mkdirSync(trial, { recursive: true }); for (const t of [0, 2.4, 3.2, 3.9, 4.6, 5.2, 6.4, 8.2, 10]) { await page.evaluate((t) => window.at(t), t); await page.screenshot({ path: `${trial}/${letter}-${t}.png` }); } console.log(letter, errors.slice(0, 2)); await browser.close(); return; }
 +  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-preset', 'medium', '-movflags', '+faststart', out]); ff.stderr.on('data', (d) => process.stderr.write(d)); const t0 = Date.now();
@@ -2226,19 +2784,43 @@ index 0000000..092175a
 +  for (let i = 0; i < all; i++) { const t = i / FPS; const still = (t > 0 && t < HOLD) || (t > HOLD + DOWN && t < HOLD + DOWN + STAY) || t > HOLD + DOWN + STAY + DUSK; if (!still || !last) { await page.evaluate((t) => window.at(t), t); last = await page.screenshot({ type: 'jpeg', quality: 95 }); } if (!ff.stdin.write(last)) await new Promise((ok) => ff.stdin.once('drain', ok)); }
 +  ff.stdin.end(); await new Promise((ok) => ff.on('close', ok)); console.log(out, all, 'pictures', ((Date.now() - t0) / 1000).toFixed(0) + ' s', errors.slice(0, 2)); await browser.close();
 +})();
+diff --git a/tools/lab/yard/town/frontball.cjs b/tools/lab/yard/town/frontball.cjs
+new file mode 100644
+index 0000000..2e0394a
+--- /dev/null
++++ b/tools/lab/yard/town/frontball.cjs
+@@ -0,0 +1,18 @@
++// How near the lit cinema front comes to the flying ball and the ring in a real game: frontball.cjs <url> <dice> [person]
++const { open, autopilot } = require('./drive.cjs');
++const [url, dice = '10', person = 'lesia'] = process.argv.slice(2);
++(async () => { const { browser, page, errors } = await open(url, { scale: 1, person, length: '11' }); await autopilot(page, 'zlata', 'medium');
++  const got = await page.evaluate(async (dice) => { const T = await import('/node_modules/.vite/deps/three.js'); const a = window.elevenFloors; window.ride(150); window.reseed(dice); document.querySelector('#start').click(); const s = a.stage, w = s.world, r = s.renderer;
++    const h = 22; w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0);
++    const W = 390, H = 180, target = new T.WebGLRenderTarget(W, H), A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4), v = new T.Vector3(); const rows = [], any = []; let guard = 0, looks = 0;
++    const grab = (front, px) => { w.town.front.value = front; r.setRenderTarget(target); r.render(s.three, s.rig.camera); r.setRenderTarget(null); r.readRenderTargetPixels(target, 0, 0, W, H, px); };
++    const at = (p) => { v.copy(p).project(s.rig.camera); return [(v.x + 1) / 2 * W, (v.y + 1) / 2 * H]; };
++    r.shadowMap.autoUpdate = false;
++    while (a.state.screen === 'playing' && guard++ < 9000) { window.ride(6); const ball = a.state.game.ball; const air = ball.owner === null && ball.pos.y > 1.9 && !!ball.shot; if (!air && guard % 12) continue; looks++;
++      grab(1, A); grab(0, B); const b = at(new T.Vector3(ball.pos.x, ball.pos.y, ball.pos.z)), ring = at(new T.Vector3(0, 3.05, 0.4)); let n = 0, near = 1e9, nearRing = 1e9;
++      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) < 18) continue; n++; near = Math.min(near, Math.hypot(i + 0.5 - b[0], j + 0.5 - b[1])); nearRing = Math.min(nearRing, Math.hypot(i + 0.5 - ring[0], j + 0.5 - ring[1])); }
++      (air ? rows : any).push([n, n ? +(near * 2).toFixed(0) : null, n ? +(nearRing * 2).toFixed(0) : null, +s.rig.camera.position.x.toFixed(1)]); }
++    w.town.front.value = 1; r.shadowMap.autoUpdate = true; return { rows, any, looks, score: a.state.game.score }; }, +dice);
++  const sum = (q) => { const seen = q.filter((x) => x[0] > 3); const d = seen.map((x) => x[1]).sort((p, t) => p - t), g = seen.map((x) => x[2]).sort((p, t) => p - t), size = seen.map((x) => x[0] * 4).sort((p, t) => p - t); const pc = (x) => Math.round(100 * x / q.length) + '%';
++    return { looks: q.length, frontVisible: pc(seen.length), sizePx: [size[size.length >> 1], size[size.length - 1]], ballNearest: d[0], ballMiddle: d[d.length >> 1], ballUnder40: pc(d.filter((x) => x < 40).length), ballUnder80: pc(d.filter((x) => x < 80).length), ringNearest: g[0], ringMiddle: g[g.length >> 1] }; };
++  console.log(dice, person, got.score.join(':'), 'IN THE AIR', JSON.stringify(sum(got.rows)), 'ALL PLAY', JSON.stringify(sum(got.any)), errors.slice(0, 2)); await browser.close(); })();
 diff --git a/tools/lab/yard/town/skyshot.cjs b/tools/lab/yard/town/skyshot.cjs
 new file mode 100644
-index 0000000..0470cf8
+index 0000000..0dfebfc
 --- /dev/null
 +++ b/tools/lab/yard/town/skyshot.cjs
 @@ -0,0 +1,10 @@
-+// A draft straight from above, the real 3D town, all sides built, no haze: skyshot.cjs <letter> <out.png> [half m] [center x] [center z] [hour] [size]
-+const { open } = require('/home/user/basketball/tools/lab/yard/drive.cjs');
-+const [letter, out, half = '330', cx = '0', cz = '-215', hour = '15', size = '1000'] = process.argv.slice(2);
++// A town straight from above, the real 3D one, all sides built, no haze, taken from the game's own canvas: skyshot.cjs <letter> <out.png> [half m] [center x] [center z] [hour] [size]
++const { open } = require('./drive.cjs');
++const [letter, out, half = '240', cx = '0', cz = '-222', hour = '15', size = '900'] = process.argv.slice(2);
 +(async () => { const { browser, page, errors } = await open(`http://localhost:5331/?town=${letter}&all=1`, { scale: 2 }); await page.setViewportSize({ width: +size, height: +size });
-+ await page.evaluate(([half, cx, cz, hour]) => { const a = window.elevenFloors, st = a.stage, w = st.world; window.ride(30); a.start('bot', 'shooting'); window.ride(60); document.querySelectorAll('.screen, #hud, #touch, #pad').forEach((e) => (e.style.visibility = 'hidden'));
-+  w.clock.now = () => hour; w.clock.start = hour; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0); w.sky.group.visible = false;
++ const url = await page.evaluate(([half, cx, cz, hour]) => { const a = window.elevenFloors, st = a.stage, w = st.world; window.ride(30); a.start('bot', 'shooting'); window.ride(60); document.querySelectorAll('.screen, #hud, #touch, #pad').forEach((e) => (e.style.visibility = 'hidden'));
++  w.clock.now = () => hour; w.clock.start = hour; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0); w.sky.group.visible = false; window.show();
 +  const d = st.draw.bind(st), c = st.rig.camera.clone(), H = 3000, fog = st.three.fog;
 +  c.fov = (2 * Math.atan(half / H) * 180) / Math.PI; c.aspect = 1; c.near = 2000; c.far = 4000; c.position.set(cx, H, cz); c.up.set(0, 0, -1); c.lookAt(cx, 0, cz); c.updateProjectionMatrix(); c.updateMatrixWorld();
-+  st.draw = () => { w.town.above.value = 1; if (fog) { fog.near = 1e5; fog.far = 2e5; } d(c); }; window.show(); }, [+half, +cx, +cz, +hour]);
-+ await page.waitForTimeout(400); await page.screenshot({ path: out }); console.log(letter, errors.length ? errors.slice(0, 2) : 'ok'); await browser.close(); })();
++  let got = ''; st.draw = () => { w.town.above.value = 1; if (fog) { fog.near = 1e5; fog.far = 2e5; } d(c); got = st.renderer.domElement.toDataURL('image/png'); }; window.show(); return got; }, [+half, +cx, +cz, +hour]);
++ require('fs').writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); console.log(letter, out, errors.length ? errors.slice(0, 2) : 'ok'); await browser.close(); })();
