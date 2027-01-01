@@ -101,6 +101,10 @@ export class Opponent {
   /** The other player's: anybody can see how tall and wide they are. */
   private foe: Body = USUAL_BODY;
 
+  /** How often it made up its mind for a finish, and how often the button then went down for it. Counted for the tests: a move that is picked where the rules do not offer it never comes out. */
+  readonly picked = { floater: 0, euro: 0, reverse: 0 };
+  readonly cameOut = { floater: 0, euro: 0, reverse: 0 };
+
   private clock = 0;
   private startsAt = 0;
   private nextThought = 0;
@@ -873,6 +877,7 @@ export class Opponent {
         if (this.finish === 'euro') this.side = side as 1 | -1;
       }
       if (this.finish === null) return false;
+      this.picked[this.finish]++;
       this.finishUntil = this.clock + TACTICS.finishTime;
       this.finishAt = -1;
     }
@@ -893,6 +898,7 @@ export class Opponent {
     if (game.shotAhead(this.id) === 'layup' && game.finishGives(this.id) === this.finish) {
       if (this.finishAt < 0) this.finishAt = this.clock + rng.range(...TACTICS.finishThumb);
       if (this.clock >= this.finishAt) {
+        this.cameOut[this.finish]++;
         this.finish = null;
         this.goUp();
       }
@@ -905,8 +911,8 @@ export class Opponent {
     const across = me.vel.x * -lane.uz + me.vel.z * lane.ux;
     const beside = me.pos.z < 0.8 * d ? (me.pos.x < 0 ? 1 : -1) : rather;
     for (const side of [beside, -beside] as (1 | -1)[]) {
-      if (side * across > EURO.across - 0.3) continue;
-      if (me.pos.z + side * lane.ux * EURO.goes[0] + lane.uz * EURO.goes[1] < EURO.room + 0.1) continue;
+      if (side * across > EURO.across - TACTICS.stepSure.across) continue;
+      if (me.pos.z + side * lane.ux * EURO.goes[0] + lane.uz * EURO.goes[1] < EURO.room + TACTICS.stepSure.room) continue;
       return side;
     }
     return 0;
