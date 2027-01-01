@@ -114,6 +114,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **1 January, the owner: Characters, Gameplay and Look rest ("Yup, let them rest"); a new session for traits,
+  then difficulties, starts once its prompt is reviewed.** Bodies moves main from now on and needs the owner's yes
+  in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
+  targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
+  caveat: reward variation or a kind of behavior alongside winning.
 - **The town is NOT judged good (owner, 1 January): "Rebuild the town around real streets and yards. Lets plan
   first, then build."** Seen from above it stands in rings around the court with hardly a street. Yard plans
   (a map from above, drafts from the court, nothing pushed), builds on the owner's yes, within today's 18,178

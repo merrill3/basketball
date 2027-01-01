@@ -10,28 +10,28 @@ say so to the orchestrator instead of working around it.
 | Session | Branch | Builds |
 | --- | --- | --- |
 | Orchestrator (was: audit) | `claude/audit` | Nothing in the game. Combines the branches, keeps this page and `NEXT.md`, checks, pushes back |
-| Characters | `claude/amazing-planck-ozkul1` | The neighbors: who they are, motion, the crowd |
-| Bodies | `claude/brave-franklin-srm6fq` | How the people look: faces, bodies, skin, clothes |
-| Gameplay | `claude/gameplay` | Rules, movement, defense, opponent, camera, controls |
-| Look and interface | `claude/look-and-interface` | Screens, display during play, court paint, menus |
-| Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, buildings, what stands around; the full court lying across |
+| Bodies | `claude/brave-franklin-srm6fq` | How the people look and move: faces, bodies, skin, clothes, motion, the crowd. Moves `main` |
+| Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, light, buildings, the town, what stands around; the full court lying across |
+| Traits | (named when the owner starts it) | Who the neighbors are and how they play: traits first, then difficulties |
+
+Resting since 1 January, by the owner's word: Characters (`claude/amazing-planck-ozkul1`), Gameplay (`claude/gameplay`),
+Look and interface (`claude/look-and-interface`). Their handovers are `tools/lab/HANDOVER-characters.md`,
+`HANDOVER-gameplay.md` and `HANDOVER-look.md`. Nobody sends them work; the owner may wake one.
 
 Home ground, so everybody knows whom to tell:
 
-- Gameplay: `src/sim/`, `src/input/`, `src/render/camera.ts`, `src/render/guard.ts`, rules and tactics in `src/config.ts`.
-- Look and interface: `src/ui/`, `index.html`, `public/`, `src/render/court/`, the interface parts of `src/app.ts`.
-- Yard: `src/render/world/` (without `neighbors.ts` and `lookouts.ts`), `src/render/daylight/`, `src/render/palette.ts`.
-  It shares `src/render/court/` (floor, fence, wear, dust) with look and interface: each tells the other before a push.
-- Bodies: `src/render/characters/shape/` and `src/render/see-through.ts` (the bodies' paint and outline, the ball seen through a body). The skeleton
-  stays where it is, a body keeps the size its person has in the rules, and hands and limbs are checked with the ball.
-- Characters: `src/people.ts`, the people's values in `src/config.ts`, `src/render/characters/` without `shape/`,
-  `src/render/world/neighbors.ts` and `lookouts.ts`, the win table in the README.
-
-When the characters session rests (the owner says when), its ground is shared out: motion, the skeleton and the
-crowd (`src/render/crowd/`, one mesh with the people at the sides in it) go to bodies; where the people at the sides
-stand (`cast.ts`, `places.ts`) is changed by yard for the full court, telling bodies first; the figures in the tower
-windows (`neighbors.ts`, `lookouts.ts`) go to yard, who the people are to the
-session for traits and difficulties, and bodies moves `main`.
+- Yard: `src/render/world/`, `src/render/daylight/`, `src/render/palette.ts`, and the floor, fence, wear and dust in
+  `src/render/court/`. For the full court it changes where the people at the sides stand (`src/render/crowd/cast.ts`,
+  `places.ts`), telling bodies first.
+- Bodies: `src/render/characters/`, `src/render/crowd/` (one mesh with the people at the sides in it) and
+  `src/render/see-through.ts`. A body keeps the size its person has in the rules, and hands and limbs are checked
+  with the ball.
+- Traits: `src/people.ts`, the people's values in `src/config.ts`, `src/sim/opponent.ts`, `src/levels.ts`, the win
+  table in the README.
+- Without an owner while its session rests: the rest of `src/sim/`, `src/input/`, `src/render/camera.ts`,
+  `src/render/guard.ts` (gameplay); `src/ui/`, `index.html`, `public/`, the chalk and marks in `src/render/court/`,
+  the interface parts of `src/app.ts` (look and interface). Whoever needs a change there reads the handover, tells
+  the orchestrator what and why before the push, and keeps it small.
 
 You may change a file on somebody else's ground when your step needs it. Then:
 tell its owner what and why before you push, keep the change small, and name it in the commit message.
@@ -50,8 +50,8 @@ The owner may ask for it another way.
 5. **When two changes clash,** the two sessions settle it by message, and the orchestrator decides if
    they cannot. A clash about taste goes to the owner as one question.
 6. **Live:** `main` changes only from the combined version, only when the owner says yes, and only
-   when every test passes there. The characters session (after it rests: bodies) moves `main` forward to the
-   commit the orchestrator names, after reading the owner's yes itself, and changes nothing else on the way.
+   when every test passes there. The bodies session moves `main` forward to the
+   commit the orchestrator names, after reading the owner's yes itself in its own chat, and changes nothing else on the way.
 7. `NEXT.md` and this page are changed by the orchestrator alone. Send it what should go in.
    `README.md` and `DECISIONS.md`: add your own lines; do not rewrite others'.
 
@@ -100,8 +100,8 @@ of the game, and nobody notices.
   Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
   Marko, Ostap and the player: a more muscular build, Marko the most. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
   Tymko keep their looks as they are. Height and weight stay what the rules use.
-- Characters are looks, body and motion for now. Habits, specialties and weaknesses come later, for
-  all of them in one step. Difficulties come after that. Sound comes later still.
+- Every neighbor gets unique abilities and weaknesses, all of them in one step, by the traits session.
+  Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
 - Round buttons and the stick stay. Controls must work for a thumb that is not exact.
 - Both players follow the same rules. Opponents press the same buttons, after their reaction time.
