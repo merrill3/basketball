@@ -853,19 +853,28 @@ export class Opponent {
     if (this.finish === null) {
       if (d > EURO.range[1]) this.weighedFinish = false;
       if (this.plan !== 'drive' || this.weighedFinish || d > EURO.range[1] || this.clock < this.openUntil) return false;
+      // It makes up its mind where the button would say so, as the rules see it: picking a move that is not there is a plain layup, only later.
+      const toward = me.vel.x * lane.ux + me.vel.z * lane.uz;
+      const aside = Math.abs(lane.off);
+      const near = Math.hypot(lane.ahead, lane.off) < FINISH_MOVES.sees && seen.action !== 'stumble';
+      const inWay = near && lane.ahead > FINISH_MOVES.ahead && lane.ahead < d + 0.6 && aside < FINISH_MOVES.aside;
       const along = me.pos.z < REVERSE.slant * d && Math.abs(me.pos.x) > 0.9;
-      const inWay = along || lane.ahead > 0.35 && lane.ahead < d + 0.3 && Math.abs(lane.off) < FINISH_MOVES.aside - 0.15;
-      if (!inWay || Math.hypot(lane.ahead, lane.off) > FINISH_MOVES.sees - 0.3 || me.vel.x * lane.ux + me.vel.z * lane.uz < REVERSE.minSpeed) return false;
+      const stands = lane.ahead > 0.2 && lane.ahead < d + REVERSE.past + 0.4 && aside < REVERSE.clear;
+      const behindRing = along && near && !stands && lane.ahead > -REVERSE.behind && d > REVERSE.range[0] && d < REVERSE.range[1] && toward > REVERSE.minSpeed;
+      const inFront = inWay && me.pos.z >= 0.05 && toward > EURO.minSpeed;
+      if (!behindRing && !inFront) return false;
       this.weighedFinish = true;
       const roll = rng.next();
-      if (along) this.finish = roll < tuning.reverseChance ? 'reverse' : null;
-      else this.finish = roll < tuning.euroChance && d > EURO.range[0] + 0.2 ? 'euro' : roll > 1 - tuning.floaterChance ? 'floater' : null;
+      if (behindRing) this.finish = roll < tuning.reverseChance ? 'reverse' : null;
+      else {
+        const side = this.stepSide(me, lane, d, this.driveSide(lane.off, seen, me));
+        if (roll < tuning.euroChance) this.finish = side !== 0 && d > EURO.range[0] ? 'euro' : null;
+        else this.finish = roll > 1 - tuning.floaterChance ? 'floater' : null;
+        if (this.finish === 'euro') this.side = side as 1 | -1;
+      }
       if (this.finish === null) return false;
       this.finishUntil = this.clock + TACTICS.finishTime;
       this.finishAt = -1;
-      this.side = this.driveSide(lane.off, seen, me);
-      // Beside the hoop there is only room toward the middle.
-      if (this.finish === 'euro' && me.pos.z < 0.8 * d) this.side = me.pos.x < 0 ? 1 : -1;
     }
     if (this.clock > this.finishUntil) {
       this.finish = null;
@@ -889,6 +898,18 @@ export class Opponent {
       }
     }
     return true;
+  }
+
+  /** The side a euro step can go to: the one it would rather, or the other. Not the one it is running to already, and not behind the board. 0: neither. */
+  private stepSide(me: PlayerState, lane: { ux: number; uz: number }, d: number, rather: 1 | -1): 1 | -1 | 0 {
+    const across = me.vel.x * -lane.uz + me.vel.z * lane.ux;
+    const beside = me.pos.z < 0.8 * d ? (me.pos.x < 0 ? 1 : -1) : rather;
+    for (const side of [beside, -beside] as (1 | -1)[]) {
+      if (side * across > EURO.across - 0.3) continue;
+      if (me.pos.z + side * lane.ux * EURO.goes[0] + lane.uz * EURO.goes[1] < EURO.room + 0.1) continue;
+      return side;
+    }
+    return 0;
   }
 
   /** Goes up for a shot and picks when to let go. */
