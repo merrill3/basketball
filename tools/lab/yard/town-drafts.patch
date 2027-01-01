@@ -1,7 +1,8 @@
 Three drafts of the town behind the towers (streets and yards), before the owner has picked. Not part of the game.
 Made on commit 1b98991. To look at them: a worktree of that commit, `git apply` this file there, start Vite,
 open the page with ?town=a, ?town=b or ?town=c (with &all=1 for pictures from above; &shadow=small for the smaller shadow picture).
-tools/lab/yard/town/ in it: draft.cjs (pictures and cost), skyshot.cjs (straight from above), flight.cjs (film),
+tools/lab/yard/town/ in it: draft.cjs (pictures and cost), skyshot.cjs (straight from above), flight.cjs (film), frontball.cjs (how near
+the lit cinema front comes to the flying ball),
 checkplan.py (houses on roads, steep streets, roofs too high). This file goes when the town is built.
 
 diff --git a/src/render/daylight/daylight.ts b/src/render/daylight/daylight.ts
@@ -61,10 +62,10 @@ index d209cdb..8ba8715 100644
    depth: 12,
    floorHeight: 2.8,
 diff --git a/src/render/world/town.ts b/src/render/world/town.ts
-index aa4faf0..3d22ada 100644
+index aa4faf0..478ab8b 100644
 --- a/src/render/world/town.ts
 +++ b/src/render/world/town.ts
-@@ -1,281 +1,130 @@
+@@ -1,281 +1,133 @@
 -import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, MathUtils, Mesh, MeshLambertMaterial, Vector2, Vector3 } from 'three';
 -import { Rng } from '../../sim/rng.ts';
 +import { Color, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
@@ -303,8 +304,8 @@ index aa4faf0..3d22ada 100644
 +  } else if (kind == ${KIND.glow}.0) {
 +    lights = lampsOn * 1.25;
 +  } else if (kind == ${KIND.lit}.0) {
-+    shine = 0.5;
-+    lit = lampsOn;
++    shine = 0.5 * front;
++    lit = lampsOn * front;
 +  } else if (kind > 0.5) {
 +    shine = mapped.a * 0.8 * exp(-max(vWall.y, 0.0) / 5.0);
 +    vec2 cell = vec2(vWall.x / 3.2, vWall.y / 2.85);
@@ -362,6 +363,8 @@ index aa4faf0..3d22ada 100644
 +  private readonly lamps = { value: 0 };
    private readonly tint = { value: new Color() };
 +  readonly above = { value: 0 };
++  /** How bright the cinema's front is lit, 0..1. */
++  readonly front = { value: 1 };
    private readonly veil = { value: new Vector2(...VEIL) };
  
    constructor() {
@@ -379,17 +382,18 @@ index aa4faf0..3d22ada 100644
      const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'town', fog: false });
      material.onBeforeCompile = (shader) => {
 -      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, windowTint: this.tint, veil: this.veil });
-+      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: map, above: this.above });
++      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: map, above: this.above, front: this.front });
        shader.vertexShader = shader.vertexShader
          .replace('#include <common>', '#include <common>\nattribute vec4 wall;\nvarying vec4 vWall;')
          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;');
        shader.fragmentShader = shader.fragmentShader
 -        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform vec3 windowTint;\nuniform vec2 veil;')
 -        .replace('#include <color_fragment>', WINDOWS)
-+        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform float lampsOn;\nuniform vec3 windowTint;\nuniform vec2 veil;\nuniform sampler2D townMap;\nuniform float above;')
++        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform float lampsOn;\nuniform vec3 windowTint;\nuniform vec2 veil;\nuniform sampler2D townMap;\nuniform float above;\nuniform float front;')
 +        .replace('#include <color_fragment>', SURFACE)
          .replace('#include <opaque_fragment>', /* glsl */ `
-+          outgoingLight += shine * lampsOn * diffuseColor.rgb * vec3(2.0, 1.36, 0.76);
++          // A picture on a wall is lit in white, or the warm street light would turn every color in it into the ball's.
++          outgoingLight += shine * lampsOn * diffuseColor.rgb * mix(vec3(2.0, 1.36, 0.76), vec3(1.55, 1.4, 1.12), step(0.001, lit));
            #include <opaque_fragment>
 -          float away = smoothstep(${FIRST.toFixed(1)}, ${LAST.toFixed(1)}, length(vPlace.xz));
 +          float away = smoothstep(${NEAR.toFixed(1)}, ${LAST.toFixed(1)}, length(vPlace.xz));
@@ -422,10 +426,10 @@ index aa4faf0..3d22ada 100644
  }
 diff --git a/src/render/world/town/a.ts b/src/render/world/town/a.ts
 new file mode 100644
-index 0000000..3d7802b
+index 0000000..a877cef
 --- /dev/null
 +++ b/src/render/world/town/a.ts
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,242 @@
 +import type { Rng } from '../../../sim/rng.ts';
 +import type { Shapes } from './build.ts';
 +import { KIND } from './build.ts';
@@ -496,6 +500,12 @@ index 0000000..3d7802b
 +const TRACK: At = [5, -259];
 +/** The cinema at the end of the long street. */
 +const TOP = 462;
++/** The picture on the cinema: the wall around it, and its colors. Three rings make the sun, palest outside. */
++const SIDE = 4;
++const WALL = 0x8f8674;
++const GROUND = 0x4d8792;
++const SUN: readonly (readonly [number, number])[] = [[8, 0x86b3ae], [6.4, 0xf3ecc9], [4.4, 0xf1d76a]];
++const HILLS = [0x7a5a73, 0x35605a];
 +
 +export const longStreet: TownPlan = {
 +  name: 'The long street',
@@ -631,20 +641,22 @@ index 0000000..3d7802b
 +  ],
 +  extra: (x: Shapes, rng: Rng): void => {
 +    void rng;
-+    // The cinema: glass below, and above it one wall with a picture in colored stone, the sun over the hills. Lamps keep it lit at night.
++    // The cinema: glass below, and above it one wall with a picture in colored stone, the sun over the hills. Lamps keep it lit at
++    // night. Nothing in it has the color of the ball, and the wall around it shows that it is a picture.
 +    x.part = 'extra';
-+    const WIDE = 40;
++    const WIDE = 44;
 +    const GLASS = 3.6;
-+    const TALL = 12;
-+    const foot = hill(...s(0, TOP)) + 1.4;
-+    const q = (r: number, y: number, out = 0): readonly [number, number, number] => { const [a, b] = frame(s(0, TOP), TURN)(r, -out); return [a, foot + y, b]; };
++    const TALL = 14.4;
++    const at = hill(...s(0, TOP)) + 1.4;
++    const q = (r: number, y: number, out = 0): readonly [number, number, number] => { const [a, b] = frame(s(0, TOP), TURN)(r, -out); return [a, at + y, b]; };
 +    const w = WIDE / 2;
-+    x.box(s(0, TOP - 4), foot - 1.4, TURN, WIDE + 8, 9, 1.4, 0xcabda6, 0xd8cbb2, 0xb3a68f, -4);
-+    x.quad(q(-w + 2, 0), q(w - 2, 0), q(w - 2, GLASS), q(-w + 2, GLASS), 0xb9ad98, 1, 35.2, 0, 2.6, 5, KIND.shops);
++    x.box(s(0, TOP - 4), at - 1.4, TURN, WIDE + 6, 9, 1.4, 0xcabda6, 0xd8cbb2, 0xb3a68f, -4);
++    x.box(s(0, TOP + 11), at, TURN, WIDE, 20, GLASS + TALL, 0x8f8674, 0x9a938a, 0x857c6b, -4);
++    x.quad(q(-w + 2, 0, 0.6), q(w - 2, 0, 0.6), q(w - 2, GLASS, 0.6), q(-w + 2, GLASS, 0.6), 0xb9ad98, 1, 35.2, 0, 2.6, 5, KIND.shops);
 +    const plate = (r0: number, y0: number, r1: number, y1: number, out: number, color: number, kind: number): void => x.quad(q(r0, y0, out), q(r1, y0, out), q(r1, y1, out), q(r0, y1, out), color, 1, 0, 0, 0, 0, kind);
-+    plate(-w, GLASS, w, GLASS + TALL, 1, 0xe9dcc0, KIND.lit);
-+    const [B, T] = [GLASS + 0.7, GLASS + TALL - 0.7];
-+    plate(-w + 0.8, B, w - 0.8, T, 2, 0x5f9aa6, KIND.lit);
++    plate(-w, GLASS, w, GLASS + TALL, 1, WALL, KIND.lit);
++    const [L, B, T] = [w - SIDE, GLASS + 1.7, GLASS + TALL - 2];
++    plate(-L, B, L, T, 2, GROUND, KIND.lit);
 +    // The sun stands left of the middle, half behind the hills.
 +    const disc = (r: number, y: number, size: number, out: number, color: number): void => {
 +      for (let i = 0; i < 12; i++) {
@@ -652,13 +664,12 @@ index 0000000..3d7802b
 +        x.tri(q(r, y, out), p(i), p(i + 1), color, 1, undefined, 0, KIND.lit);
 +      }
 +    };
-+    disc(-5, B + 2.2, 7.6, 3, 0xf0d9a0);
-+    disc(-5, B + 2.2, 5.6, 4, 0xe9a63c);
++    SUN.forEach(([size, color], i) => disc(-4.5, B + 2.4, size, 3 + i, color));
 +    const ridge = (out: number, color: number, tops: readonly (readonly [number, number])[]): void => {
 +      for (let i = 0; i + 1 < tops.length; i++) { const [[r0, y0], [r1, y1]] = [tops[i], tops[i + 1]]; x.quad(q(r0, B, out), q(r1, B, out), q(r1, B + y1, out), q(r0, B + y0, out), color, 1, 0, 0, 0, 0, KIND.lit); }
 +    };
-+    ridge(5, 0xb5654a, [[-w + 0.8, 3.4], [-12, 2.4], [-4, 3.6], [6, 4.8], [13, 3.4], [w - 0.8, 5]]);
-+    ridge(6, 0x3f6a63, [[-w + 0.8, 1.6], [-9, 2.5], [1, 1.4], [10, 2.1], [w - 0.8, 1.2]]);
++    ridge(6, HILLS[0], [[-L, 3.4], [-12, 2.5], [-4, 3.6], [6, 4.9], [12, 3.5], [L, 5]]);
++    ridge(7, HILLS[1], [[-L, 1.6], [-9, 2.6], [1, 1.5], [10, 2.2], [L, 1.3]]);
 +  },
 +};
 diff --git a/src/render/world/town/b.ts b/src/render/world/town/b.ts
@@ -2055,14 +2066,14 @@ index 0000000..53ae762
 +print('\n'.join(bad) if bad else 'nothing wrong'); print(f"in sight: {n} houses, {bent} bent; {100*built:.1f} % built on (real 14.6); streets {L(('street','avenue')):.1f} km per km2 (real 5.9), lanes {L(('lane',)):.1f} (real 12.6)")
 diff --git a/tools/lab/yard/town/draft.cjs b/tools/lab/yard/town/draft.cjs
 new file mode 100644
-index 0000000..8592ba7
+index 0000000..73e661d
 --- /dev/null
 +++ b/tools/lab/yard/town/draft.cjs
 @@ -0,0 +1,29 @@
 +// A draft of the town: pictures from the court, its cost, and its plan as data.
 +// draft.cjs <plan letter> <out prefix> <view@hour,view@hour,...> [scale]   (server on 5330)
 +const fs = require('fs');
-+const { open } = require('/home/user/basketball/tools/lab/yard/drive.cjs');
++const { open } = require('./drive.cjs');
 +const [letter, out, list, scale = '1.3'] = process.argv.slice(2);
 +const PORT = process.env.PORT || 5330;
 +const POSES = {
@@ -2195,13 +2206,13 @@ index 0000000..23c280a
 +module.exports = { open, autopilot, shot };
 diff --git a/tools/lab/yard/town/flight.cjs b/tools/lab/yard/town/flight.cjs
 new file mode 100644
-index 0000000..092175a
+index 0000000..f13ff85
 --- /dev/null
 +++ b/tools/lab/yard/town/flight.cjs
 @@ -0,0 +1,27 @@
 +// From straight above down to where the game is played, then from evening to night: flight.cjs <letter> <out.mp4> [scale] [every nth frame as a picture only: outdir]
 +const { spawn } = require('child_process'); const fs = require('fs');
-+const { open } = require('/home/user/basketball/tools/lab/yard/drive.cjs');
++const { open } = require('./drive.cjs');
 +const [letter, out, scale = '1.5', trial] = process.argv.slice(2);
 +const FPS = 24, HOLD = 1.3, DOWN = 4.6, STAY = 1.1, DUSK = 2.6, END = 1.5;
 +(async () => {
@@ -2226,14 +2237,38 @@ index 0000000..092175a
 +  for (let i = 0; i < all; i++) { const t = i / FPS; const still = (t > 0 && t < HOLD) || (t > HOLD + DOWN && t < HOLD + DOWN + STAY) || t > HOLD + DOWN + STAY + DUSK; if (!still || !last) { await page.evaluate((t) => window.at(t), t); last = await page.screenshot({ type: 'jpeg', quality: 95 }); } if (!ff.stdin.write(last)) await new Promise((ok) => ff.stdin.once('drain', ok)); }
 +  ff.stdin.end(); await new Promise((ok) => ff.on('close', ok)); console.log(out, all, 'pictures', ((Date.now() - t0) / 1000).toFixed(0) + ' s', errors.slice(0, 2)); await browser.close();
 +})();
+diff --git a/tools/lab/yard/town/frontball.cjs b/tools/lab/yard/town/frontball.cjs
+new file mode 100644
+index 0000000..2e0394a
+--- /dev/null
++++ b/tools/lab/yard/town/frontball.cjs
+@@ -0,0 +1,18 @@
++// How near the lit cinema front comes to the flying ball and the ring in a real game: frontball.cjs <url> <dice> [person]
++const { open, autopilot } = require('./drive.cjs');
++const [url, dice = '10', person = 'lesia'] = process.argv.slice(2);
++(async () => { const { browser, page, errors } = await open(url, { scale: 1, person, length: '11' }); await autopilot(page, 'zlata', 'medium');
++  const got = await page.evaluate(async (dice) => { const T = await import('/node_modules/.vite/deps/three.js'); const a = window.elevenFloors; window.ride(150); window.reseed(dice); document.querySelector('#start').click(); const s = a.stage, w = s.world, r = s.renderer;
++    const h = 22; w.clock.now = () => h; w.clock.start = h; w.clock.hours = 0; w.moveOn(0, w.clock.played, 0);
++    const W = 390, H = 180, target = new T.WebGLRenderTarget(W, H), A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4), v = new T.Vector3(); const rows = [], any = []; let guard = 0, looks = 0;
++    const grab = (front, px) => { w.town.front.value = front; r.setRenderTarget(target); r.render(s.three, s.rig.camera); r.setRenderTarget(null); r.readRenderTargetPixels(target, 0, 0, W, H, px); };
++    const at = (p) => { v.copy(p).project(s.rig.camera); return [(v.x + 1) / 2 * W, (v.y + 1) / 2 * H]; };
++    r.shadowMap.autoUpdate = false;
++    while (a.state.screen === 'playing' && guard++ < 9000) { window.ride(6); const ball = a.state.game.ball; const air = ball.owner === null && ball.pos.y > 1.9 && !!ball.shot; if (!air && guard % 12) continue; looks++;
++      grab(1, A); grab(0, B); const b = at(new T.Vector3(ball.pos.x, ball.pos.y, ball.pos.z)), ring = at(new T.Vector3(0, 3.05, 0.4)); let n = 0, near = 1e9, nearRing = 1e9;
++      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) < 18) continue; n++; near = Math.min(near, Math.hypot(i + 0.5 - b[0], j + 0.5 - b[1])); nearRing = Math.min(nearRing, Math.hypot(i + 0.5 - ring[0], j + 0.5 - ring[1])); }
++      (air ? rows : any).push([n, n ? +(near * 2).toFixed(0) : null, n ? +(nearRing * 2).toFixed(0) : null, +s.rig.camera.position.x.toFixed(1)]); }
++    w.town.front.value = 1; r.shadowMap.autoUpdate = true; return { rows, any, looks, score: a.state.game.score }; }, +dice);
++  const sum = (q) => { const seen = q.filter((x) => x[0] > 3); const d = seen.map((x) => x[1]).sort((p, t) => p - t), g = seen.map((x) => x[2]).sort((p, t) => p - t), size = seen.map((x) => x[0] * 4).sort((p, t) => p - t); const pc = (x) => Math.round(100 * x / q.length) + '%';
++    return { looks: q.length, frontVisible: pc(seen.length), sizePx: [size[size.length >> 1], size[size.length - 1]], ballNearest: d[0], ballMiddle: d[d.length >> 1], ballUnder40: pc(d.filter((x) => x < 40).length), ballUnder80: pc(d.filter((x) => x < 80).length), ringNearest: g[0], ringMiddle: g[g.length >> 1] }; };
++  console.log(dice, person, got.score.join(':'), 'IN THE AIR', JSON.stringify(sum(got.rows)), 'ALL PLAY', JSON.stringify(sum(got.any)), errors.slice(0, 2)); await browser.close(); })();
 diff --git a/tools/lab/yard/town/skyshot.cjs b/tools/lab/yard/town/skyshot.cjs
 new file mode 100644
-index 0000000..0470cf8
+index 0000000..ab787dd
 --- /dev/null
 +++ b/tools/lab/yard/town/skyshot.cjs
 @@ -0,0 +1,10 @@
 +// A draft straight from above, the real 3D town, all sides built, no haze: skyshot.cjs <letter> <out.png> [half m] [center x] [center z] [hour] [size]
-+const { open } = require('/home/user/basketball/tools/lab/yard/drive.cjs');
++const { open } = require('./drive.cjs');
 +const [letter, out, half = '330', cx = '0', cz = '-215', hour = '15', size = '1000'] = process.argv.slice(2);
 +(async () => { const { browser, page, errors } = await open(`http://localhost:5331/?town=${letter}&all=1`, { scale: 2 }); await page.setViewportSize({ width: +size, height: +size });
 + await page.evaluate(([half, cx, cz, hour]) => { const a = window.elevenFloors, st = a.stage, w = st.world; window.ride(30); a.start('bot', 'shooting'); window.ride(60); document.querySelectorAll('.screen, #hud, #touch, #pad').forEach((e) => (e.style.visibility = 'hidden'));
