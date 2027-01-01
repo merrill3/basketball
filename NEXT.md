@@ -114,6 +114,10 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   gone through the rim, and the shot doesn't count." Gameplay mends it: a ball on its way down through the ring
   counts, and nobody can take it before it has. Wanted with it: a test that fails first, since when it has been
   so, and measurements if rates move. Then a small release of its own.
+- **The town is NOT judged good (owner, 1 January): "Rebuild the town around real streets and yards. Lets plan
+  first, then build."** Seen from above it stands in rings around the court with hardly a street. Yard plans
+  (a map from above, drafts from the court, nothing pushed), builds on the owner's yes, within today's 18,178
+  triangles. The town now in claude/audit (b40ee08) gets replaced and should not go live as it is.
 - **Yard piece 3, the town, combined (b40ee08), NOT live, not judged:** low houses with red roofs between and
   beside the towers, a hazy town on a hill with two chimneys behind. Beyond the sentence, for the owner: the
   towers stand 20 m farther back and look smaller; a school, a bus depot and a sports hall. Cost: about 190,000 to

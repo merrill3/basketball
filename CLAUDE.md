@@ -126,7 +126,7 @@ of the game, and nobody notices.
 - The yard: a game starts at the real time of day on the phone, and the light moves on about five hours with the
   score (for now; this may change); a game begun late in the evening runs on until sunrise. Early morning is misty. Practice uses the phone's time too, and its light stays at that hour. The court can be chosen in Settings:
   painted with what was left over (older layers show where it is worn), a new green rubber court, and the other
-  courts shown, with no difference in play. Behind the two towers stands a town, and the ground between the court,
+  courts shown, with no difference in play. Behind the two towers stands a town built around real streets and yards (plan first, then build), and the ground between the court,
   the side buildings and the town is filled, not blank.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than
