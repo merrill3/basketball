@@ -4,6 +4,7 @@ import { Blinds, REACH } from './blinds.ts';
 import type { Mood } from './moods.ts';
 import { LAMP_ON, lampOn, moodAt, sunAt } from './moods.ts';
 import { pool } from './pool.ts';
+import { shadowPicture } from './shadow-picture.ts';
 import { LAMP_AT, MIDDLE, sun } from './sunlit.ts';
 
 /** From this many meters away the near light plays the sun. */
@@ -17,6 +18,8 @@ const SKY_STEP = 0.03;
 
 /** No wider than the court needs: a wider cone makes the shadows coarse, and dots appear on skin. */
 const LAMP_ANGLE = 0.72;
+/** Pixels along each side of the shadow picture. */
+const SHADOW = 2048;
 const SHADE = new Color(0xd6c6b4);
 const bright = (c: Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
@@ -47,7 +50,8 @@ export class Daylight {
   constructor(scene: Scene) {
     const { near, around, front } = this;
     near.castShadow = true;
-    near.shadow.mapSize.set(2048, 2048);
+    near.shadow.mapSize.set(SHADOW, SHADOW);
+    near.shadow.map = shadowPicture(SHADOW);
     near.shadow.radius = 1.5;
     near.target.position.copy(MIDDLE);
     front.position.set(6, 5, 14);
