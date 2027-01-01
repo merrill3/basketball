@@ -576,8 +576,11 @@ are in [`src/config.ts`](src/config.ts).
 - Marko gives a dunk away: they back out to the middle behind the arc, stand there for a moment and then come straight down the lane. It is
   the run-up a dunk needs under the same rules (`runUp`), not a sign for the player. Whoever waits in front of the hoop instead of following
   them out turns nearly all of those dunks into layups. On Hard it happens about half as often as on Easy, but it stays.
+  Marko may notice you waiting there and stop for a jump shot instead, seldom on Easy and nearly always on Hard.
 - Ihor comes out after baskets you MADE from outside, and no longer after shots you only took (`drawnOut`; replaces the line on `learning`
   above for them): about three on Easy, two on Medium, one or two on Hard. One from inside sends them back by as much. So you can see
-  why they move. It makes it worse to do only one thing: who only shoots from outside wins less than before (Medium, to 11: 56 > 47 %).
+  why they move. Out there Ihor stands too
+  close and backs up facing the ball, as a goalkeeper does, so it is easy to get past. Without this, shooting from outside all game was the
+  best way to beat them, on Hard most of all. Now changing is: out after a basket from outside, in after one from inside.
 - Lesia was meant to charge at you and step back when you back away. Built four ways and taken out again: a simulated thumb never backs
   away, and every charge made a driver of somebody who is known for shots from outside.

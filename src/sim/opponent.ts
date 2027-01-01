@@ -209,6 +209,8 @@ export class Opponent {
   private runUp: 'out' | 'stands' | 'goes' | null = null;
   private runUntil = 0;
   private ranUp = false;
+  /** Would notice somebody waiting at the hoop, and stop for a jump shot. */
+  private stopsShort = false;
   /** How far your baskets from outside have drawn it away from the hoop, 0 to 1. */
   private drawn = 0;
   /** Dice of its own, so that nobody without such a habit plays differently. */
@@ -656,7 +658,13 @@ export class Opponent {
       return false;
     }
     if (this.runUp === 'goes') {
+      const { waits, from: far, to } = TACTICS.stopsShort;
+      const d = hoopDistance(me.pos);
       if (this.clock > this.runUntil || this.plan !== 'drive') this.runUp = null;
+      else if (this.stopsShort && d < far && d > to && Math.hypot(seen.x, seen.z) < waits) {
+        this.runUp = null;
+        this.plan = 'shoot';
+      }
       return false;
     }
     // An opening is worth more than a run-up, and the clock does not wait for one.
@@ -680,6 +688,7 @@ export class Opponent {
     this.plan = 'drive';
     this.side = this.driveSide(this.lane(me, this.guess(seen)).off, seen, me);
     this.runUp = 'goes';
+    this.stopsShort = this.tellRng.chance(this.tuning.finishRead);
     this.runUntil = this.nextThought = this.clock + goes;
     return false;
   }
@@ -1229,18 +1238,19 @@ export class Opponent {
     else if (d > TACTICS.farFrom) room = TACTICS.roomFar;
     else if (d > TACTICS.shooterFrom) room = TACTICS.roomShooter;
     else room = TACTICS.roomInside;
-    room += tuning.sag;
+    room += tuning.sag - this.drawn * TACTICS.crowdsOut;
     if (d > TACTICS.shooterFrom) room -= tuning.learning * this.outsideHabit * TACTICS.crowdShooter;
     // Somebody who guards the hoop like a goal lets you come, until you have shown that you need not.
     const within = tuning.staysWithin + this.drawn * TACTICS.comesOut;
     const mark = Math.min(Math.max(room, d - within), d - 0.3);
 
     const beaten = myD > d - 0.25 && gap > 0.5;
+    const backsUp = this.drawn > 0 && myD > tuning.staysWithin + TACTICS.backsUp;
     if (beaten) {
       // Run back to a spot between the dribbler and the hoop.
       const toward = seen.vx * ux + seen.vz * uz;
       const lead = clamp(0.7 + toward * 0.22, 0.6, 2);
-      this.goTo(me, foe.x + ux * lead, foe.z + uz * lead, seen.vx * 0.6, seen.vz * 0.6, me.stamina > 4);
+      this.goTo(me, foe.x + ux * lead, foe.z + uz * lead, seen.vx * 0.6, seen.vz * 0.6, me.stamina > 4 && !backsUp);
     } else if (this.goesForBall(me, seen, gap)) {
       // Up to the ball on the side where it is, past the body that is in the way, and still a little between them and the hoop.
       const ball = this.ballAhead(seen);

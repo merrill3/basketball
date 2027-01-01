@@ -78,29 +78,34 @@ Baseline after piece 1, stand-in's wins Easy/Medium/Hard, 200 games:
 | Ihor | 89/37/16 | 94/48/25 | 50 / 60 % |
 | Ostap | 95/47/17 | 98/61/27 | 32 / 36 % |
 
-After piece 3, guard, a game to 11, 200 games, Easy/Medium/Hard:
+After piece 3, guard, a game to 11, 200 games, wins Easy/Medium/Hard:
 
-| | wins: does not know it | wins: knows it | always drives | how often a game |
-| --- | --- | --- | --- | --- |
-| Marko | 73/50/45 | 92/78/57 | | run-ups 5.2/4.1/2.7, dunks out of them 4.0/3.3/2.2, and 0.3/0.1/0.1 if you know |
-| Ihor (see below) | 92/49/19 | 95/49/28 | 89/40/10 | all the way out 0.6/1.3/0.7 if you know; blocks 1.8/3.0/4.0, 0.5/1.8/1.6 if you know |
+| | does not know it | knows it | only drives | only shoots from outside | before piece 3 |
+| --- | --- | --- | --- | --- | --- |
+| Marko | 70/54/50 | 96/76/56 | | | 90/69/49 |
+| Ihor | 94/55/26 | 95/76/41 | 89/40/10 | 94/49/22 | 94/48/25 |
+| Ihor, habit off | -/50/25 | -/72/42 | -/40/10 | -/71/59 | |
 
-Scripted: Marko 83/49/35, Ihor 85/37/16. Outside share, guard: Marko 21/23/30, Ihor 65/61/70 %. `npx tsx tools/lab/tells.ts 200 marko medium`;
-`OFF=1` takes the habits away, `GAME=4:00` plays another kind of game.
+In 4:00 (2 and 3) on Medium: Marko 37, knows it 82. Ihor 52, knows it 69, only drives 32, only shoots 17. Scripted: Marko 81/50/32,
+Ihor 87/39/15. `npx tsx tools/lab/tells.ts 200 marko medium`; `OFF=1` takes the habits away, `GAME=4:00` plays another kind of game, `TRY`
+replaces values of `TACTICS`. `tools/lab/payoff.ts`: what each way of playing is worth against Ihor at home and drawn out.
 
-- Marko's habit is worth knowing, and it is the habit: with it off the same reader wins 69, and so does one who does not know it. In a game of
-  4:00 (2 and 3) 43 > 89 %. It also makes Marko harder for whoever does not know it: 90 > 73 on Easy, 69 > 50 on Medium.
-- **Ihor's is a change in how they guard, not yet a tell worth reading.** Medium, wins for mixed play / reader / only drives / only outside:
-  to 11 before 48/53/40/56, now 49/49/40/47; 4:00 now 36/26/32/16 (before, in a game to 30: 39/30/33/39). So it takes away the one trick
-  of only shooting, but nobody gains by reading it over mixing, and it makes their weakness (free shots outside) smaller. To settle:
-  come out less far (`TACTICS.comesOut`), or later (`drawnOut`), or slower once out.
-- Outside share on Medium, guard, to 11 / 4:00: Marko 23 / 13 %, Ihor 61 / 46 %.
+- Marko: run-ups 5.0/4.1/2.7 a game, dunks out of them 3.7/3.4/2.2, and 0.2/0.1/0.1 against somebody who waits at the hoop. Then they may stop
+  for a jump shot (`TACTICS.stopsShort`), which took the reader in 4:00 from 89 to 82.
+- **Open: Marko on Easy is harder than before for who does not know it (90 > 70).** Three things tried and without effect (73 to 75): standing
+  longer before the run, starting nearer, coming straight on without going around. Not tried: fewer run-ups on Easy, or missing more of them.
+- Ihor: what the habit does is take away "only shoot from outside" (Hard 59 > 22) and make changing the best way. Three tries: too close once
+  out (`crowdsOut`), then also slow to get home (`backsUp`); the third was the reader's cue. Ihor's place as an attack begins is a poor cue, the last
+  basket is a good one. On Easy everything wins.
+- Outside share on Medium, guard, to 11 / 4:00: Marko 23 / 13 %, Ihor 59 / 46 %.
 
 ## For step 2: a league
 
 `playMatch` in `tools/match.ts` takes two `Opponent`s today, nothing to build: `new Opponent(0, ...)` on the player's seat, with both handles and
 bodies given. Two copies of the same neighbor, 200 games each on Medium: the player's seat wins 51 (Marko), 53 (Ihor), 55 % (Zlata), so no
-seat is clearly better. All 28 pairs at 200 games are about 8 minutes of one core, 2 to 3 on four. What is missing is a small script with a table. The
+seat is clearly better. `npx tsx tools/lab/league.ts 200 medium 0 4` plays a quarter of the 28 pairs. Medium, 200 games a pair,
+mean wins: Vasyl 64, Lesia 60, Tymko 58, Zlata 58, Ostap 45, Marko 39, Ihor 39, Halyna 36. A ladder, with one circle: Halyna beats Ihor beats
+Ostap beats Halyna (60, 62, 62). Never tune toward it. The
 shape of step 2 is in `NEXT.md` (top first, then take away; league, thumb and reader, the owner's phone).
 
 ## Finds
