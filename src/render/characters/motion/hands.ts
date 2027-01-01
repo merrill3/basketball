@@ -168,6 +168,9 @@ export class Hands {
   guard = 0;
   /** A show in which the hands rest on the knees. */
   onKnees = false;
+  /** They show that they were fooled, and with this hand they catch themselves on the ground: see fooled.ts. */
+  fooled = false;
+  floor: Side | null = null;
   private readonly seen = [new Spring(), new Spring(), new Spring()] as const;
 
   reset(): void {
@@ -401,10 +404,13 @@ export class Hands {
       if (turned.distanceTo(shoulder) < 0.74) return 'ring';
     }
     if (me.action === 'steal') return side === m.near ? 'poke' : 'free';
+    if (side === this.floor) return 'floor';
+    if (me.action === 'stumble' && this.fooled) return 'free';
     if (me.action === 'stumble') {
       const side01 = s * m.velocity.x > 0.15 * Math.abs(m.velocity.z);
       return me.actionLength > 0.42 && side01 && me.actionLength - me.actionTime > 0.24 && me.actionTime > 0.05 ? 'floor' : 'free';
     }
+    if (this.fooled && me.action === 'free') return 'free';
     const contest = foe.shotKind !== null && (view.ball.owner === foe.id || view.ball.shot?.shooter === foe.id);
     if (me.action === 'jump' || (me.action === 'gather' && contest)) {
       // Up as long as the arm counts: see armOut in src/sim/hands.ts.

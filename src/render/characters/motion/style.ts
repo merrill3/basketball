@@ -1,4 +1,6 @@
 import type { Look } from '../shape/outfits.ts';
+import type { Fall } from './fooled.ts';
+import { FALLS } from './fooled.ts';
 import { SHOWS } from './shows.ts';
 import type { Show } from './shows.ts';
 
@@ -37,6 +39,8 @@ export interface Style {
   keeps?: true;
   /** A doll on loose strings: see doll.ts. */
   strings?: true;
+  /** What it looks like when a crossover or a fake fooled them. Without it only their legs get slower. */
+  fooled?: Fall;
   /** After an own basket, after a big one, and after good defense that ended the play. They take turns. */
   pleased: readonly Show[];
   thrilled: readonly Show[];
@@ -73,7 +77,7 @@ export const STYLES: Record<Look, Style> = {
   /** Vasyl, old and in no hurry: a little bent, flat feet, short steps, and the left hand stays up until the ball is through. */
   vasyl: {
     hold: 0.85, kick: 0.02, low: -0.02, slouch: 0.13, wide: 0.03, bulk: 0.045,
-    bob: 0.55, roll: 1.35, twist: 0.75, swing: 0.6, quick: 0.8, loose: 0.6, sink: 0.4, sells: 0.6, sway: 0.8, every: 2, look: 9, rest: 6,
+    bob: 0.55, roll: 1.35, twist: 0.75, swing: 0.6, quick: 0.8, loose: 0.6, sink: 0.4, sells: 0.6, sway: 0.8, every: 2, look: 9, rest: 6, fooled: FALLS.shoulders,
     pleased: [SHOWS.held], thrilled: [SHOWS.held, SHOWS.easy, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.winded,
     won: [SHOWS.winded, SHOWS.held, SHOWS.easy, SHOWS.wave],
   },
@@ -94,7 +98,7 @@ export const STYLES: Record<Look, Style> = {
   /** Zlata, never still: on the balls of the feet, a bounce in every step, the head always after the ball. */
   zlata: {
     hold: 0.22, kick: 0.09, low: 0.05, slouch: 0.08, wide: 0.035, legs: 0.03, bulk: 0.02,
-    bob: 1.35, roll: 0.8, twist: 1.15, swing: 1.15, quick: 1.28, loose: 0.8, sink: 0.85, sells: 1.4, sway: 1.1, every: 1, look: 22, rest: 1.3,
+    bob: 1.35, roll: 0.8, twist: 1.15, swing: 1.15, quick: 1.28, loose: 0.8, sink: 0.85, sells: 1.4, sway: 1.1, every: 1, look: 22, rest: 1.3, fooled: FALLS.slide,
     pleased: [SHOWS.pump], thrilled: [SHOWS.sky, SHOWS.roar, SHOWS.slap], stuffed: [SHOWS.wag], beaten: SHOWS.clap,
     won: [SHOWS.cheer, SHOWS.dance, SHOWS.louder, SHOWS.pump],
   },
@@ -115,7 +119,7 @@ export const STYLES: Record<Look, Style> = {
   /** Ostap, a wall: upright and wide, the shoulders roll from side to side, the arms never hang straight down. */
   ostap: {
     hold: 0.28, kick: 0, low: -0.015, slouch: -0.07, wide: 0.045, bulk: 0.06,
-    bob: 0.85, roll: 2.1, twist: 1.25, swing: 0.8, quick: 0.92, loose: 0.7, sink: 0.6, sells: 1.15, sway: 1.2, every: 2, look: 10, rest: 5.2,
+    bob: 0.85, roll: 2.1, twist: 1.25, swing: 0.8, quick: 0.92, loose: 0.7, sink: 0.6, sells: 1.15, sway: 1.2, every: 2, look: 10, rest: 5.2, fooled: FALLS.lunge,
     pleased: [SHOWS.crossed], thrilled: [SHOWS.small, SHOWS.brush], stuffed: [SHOWS.slowWag], beaten: SHOWS.sigh,
     won: [SHOWS.folded, SHOWS.wide, SHOWS.brush],
   },

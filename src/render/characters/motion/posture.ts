@@ -314,6 +314,8 @@ export class Posture {
   spring = 0;
   private from = 0;
   private pushing = false;
+  /** They show in their own way that they were fooled: see fooled.ts. */
+  fooled = false;
   /** Way the body falls in a stumble, in the world. */
   private fallX = 0;
   private fallZ = 0;
@@ -367,7 +369,7 @@ export class Posture {
     } else if (me.sits > 0) {
       this.sitDown(m, hand);
       rate = RATE.quick;
-    } else if (me.action === 'stumble') {
+    } else if (me.action === 'stumble' && !this.fooled) {
       this.topple(m);
       rate = RATE.quick;
     } else if (me.action === 'fake') {
