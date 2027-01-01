@@ -135,6 +135,16 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Marko and Ihor tuned (traits de5b300), combined, NOT live:** 838 pass in the orchestrator's full run (the
+  session's own full run had one fail, its own new Ihor test, rewritten). Ihor stands 1 m too close out there
+  and backs up facing the ball; Marko stops for a jump shot when somebody waits at the hoop. Ihor, guarding
+  thumb, to 11, E/M/H: mixed 94/55/26, changing (outside made: drive; inside made: shoot) 95/76/41, only drives
+  89/40/10, only shoots 94/49/22; the reader was changed AFTER it failed, so weigh that; reading where Ihor
+  stands still gains nothing. Marko: does not know 70/54/50, knows 96/76/56; 4:00 Medium 37 and 82. OPEN: Marko
+  on Easy 90 to 70 for who does not know it (three tries, stopped; left for the owner's play); the gap in 4:00.
+  League (tools/lab/league.ts), Medium, 200 games a pair, mean wins: Vasyl 64, Lesia 60, Tymko 58, Zlata 58,
+  Ostap 45, Marko 39, Ihor 39, Halyna 36; one circle: Halyna beats Ihor 60, Ihor beats Ostap 62, Ostap beats
+  Halyna 62. Lesia still waits for the owner.
 - **"What else would be useful" (owner, 1 January): five angles proposed, three checkers tried to knock each idea
   down; 40 ideas, 13 dropped. Nothing is decided or planned.** Kept by all three checkers:
   - The phone hands a played game back: a small file with every press, the version and the pictures per second,
