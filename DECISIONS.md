@@ -546,6 +546,9 @@ are in [`src/config.ts`](src/config.ts).
 - The player got a friendly face, Marko a grin with a small beard on the chin, Ihor a full red beard: three men who are handsome in three ways.
   The owner picked each from three. Marko's flat top and Ihor's knot stayed, they are how one knows them from far away.
 - Marko's face is painted lighter in the middle than the rest of the skin. At dusk it was one dark tone, and nobody could read it.
+- Halyna, Vasyl, Tymko and Ostap kept their faces but got the finer eyes of the others, each their own: a little blue on Halyna's
+  lids, one of Vasyl's half shut from taking aim, one brow of Tymko's already up, and a scar through one of Ostap's. The top of
+  the skull under thick hair is left out to pay for it.
 - The sun shines from behind you, not from behind the houses as before: there it showed only the dark side of everything. A game
   starts at the time on the phone, and the light moves on five hours with the score of whoever leads (or with the clock). A game begun
   from nine in the evening until one runs on until sunrise at six instead: the owner chose it, because five hours of night all look the same. From seven on a game

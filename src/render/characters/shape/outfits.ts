@@ -1,5 +1,6 @@
 import type { Rival } from '../../../config.ts';
 import { PALETTE } from '../../palette.ts';
+import type { Eyes } from './eye.ts';
 import type { Face } from './face.ts';
 import type { Figure } from './figure.ts';
 import type { Coiffure } from './coiffure.ts';
@@ -44,6 +45,12 @@ export interface Outfit {
   /** Width of the jaw and size of the eyes. */
   jaw: number;
   eyes: number;
+  /** Their own eyes, on the face that has no `portrait`. One eye may differ from the other. */
+  gaze?: Partial<Eyes> & Pick<Eyes, 'iris'> & { left?: Partial<Eyes>; right?: Partial<Eyes> };
+  /** How much higher the right brow sits, in meters: somebody who means to impress. */
+  cocked?: number;
+  /** An old scar through the left brow. */
+  split?: boolean;
   /** Thickness of the brows and fullness of the lips. */
   brows: number;
   lips: number;
@@ -186,6 +193,9 @@ export const OUTFITS: Record<Look, Outfit> = {
     muscle: 0.55,
     jaw: 0.88,
     eyes: 1.25,
+    // Wide open, curious, and one brow already up.
+    gaze: { iris: 0x6f8a52, open: 0.0078, ball: 0.0064, tilt: 0.001, lash: 0.0014 },
+    cocked: 0.0032,
     brows: 0.9,
     lips: 0.95,
     nose: 0.95,
@@ -216,6 +226,8 @@ export const OUTFITS: Record<Look, Outfit> = {
     muscle: 0.8,
     jaw: 1.06,
     eyes: 0.88,
+    // Pale, under lids that have come down over the years. The right one is half shut: it has taken aim at a lot of hoops.
+    gaze: { iris: 0x7d9bab, open: 0.0066, ball: 0.006, tilt: -0.002, hood: 0.42, lash: 0.0016, right: { open: 0.0055, hood: 0.5 } },
     brows: 1.6,
     lips: 0.8,
     nose: 1.3,
@@ -339,6 +351,8 @@ export const OUTFITS: Record<Look, Outfit> = {
     bust: true,
     jaw: 1.08,
     eyes: 1.04,
+    // Warm, a little sleepy, with the blue on the lids that has been right since the first day on the trolley.
+    gaze: { iris: 0x7a5a34, open: 0.0066, ball: 0.006, tilt: -0.0012, hood: 0.2, lash: 0.0019, shadow: 0x6f95ad },
     brows: 0.7,
     lips: 1,
     nose: 0.92,
@@ -412,6 +426,9 @@ export const OUTFITS: Record<Look, Outfit> = {
     muscle: 1.05,
     jaw: 1.14,
     eyes: 0.9,
+    // Dark and calm, far back under the brow.
+    gaze: { iris: 0x4a3020, open: 0.0062, ball: 0.0058, hood: 0.3, lash: 0.002 },
+    split: true,
     brows: 1.4,
     lips: 1,
     nose: 1.15,

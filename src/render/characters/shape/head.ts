@@ -1,11 +1,14 @@
 import { Vector3 } from 'three';
 import { BONE, SIDES, signOf } from '../bones.ts';
 import { faceBones, flushed, stubble } from './anatomy.ts';
+import { eye, strips } from './eye.ts';
 import { lay } from './fine.ts';
 import type { Outfit } from './outfits.ts';
 import type { Corner, Outline, Ring, Sculpt, Skin } from './sculpt.ts';
 import { round } from './sculpt.ts';
 
+/** Height of the eyes. */
+const EYE = 1.8035;
 const SKULL: Skin = [[BONE.head, 1]];
 
 /** Directions of the twelve points around the head, in degrees from the nose. */
@@ -34,6 +37,8 @@ const HEAD: readonly [y: number, width: number, front: number, back: number][] =
 /** The same for a mannequin: no hollows for eyes. */
 const EGG: typeof HEAD = HEAD.map(([y, width, front, back]) => [y, y > 1.75 && y < 1.85 ? 0.079 : width, y > 1.79 && y < 1.85 ? 0.103 : front, back] as const);
 export const CROWN = HEAD[HEAD.length - 1][0];
+/** Hair so thick that the top of the skull never shows: it is left out. */
+const COVERED: ReadonlySet<Outfit['hairstyle']> = new Set(['mop', 'bob']);
 /** Jaws differ in width from the cheekbones down. */
 const CHEEKS = 1.778;
 const jawAt = (y: number, jaw: number): number => 1 + (jaw - 1) * Math.min(1, Math.max(0, (CHEEKS - y) / 0.05));
@@ -59,7 +64,7 @@ export function head(sculpt: Sculpt, outfit: Outfit): void {
   const scalp = shaved && !sculpt.fine ? darker(skin, 0.8) : skin;
   const surface = sculpt.loft(
     FACE,
-    (outfit.dummy === undefined ? HEAD : EGG).map(([y, width, front, back]): Ring => ({
+    (outfit.dummy !== undefined ? EGG : sculpt.fine && COVERED.has(outfit.hairstyle) ? HEAD.slice(0, -2) : HEAD).map(([y, width, front, back]): Ring => ({
       y,
       width: width * jawAt(y, outfit.jaw),
       front,
@@ -146,34 +151,16 @@ function fineFace(sculpt: Sculpt, outfit: Outfit, surface: readonly Corner[][]):
       }
     };
     const open = outfit.eyes * 0.0058;
-    const eye = 1.8035;
-    strip([
-      [0.0175, eye - 0.001, eye],
-      [0.025, eye - open * 0.8, eye + open * 0.8],
-      [0.033, eye - open, eye + open],
-      [0.041, eye - open * 0.7, eye + open * 0.8],
-      [0.0485, eye + 0.0005, eye + 0.0015],
-    ], 0.0012, 0xc9b8a4);
-    strip([
-      [0.0275, eye - open * 0.75, eye + open * 0.95],
-      [0.0325, eye - open * 1, eye + open],
-      [0.0375, eye - open * 0.75, eye + open * 0.95],
-    ], 0.002, 0x2a1c16);
-    // The upper lid with its lashes is the darkest line of a face.
-    strip([
-      [0.0165, eye - 0.0005, eye + 0.001],
-      [0.025, eye + open * 0.7, eye + open * 0.7 + 0.0028],
-      [0.033, eye + open * 0.9, eye + open * 0.9 + 0.0032],
-      [0.041, eye + open * 0.65, eye + open * 0.65 + 0.0032],
-      [0.0505, eye - 0.0005, eye + 0.0025],
-    ], 0.0026, 0x231a18);
+    const own = outfit.gaze;
+    const fine = strips(sculpt, surface, s);
+    if (own) eye(fine, { y: EYE, x: 0.033, half: 0.0165, open, tilt: 0, lash: 0.0022, ...own, ...(s > 0 ? own.right : own.left) }, skin, s);
     if (outfit.tired) {
       const bag = 0.0035 * outfit.tired;
       strip([
-        [0.02, eye - open - 0.0035, eye - open - 0.0025],
-        [0.028, eye - open - 0.0035 - bag, eye - open - 0.0035],
-        [0.038, eye - open - 0.0035 - bag, eye - open - 0.0035],
-        [0.0475, eye - open - 0.002, eye - open - 0.001],
+        [0.02, EYE - open - 0.0035, EYE - open - 0.0025],
+        [0.028, EYE - open - 0.0035 - bag, EYE - open - 0.0035],
+        [0.038, EYE - open - 0.0035 - bag, EYE - open - 0.0035],
+        [0.0475, EYE - open - 0.002, EYE - open - 0.001],
       ], 0.0014, darker(skin, 0.86));
     }
     const soft = outfit.soft ?? 0;
@@ -191,14 +178,16 @@ function fineFace(sculpt: Sculpt, outfit: Outfit, surface: readonly Corner[][]):
     }
     const brow = 0.0035 * outfit.brows;
     // Soft ones sit higher and hang a little at the outer end.
-    const arch = 0.004 * soft;
-    strip([
+    const arch = 0.004 * soft + (s > 0 ? outfit.cocked ?? 0 : 0);
+    fine([
       [0.0125, 1.826 + arch - brow, 1.826 + arch + brow],
       [0.022, 1.8285 + arch * 1.2 - brow * 1.1, 1.8285 + arch * 1.2 + brow * 1.1],
       [0.036, 1.831 + arch - brow, 1.831 + arch + brow],
       [0.048, 1.829 + arch * 0.4 - brow * 0.6, 1.829 + arch * 0.4 + brow * 0.6],
       [0.057, 1.8235 - arch * 0.3 - brow * 0.3, 1.8235 - arch * 0.3 + brow * 0.3],
-    ], 0.0025, outfit.hair);
+    ], 0.0032, outfit.hair);
+    // Bare skin where a brow was split once and no hair grew back.
+    if (outfit.split && s < 0) fine([[0.0405, 1.831 - brow * 1.3, 1.831 + brow * 0.2], [0.0425, 1.8305 - brow * 1.2, 1.8305 + brow * 1.3], [0.0445, 1.8295 - brow * 0.1, 1.8295 + brow * 1.4]], 0.0042, mix(skin, 0xf0c8b4, 0.35));
     const full = outfit.lips;
     const mouth = 1.7385;
     const up = 0.0035 * (outfit.smile ?? 0);
