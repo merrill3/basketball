@@ -269,6 +269,7 @@ export class Mover {
     this.hands.guard = posture.guard * (1 - posture.open);
     this.hands.onKnees = mood.onKnees;
     this.hands.fooled = this.fooled?.flails ?? false;
+    this.hands.fooledBy = this.fooled?.share ?? 0;
     this.hands.floor = this.fooled?.floor ?? null;
     this.hands.update(body, m, pose, stride);
     this.cloth.update(body, m);

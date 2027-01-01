@@ -160,6 +160,8 @@ const MILL = { out: 0.12, up: 0.02, far: 0.5, ahead: 0.16, ends: 0.12 };
 const UNTURNS = 20;
 /** A foot on its way back into its steps is lifted this high, in meters. */
 const BACK_UP = 0.07;
+/** Closer to the other player than `from`, in meters, nobody leans into them any more. At `to` they lean `back` from them instead, in radians. */
+const CLOSE = { from: 1, to: 0.65, back: 0.2 };
 /** Elbows of an arm that flies off: away from the body, down, back. */
 const ELBOW = [0.7, -0.5, 0.5] as const;
 
@@ -204,6 +206,11 @@ export class Fooled {
   /** The arms have nothing else to do yet. */
   get flails(): boolean {
     return this.on && this.time < this.stays + LETS_GO;
+  }
+
+  /** 0..1: how much the chest and the arms are in it. */
+  get share(): number {
+    return this.takes;
   }
 
   /** The hand that goes to the ground now. */
@@ -325,6 +332,16 @@ export class Fooled {
     }
   }
 
+  /** What of the lean goes into the other player is left out, and the rest stays. */
+  private keepOff(m: Moment, pose: Pose, takes: number): void {
+    const { x, z } = m.foeAt;
+    const away = Math.hypot(x, z) || 1;
+    const into = (pose[P.chestRoll] * x - pose[P.chestPitch] * z) / away;
+    const less = Math.max(0, into + CLOSE.back) * smooth((CLOSE.from - away) / (CLOSE.from - CLOSE.to)) * takes;
+    pose[P.chestRoll] -= (less * x) / away;
+    pose[P.chestPitch] += (less * z) / away;
+  }
+
   /** Lays it over a pose. */
   sway(m: Moment, pose: Pose): void {
     this.eyes = this.head = this.far = this.takes = 0;
@@ -347,6 +364,7 @@ export class Fooled {
     pose[P.chestRoll] = lerp(pose[P.chestRoll], fall.chest.roll * chest, takes);
     pose[P.chestYaw] = lerp(pose[P.chestYaw], pose[P.hipYaw] - fall.chest.turn * chest, takes);
     pose[P.chestPitch] = lerp(pose[P.chestPitch], Math.max(pose[P.chestPitch], fall.chest.bow * clamp01(Math.abs(chest))), takes);
+    this.keepOff(m, pose, takes);
     this.head = fall.head.tip * chest * takes;
     this.eyes = fall.head.eyes * far;
     // From one side straight to the other the arms stay out, and each of them takes over from the other one on the way.

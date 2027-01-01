@@ -216,32 +216,60 @@ describe('a crossover', () => {
   });
 });
 
+/** A real game: how low a knee gets, and how close a hand gets to the chest of the other player while they show that they were fooled. */
+function play(who: PersonId, seed: number, until: number): { fooled: number; knee: number; hand: number } {
+  const game = new Game({ seed, firstBall: (seed % 2) as 0 | 1, bodies: [BODIES.you, BODIES[who]] });
+  const you = new ScriptedPlayer(0, seed * 7 + 1);
+  const them = new Opponent(1, who, seed * 13 + 5);
+  const views = new ViewBuffer(game);
+  const [mine, theirs] = (['you', who] as const).map((name) => {
+    const hair = hairJoints(OUTFITS[name]);
+    const rig = new Rig(hair);
+    return { rig, mover: new Mover(rig, hair, STYLES[name]) };
+  });
+  const out = { fooled: 0, knee: Infinity, hand: Infinity };
+  let since = Infinity;
+  while (game.time < until) {
+    const events: GameEvent[] = [];
+    for (let k = 0; k < 2; k++) {
+      const input = you.update(game);
+      if (game.beatOf(0) === 1) input.crossover = true;
+      game.step([input, them.update(game)]);
+      views.capture(game);
+      events.push(...game.events);
+    }
+    const view = views.sample(1);
+    const [me, foe] = view.players;
+    mine.mover.update(me, foe, view, events, 1 / FPS);
+    theirs.mover.update(foe, me, view, events, 1 / FPS);
+    since += 1 / FPS;
+    if (events.some((e) => (e.type === 'crossover' && e.player === 0 && e.caught > 0.3) || (e.type === 'stumble' && e.player === 1 && e.cause === 'crossover'))) {
+      out.fooled++;
+      since = 0;
+    }
+    const at = ({ rig, mover }: typeof mine, bone: number, down: number, p: typeof me): Vector3 =>
+      new Vector3(0, -down, 0).applyMatrix4(rig.skeleton.bones[bone].matrixWorld).applyAxisAngle(UP, mover.moment.yaw).multiplyScalar(mover.moment.units.scale).add(new Vector3(p.x, p.y, p.z));
+    const chest = at(mine, BONE.chest, 0, me);
+    for (const side of [0, 1] as const) {
+      out.knee = Math.min(out.knee, at(theirs, limbBone(side, 'shin'), 0, foe).y);
+      if (since < 1.1 && foe.action === 'free') out.hand = Math.min(out.hand, at(theirs, limbBone(side, 'hand'), LENGTH.palm, foe).distanceTo(chest));
+    }
+  }
+  return out;
+}
+
 describe('in a game', () => {
   it('Zlata slides without a knee in the court, however they ran into it', () => {
-    const game = new Game({ seed: 2, firstBall: 0, bodies: [BODIES.you, BODIES.zlata] });
-    const you = new ScriptedPlayer(0, 15);
-    const them = new Opponent(1, 'zlata', 31);
-    const views = new ViewBuffer(game);
-    const hair = hairJoints(OUTFITS.zlata);
-    const rig = new Rig(hair);
-    const mover = new Mover(rig, hair, STYLES.zlata);
-    let fooled = 0;
-    let lowest = Infinity;
-    while (game.time < 30) {
-      const events: GameEvent[] = [];
-      for (let k = 0; k < 2; k++) {
-        const mine = you.update(game);
-        if (game.beatOf(0) === 1) mine.crossover = true;
-        game.step([mine, them.update(game)]);
-        views.capture(game);
-        events.push(...game.events);
-      }
-      const view = views.sample(1);
-      mover.update(view.players[1], view.players[0], view, events, 1 / FPS);
-      if (events.some((e) => (e.type === 'crossover' && e.player === 0 && e.caught > 0.3) || (e.type === 'stumble' && e.player === 1))) fooled++;
-      for (const side of [0, 1] as const) lowest = Math.min(lowest, rig.skeleton.bones[limbBone(side, 'shin')].matrixWorld.elements[13]);
-    }
+    const { fooled, knee } = play('zlata', 2, 30);
     expect(fooled).toBeGreaterThan(0);
-    expect(lowest).toBeGreaterThan(0.05);
+    expect(knee).toBeGreaterThan(0.05);
+  });
+
+  it('their arms go around the other player and not through them', () => {
+    for (const [who, seed, until] of [['ihor', 8, 28], ['ihor', 16, 5], ['lesia', 19, 48]] as const) {
+      const { fooled, hand } = play(who, seed, until);
+      expect(fooled, who).toBeGreaterThan(0);
+      expect(hand, `${who} ${seed}`).toBeGreaterThan(0.2);
+    }
   });
 });
