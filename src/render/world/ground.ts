@@ -178,7 +178,7 @@ export function buildGround(): BufferGeometry {
     // The lane behind the left block.
     patch([[-55.2, -58], [-50.8, -58], [-50.8, 42], [-55.2, 42]], 0.03, 0x99928a, rng, 0.02),
     // Forecourt of the kiosk, and on to the garages. Behind the camera it gets as narrow as the old road, which it lies on.
-    patch([[17.6, 26], [24.4, 26], [28, 17], [28, -36], [14.4, -36], [13.4, -18], [13.4, 17]], 0.03, ROAD, rng),
+    patch([[17.7, 30.6], [19.3, 31.3], [21, 30.5], [22.7, 31.4], [24.3, 30.8], [24.9, 24], [28, 16], [28, -36], [14.4, -36], [13.4, -18], [13.4, 17]], 0.03, ROAD, rng),
     patch([[14.4, -36], [28, -36], [28, -47], [8.2, -47], [9.4, -41]], 0.03, ROAD, rng),
     patch([[24.2, -47], [28, -47], [28, -58], [24.2, -58]], 0.03, ROAD, rng),
     // The doors of the left block open onto the drive.
@@ -205,7 +205,7 @@ export function buildGround(): BufferGeometry {
     ...curb(rng, [22.1, -29], [22.9, -35]),
     ...curb(rng, [22.4, -23.2], [28, -23.2]),
     // The path behind the gardens: from the town's street to our drive, with the same sand on it all the way.
-    ...footpath(rng, 0xdccb9c, 0.9, [86, -11.5], [77, -7.5], [69, -5.3], [60, -5], [51.5, -3.6], [45.5, 0.5], [41, 8], [37, 18], [32.5, 25.5]),
+    ...footpath(rng, 0xdccb9c, 0.9, [86, -11.5], [77, -7.5], [69, -5.3], [60, -5], [51.5, -3.6], [45.5, 0.5], [41, 8], [37.4, 15], [35.4, 20.6]),
   ];
   return merge(parts);
 }

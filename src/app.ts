@@ -116,8 +116,10 @@ export class App {
   private restFor = 0;
   /** Seconds from one picture to the next, on average over the last seconds of play. */
   private pace = 1 / 60;
-  /** Seconds until the camera has nearly arrived and the first play may begin. */
-  private startIn = 0;
+  /** The first play waits until the camera has nearly arrived. */
+  private opens = false;
+  /** The camera is still high above the town. */
+  private aloft = false;
   /** A game waits: behind the pause, or behind a page that was opened from there. */
   private waits = false;
   /** Seconds until the camera is back after a pause. Until then nobody moves. */
@@ -239,14 +241,16 @@ export class App {
     let touched = false;
     window.addEventListener('pointerdown', (e) => {
       touched = e.pointerType === 'touch';
+      if (this.screen === 'playing') this.stage.hurry();
       if (touched && this.screen === 'playing') this.ui.showControls('touch');
     }, true);
     // In a menu only after the tap: the help changes its height, and the buttons would move away under the finger.
     window.addEventListener('click', () => {
       if (touched) this.ui.showControls('touch');
     }, true);
-    window.addEventListener('keydown', () => {
+    window.addEventListener('keydown', (e) => {
       touched = false;
+      if (this.screen === 'playing' && !e.repeat) this.stage.hurry();
       this.ui.showControls('keys');
     }, true);
     // Otherwise holding a button selects text, and a quick second tap zooms in.
@@ -302,15 +306,29 @@ export class App {
     this.stage.setOpponent(person);
   }
 
-  /** Returns how many seconds the camera needs to get there. */
-  private setScreen(screen: Screen): number {
+  /** Returns how many seconds the camera needs to get there. To a new game it can come down from the sky, on the long way or on the short one. */
+  private setScreen(screen: Screen, sky: 'long' | 'short' | null = null): number {
     this.screen = screen;
-    this.keyboard.setEnabled(screen === 'playing');
-    this.touch.setEnabled(screen === 'playing');
     this.ui.show(screen);
     if (screen === 'title') this.backButton.release();
     else if (screen === 'playing' || isMenu(screen)) this.backButton.hold();
-    return this.stage.setShot(SHOTS[screen]);
+    if (sky) this.stage.comeDown(sky === 'short');
+    else this.stage.setShot(SHOTS[screen]);
+    this.aloft = this.isAloft();
+    this.hearControls();
+    return this.stage.arrivesIn;
+  }
+
+  /** Nothing stands on the glass until the yard is near, and no press counts: a touch up there only cuts the way short. */
+  private hearControls(): void {
+    const on = this.screen === 'playing' && !this.aloft;
+    this.keyboard.setEnabled(on);
+    this.touch.setEnabled(on);
+    document.body.toggleAttribute('data-aloft', this.aloft);
+  }
+
+  private isAloft(): boolean {
+    return this.stage.flies && this.stage.arrivesIn > RULES.checkMinTime;
   }
 
   private start(rival: Rival, drill: Drill | null = null): void {
@@ -339,8 +357,10 @@ export class App {
     const circle = drill ? 1 : rival === 'bot' ? this.timingHelp.strength : 0;
     this.ui.newGame(rival, circle > 0, drill);
     this.stage.showTimingHelp(circle);
-    this.startIn = Math.max(0, this.setScreen('playing') - RULES.checkMinTime);
-    if (this.startIn === 0) this.game.begin();
+    // Practice stays on the ground: nobody wants to wait for the next try.
+    this.setScreen('playing', rival === 'bot' ? null : fromTitle ? 'long' : 'short');
+    this.opens = this.stage.arrivesIn > RULES.checkMinTime;
+    if (!this.opens) this.game.begin();
   }
 
   private pause(): void {
@@ -394,7 +414,7 @@ export class App {
     this.opponent = this.newOpponent();
     this.events.length = 0;
     this.slowLeft = 0;
-    this.startIn = 0;
+    this.opens = false;
     this.owed = 0;
     this.stage.setOpponent(this.person);
   }
@@ -450,6 +470,10 @@ export class App {
     const call = this.ui.takeCall();
     if (call) this.stage.say(call);
     this.stage.render(view, this.events, dt, dt * speed);
+    if (this.aloft && !this.isAloft()) {
+      this.aloft = false;
+      this.hearControls();
+    }
     this.sound.update(view, this.events, this.stage.steps, dt, this.waits ? 'paused' : isMenu(this.screen) ? 'title' : this.screen);
     this.prepare(dt);
     this.events.length = 0;
@@ -507,9 +531,9 @@ export class App {
   }
 
   private advance(now: number, dt: number, speed: number): void {
-    if (this.startIn > 0 && this.screen === 'playing') {
-      this.startIn -= dt;
-      if (this.startIn <= 0) this.game.begin();
+    if (this.opens && this.screen === 'playing' && this.stage.arrivesIn <= RULES.checkMinTime) {
+      this.opens = false;
+      this.game.begin();
     }
     this.owed += dt * speed;
     while (this.owed >= STEP) {

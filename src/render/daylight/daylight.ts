@@ -18,6 +18,8 @@ const LAMP_COLOR = 0xffe0bc;
  */
 export const PAGE_LIGHT = new Color(1.049, 0.903, 0.81);
 const AFTERNOON = 2.45;
+/** From above the haze lets one see about this far over the country, in meters, and a little farther from higher up. The land goes on behind it. */
+const SEES_LAND = 1300;
 /** Hours that have to pass before the light is worked out again, and before the sky gets new colors, which costs more. */
 const STEP = 0.0075;
 const SKY_STEP = 0.03;
@@ -44,7 +46,7 @@ export class Daylight {
   private readonly around = new HemisphereLight(0xffffff, 0xffffff, 1);
   private readonly front = new DirectionalLight(0xffffff, 0);
   private readonly near = new SpotLight(0xffffff, 1, 0, 1, 0.3, 1);
-  private readonly fog = new Fog(0xffffff, 45, 330);
+  readonly fog = new Fog(0xffffff, 45, 330);
   private readonly background = new Color();
   private readonly blinds = new Blinds();
   /** What white paint on open ground shows at this hour. */
@@ -54,6 +56,9 @@ export class Daylight {
   private shown = -1;
   private told = -1;
   private bare = false;
+  /** From where to where the haze thickens on the ground, and how high above it the camera is, in meters. */
+  private readonly reach: [number, number] = [45, 330];
+  private height = 0;
   private readonly listeners: ((mood: Mood, hour: number) => void)[] = [];
 
   constructor(scene: Scene) {
@@ -116,12 +121,22 @@ export class Daylight {
     else this.sunlight(m, hour, bare);
 
     fog.color.set(m.haze);
-    fog.near = m.near;
-    fog.far = m.far;
+    this.reach[0] = m.near;
+    this.reach[1] = m.far;
+    this.rise(this.height);
     this.background.set(m.haze);
     if (Math.abs(hour - this.told) < SKY_STEP) return;
     this.told = hour;
     for (const tell of this.listeners) tell(m, hour);
+  }
+
+  /** From high above one looks through the haze down to the ground, less so in mist, and it closes where the land ends, in clear air too. */
+  rise(height: number): Fog {
+    const { fog, reach: [near, far] } = this;
+    this.height = height;
+    fog.near = near + height * (0.6 + 0.4 * MathUtils.smoothstep(far, 240, 420));
+    fog.far = MathUtils.lerp(far, Math.min(far + 1.7 * height, SEES_LAND + 1.05 * height), MathUtils.smoothstep(height, 0, 60));
+    return fog;
   }
 
   private sunlight(m: Mood, hour: number, bare: boolean): void {

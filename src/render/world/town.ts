@@ -1,15 +1,18 @@
-import { BufferGeometry, Color, DataTexture, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
+import { BufferGeometry, Color, DataTexture, MathUtils, Mesh, MeshLambertMaterial, SRGBColorSpace, Vector2 } from 'three';
+import type { Fog } from 'three';
+import { EYES } from '../way-down.ts';
 import type { Mood } from '../daylight/moods.ts';
 import { underTheSun } from '../daylight/sunlit.ts';
 import { GREENS } from './lawn.ts';
-import { KIND, land, raiseTown, Shapes } from './town/build.ts';
-import { FROM_COURT, paintMap } from './town/map.ts';
+import { wholeTown } from './town/around.ts';
+import { KIND, ON_COURT, raiseTown, Shapes } from './town/build.ts';
+import { AROUND, FROM_COURT, ON_SHEET, paintMap } from './town/map.ts';
 import type { Sheet } from './town/map.ts';
 import { SIDE_HOUSES, SIDE_PATCHES, SIDE_STREETS, SIDE_THINGS, SIDE_TREES } from './town/sides.ts';
 import { twoWays } from './town/uphill.ts';
 import type { TownPlan } from './town/plan.ts';
 
-/** Everything of the town that some camera of the game can see. */
+/** Everything of the town that some camera can see in play. */
 export const IN_SIGHT: TownPlan = {
   ...twoWays,
   streets: [...twoWays.streets, ...SIDE_STREETS],
@@ -25,7 +28,7 @@ const LAST = 470;
 /** Even in clear air this much of the haze lies on the first houses, and on the last, so the town stays behind the towers. */
 const VEIL = [0.02, 0.5];
 
-const surface = (sheet: Sheet): string => /* glsl */ `
+const SURFACE = /* glsl */ `
 #include <color_fragment>
 float lights = 0.0;
 float shine = 0.0;
@@ -33,7 +36,7 @@ float lit = 0.0;
 // How much of a surface stands dark against the night sky.
 float solid = 1.0;
 vec2 vMap;
-${sheet.shader}
+${ON_SHEET}
 vec4 mapped = texture2D(townMap, vMap);
 {
   float kind = floor(vWall.w + 0.5);
@@ -98,57 +101,87 @@ function plainGrass(): DataTexture {
  * little in every frame, and whoever needs it earlier has it finished at once.
  */
 export class Town {
+  /** What play can see. */
   readonly mesh: Mesh;
+  /** All the rest: behind us, far out, and roofs. Only the camera that comes down from the sky sees it. */
+  readonly rest: Mesh;
   private readonly haze = { value: new Color() };
   private readonly homes = { value: 0 };
   private readonly lamps = { value: 0 };
   private readonly tint = { value: new Color() };
   private readonly veil = { value: new Vector2(...VEIL) };
-  /** How much air lies between the camera and the town. 0 is for pictures from the sky. */
-  readonly air = { value: 1 };
+  /** 1 in play: the farther from the court, the more air. 0 up in the sky: there it counts from the camera, from `above.x` to `above.y`. */
+  private readonly air = { value: 1 };
+  private readonly above = { value: new Vector2(1, 2) };
+  private readonly tone = { value: new Color() };
   /** How bright the front of the cinema is lit, 0..1. */
   private readonly front = { value: 1 };
 
-  /** Plain grass until the map is painted. If that should ever fail, the town still stands on something green. */
-  private readonly map = { value: plainGrass() };
+  /** Plain grass until the maps are painted. If that should ever fail, the town still stands on something green. */
+  private readonly maps = [{ value: plainGrass() }, { value: plainGrass() }];
   private work: Generator<undefined, void> | null;
 
-  constructor(plan = IN_SIGHT, sheet = FROM_COURT, shapes = new Shapes(), ground = land) {
-    this.work = this.build(plan, sheet, shapes, ground);
+  constructor(sheets: readonly [Sheet, Sheet] = [FROM_COURT, AROUND], eyes = EYES) {
+    this.work = this.build(sheets, eyes);
+    [this.mesh, this.rest] = sheets.map((sheet, i) => {
+      const mesh = new Mesh(new BufferGeometry(), this.paint(sheet, this.maps[i]));
+      mesh.frustumCulled = false;
+      return mesh;
+    });
+    this.rest.visible = false;
+  }
+
+  /** Both parts share one program, and differ in their sheet of the map. */
+  private paint(sheet: Sheet, map: { value: DataTexture }): MeshLambertMaterial {
     const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'town', fog: false });
+    const own = { sheet: { value: sheet.uniform }, even: { value: sheet.cut.even }, townMap: map };
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: this.map, air: this.air, front: this.front });
+      Object.assign(shader.uniforms, own, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, air: this.air, above: this.above, aboveTone: this.tone, front: this.front });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 wall;\nvarying vec4 vWall;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec3 townHaze;\nuniform float homes;\nuniform float lampsOn;\nuniform vec3 windowTint;\nuniform vec2 veil;\nuniform sampler2D townMap;\nuniform float air;\nuniform float front;')
-        .replace('#include <color_fragment>', surface(sheet))
+        .replace('#include <common>', '#include <common>\nvarying vec4 vWall;\nuniform vec4 sheet;\nuniform float even;\nuniform vec3 townHaze;\nuniform float homes;\nuniform float lampsOn;\nuniform vec3 windowTint;\nuniform vec2 veil;\nuniform sampler2D townMap;\nuniform float air;\nuniform vec2 above;\nuniform vec3 aboveTone;\nuniform float front;')
+        .replace('#include <color_fragment>', SURFACE)
         .replace('#include <opaque_fragment>', /* glsl */ `
           // A picture on a wall is lit in white, or the warm street light would turn every color in it into the ball's.
           outgoingLight += shine * lampsOn * diffuseColor.rgb * mix(vec3(2.0, 1.36, 0.76), vec3(1.55, 1.4, 1.12), step(0.001, lit));
           #include <opaque_fragment>
           float away = smoothstep(${NEAR.toFixed(1)}, ${LAST.toFixed(1)}, length(vPlace.xz));
           // Right behind the ring the air is a little thicker, so the ball stays the clearest thing there.
-          float calm = 1.0 - smoothstep(0.09, 0.19, abs(vPlace.x) / (14.0 - vPlace.z));
+          float calm = 1.0 - smoothstep(0.09, 0.19, abs(vPlace.x) / max(1.0, 14.0 - vPlace.z));
           float thick = mix(veil.x, veil.y, away);
-          thick = mix(thick, 1.0, calm * 0.26 * smoothstep(0.1, 0.6, away)) * air;
+          // Play sees nothing of the town nearer than 70 m. What lies there is ground like that of the yard, without a veil of its own.
+          thick = mix(thick, 1.0, calm * 0.26 * smoothstep(0.1, 0.6, away)) * air * smoothstep(24.0, 69.0, length(vPlace.xz));
           gl_FragColor.rgb = mix(gl_FragColor.rgb, townHaze * (1.0 - 0.34 * lampsOn * solid), thick * (1.0 - 0.7 * lit));
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.75, 0.54, 0.315), min(lights, 1.0) * (1.0 - 0.55 * thick) * (1.0 - 0.5 * calm));`);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.75, 0.54, 0.315), min(lights, 1.0) * (1.0 - 0.55 * thick) * (1.0 - 0.5 * calm * air));`)
+        // The same haze at the same place as on everything else, or our yard would show as a patch in the mist.
+        .replace('#include <fog_fragment>', 'if (air < 1.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, aboveTone, smoothstep(above.x, above.y, vViewPosition.z) * (1.0 - air));');
     };
     underTheSun(material, 'town');
-    this.mesh = new Mesh(new BufferGeometry(), material);
-    this.mesh.frustumCulled = false;
+    return material;
   }
 
-  private *build(plan: TownPlan, sheet: Sheet, shapes: Shapes, ground: typeof land): Generator<undefined, void> {
-    yield* raiseTown(plan, shapes, ground);
-    this.mesh.geometry = shapes.build();
+  private *build(sheets: readonly Sheet[], eyes: typeof EYES): Generator<undefined, void> {
+    const plan = wholeTown(IN_SIGHT);
     yield;
-    const painted = yield* paintMap(plan, sheet);
-    this.map.value.dispose();
-    this.map.value = painted;
+    const around = new Shapes(eyes);
+    const shapes = new Shapes(ON_COURT, around);
+    for (const step of raiseTown(IN_SIGHT, plan, shapes, around)) {
+      yield step;
+      if (!shapes.solid || this.solid) continue;
+      // What play can see stands first.
+      this.solid = shapes.solid;
+      this.mesh.geometry = shapes.build();
+    }
+    this.rest.geometry = around.build();
+    yield;
+    const painted = yield* paintMap(plan, sheets);
+    painted.forEach((map, i) => { this.maps[i].value.dispose(); this.maps[i].value = map; });
   }
+
+  /** So many corners of the part that play sees are there for the way down as well. */
+  private solid = 0;
 
   /** True as long as there is something left to build. */
   get growing(): boolean { return this.work !== null; }
@@ -157,6 +190,18 @@ export class Town {
   grow(ms = Infinity): void {
     const until = performance.now() + ms;
     while (this.work && performance.now() < until) if (this.work.next().done) this.work = null;
+  }
+
+  /** Builds until everything stands that play can see, be it on plain grass. */
+  stand(): void { while (this.work && !this.solid) if (this.work.next().done) this.work = null; }
+
+  /** From the sky all of the town shows. `near` is 1 down at the court, where the air is as in play, and 0 high above it. */
+  fromTheSky(on: boolean, near: number, fog: Fog): void {
+    this.rest.visible = on;
+    this.mesh.geometry.setDrawRange(0, on ? this.solid : Infinity);
+    this.air.value = on ? near : 1;
+    this.above.value.set(fog.near, fog.far);
+    fog.color.getRGB(this.tone.value, SRGBColorSpace);
   }
 
   /** The town takes the color of the air, and in mist it goes the way the towers do: no farther thing stays clearer than a nearer one. */

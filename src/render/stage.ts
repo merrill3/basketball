@@ -47,6 +47,15 @@ export interface Stage {
   setOpponent(rival: Rival): void;
   /** Changes the picture and returns how many seconds the camera needs to get there. */
   setShot(shot: Shot): number;
+  /** Shows play as `setShot` does, but by way of the sky: the page goes under in a cloud, and the camera comes down through the clouds over the town.
+   * `again` takes a shorter way. Not for people who asked for less motion. */
+  comeDown(again: boolean): void;
+  /** The camera is on that way, and the yard still far below. */
+  readonly flies: boolean;
+  /** Somebody cannot wait: the rest of that way goes quickly. */
+  hurry(): void;
+  /** Seconds until the camera has arrived, on that way or any other. */
+  readonly arrivesIn: number;
   /** How clearly the circle for the timing of your shot shows, 0..1. */
   showTimingHelp(strength: number): void;
   /** A short call like "Stolen", in chalk on the court. */

@@ -29,6 +29,20 @@ body[data-controls='touch'] {
   touch-action: none;
 }
 
+/* A game begins up in the sky, with nothing on the glass. The thumbs may be there before the buttons. */
+:is(#pad, #hud) {
+  transition: opacity 0.3s;
+}
+
+body[data-aloft] :is(#pad, #hud) {
+  opacity: 0;
+  transition: none;
+}
+
+body[data-aloft] #pause {
+  pointer-events: none;
+}
+
 /* Round like the buttons in the elevator. */
 #pad-shoot,
 #pad-hand {

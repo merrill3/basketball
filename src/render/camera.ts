@@ -8,6 +8,9 @@ import type { GameView } from './view.ts';
 import { TOWER } from './world/world.ts';
 
 const DEG = Math.PI / 180;
+/** Meters from the nearest to the farthest thing it can see. */
+const NEAR = 0.1;
+const FAR = 600;
 const point = new Vector3();
 const look = new Vector3();
 
@@ -79,7 +82,7 @@ export class CameraRig {
   };
 
   constructor() {
-    this.camera = new PerspectiveCamera(CAMERA.fov, this.aspect, 0.1, 600);
+    this.camera = new PerspectiveCamera(CAMERA.fov, this.aspect, NEAR, FAR);
   }
 
   resize(width: number, height: number): void {
@@ -90,15 +93,15 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm. Returns the seconds it takes. */
-  setShot(shot: Shot): number {
+  /** Changes the framing. The first one is a cut, later ones glide, unless the camera is calm or asked for a `cut`. Returns the seconds it takes. */
+  setShot(shot: Shot, cut = false): number {
     if (shot === this.shot) return 0;
     const short = (each: Shot): boolean => each === 'title' || each === 'pick' || each === 'pause';
     // In and out of a pause it hurries as well: somebody waits to go on.
     this.glide = (short(shot) && short(this.shot)) || shot === 'pause' || this.shot === 'pause' ? CAMERA.pickTime : CAMERA.glideTime;
     this.shot = shot;
     this.clock = 0;
-    this.blend = this.started && !this.calm ? 0 : 1;
+    this.blend = this.started && !this.calm && !cut ? 0 : 1;
     this.from.position.copy(this.camera.position);
     this.from.turn.copy(this.camera.quaternion);
     this.from.fov = this.camera.fov;
@@ -118,7 +121,15 @@ export class CameraRig {
     this.kick = Math.min(1.5, this.kick + strength);
   }
 
+  /** Seconds until it stands where it wants to be. */
+  get left(): number {
+    return (1 - this.blend) * this.glide;
+  }
+
   update(view: GameView, dt: number): void {
+    // High above the town it looks farther: see arrival.ts.
+    this.camera.near = NEAR;
+    this.camera.far = FAR;
     this.clock += dt;
     this.follow(view, dt);
     if (this.shot === 'results') this.results(view);

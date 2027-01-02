@@ -1,12 +1,12 @@
+import { MathUtils } from 'three';
 import type { At, House, Patch, Street, Thing, TownPlan, Tree } from './plan.ts';
-import { along, inside, lineOf, rounded, WIDE } from './plan.ts';
+import { along, inside, lineOf, nearness, rounded, seenAt, WIDE } from './plan.ts';
 import { block, BLUE, cottage, CREAM, GRAY, lane, nursery, OCHRE, patch, path, ROSE, round, RUST, s, SAGE, SAND, shops, soft, street, thing } from './words.ts';
 import { r } from './sides.ts';
 
 /**
- * The rest of the town: behind the court, and far out on both sides. No camera of the game looks there (`tests/town.test.ts` checks it),
- * so the game does not load this file; it is for the town's map and for pictures from the sky. It follows the same rules as the part up
- * the hill.
+ * The rest of the town: behind the court, and far out on both sides. In play no camera looks there (`tests/town.test.ts` checks it), so it
+ * is drawn only while the camera comes down from the sky (`src/render/arrival.ts`). It follows the same rules as the part up the hill.
  *
  * The old road is why the town is here. It comes from a bridge over the river, and our yard was built around it: the drive beside the
  * court is a piece of it. Later came the boulevard, drawn wide along the valley, and the quarters between the two.
@@ -178,22 +178,27 @@ const TREES: Tree[] = [
 ];
 
 const half = (q: Street): number => (q.wide ?? WIDE[q.kind]) / 2;
-const pointsOf = (streets: readonly Street[]): { off: number; points: At[] }[] => streets.map((q) => ({ off: half(q), points: along(lineOf(q), 3, 0).map(({ at }) => at) }));
 const apart = (a: At, b: At): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const middleOf = (h: House): At => [(h.line[0][0] + h.line[h.line.length - 1][0]) / 2, (h.line[0][1] + h.line[h.line.length - 1][1]) / 2];
 
-/** The whole town around the court, for the map. */
+/** The whole town around the court. It begins with everything in `seen`, in the same order. */
 export const wholeTown = (seen: TownPlan): TownPlan => {
   const streets = [...seen.streets, ...STREETS];
-  const ways = pointsOf(streets);
+  const ways = streets.map((q) => ({ off: half(q), row: along(lineOf(q), 3, 0) }));
   const water = PATCHES.filter((q) => q.what === 'water');
-  const open = (q: At, room: number): boolean => !ways.some(({ off, points }) => points.some((p) => apart(p, q) < off + room)) && !water.some(({ ring }) => inside(ring, q) || ring.some((p) => apart(p, q) < room));
+  const open = (q: At, room: number): boolean => !ways.some(({ off, row }) => nearness(row, q, 3, off + room) < off + room) && !water.some(({ ring }) => inside(ring, q) || ring.some((p) => apart(p, q) < room));
   const houses = [...seen.houses, ...HOUSES];
-  for (const h of ROWS) if (open(middleOf(h), 8.5) && !houses.some((o) => along(o.line, 3, 0).some(({ at }) => apart(at, middleOf(h)) < 18))) houses.push(h);
+  const walls = houses.map((h) => along(h.line, 3, 0));
+  for (const h of ROWS) {
+    const at = middleOf(h);
+    if (walls.some((row) => nearness(row, at, 3, 18) < 18) || !open(at, 8.5)) continue;
+    houses.push(h);
+    walls.push(along(h.line, 3, 0));
+  }
   return {
     ...seen,
-    // The valley with the river lies level; the hill is only in front of the camera.
-    hill: (x, z) => (z > -10 ? 0 : seen.hill(x, z) * Math.min(1, (-10 - z) / 80)),
+    // The hill is only in front of the camera. It runs out at both sides, and the valley with the river lies level.
+    hill: (x, z) => { const { turn } = seenAt(x, z); return Math.abs(turn) > 96 ? 0 : seen.hill(x, z) * (1 - MathUtils.smoothstep(Math.abs(turn), 82, 96)); },
     streets,
     houses,
     patches: [...PATCHES, ...seen.patches],

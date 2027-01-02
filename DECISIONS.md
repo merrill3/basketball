@@ -580,10 +580,23 @@ are in [`src/config.ts`](src/config.ts).
   The ground with all streets is one painted map, the houses are one mesh with windows drawn by the shader, both made from the same
   plan. `tests/town.test.ts` holds the plan to its rules: no house on a road, no footpath through a house,
   no street that ends in the grass, nothing taller than the towers allow. The middle behind the ring stays pale and calm.
-- The court lies inside the town, a little off its middle. Behind the camera the town goes on over a boulevard and a park to a river.
-  No page of the game looks there, so that part (`town/around.ts`) is not loaded by the game: it is there for the map of the town
-  (`tools/lab/yard/sky.cjs`) and for whatever looks down from the sky one day. The test walks through everything left out and asks
-  whether a camera could see it, from the places and angles measured in whole games (`tools/lab/yard/looks.cjs`).
+- The court lies inside the town, a little off its middle. Behind the camera the town goes on over a boulevard and a park to a river
+  (`town/around.ts`). In play no camera looks there, so that part is a mesh of its own, drawn only while the camera comes down from the
+  sky, and play costs what it did before. The test walks through everything that play leaves out and asks whether a camera could see
+  it, from the places and angles measured in whole games (`tools/lab/yard/looks.cjs`). `tools/lab/yard/sky.cjs` draws it all as a map.
+- A game begins with the camera coming down from the sky (`arrival.ts`, `way-down.ts`): the page goes under in a cloud, the camera falls
+  out of it above the clouds, through another one, and down over the town to the court. It takes about four and a half seconds, and a rematch
+  takes a shorter way of two and a half. A touch or a key skips the rest and is no press in the game. Practice, a pause and whoever asked
+  for less motion stay on the ground. The rules wait until the camera is nearly down: no clock, no stamina, the same first ball.
+  The buttons and Pause come back just before that. Pausing up there cuts to the court, because the pages hide what the air shows.
+- The clouds of that way are the one thing here that is not painted: the owner wants them as real as can be, and the camera to go through
+  them. So they are a volume, and the shader walks through it along every line of sight (`clouds.ts`). The sky during a game keeps its drawn clouds. They are
+  worked out in a small picture of 200 lines, where nobody sees a difference in something that soft, and in fewer lines yet on a phone that
+  falls behind. Nothing is loaded for them: the phone works out their shape behind the title.
+- Nobody sees the town being built inside the first cloud. Usually it stands long before; a phone that needs more than three seconds more goes
+  straight to the court that one time. While everything is white, no picture is drawn twice, so the phone has all its time for building.
+- The country around the town has fields, woods and the roads that leave it, until the haze takes them. Without it the town lay on a
+  round green plate.
 - The town is built in small portions behind the title, which looks straight down. Built at once, it kept the first picture waiting
   almost a second longer on a slow machine. While it grows, the game does not judge how fast the phone draws: those frames do more
   than draw, and the picture would turn coarse for the first game.

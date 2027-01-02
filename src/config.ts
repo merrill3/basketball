@@ -2311,6 +2311,38 @@ export const CAMERA = {
   /** Seconds between the title and the page of a neighbor. Their framing follows the page: src/render/title-yard.ts. */
   pickTime: 0.55,
   /**
+   * Every game begins up in the sky: the page goes under in a cloud, the camera falls out of it, through another one, and comes down over the
+   * town to the court. From the title it is the whole way, and from one game to the next a short one. A touch or a key cuts both short.
+   * Practice and the way back from a pause glide as before. See src/render/arrival.ts.
+   */
+  sky: {
+    /** Seconds from the page into the cloud. */
+    into: 0.45,
+    /** Meters of fall through the clouds, and its seconds. After `lead` seconds the way over the town begins as well, and takes `down` seconds.
+     * `first` is the size of the cloud around the start, and `drift` moves all others so that a big one hangs in the way, both in meters. */
+    fall: 620, through: 1.8, lead: 0.9, down: 3.2, first: 190, drift: [531, 403],
+    /** Whoever plays on right away joins the way over the town where the share `from` of it is behind. */
+    again: { from: 0.22, fall: 260, through: 0.95, lead: 0.3, down: 1.9, first: 90, drift: [2503, 991] },
+    /** The layer of clouds: its flat bottom lies so many meters above where the town first shows, and it is so thick. `cover` is how closely
+     * they stand, 0..1. */
+    clouds: { base: 25, deep: 300, cover: 0.58 },
+    /** Shares of the way over the town: it starts slowly over the first, and comes to rest over the last. */
+    look: 0.45, land: 0.22,
+    /** Seconds that the camera stays in the first cloud at most, for a phone that is still building the town. Then it comes out above the court. */
+    patience: 3,
+    /** Seconds for the rest of the way after a touch. */
+    hurry: 0.45,
+    /** Where the town first shows, as seen from where the game begins: meters away, degrees above the ground, and the direction in degrees, 0 behind us
+     * and below 0 on the left. The line bends from the first of them by the others to the last. */
+    far: 600, tilt: 44, turns: [-16, -7, 5, 4, 0],
+    /** What lies in the middle of the picture up there, in meters. */
+    at: [0, 0, 36] as const,
+    /** The higher, the sooner most of the height is gone. Each 1 / pace of the way takes it down to about a third. */
+    pace: 4.3,
+    /** Below this height, in meters, the people on the court are big enough to be drawn. */
+    people: 150,
+  },
+  /**
    * The results: close to the winner, with their lit block next to them. Both
    * sit on the left, this many degrees from the middle (positive would be the right), so that the
    * words and Rematch stand on the right, as on every page.

@@ -130,6 +130,12 @@ function roof(f: Faces, rng: Rng, length: number, kind: OldBlock['roof'], trim: 
       const t = i < strips / 2 ? 4.4 : length - 4.4;
       const k = (v: number): number => Math.max(0, Math.min(1, i < strips / 2 ? (v + eave) / (t + eave) : (length + eave - v) / (length + eave - t)));
       f.quad([a, low, eave], [b, low, eave], [b, low + rise * k(b), eave + (ridge - eave) * k(b)], [a, low + rise * k(a), eave + (ridge - eave) * k(a)], shade(slate, rng.range(0.88, 1.1)));
+      // The corner up to the end of the ridge.
+      const v = i < strips / 2 ? b : a;
+      const inner: Point = [v, low + rise * k(v), eave + (ridge - eave) * k(v)];
+      const top: Point = [t, low + rise, ridge];
+      if (i < strips / 2) f.tri([v, low, eave], top, inner, shade(slate, 0.95));
+      else f.tri([v, low, eave], inner, top, shade(slate, 0.95));
       continue;
     }
     f.quad([a, low, eave], [b, low, eave], [tb, low + rise, ridge], [ta, low + rise, ridge], shade(slate, rng.range(0.88, 1.1)));

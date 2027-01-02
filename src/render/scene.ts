@@ -1,8 +1,10 @@
 import type { Camera, Object3D } from 'three';
-import { PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
+import { PCFShadowMap, Scene as ThreeScene, Vector3, WebGLRenderer } from 'three';
 import type { Rival } from '../config.ts';
+import { CAMERA } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
 import { lerp } from '../sim/vec.ts';
+import { Arrival } from './arrival.ts';
 import { CameraRig, ease } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Caterpillar } from './court/caterpillar.ts';
@@ -25,6 +27,8 @@ import { World } from './world/world.ts';
 /** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
 export const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.7, 0.2] };
 const DIM_TIME = 0.5;
+/** Milliseconds of a frame for building the town: behind a page, inside a cloud, and while somebody plays already. */
+const HASTE = { page: 5, cloud: 28, play: 8 };
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
 export class Scene implements Stage {
@@ -46,6 +50,10 @@ export class Scene implements Stage {
   private readonly neighbors = new Map<Rival, Character>();
   private foe: Character;
   private readonly pixels = new Sharpness();
+  private readonly arrival = new Arrival();
+  /** The camera is, or just was, high above the town. */
+  private aloft = false;
+  private readonly down = new Vector3();
   private readonly titleYard = new TitleYard();
   private shot: Shot = 'play';
   private frame: TitleFrame | null = null;
@@ -89,7 +97,9 @@ export class Scene implements Stage {
       this.you.group,
       this.foe.group,
       this.titleYard.group,
+      this.arrival.clouds.mesh,
     );
+    canvas.addEventListener('webglcontextrestored', () => this.arrival.clouds.lost());
     this.warmUp();
   }
 
@@ -146,7 +156,31 @@ export class Scene implements Stage {
     return true;
   }
 
+  comeDown(again: boolean): void {
+    if (this.rig.calm) this.setShot('play');
+    else this.arrival.begin(this.rig.camera, again, () => this.show('play', true));
+  }
+
+  get flies(): boolean {
+    return this.arrival.on;
+  }
+
+  hurry(): void {
+    this.arrival.hurry();
+  }
+
+  get arrivesIn(): number {
+    return Math.max(this.arrival.left, this.rig.left);
+  }
+
   setShot(shot: Shot): number {
+    // Out of the sky there is nothing to glide through: the clouds are gone, and a page shows nothing of the yard.
+    const cut = this.arrival.flies;
+    this.arrival.stop();
+    return this.show(shot, cut);
+  }
+
+  private show(shot: Shot, cut = false): number {
     this.shot = shot;
     // From above nobody sees the windows, so the blocks keep them dark.
     this.world.setShot(shot === 'results' ? shot : 'play');
@@ -156,7 +190,7 @@ export class Scene implements Stage {
     // On its way to the page above the court and back, the camera still sees it.
     if (shot !== 'title') this.boardOn = shot !== 'results';
     this.settles = true;
-    return this.rig.setShot(shot);
+    return this.rig.setShot(shot, cut);
   }
 
   resize(width: number, height: number): void {
@@ -205,8 +239,8 @@ export class Scene implements Stage {
       // Moved to another screen. Not every browser calls that a resize.
       this.pixels.reset();
       this.applySize();
-    } else if (!this.world.growing && this.pixels.watch(dt)) {
-      // Frames that also build the town say nothing about how fast the phone draws.
+    } else if (!this.world.growing && !this.arrival.on && this.pixels.watch(dt)) {
+      // Frames that also build the town, or show all of it, say nothing about how fast the phone draws in play.
       this.applySize();
     }
     this.update(view, events, dt, gameDt);
@@ -236,6 +270,7 @@ export class Scene implements Stage {
     this.light(dt);
     this.court.update(view, events, this.steps, dt, rests ? dt : gameDt);
     this.crowd.update(view, events, dt);
+    this.world.haste = this.arrival.inside ? HASTE.cloud : rests ? HASTE.page : HASTE.play;
     this.world.update(view, events, dt);
     this.rig.react(events);
     if (this.settles && this.frame) {
@@ -258,6 +293,23 @@ export class Scene implements Stage {
     this.snake.update(game, gameDt);
     if (rests) this.caterpillar.group.visible = this.snake.group.visible = false;
     this.chalk.update(game, gameEvents, this.rig.camera, this.rig.yaw, this.width, this.height, gameDt);
+    this.fly(dt);
+  }
+
+  /** Last of all, because everything else wants the camera where the game has it. */
+  private fly(dt: number): void {
+    const { arrival, rig: { camera } } = this;
+    this.down.copy(camera.position);
+    arrival.update(camera, dt, !this.world.growing);
+    const up = camera.position.y - this.down.y;
+    const aloft = arrival.flies;
+    if (aloft || this.aloft) {
+      this.world.fromTheSky(aloft, camera.position.x - this.down.x, up, camera.position.z - this.down.z);
+      const near = camera.position.y < CAMERA.sky.people;
+      this.crowd.group.visible = near;
+      if (!near) this.you.group.visible = this.foe.group.visible = false;
+    }
+    this.aloft = aloft;
   }
 
   private light(dt: number): void {
@@ -273,6 +325,8 @@ export class Scene implements Stage {
   }
 
   draw(camera: Camera = this.rig.camera): void {
+    if (this.arrival.still) return;
+    this.arrival.paint(this.renderer, this.daylight.fog.color);
     this.renderer.render(this.three, camera);
   }
 }

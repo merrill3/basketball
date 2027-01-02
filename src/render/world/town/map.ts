@@ -1,46 +1,93 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector4 } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import { DIRT, GREENS, lawnAt, OWN_LAWN } from '../lawn.ts';
 import type { At, Street, TownPlan, Way } from './plan.ts';
 import { along, doorPaths, EYE, FEET, frame, inside, lineOf, nearness, outline, pieces, WIDE, yardPaths } from './plan.ts';
 
-/** How a place in the town comes to its spot on a sheet, and the same way down for the shader. */
-export interface Sheet {
+/** What a sheet shows, and how finely. */
+interface Cut {
   /** Pixels across and down. */
   wide: number;
   high: number;
-  at: (q: At) => [u: number, v: number];
-  /** Pixels for one meter at a place, across and down. */
-  scale: (q: At) => [across: number, down: number];
-  /** False for places it does not show. */
-  shows: (q: At) => boolean;
-  /** Sets `vMap` from `vPlace`. */
-  shader: string;
+  /** 1 looks up to the towers, -1 the other way, and it reaches so many degrees to both sides of that. */
+  facing: 1 | -1;
+  reach: number;
+  /** Meters from our eyes to where it begins and ends. */
+  near: number;
+  far: number;
+  /** Nearer than about this many meters every meter gets the same share of it. */
+  even: number;
+  /** In play it is also laid on land beyond its two edges: there it repeats its last column, so that has to be plain grass. */
+  ends?: boolean;
 }
 
+const DEG = 180 / Math.PI;
+
 /**
- * The game's sheet is laid out the way the court sees the town, by direction and by distance: near and far get the same sharpness, and a
- * small picture is enough. It ends where no camera looks.
+ * The map is laid out the way the court lies in the town, by direction and by distance: near and far get the same sharpness, for the eyes on
+ * the court and for a camera that comes down to it, and small pictures are enough.
  */
-export const FROM_COURT: Sheet = ((): Sheet => {
-  /** Degrees, 0 straight behind the hoop, and meters from our eyes. */
-  const [from, to, near, far] = [-73, 73, 84, 570];
-  const [wide, high] = [1152, 256];
-  const RAD = Math.PI / 180;
-  const deep = Math.log(far / near);
-  const away = ([x, z]: At): number => Math.hypot(x - EYE[0], z - EYE[1]);
-  const at = (q: At): [number, number] => [((Math.atan2(q[0] - EYE[0], EYE[1] - q[1]) / RAD - from) / (to - from)) * wide, (Math.log(Math.max(20, away(q)) / near) / deep) * high];
-  return {
-    wide,
-    high,
-    at,
-    scale: (q) => [wide / (to - from) / RAD / away(q), high / deep / away(q)],
-    shows: (q) => { const [u, v] = at(q); return EYE[1] - q[1] > -60 && u > -60 && u < wide + 60 && v > -40 && v < high + 40; },
-    shader: /* glsl */ `
-  vec2 fromEye = vPlace.xz - vec2(${EYE[0].toFixed(1)}, ${EYE[1].toFixed(1)});
-  vMap = vec2((degrees(atan(fromEye.x, -fromEye.y)) - ${from.toFixed(1)}) / ${(to - from).toFixed(1)}, log(max(length(fromEye), 20.0) / ${near.toFixed(1)}) / ${deep.toFixed(5)});`,
-  };
-})();
+export class Sheet {
+  readonly cut: Cut;
+  private readonly deep: number;
+  constructor(cut: Cut) {
+    this.cut = cut;
+    this.deep = Math.log((cut.far + cut.even) / (cut.near + cut.even));
+  }
+
+  /** The same sheet with more pixels. */
+  finer(k: number): Sheet { return new Sheet({ ...this.cut, wide: this.cut.wide * k, high: this.cut.high * k }); }
+
+  /** Where a place comes to lie. Right behind the sheet's back it would have two: `side` says which, 1 for the one on the right of the court. */
+  at([x, z]: At, side = 0): [u: number, v: number] {
+    const { wide, high, facing, reach, near, even } = this.cut;
+    const [dx, dz] = [(x - EYE[0]) * facing, (z - EYE[1]) * facing];
+    let turn = Math.atan2(dx, -dz) * DEG;
+    if (side && Math.abs(dx) < 1e-6) turn = Math.abs(turn) * side * facing;
+    return [(turn / (2 * reach) + 0.5) * wide, (Math.log((Math.max(1, Math.hypot(dx, dz)) + even) / (near + even)) / this.deep) * high];
+  }
+
+  /** Pixels for one meter at a place, across and down. */
+  scale([x, z]: At): [across: number, down: number] {
+    const { wide, high, reach, even } = this.cut;
+    const away = Math.max(1, Math.hypot(x - EYE[0], z - EYE[1]));
+    return [(wide / (2 * reach)) * (DEG / away), high / this.deep / (away + even)];
+  }
+
+  /** An outline may run around behind the sheet's back, where its two ends are. Then it comes in two halves. */
+  halves(ring: readonly At[]): [ring: readonly At[], side: number][] {
+    const { facing } = this.cut;
+    const behind = ([, z]: At): boolean => (z - EYE[1]) * facing > 0;
+    const through = ring.some((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      if (a[0] > EYE[0] === b[0] > EYE[0]) return false;
+      const k = (EYE[0] - a[0]) / (b[0] - a[0]);
+      return behind([EYE[0], a[1] + (b[1] - a[1]) * k]);
+    });
+    if (!through) return [[ring, 0]];
+    return [1, -1].map((side) => {
+      const half: At[] = [];
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length];
+        const [p, q] = [(a[0] - EYE[0]) * side, (b[0] - EYE[0]) * side];
+        if (p >= 0) half.push(a);
+        if (p > 0 !== q > 0 && p !== q) half.push([EYE[0], a[1] + ((b[1] - a[1]) * p) / (p - q)]);
+      });
+      return [half, side];
+    });
+  }
+
+  get uniform(): Vector4 { const { facing, reach, near, even } = this.cut; return new Vector4(facing, 0.5 / reach, near + even, 1 / this.deep); }
+}
+
+/** What the court sees: a little wider than any camera looks in play. */
+export const FROM_COURT = new Sheet({ wide: 1152, high: 512, facing: 1, reach: 73, near: 84, far: 570, even: 0, ends: true });
+/** Everything around it: behind us, and far out on both sides. Only the camera that comes down from the sky sees it. */
+export const AROUND = new Sheet({ wide: 1536, high: 768, facing: -1, reach: 109, near: 0, far: 640, even: 30 });
+/** Sets `vMap` from `vPlace`. `sheet` and `even` belong to the sheet. */
+export const ON_SHEET = /* glsl */ `
+  vec2 fromEye = (vPlace.xz - vec2(${EYE[0].toFixed(1)}, ${EYE[1].toFixed(1)})) * sheet.x;
+  vMap = vec2(degrees(atan(fromEye.x, -fromEye.y)) * sheet.y + 0.5, log((max(length(fromEye), 1.0) + even) / sheet.z) * sheet.w);`;
 
 const css = (hex: number): string => `#${hex.toString(16).padStart(6, '0')}`;
 const mixed = (a: number, b: number, k: number): number => [16, 8, 0].reduce((sum, at) => sum | (Math.round(((a >> at) & 255) * (1 - k) + ((b >> at) & 255) * k) << at), 0);
@@ -112,33 +159,57 @@ function* yardTrees(plan: TownPlan, ways: readonly Way[], page: Painter, rng: Rn
   }
 }
 
-/** Paints places in the town onto a sheet. Its alpha will hold the light of the street lamps, which is painted apart. */
+/** Paints places in the town onto all sheets that show them. Their alpha will hold the light of the street lamps, which is painted apart. */
 class Painter {
-  readonly g: CanvasRenderingContext2D;
-  private readonly sheet: Sheet;
-  constructor(sheet: Sheet) {
-    this.sheet = sheet;
-    const canvas = document.createElement('canvas');
-    canvas.width = sheet.wide;
-    canvas.height = sheet.high;
-    this.g = canvas.getContext('2d', { willReadFrequently: true })!;
-  }
-  /** Straight edges on the ground are bent here, so they go down in short pieces. */
-  fill(ring: readonly At[], color: string): void {
-    const { g } = this;
-    g.beginPath();
-    ring.forEach((a, i) => {
-      const b = ring[(i + 1) % ring.length];
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6));
-      for (let k = 0; k < n; k++) {
-        const [u, v] = this.sheet.at([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
-        if (i || k) g.lineTo(u, v); else g.moveTo(u, v);
-      }
+  readonly pages: { sheet: Sheet; g: CanvasRenderingContext2D }[];
+  constructor(sheets: readonly Sheet[], ground: string) {
+    this.pages = sheets.map((sheet) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = sheet.cut.wide;
+      canvas.height = sheet.cut.high;
+      const g = canvas.getContext('2d', { willReadFrequently: true })!;
+      g.fillStyle = ground;
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      return { sheet, g };
     });
-    g.closePath();
-    g.fillStyle = color;
-    g.fill();
   }
+  /** Straight edges on the ground are bent here, so they go down in short pieces. False if nothing of it lies on this sheet. */
+  private outline(sheet: Sheet, g: CanvasRenderingContext2D, ring: readonly At[]): boolean {
+    const { wide, high } = sheet.cut;
+    let shows = false;
+    g.beginPath();
+    for (const [half, side] of sheet.halves(ring)) {
+      const spots = half.map((q) => sheet.at(q, side));
+      const out = (k: 0 | 1, end: number): boolean => spots.every((q) => q[k] < -60) || spots.every((q) => q[k] > end + 60);
+      if (!spots.length || out(0, wide) || out(1, high)) continue;
+      shows = true;
+      half.forEach((a, i) => {
+        const b = half[(i + 1) % half.length];
+        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.min(6, 1.5 + 0.06 * Math.hypot(a[0] - EYE[0], a[1] - EYE[1]))));
+        for (let k = 0; k < n; k++) {
+          const [u, v] = k ? sheet.at([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], side) : spots[i];
+          if (i || k) g.lineTo(u, v); else g.moveTo(u, v);
+        }
+      });
+      g.closePath();
+    }
+    return shows;
+  }
+  /** With `over` a shape covers a little more than its own place, so that no seam shows to the next one. */
+  fill(ring: readonly At[], color: string, over = false): void {
+    for (const { sheet, g } of this.pages) {
+      if (!this.outline(sheet, g, ring)) continue;
+      g.fillStyle = color;
+      g.fill();
+      if (!over) continue;
+      g.strokeStyle = color;
+      g.lineWidth = 0.7;
+      g.stroke();
+    }
+  }
+  /** Until it is taken back with `open`, only what lies in this ring gets painted. */
+  only(ring: readonly At[]): void { for (const { sheet, g } of this.pages) { g.save(); this.outline(sheet, g, ring); g.clip(); } }
+  open(): void { for (const { g } of this.pages) g.restore(); }
   stroke(line: readonly At[], color: string, wide: number): void {
     const half = wide / 2;
     for (let i = 0; i + 1 < line.length; i++) {
@@ -150,35 +221,33 @@ class Painter {
     if (wide > 1.5) for (const p of line) this.fill(Array.from({ length: 10 }, (_, k): At => [p[0] + Math.cos((k / 10) * Math.PI * 2) * half, p[1] + Math.sin((k / 10) * Math.PI * 2) * half]), color);
   }
   /** Has the browser draw now what it was only told so far, or all of it would come due in one long frame at the end. */
-  settle(): undefined { this.g.getImageData(0, 0, 1, 1); }
+  settle(): undefined { for (const { g } of this.pages) g.getImageData(0, 0, 1, 1); }
   glow(p: At, far: number, strong: number): void {
-    const { g, sheet } = this;
-    const [across, down] = sheet.scale(p);
-    g.save();
-    g.globalCompositeOperation = 'lighter';
-    g.translate(...sheet.at(p));
-    g.scale(far * across, far * down);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    r.addColorStop(0, `rgba(255,255,255,${strong})`);
-    r.addColorStop(0.35, `rgba(255,255,255,${strong * 0.45})`);
-    r.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = r;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
+    for (const { sheet, g } of this.pages) {
+      const [across, down] = sheet.scale(p);
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      g.translate(...sheet.at(p));
+      g.scale(far * across, far * down);
+      const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      r.addColorStop(0, `rgba(255,255,255,${strong})`);
+      r.addColorStop(0.35, `rgba(255,255,255,${strong * 0.45})`);
+      r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
   }
 }
 
 /** The town's ground from above, drawn once and in small portions: streets, yards, gardens. */
-export function* paintMap(plan: TownPlan, sheet: Sheet = FROM_COURT): Generator<undefined, DataTexture> {
-  const { wide: W, high: H } = sheet;
+export function* paintMap(plan: TownPlan, sheets: readonly Sheet[]): Generator<undefined, DataTexture[]> {
   const rng = new Rng(77);
-  const page = new Painter(sheet);
+  const page = new Painter(sheets, css(GREENS[0]));
   const fill = (ring: readonly At[], color: number): void => page.fill(ring, css(color));
   const stroke = (line: readonly At[], color: number, wide: number): void => page.stroke(line, css(color), wide);
 
-  // Grass in broad facets, like the lawn of our own yard. Each covers a little more than its own place, so no seam shows.
-  page.g.fillStyle = css(GREENS[0]);
-  page.g.fillRect(0, 0, W, H);
+  // Grass in broad facets, like the lawn of our own yard.
   const CELL = 26;
   const spots = new Map<string, At>();
   const at = (i: number, j: number): At => {
@@ -186,17 +255,13 @@ export function* paintMap(plan: TownPlan, sheet: Sheet = FROM_COURT): Generator<
     if (!spots.has(key)) spots.set(key, [(i + rng.range(-0.3, 0.3)) * CELL, (j + rng.range(-0.3, 0.3)) * CELL]);
     return spots.get(key)!;
   };
-  for (let i = -26; i <= 26; i++) for (let j = -26; j <= 18; j++) for (const t of [[at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)]]) {
-    if (j === -26) yield;
+  for (let i = -26; i <= 26; i++) for (let j = -26; j <= 25; j++) for (const t of [[at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)]]) {
+    if (j === -26) yield i % 4 ? undefined : page.settle();
     let color = GREENS[Math.floor(rng.next() * GREENS.length)];
     const chance = rng.next();
-    if (!t.every(sheet.shows)) continue;
     const { own, dirt } = lawnAt((t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3, chance);
     color = mixed(mixed(color, OWN_LAWN, own), DIRT, dirt);
-    fill(t, color);
-    page.g.strokeStyle = css(color);
-    page.g.lineWidth = 0.7;
-    page.g.stroke();
+    page.fill(t, css(color), true);
   }
   // A wood from above: crown beside crown.
   const crowns = (ring: readonly At[]): void => {
@@ -222,20 +287,25 @@ export function* paintMap(plan: TownPlan, sheet: Sheet = FROM_COURT): Generator<
     }
     if (p.what !== 'plots') continue;
     // Vegetable gardens: bed beside bed, each as long and as wide as somebody wanted it.
-    page.g.save();
-    page.fill(p.ring, css(PATCH.plots));
-    page.g.clip();
+    page.only(p.ring);
     const [xs, zs] = [p.ring.map((q) => q[0]), p.ring.map((q) => q[1])];
     for (let z = Math.min(...zs); z < Math.max(...zs); z += 15) for (let x = Math.min(...xs), wide = 0; x < Math.max(...xs); x += wide + 0.9) {
       wide = rng.range(2.4, 6.5);
       fill([[x, z + rng.range(0, 1.5)], [x + wide, z + rng.range(0, 1.5)], [x + wide, z + 13.6], [x, z + 13.6]], [0x7d9148, 0x93895a, 0x6f8a44, 0xa39562, 0x86984f][Math.floor(rng.next() * 5)]);
     }
-    page.g.restore();
+    page.open();
   }
   for (const w of plan.woods) { yield page.settle(); fill(w.ring, PATCH.wood); crowns(w.ring); }
   yield page.settle();
   // Around every small house some grass is left between its walls and the beds.
-  for (const h of plan.houses) if (h.roof !== undefined) { const { left, right } = outline(h); const ring = [...left, ...[...right].reverse()]; stroke([...ring, ring[0]], GREENS[2], 5); fill(ring, GREENS[2]); }
+  for (const [i, h] of plan.houses.entries()) {
+    if (h.roof === undefined) continue;
+    const { left, right } = outline(h);
+    const ring = [...left, ...[...right].reverse()];
+    stroke([...ring, ring[0]], GREENS[2], 5);
+    fill(ring, GREENS[2]);
+    if (i % 12 === 0) yield page.settle();
+  }
   yield page.settle();
   const ways: Way[] = [...(yield* doorPaths(plan)).map((line) => ({ line, wide: FEET })), ...(yield* yardPaths(plan))];
   yield* yardTrees(plan, ways, page, rng);
@@ -279,9 +349,7 @@ export function* paintMap(plan: TownPlan, sheet: Sheet = FROM_COURT): Generator<
   }
 
   yield page.settle();
-  const light = new Painter(sheet);
-  light.g.fillStyle = '#000';
-  light.g.fillRect(0, 0, W, H);
+  const light = new Painter(sheets, '#000');
   for (const s of plan.streets) {
     const narrow = s.kind === 'path' || s.kind === 'lane';
     if (s.lamps) yield light.settle();
@@ -342,29 +410,27 @@ export function* paintMap(plan: TownPlan, sheet: Sheet = FROM_COURT): Generator<
     for (const ring of rings) fill(ring, 0x8d857a);
   }
 
-  yield page.settle();
-  // Beyond its two sides the sheet repeats its last column: that has to be plain grass.
-  page.g.fillStyle = css(GREENS[0]);
-  light.g.fillStyle = '#000';
-  for (const x of [0, W - 4]) { page.g.fillRect(x, 0, 4, H); light.g.fillRect(x, 0, 4, H); }
-  yield page.settle();
-  const color = page.g.getImageData(0, 0, W, H).data;
-  yield;
-  const lamps = light.g.getImageData(0, 0, W, H).data;
-  yield;
-  const data = new Uint8Array(color.length);
-  for (let i = 0; i < data.length; i += 4) {
-    data[i] = color[i];
-    data[i + 1] = color[i + 1];
-    data[i + 2] = color[i + 2];
-    data[i + 3] = lamps[i];
+  const out: DataTexture[] = [];
+  for (const [i, { sheet: { cut: { wide, high, ends } }, g }] of page.pages.entries()) {
+    yield page.settle();
+    const lit = light.pages[i].g;
+    g.fillStyle = css(GREENS[0]);
+    lit.fillStyle = '#000';
+    if (ends) for (const x of [0, wide - 4]) { g.fillRect(x, 0, 4, high); lit.fillRect(x, 0, 4, high); }
+    const color = g.getImageData(0, 0, wide, high).data;
+    yield;
+    const lamps = lit.getImageData(0, 0, wide, high).data;
+    yield;
+    const data = new Uint8Array(color.buffer);
+    for (let k = 3; k < data.length; k += 4) data[k] = lamps[k - 3];
+    const map = new DataTexture(data, wide, high, RGBAFormat, UnsignedByteType);
+    map.colorSpace = SRGBColorSpace;
+    map.generateMipmaps = true;
+    map.minFilter = LinearMipmapLinearFilter;
+    map.magFilter = LinearFilter;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+    out.push(map);
   }
-  const map = new DataTexture(data, W, H, RGBAFormat, UnsignedByteType);
-  map.colorSpace = SRGBColorSpace;
-  map.generateMipmaps = true;
-  map.minFilter = LinearMipmapLinearFilter;
-  map.magFilter = LinearFilter;
-  map.anisotropy = 4;
-  map.needsUpdate = true;
-  return map;
+  return out;
 }

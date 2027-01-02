@@ -65,6 +65,8 @@ export class World {
   page = false;
   /** The screen shows play. */
   live = false;
+  /** Milliseconds of every frame for building the town, as long as it is not done. */
+  haste = 3;
   private person: PersonId = 'lesia';
   private shot: Shot = 'play';
 
@@ -99,6 +101,7 @@ export class World {
       this.neighbors.group,
       this.swifts.mesh,
       this.town.mesh,
+      this.town.rest,
       this.sky.group,
     );
   }
@@ -148,15 +151,23 @@ export class World {
     this.scoreboard.setShot(shot);
   }
 
-  /** `dt` is real time, so the yard stays alive while the game is paused. */
   /** The town is still being built, and every frame does some of it on the side. */
   get growing(): boolean { return this.town.growing; }
 
+  /** The camera is `height` meters above where it is in play, and `x`, `z` beside it: all of the town shows, and the sky goes along. 0 is play. */
+  fromTheSky(on: boolean, x = 0, height = 0, z = 0): void {
+    this.sky.group.position.set(x, height, z);
+    const fog = this.light?.rise(height);
+    if (fog) this.town.fromTheSky(on, 1 - MathUtils.smoothstep(height, 6, 90), fog);
+  }
+
+  /** `dt` is real time, so the yard stays alive while the game is paused. */
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);
-    // No page looks up to the town, play does. A small share of a frame, or a slow phone would be taken for a slower one.
-    this.town.grow(this.page ? 3 : Infinity);
+    // No page looks up to the town, play does.
+    if (!this.page) this.town.stand();
+    this.town.grow(this.haste);
     this.moveOn(partOf(view), view.time, dt);
     this.swifts.update(dt);
     this.homes.update(dt);

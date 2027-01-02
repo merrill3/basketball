@@ -51,7 +51,9 @@ export function underTheSun(material: Material, kind: 'far' | 'ground' | 'town',
       .replace('#include <lights_fragment_end>', /* glsl */ `
         #include <lights_fragment_end>
         float sunLine = ${kind === 'town' ? 'shadowLine.y + 2.0' : `vPlace.z < ${BEHIND.toFixed(1)} ? shadowLine.x : shadowLine.y - ${FALLS} * dot(vPlace.xz - vec2(${MIDDLE.x}, ${MIDDLE.z}), -normalize(sunAt.xz))`};
-        float sunny = smoothstep(sunLine - 0.5, sunLine + 0.5, vPlace.y);
+        // On a wall the shadow ends in a line, and on a slope seen from the sky it runs out.
+        float edge = ${kind === 'town' ? '0.5 + 9.0 * smoothstep(0.85, 0.98, dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))' : '0.5'};
+        float sunny = smoothstep(sunLine - edge, sunLine + edge, vPlace.y);
         float faces = max(dot(normal, (viewMatrix * vec4(sunAt, 0.0)).xyz), 0.0);
         reflectedLight.directDiffuse += faces * sunny * sunLight * BRDF_Lambert(diffuseColor.rgb);
         ${extra}`);

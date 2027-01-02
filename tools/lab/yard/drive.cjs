@@ -1,7 +1,7 @@
 // Drives the real game in Chromium: the same seed plays the same game, so every version can be photographed at the same moments.
 const { chromium } = require('playwright');
 
-async function open(url, { width = 780, height = 360, scale = 2, touch = true, beaten = 'tymko,marko,lesia,zlata', person = 'lesia', length = null } = {}) {
+async function open(url, { width = 780, height = 360, scale = 2, touch = true, beaten = 'tymko,marko,lesia,zlata', person = 'lesia', length = null, sky = false } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
@@ -48,6 +48,8 @@ async function open(url, { width = 780, height = 360, scale = 2, touch = true, b
     process.exit(1);
   }
   if (process.env.NOHUD) await page.addStyleTag({ content: '#hud, #pad { visibility: hidden !important }' });
+  // A game begins with the way down from the sky only when somebody wants to see it. Without it, it begins as it always did.
+  if (!sky) await page.evaluate(() => { const { stage } = window.elevenFloors; if (stage.comeDown) stage.comeDown = () => stage.setShot('play'); });
   await page.evaluate(() => {
     window.__hold = true;
     window.now = performance.now() + 50;

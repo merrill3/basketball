@@ -87,7 +87,7 @@ describe('the town', () => {
     }
   });
 
-  it('has everything that a camera can see', () => {
+  it('has everything that a camera can see in play', () => {
     // Where the camera goes and how far it looks, measured over whole games and practice rounds on a phone of 22:9, wider than any we know of
     // (tools/lab/yard/looks.cjs <url> 880 360). By how far it stands from the middle: nearest and farthest z, how high, and the edges of the
     // picture in degrees, across the court and outward.
