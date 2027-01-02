@@ -40,8 +40,11 @@ const ACROSS = 0.24;
 const LONGEST_HANG = 0.3;
 /** Sitting down backwards: from this far down on the free hand is on the ground, this far out and behind the feet, in meters. */
 const SIT = { from: 0.6, hand: [0.34, 0.62] };
-/** The hand that only helps leaves the ball at this part of a shot. */
-const LET_GO: Record<Form, number> = { jumper: 9, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, hook: 0.2, reverse: 0.5, one: 0.34, two: 9, mill: 0.18, tomahawk: 0.28, behind: 9, around: 0.6 };
+/**
+ * The hand that only helps leaves the ball at this part of a shot. In a jump shot that is when the other arm
+ * begins to push: one hand shoots, this one has only kept the ball from falling off it.
+ */
+const LET_GO: Record<Form, number> = { jumper: 0.76, lay: 0.6, roll: 0.42, power: 0.84, floater: 0.4, euro: 0.6, hook: 0.2, reverse: 0.5, one: 0.34, two: 9, mill: 0.18, tomahawk: 0.28, behind: 9, around: 0.6 };
 /** With both hands on it they are this far apart around the ring, in radians from the middle. */
 const TWO_ON_RING = 0.6;
 /** Distance from the palm to the ring in a hooked hand. */

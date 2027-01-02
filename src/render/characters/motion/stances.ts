@@ -305,18 +305,18 @@ export const STANCES = {
     hips: [0, 0.2, 0],
     chest: [0.04, 0.2, 0],
     right: { hand: [-0.08, 0.42, 0.28], elbow: [0.6, -0.6, 0.8], twist: 1.4, bend: 0.2, curl: 0.15 },
-    left: { hand: [-0.03, 0.36, 0.28], elbow: [0.95, -0.5, 0.4], twist: 0, bend: 0, curl: 0.1 },
+    left: { hand: [0.06, 0.16, 0.3], elbow: [0.95, -0.6, 0.2], twist: 0, bend: 0, curl: 0.15 },
     legs: { foot: [0.03, 0.72, 0.17], point: 0.35 },
   }, stand),
 
-  /** Top of the jump: one straight line from the toes to the fingertips. */
+  /** Top of the jump: one straight line from the toes to the fingertips of the shooting hand. The other one has let go and waits beside the face. */
   peak: stance({
     crouch: 0.02,
     shift: [0, 0],
     hips: [0, -0.03, 0],
     chest: [0.05, -0.05, 0],
     right: { hand: [-0.08, 0.53, 0.22], elbow: [0.35, -0.4, 1], twist: 1.4, bend: 0.2, curl: 0.15 },
-    left: { hand: [-0.03, 0.45, 0.26], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
+    left: { hand: [0.05, 0.27, 0.27], elbow: [0.95, -0.5, 0.35], twist: 0, bend: 0, curl: 0.12 },
     rightLeg: { foot: [0.05, 0.85, 0.0], point: 0.95 },
     leftLeg: { foot: [0.06, 0.835, 0.04], point: 0.85 },
   }, stand),
@@ -329,7 +329,7 @@ export const STANCES = {
     chest: [0.14, 0.03, 0],
     feet: [0.21, -0.14, 0.16],
     right: { hand: [-0.1, 0.5, 0.28], elbow: [0.4, -0.5, 0.9], twist: 1.5, bend: 1.15, curl: 0.35 },
-    left: { hand: [-0.02, 0.36, 0.31], elbow: [0.9, -0.5, 0.3], twist: 0.1, bend: 0, curl: 0.15 },
+    left: { hand: [0.07, 0.19, 0.29], elbow: [0.95, -0.6, 0.15], twist: 0.1, bend: 0, curl: 0.18 },
     rightLeg: { foot: [0.06, 0.82, 0.03], point: 0.7 },
     leftLeg: { foot: [0.09, 0.8, 0.09], point: 0.55 },
   }, stand),

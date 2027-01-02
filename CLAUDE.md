@@ -102,6 +102,8 @@ of the game, and nobody notices.
   Lesia and Zlata, grown women: prettier faces and curvier bodies, as athletic adults in sports clothes, never sexual.
   Marko, Ostap and the player: a more muscular build, Marko the most. The player, Marko and Ihor: handsomer faces. Halyna, Vasyl and
   Tymko keep their looks as they are; they and Ostap have the finer eyes of the others, and Halyna wears no make-up. Height and weight stay what the rules use.
+- A jump shot is shot with one hand, as a basketball player does: the other hand only steadies the ball from the side
+  and lets go first.
 - Every neighbor gets unique abilities and weaknesses, all of them in one step, by the traits session.
   Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.

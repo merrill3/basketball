@@ -12,6 +12,13 @@ Nothing here is built. Nothing here starts before piece 6 of the traits is done 
 The owner's answer to question 1, 2 January: "List of habits first, learner later. Both stages must be included." So the
 learner is stage 1c below, not an option.
 
+**An objection to the order, open with the owner (Traits, 2 January).** The plan assumes that Medium stays when the
+difficulties are rebuilt. The agreed shape is "each neighbor's top first, then step down by taking away", and then Medium
+is rewritten too, for six of eight, and a hunt on it is partly thrown away. Traits' proposal, which the orchestrator
+shares: stage 1a alone before the difficulties (cheap, and it tells which weaknesses are worth anything), stages 1b and 1c
+after the new tops. The other way out is to fix Medium as their own level and build up and down from it. Until the owner
+has answered, nothing after 1a is started.
+
 **The order, in one line:** traits judged by the owner, then stage 0, then stage 1 on each neighbor's own level (habits,
 then the learner), then the
 difficulties (by the traits session, by hand, as agreed: each neighbor's top first, then stepping down by taking away), then
@@ -128,11 +135,22 @@ same on every level. So:
   in a game to 5.
 - On the phone the small button does nothing for 0.3 s after the ball changes hands (`TOUCH.handPause`). Every headless
   player skips that. A hunter that presses in that time presses something no thumb can.
-- Nobody in the lab fakes a shot or sells a first step, and spins, step backs and hesitations only happen by accident and
-  rarely. So two things cannot be measured today: how often a shot fake is seen through (`fakeRead` on defense, `opponent.ts`
-  about 1232) and how `stepTrust` fades after fake steps. Both numbers are live all the same: `stepTrust` already makes them
-  wait on a real first step, and `fakeRead` also decides Lesia's step back after the hard stop (about 744), so moving
-  `fakeRead` moves Lesia's trait.
+- No THUMB in the lab fakes a shot or sells a first step. But a neighbor put in the player's seat, as `league.ts` does,
+  fakes, spins and steps back on purpose (Vasyl fakes 1 to 3 times a game), and since 2 January two tools measure fakes
+  that way: Traits' `tools/lab/fakes.ts` on claude/traits (jumps within 0.6 s after a near fake, 200 games, Easy/Medium/
+  Hard: Zlata 32/31/13 %, Marko 22/32/18, Ostap 20/27/14, Lesia 23/12/6, Tymko 13/17/9, Halyna 9/17/7, Ihor 9/7/13; some
+  of these jumps were not meant for the fake) and Rules' `your-fakes.ts` and `their-fakes.ts`. So `fakeRead` CAN be
+  measured without the habit player; what cannot is a thumb doing it, and how `stepTrust` fades after fake steps. Both
+  numbers are live: `stepTrust` already makes them wait on a real first step, and `fakeRead` also decides Lesia's step
+  back after the hard stop, so moving `fakeRead` moves Lesia's trait. (Corrected after Traits checked this section against
+  the code; line numbers in this section have moved since it was written.)
+- Since the crossover step (traits af836f0): crossover trips hang on `crossBite` (new, on the ladder) times `biteChance`,
+  and on `TACTICS.cross`: they get wise from every crossover they SEE, beside the trips `learn()` counts. Being wise also
+  takes away bites on spins and hard turns (measured for spins and step backs: 0.15 m at most, no clear direction; plain
+  hard turns and hesitations not measured). `fooled.ts` no longer runs when imported: it exports `crossing()`. `Crosser`
+  itself is still not exported.
+- `tuningOf` moves more than the paragraph above says: also `patience` (by `LADDER.pause`), `runUp`, `stops`, `drawnOut`
+  and `crossBite`.
 - `biteChance`, which decides crossover trips, ALSO decides whether they fall for a spin, a step back and a hesitation, bites
   on a plain hard change of direction, and how far they overplay a side (about 1265 to 1278). It is scaled down by `learning`
   after each trip (about 1191), so `learning` moves crossover trips as well. Moving either toward a crossover aim changes

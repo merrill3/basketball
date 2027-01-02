@@ -18,7 +18,7 @@ import type { GameEvent, PlayerId, PlayerInput } from '../src/sim/types.ts';
 import { idleInput } from '../src/sim/types.ts';
 import { ScriptedPlayer } from '../tools/scripted-player.ts';
 import type { Setup } from './support/court.ts';
-import { liveGame as anyGame } from './support/court.ts';
+import { liveGame as anyGame, shootWith } from './support/court.ts';
 
 /** Pictures per second, and game steps in each of them. */
 const FPS = 60;
@@ -687,6 +687,41 @@ describe.each([
     });
     expect(nearest).toBeLessThan(1);
     expect(nearest).toBeGreaterThan(0.3);
+  });
+
+  it('shoot a jump shot with one hand: the other steadies the ball from the side and lets go first', () => {
+    const handles = Object.keys(HANDLES) as (keyof typeof HANDLES)[];
+    for (const who of [1, -1].map((hand) => handles.find((name) => HANDLES[name].shoots === hand)!)) {
+      const game = liveGame({ me: [0, 6], foe: [-6, 1] });
+      game.players[0].handle = who;
+      const hand = HANDLES[who].shoots;
+      const [shooting, helping] = hand > 0 ? ([1, 0] as const) : ([0, 1] as const);
+      let steadied = Infinity;
+      let held = 0;
+      let apart = Infinity;
+      let lower = Infinity;
+      let after = Infinity;
+      film(game, 1.4, [(t) => (t > 0.1 ? shootWith(0)(game, t) : {}), nothing], ([me], view) => {
+        const p = view.players[0];
+        if (p.shotKind !== 'jumper') return;
+        expect(p.ballHand).toBe(hand);
+        const ball = new Vector3(view.ball.x, view.ball.y, view.ball.z);
+        const [shoots, helps] = [me.palm(shooting), me.palm(helping)];
+        if (p.released) after = Math.min(after, shoots.y - helps.y);
+        else if (p.shotProgress > 0.5 && p.shotProgress < 0.74) steadied = Math.min(steadied, helps.distanceTo(ball));
+        else if (p.shotProgress > 0.94) {
+          held = Math.max(held, shoots.distanceTo(ball));
+          apart = Math.min(apart, helps.distanceTo(ball));
+          lower = Math.min(lower, shoots.y - helps.y);
+        }
+      });
+      const scale = bodies[0].size;
+      expect(steadied, who).toBeLessThan(0.17);
+      expect(held, who).toBeLessThan(0.2);
+      expect(apart, who).toBeGreaterThan(0.25 * scale);
+      expect(lower, who).toBeGreaterThan(0.12 * scale);
+      expect(after, who).toBeGreaterThan(0.1 * scale);
+    }
   });
 
   it.runIf(first.dunks)('keep both the ball and their head whole in every dunk', () => {
