@@ -135,6 +135,23 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Feet stay down (bodies b1b968b) and Lesia's hard stop (traits ffa17a4), combined 2 January:** 843 pass,
+  typecheck clean, test page updated. Nobody has played either.
+  Bodies: the big picture only for a stumble longer than 0.3 s; a mere catch takes head and chest along, steps and
+  guard stay. Shoes slid per reaction, cm, before to after: Tymko 303 to 5, Lesia 159 to 5, Halyna 299 to 4, Zlata
+  221 to 4, Ihor 307 to 5, Ostap 164 to 6, Marko 19 to 4, Vasyl 4 to 4. Reactions a game / of them large, against
+  one who crosses over on every beat: 2.3 to 5.8 / 0 to 1.5. Zlata no longer slides (one foot far out, a hand
+  down): that changes what the owner had said yes to, so it is theirs to judge. Tests in `tests/fooled.test.ts`
+  changed (signatures filmed from a real trip; "something shows" 0.1 to 0.05 m). Bodies' finds: a guarding hand
+  sweeps through a shooter's chest from about 0.7 m; a stumble still scrapes long streaks into the paint
+  (`src/render/court/scuffs.ts`) although the shoes no longer slide.
+  Traits: Lesia sprints into the left wing once a play, stops hard and mostly shoots (owner: "Sure, go for it").
+  Thumb E/M/H 83/53/37 to 76/47/31, knowing it 90/57/44; the scripted player, who always runs at a shooter,
+  88/47/44 to 97/79/55, a big move, to tell the owner. Piece 3 complete.
+  Crossovers, measured, nothing built: 14 to 43 trips per 100 crossovers, Medium mostly worse than Easy, 3 to 9
+  trips a game against one who crosses whenever it can. Proposal with the owner: they get wise to a second and
+  third crossover; per level about 1 in 3 / 6 / 12; per person with the traits. The orchestrator asked: why
+  Medium is worse than Easy; proof it can be done without `game.ts`; the player's own stumbling stays as it is.
 - **The first colors are back (yard 7adc43d), combined 2 January:** 839 pass, typecheck clean, test page updated.
   Olive court with brown patches on every page (the same at every hour) and in play (lit by the hour); the teal
   stays in `src/render/court/courts.ts`, not yet choosable. Seen by the orchestrator at noon and at 22 h: title
