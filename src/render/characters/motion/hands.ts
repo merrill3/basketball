@@ -336,12 +336,12 @@ export class Hands {
       fingers.lerp(h.fingers, busy);
       square(palm, fingers);
     }
-    this.turnOver(h, dt);
+    this.turnOver(h, job === 'ball' ? 0 : dt);
     const curl = h.curl.update(lerp(pose[at + A.curl], h.hold.curl, busy), REACT, dt);
     body.setHand(side, fingers, palm, curl, points);
   }
 
-  /** From palm down to palm up is half a turn: a hand gets there over the side, and not from one picture to the next. */
+  /** From palm down to palm up is half a turn: a hand gets there over the side, and not from one picture to the next. On the ball the wrist is free. */
   private turnOver(h: Hand, dt: number): void {
     basis.makeBasis(palm, fingers, turned.crossVectors(palm, fingers));
     asked.setFromRotationMatrix(basis);
