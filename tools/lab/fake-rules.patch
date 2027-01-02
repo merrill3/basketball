@@ -1,0 +1,353 @@
+diff --git a/src/config.ts b/src/config.ts
+index 26ddffe..0d5fc83 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -530,8 +530,12 @@ export const SHOT = {
+   releaseHeight: 2.3,
+   /** How much running speed carries into a jump shot. */
+   carrySpeed: 0.35,
+-  /** Let go before the feet leave the ground and it was only a fake. It takes this many seconds, and the ball gets this high. */
+-  fakeTime: 0.3,
++  /**
++   * Let go before the feet leave the ground and it was only a fake. The ball goes on up as in the shot it began as, to this many
++   * meters above the feet, so a short press has more of the way left than a long one. There it stays and then comes down, in seconds.
++   * As long as it has not begun to come down, everybody sees a shot.
++   */
++  fake: { height: 1.86, shown: 0.12, down: 0.17 },
+   /**
+    * Whoever goes up this soon after a fake began, before they can have seen a real shot, jumped at the fake:
+    * no block, and this share of the pressure while they are in the air. Seconds.
+@@ -539,7 +543,6 @@ export const SHOT = {
+   fakeLasts: 1,
+   fakeEyes: 0.2,
+   bitPressure: 0.35,
+-  fakeHeight: 1.86,
+ };
+ 
+ /** Shots near the rim on the move become a layup or a dunk. */
+diff --git a/src/render/guard.ts b/src/render/guard.ts
+index bfad84e..3c22280 100644
+--- a/src/render/guard.ts
++++ b/src/render/guard.ts
+@@ -1,7 +1,7 @@
+-import { BLOCK, CALL, CONTEST, HANDS_UP, JUMP, SHOT } from '../config.ts';
++import { BLOCK, CALL, CONTEST, HANDS_UP, JUMP } from '../config.ts';
+ import { overTheTop } from '../sim/body.ts';
+ import { isPractice } from '../sim/rules.ts';
+-import { behindOf, coverOf } from '../sim/shooting.ts';
++import { behindOf, coverOf, fakeShows } from '../sim/shooting.ts';
+ import { clamp01, lerp } from '../sim/vec.ts';
+ import type { GameView } from './view.ts';
+ 
+@@ -23,7 +23,7 @@ export function guardOf(view: GameView, went = false): { covered: boolean; goesU
+   const left = gap < BLOCK.leapRange ? Math.min(1, Math.max(BLOCK.leapGap, gap - LEAP) / Math.max(0.01, gap)) : 1;
+   const { near, front } = coverOf(foe.x, foe.z, lerp(foe.x, you.x, left), lerp(foe.z, you.z, left));
+   // A fake looks like a jump shot for as long as it goes up, to you as well as to an opponent.
+-  const fakes = foe.action === 'fake' && foe.actionTime < SHOT.fakeTime / 2;
++  const fakes = fakeShows(foe);
+   const kind = fakes ? 'jumper' : foe.shotKind;
+   const shoots = kind !== null && (fakes || !foe.released);
+   // Off balance, reaching, or with your feet still on the ground too late, a jump does nothing.
+diff --git a/src/sim/game.ts b/src/sim/game.ts
+index f7d3e22..851074a 100644
+--- a/src/sim/game.ts
++++ b/src/sim/game.ts
+@@ -62,6 +62,7 @@ import {
+   isShielded,
+   pickUp,
+   putInHands,
++  riseLeft,
+   slamPoint,
+   keepsHand,
+ } from './hands.ts';
+@@ -99,6 +100,7 @@ import {
+   airTimeOf,
+   apexTimeOf,
+   contestLevel,
++  fakeShows,
+   pressureOf,
+   shotVelocity,
+   timingOf,
+@@ -1042,7 +1044,7 @@ export class Game {
+ 
+   /** A shot is on its way up in their hands, or it looks like one. */
+   goesUp(p: PlayerState): boolean {
+-    return p.shot !== null || (p.action === 'fake' && p.actionTime < SHOT.fakeTime / 2);
++    return p.shot !== null || fakeShows(p);
+   }
+ 
+   /**
+@@ -2084,10 +2086,15 @@ export class Game {
+ 
+   /** Let go of the button before the jump: it only looked like a shot. */
+   private startFake(p: PlayerState): void {
++    const { shot } = p;
++    if (!shot) return;
++    p.fakedOf = shot.bend + shot.apexTime;
++    const rise = riseLeft(p.fakedOf, Math.max(0, p.actionTime - shot.steps));
+     p.shot = null;
+-    this.setAction(p, 'fake', SHOT.fakeTime);
++    this.setAction(p, 'fake', rise + SHOT.fake.shown + SHOT.fake.down);
+     p.fakedAt = this.time;
+-    beginCarry(this.ball, p, 0.1);
++    // The ball of a jump shot is on that way already. A floater has it somewhere else.
++    if (shot.form !== 'jumper') beginCarry(this.ball, p, 0.1);
+     this.events.push({ type: 'fake', player: p.id });
+   }
+ 
+diff --git a/src/sim/hands.ts b/src/sim/hands.ts
+index 5d82017..eb9045e 100644
+--- a/src/sim/hands.ts
++++ b/src/sim/hands.ts
+@@ -184,6 +184,25 @@ const JUMPER = {
+   set: { height: 1.99, forward: 0.25, from: 0.64, until: 0.72, pressed: 0.94 },
+ };
+ 
++/** How the ball is held on the way up to the forehead, by the share of the time to the top of the jump. */
++const liftAt = (t: number): number => smooth((t - JUMPER.dip.until) / (JUMPER.set.from - JUMPER.dip.until));
++
++/** That share when the ball is as high as a fake shows it. */
++const FAKE_TOP = ((): number => {
++  const { dip, set: rest } = JUMPER;
++  const lift = (SHOT.fake.height - dip.height) / (rest.height - dip.height);
++  let [low, high] = [dip.until, rest.from];
++  for (let i = 0; i < 30; i++) {
++    const t = (low + high) / 2;
++    if (liftAt(t) < lift) low = t;
++    else high = t;
++  }
++  return high;
++})();
++
++/** Seconds the ball still goes up in a fake, `since` its shot began. `total` is from the first bend to the top of the jump. */
++export const riseLeft = (total: number, since: number): number => Math.max(0.06, FAKE_TOP * total - since);
++
+ /** Points on the way of the ball in layups and dunks: share of the time to the top of the jump, then meters ahead of the feet, to the side and up. */
+ type Way = readonly (readonly [time: number, forward: number, side: number, up: number])[];
+ const FINISHES: Record<Exclude<Form, 'jumper'>, Way> = {
+@@ -318,7 +337,7 @@ export function carryBall(ball: BallState, p: PlayerState, dt: number): void {
+     target.x = lerp(ball.carryFrom.x, target.x, k) + ball.carryVel.x * give;
+     target.y = lerp(ball.carryFrom.y, target.y, k) + ball.carryVel.y * give + ball.carryArc * 4 * t * (1 - t);
+     target.z = lerp(ball.carryFrom.z, target.z, k) + ball.carryVel.z * give;
+-    if (!p.shot) {
++    if (!p.shot && p.action !== 'fake') {
+       goAround(ball, ball.hold, k, target, p.body.size);
+       passShoulders(target, p.body.size);
+     } else gatherAround(ball, p, t, target);
+@@ -471,7 +490,7 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
+       // Down with the knees, up in front of the forehead with the push of the legs, and the arm does the rest at the top.
+       const { dip, set: rest } = JUMPER;
+       const press = smooth((t - rest.until) / (rest.pressed - rest.until));
+-      const lift = smooth((t - dip.until) / (rest.from - dip.until));
++      const lift = liftAt(t);
+       forward = lerp(lerp(dip.forward, rest.forward, lift), 0.29, press);
+       side = 0.07 * p.ballHand;
+       up = lerp(lerp(dip.height, rest.height, lift), SHOT.releaseHeight, press);
+@@ -489,12 +508,15 @@ function holdOffset(p: PlayerState, out: Vec3): Vec3 {
+       }
+     }
+   } else if (p.action === 'fake') {
+-    // Up to the forehead as for a shot, and down again.
+-    const t = clamp01(p.actionTime / p.actionLength);
+-    const shown = smooth(t / 0.4) * (1 - smooth((t - 0.55) / 0.45));
+-    forward = lerp(0.33, 0.29, shown);
++    // Up to the forehead on the same way and as fast as in a shot, and down again in front of the belly.
++    const { dip, set: rest } = JUMPER;
++    const left = p.actionLength - p.actionTime;
++    const rise = Math.max(0, left - SHOT.fake.shown - SHOT.fake.down);
++    const lift = liftAt(FAKE_TOP - rise / p.fakedOf);
++    const falls = 1 - smooth(left / SHOT.fake.down);
++    forward = lerp(lerp(dip.forward, rest.forward, lift), 0.33, falls);
+     side = 0.07 * p.ballHand;
+-    up = lerp(1, SHOT.fakeHeight, shown);
++    up = lerp(lerp(dip.height, rest.height, lift), 1, falls);
+   } else if (!isDribbling(p)) {
+     // In both hands: pulled down in front of the belly after a catch, or waiting for play to start.
+     // A rebound is caught high and ripped down to the chin on the way to the ground.
+diff --git a/src/sim/movement.ts b/src/sim/movement.ts
+index 252f3fc..531435c 100644
+--- a/src/sim/movement.ts
++++ b/src/sim/movement.ts
+@@ -105,6 +105,7 @@ export function createPlayer(id: PlayerId): PlayerState {
+     spinCross: false,
+     burst: 0,
+     fakedAt: -Infinity,
++    fakedOf: 0,
+     bit: false,
+     leanHold: 0,
+     noGrab: 0,
+diff --git a/src/sim/opponent.ts b/src/sim/opponent.ts
+index a4b4853..cde6a65 100644
+--- a/src/sim/opponent.ts
++++ b/src/sim/opponent.ts
+@@ -13,7 +13,6 @@ import {
+   JUMP,
+   OPPONENT,
+   REVERSE,
+-  SHOT,
+   SHOULDER,
+   SPIN,
+   STEAL,
+@@ -34,7 +33,7 @@ import { dribblePeriod, exposure, exposureAt, isDribbling, isShielded } from './
+ import { meetBall, riseTime } from './intercept.ts';
+ import { speedOf } from './movement.ts';
+ import { Rng } from './rng.ts';
+-import { apexTimeOf } from './shooting.ts';
++import { apexTimeOf, fakeShows } from './shooting.ts';
+ import type { Action, PlayerId, PlayerInput, PlayerState, ShotKind, Trick } from './types.ts';
+ import { idleInput, other } from './types.ts';
+ import { clamp, clamp01, lerp } from './vec.ts';
+@@ -380,7 +379,7 @@ export class Opponent {
+     now.action = foe.action;
+     now.faking = foe.action === 'fake';
+     now.stepping = foe.shot?.form === 'euro' && foe.action === 'gather' && foe.actionTime < foe.shot.steps;
+-    now.shotKind = foe.shot?.kind ?? (now.faking && foe.actionTime < SHOT.fakeTime / 2 ? 'jumper' : null);
++    now.shotKind = foe.shot?.kind ?? (fakeShows(foe) ? 'jumper' : null);
+     now.steps = foe.steps;
+     now.stepSide = foe.stepSide;
+     now.hasBall = ball.owner === foe.id;
+diff --git a/src/sim/shooting.ts b/src/sim/shooting.ts
+index 5f25cb5..e721a4f 100644
+--- a/src/sim/shooting.ts
++++ b/src/sim/shooting.ts
+@@ -171,6 +171,10 @@ export function shotVelocity(
+   return solveArc(from, target, rise);
+ }
+ 
++/** A fake looks like a jump shot until the ball begins to come down, to everybody. */
++export const fakeShows = (p: { action: string; actionTime: number; actionLength: number }): boolean =>
++  p.action === 'fake' && p.actionTime < p.actionLength - SHOT.fake.down;
++
+ /** Seconds from take-off to the top of a jump. */
+ export const apexTimeOf = (jumpSpeed: number): number => jumpSpeed / SIM.gravity;
+ 
+diff --git a/src/sim/types.ts b/src/sim/types.ts
+index 71530e9..be12d28 100644
+--- a/src/sim/types.ts
++++ b/src/sim/types.ts
+@@ -282,6 +282,8 @@ export interface PlayerState {
+   leans: boolean;
+   /** Game time at which their last fake began. */
+   fakedAt: number;
++  /** Seconds from the first bend to the top of the jump in the shot that fake began as: the ball keeps its pace. */
++  fakedOf: number;
+   /** This jump answered a fake. It cannot stop the shot after it. */
+   bit: boolean;
+   /** Seconds that it stays one, whatever the feet do. */
+diff --git a/src/ui/lessons.ts b/src/ui/lessons.ts
+index 6fc6778..735334c 100644
+--- a/src/ui/lessons.ts
++++ b/src/ui/lessons.ts
+@@ -395,7 +395,7 @@ export const LESSONS: readonly Lesson[] = [
+     chapter: 2,
+     name: 'Points',
+     say: '',
+-    also: 'Every point lights a floor of your block.',
++    also: 'Baskets light the floors of your block.',
+     draw(b) {
+       b.them(halfCourt);
+       drawPoints(b);
+diff --git a/tests/fake-and-shoulder.test.ts b/tests/fake-and-shoulder.test.ts
+index 3491dcf..e290812 100644
+--- a/tests/fake-and-shoulder.test.ts
++++ b/tests/fake-and-shoulder.test.ts
+@@ -30,6 +30,41 @@ describe('a fake', () => {
+     expect(game.players[0].action).toBe('free');
+   });
+ 
++  it('looks exactly like a shot until the ball comes down, however short the press is', () => {
++    const wayOf = (seconds: number, run: number) => {
++      const game = liveGame({ me: [0, 6], foe: [-5, 9] });
++      const way: { up: number; ahead: number; shows: boolean; coming: boolean }[] = [];
++      play(game, 1.2, (_, i) => ({ moveZ: i < 50 ? -run : 0, shoot: i >= 60 && (i - 60) * STEP < seconds }), undefined, () => {
++        const [p] = game.players;
++        way.push({
++          up: game.ball.pos.y - p.pos.y,
++          ahead: Math.hypot(game.ball.pos.x - p.pos.x, game.ball.pos.z - p.pos.z),
++          shows: game.goesUp(p),
++          coming: p.action === 'fake' && p.actionLength - p.actionTime < SHOT.fake.down + SHOT.fake.shown,
++        });
++        return false;
++      });
++      return way.slice(60);
++    };
++    for (const run of [0, 1]) {
++      const shot = wayOf(1, run);
++      for (const seconds of [STEP, 0.06, SHOT.windUp - 2 * STEP]) {
++        const fake = wayOf(seconds, run);
++        const top = fake.findIndex(({ coming }) => coming);
++        expect(top * STEP).toBeGreaterThan(0.2);
++        for (let i = 0; i < top; i++) {
++          expect(fake[i].up, `${run} ${seconds} step ${i}`).toBeCloseTo(shot[i].up, 1);
++          expect(fake[i].ahead, `${run} ${seconds} step ${i}`).toBeCloseTo(shot[i].ahead, 1);
++          expect(fake[i].shows).toBe(true);
++        }
++        expect(Math.max(...fake.map(({ up }) => up))).toBeCloseTo(SHOT.fake.height, 1);
++        // From then on everybody can see that it was none.
++        const falls = fake.findIndex(({ shows }) => !shows);
++        expect(falls - top).toBeCloseTo(SHOT.fake.shown / STEP, -0.5);
++      }
++    }
++  });
++
+   it('is a shot when the button is held a little longer', () => {
+     const { seen } = tapFor(SHOT.windUp + 0.1);
+     expect(has(seen, 'fake')).toBe(false);
+diff --git a/tests/finish-choice.test.ts b/tests/finish-choice.test.ts
+index 2c18c1d..0961ff2 100644
+--- a/tests/finish-choice.test.ts
++++ b/tests/finish-choice.test.ts
+@@ -16,13 +16,14 @@ describe('a finish that a neighbor picks', () => {
+   const picked = { floater: 0, euro: 0, reverse: 0 };
+   const cameOut = { floater: 0, euro: 0, reverse: 0 };
+   // Everybody wants every finish here, so that there are enough to count: the chances are not what is tested.
++  // The euro step counts more games than the others: with 15 seeds luck alone moved it from .39 to .5, over 160 it is .47 to .49.
+   for (const who of ['lesia', 'zlata', 'vasyl', 'ostap'] as const) {
+     for (const wants of [{ euroChance: 1 }, { euroChance: 0, floaterChance: 1 }]) {
+-      for (let seed = 1; seed <= 15; seed++) {
++      for (let seed = 1; seed <= ('floaterChance' in wants ? 15 : 40); seed++) {
+         const tuning = { ...tuningOf(who, 'medium'), reverseChance: 1, ...wants };
+         const opponent = new Opponent(1, tuning, seed * 13 + 5);
+         playMatch(seed, [new ScriptedPlayer(0, seed * 7 + 1), opponent], (seed % 2) as 0 | 1, undefined, undefined, ['calm', tuning.handle], [BODIES.you, bodyOf(BUILDS[who])]);
+-        for (const move of ['floater', 'euro', 'reverse'] as const) {
++        for (const move of seed <= 15 ? (['floater', 'euro', 'reverse'] as const) : (['euro'] as const)) {
+           picked[move] += opponent.picked[move];
+           cameOut[move] += opponent.cameOut[move];
+         }
+diff --git a/tests/hand-moves.test.ts b/tests/hand-moves.test.ts
+index b4d9e98..b8b2302 100644
+--- a/tests/hand-moves.test.ts
++++ b/tests/hand-moves.test.ts
+@@ -105,8 +105,8 @@ describe('the stick picks the move of the hands', () => {
+   });
+ 
+   it('starts anew after a fake', () => {
+-    // Run, let go, fake, and then the small button: nothing on the stick is a crossover.
+-    for (let press = 1.06; press < 1.4; press += 0.04) {
++    // Run, let go, fake, which is over 0.6 s after the press, and then the small button: nothing on the stick is a crossover.
++    for (let press = 1.32; press < 1.66; press += 0.04) {
+       const game = liveGame({ me: [0, 10], foe: [-6, 9] });
+       const seen = play(game, press + 0.1, (i) => {
+         const t = i * STEP;
+diff --git a/tools/lab/your-fakes.ts b/tools/lab/your-fakes.ts
+index 538f085..2be3919 100644
+--- a/tools/lab/your-fakes.ts
++++ b/tools/lab/your-fakes.ts
+@@ -4,7 +4,7 @@
+ // Every line is one plan from one place. jumps: they went up at the fake and can block nothing. first: what the first shot did. points: of the
+ // whole attack, rebounds of your own included, until they have the ball or it is a basket (2 and 3).
+ import type { Level, PersonId } from '../../src/config.ts';
+-import { BUILDS, LEVELS, SHOT } from '../../src/config.ts';
++import { BUILDS, LEVELS } from '../../src/config.ts';
+ import { tuningOf } from '../../src/levels.ts';
+ import { NEIGHBORS } from '../../src/people.ts';
+ import { BODIES, bodyOf } from '../../src/sim/body.ts';
+@@ -63,7 +63,7 @@ function attack(seed: number, who: PersonId, level: Level, plan: Plan, at: keyof
+     if (t >= wait) {
+       if (fakes && faked < 0) {
+         input.shoot = t < wait + TAP;
+-        if (t >= wait + TAP + SHOT.fakeTime) faked = t;
++        if (t > wait + TAP && me.action !== 'fake' && !me.shot) faked = t;
+       }
+       if (faked >= 0 && then === null) {
+         if (plan !== 'fake, look') then = plan === 'fake, drive' ? 'drive' : 'shoot';
