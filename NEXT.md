@@ -135,6 +135,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The first colors are back (yard 7adc43d), combined 2 January:** 839 pass, typecheck clean, test page updated.
+  Olive court with brown patches on every page (the same at every hour) and in play (lit by the hour); the teal
+  stays in `src/render/court/courts.ts`, not yet choosable. Seen by the orchestrator at noon and at 22 h: title
+  and play. Yard's numbers: ball never below live (43.3 / 20.6 at worst against 38.9 / 18.1), the player from 8
+  to 10 h and the opponent from 8 to 14 h a little below live (35.5 at worst against 41.4); no jump from page to
+  play. Outside its ground: `scene.ts` (`light()`, `DIM`, the row page 0.54/0.26 to 0.7/0.2). Not judged by the
+  owner yet. Open: the opponent against the olive ground around noon, to look at on the phone.
 - **The owner to yard, 2 January:** "on the sky map, the area near the basketball court seems empty. I want the
   court to be somewhat in the middle although NOT dead center of the town, so expanding the town behind the
   court would be nice, albeit with the same modeling real life sky maps rule as before." On the rules page.
