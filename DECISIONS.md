@@ -594,3 +594,6 @@ are in [`src/config.ts`](src/config.ts).
   on the run. In the air or too close to them at the stop, you may get a step back first, seldom on Easy. The owner chose it instead of a charge at
   you with a step back, which was tried four ways: a simulated thumb never backs away, and every charge made a driver of Lesia. The pause after
   the stop is as long as the feet need to show it (about 0.4 s on Easy, 0.25 on Hard).
+- Neighbors fall for fewer crossovers, and fewer the harder the level; Medium used to be worse than Easy. Every one they see makes them wise for a
+  while: they believe the next one less and go along to the side less hard, which is also the price, since a straight drive is then better against
+  them. The rules of stumbling are untouched, so yours is as it was.

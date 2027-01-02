@@ -1467,6 +1467,8 @@ export interface OpponentTuning {
   mistakeChance: number;
   /** Chance that it lunges the wrong way when you change direction hard. */
   biteChance: number;
+  /** The share of that which is left when the change of direction is a crossover. */
+  crossBite: number;
   /** It sees a shooter go up this many seconds sooner than anything else. */
   shotEye: number;
   /** Chance that it goes along with a first step to the side as if a drive had begun. It gets smaller the more of them were fakes. */
@@ -1613,6 +1615,12 @@ export const TACTICS = {
    * much time on the clock, in seconds.
    */
   hardStop: { x: -5.1, z: 4.85, near: 0.6, most: 1.7, away: 2, least: 0.15, thinks: 0.7, quick: 0.8, crowds: 1.9, time: 5 },
+  /**
+   * Wise to crossovers: every one it sees makes it `learns` of the way more certain that the next one comes, which takes away as much of its
+   * biting. Half of that is forgotten every `forgets` seconds. A change of direction up to `lasts` seconds later belongs to it.
+   * While wise it also gives up as much as `careful` of its push to the side.
+   */
+  cross: { learns: 0.9, forgets: 12, lasts: 0.6, careful: 0.6 },
   /** At home is within this many meters to the side. */
   homeWithin: 1.2,
   /** How far ahead it looks for a line that will stop you. */
@@ -1801,6 +1809,8 @@ export const LADDER = {
   /** What gives somebody away shows less on a harder level, but never disappears: chances, and the baskets it takes to draw them out. */
   tells: { runUp: [0.85, 0.7, 0.45], stops: [0.85, 0.7, 0.45] },
   drawnOut: [3, 2, 1.3],
+  /** Keeping the feet on a crossover: the share of `biteChance` that is left. On Easy the eyes are so late that they often miss it anyway. */
+  crossBite: [1, 0.45, 0.35],
   /** How long they size you up. */
   pause: [1.45, 1.15, 1],
 } as const;
@@ -1816,6 +1826,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [2, 4],
     mistakeChance: 0.6,
     biteChance: 0.9,
+    crossBite: 1,
     stepTrust: 1,
     stepFake: 0,
     shotEye: 0,
@@ -1865,6 +1876,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.7, 1.9],
     mistakeChance: 0.36,
     biteChance: 0.75,
+    crossBite: 1,
     stepTrust: 0.95,
     stepFake: 0.05,
     shotEye: 0.05,
@@ -1914,6 +1926,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [1, 2.4],
     mistakeChance: 0.13,
     biteChance: 0.3,
+    crossBite: 0.45,
     stepTrust: 0.88,
     stepFake: 0.14,
     shotEye: 0,
@@ -1963,6 +1976,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.7, 2],
     mistakeChance: 0.13,
     biteChance: 0.6,
+    crossBite: 0.45,
     stepTrust: 0.88,
     stepFake: 0.14,
     shotEye: 0,
@@ -2012,6 +2026,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.6, 1.7],
     mistakeChance: 0.08,
     biteChance: 0.42,
+    crossBite: 0.45,
     stepTrust: 0.88,
     stepFake: 0.14,
     shotEye: 0,
@@ -2061,6 +2076,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.4, 1.2],
     mistakeChance: 0.09,
     biteChance: 0.42,
+    crossBite: 0.45,
     stepTrust: 0.88,
     stepFake: 0.14,
     shotEye: 0,
@@ -2110,6 +2126,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.4, 1.3],
     mistakeChance: 0.1,
     biteChance: 0.4,
+    crossBite: 0.45,
     stepTrust: 0.88,
     stepFake: 0.14,
     shotEye: 0,
@@ -2159,6 +2176,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.8, 2.1],
     mistakeChance: 0.26,
     biteChance: 0.35,
+    crossBite: 0.45,
     stepTrust: 0.88,
     stepFake: 0.14,
     shotEye: 0.02,
@@ -2208,6 +2226,7 @@ export const OPPONENT: Record<Rival, OpponentTuning> = {
     patience: [0.4, 1.3],
     mistakeChance: 0.25,
     biteChance: 0.32,
+    crossBite: 0.35,
     stepTrust: 0.8,
     stepFake: 0.24,
     shotEye: 0,
