@@ -135,6 +135,22 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **One hand shoots (bodies 685cb6a), combined 2 January:** 857 pass, typecheck clean, test page updated. The
+  owner to bodies: "Yup, lesia looks natural now." and "when shooting. Shouldn't one hand support the ball from the
+  side, the other actually shoot it? I want one hand shoots like an actual basketball player. Not two handed
+  ones". On the rules page. The helping hand lets go at 0.76 of the way to the top of the jump, the same for
+  everybody; layups and dunks untouched; only the picture. One new test in `tests/figure.test.ts`. The other
+  seven reactions are still unjudged. The shot fake will use the same hands.
+- **Rules, measured, nothing changed (tools only, ce01468):** behind the glass there are two things. Jump shots
+  from behind the board: neighbors 1 to 17 in 100 games, 3 of 698 went in, most right after a rebound, no rule
+  stops them. Layups that take off under or just behind it: Tymko 1.0 / 2.4 / 2.2 a game, Marko up to 0.6, the
+  others 0.2 or less; likely cause `driveIn` in `opponent.ts` (traits' ground), and mending it probably makes
+  Tymko stronger. The fake: neighbors jump at 13 to 69 % of first fakes from 4.8 m, some never from outside the
+  arc (Ihor, Marko on Easy); a shot after a fake is blocked less (Marko Medium 18 to 5 %); the slow thumb on
+  Guard jumps at 72 to 79 % of Vasyl's fakes, and against Vasyl on Hard wins 29 % with their fakes and 42 %
+  without; a fake costs only time; a tap close to the hoop is a layup, so no fake there; the picture lasts 0.38 s
+  with flat feet. Its plan and one question are with the owner. Bodies draws the fake, Rules gives timing and the
+  way of the ball.
 - **Neighbors keep their feet on crossovers (traits af836f0), combined 2 January:** 854 pass, typecheck clean,
   test page updated. Owner's yes in the traits chat ("Sure, go for it"). A share of its own (`crossBite`, on the
   ladder 1 / 0.45 / 0.35) instead of moving `biteChance`, so spins, step backs and hesitations stay as they were;
