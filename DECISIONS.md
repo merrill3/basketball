@@ -549,11 +549,15 @@ are in [`src/config.ts`](src/config.ts).
 - Halyna, Vasyl, Tymko and Ostap kept their faces but got the finer eyes of the others, each their own: Halyna's
   a little sleepy and without make-up, one of Vasyl's half shut from taking aim, one brow of Tymko's already up, and a scar
   through one of Ostap's. The top of the skull under thick hair is left out to pay for it.
-- Who was fooled by a crossover or a fake shows it in their own way, and it comes from what they are. Ostap: a big step that cannot stop. Zlata:
-  a slide with a hand on the ground. Vasyl: head and shoulders go without the feet. Tymko: long legs cross, the arms row for balance. Marko: two
-  hops on one leg. Lesia: one full turn, and back. Halyna: both heels into the ground and both hands on the wheel. Ihor: the whole body goes for
-  the wrong corner of a goal. Only the picture: how long the legs are heavy stays in the rules. When they trip over their own feet after a
-  crossover, it is the same picture. Only the player still falls the way everybody did.
+- Who loses their feet after a crossover shows it in their own way, and it comes from what they are. Ostap: a big step that cannot stop. Zlata:
+  one foot far out, nearly sitting, with a hand on the ground. Vasyl: head and shoulders go without the feet. Tymko: long legs cross, the arms row
+  for balance. Marko: two hops on one leg. Lesia: one full turn, and back. Halyna: both heels into the ground and both hands on the wheel. Ihor:
+  the whole body goes for the wrong corner of a goal. Only the picture: how long the legs are heavy stays in the rules. Only the player still falls
+  the way everybody did.
+- A shoe stays where it comes down, and the body goes over it. In the first version the shoes went along under the body, 1.5 to 3 m each
+  time, and the owner saw it at once: nobody slides that much.
+- That big picture is for feet that are lost for more than 0.3 s, once or twice a game. Whoever was only caught, or went along with a fake, goes
+  the wrong way with head and chest, and the steps and the guard stay: with the big one every time, everybody looked easy to fool.
 - The sun shines from behind you, not from behind the houses as before: there it showed only the dark side of everything. A game
   starts at the time on the phone, and the light moves on five hours with the score of whoever leads (or with the clock). A game begun
   from nine in the evening until one runs on until sunrise at six instead: the owner chose it, because five hours of night all look the same. From seven on a game
@@ -596,5 +600,7 @@ are in [`src/config.ts`](src/config.ts).
   why they move. Out there Ihor stands too
   close and backs up facing the ball, as a goalkeeper does, so it is easy to get past. Without this, shooting from outside all game was the
   best way to beat them, on Hard most of all. Now changing is: out after a basket from outside, in after one from inside.
-- Lesia was meant to charge at you and step back when you back away. Built four ways and taken out again: a simulated thumb never backs
-  away, and every charge made a driver of somebody who is known for shots from outside.
+- Lesia gives the outside shot away with the feet: a sprint to the left wing, a hard stop, and then mostly a quick shot, since nobody shoots well
+  on the run. In the air or too close to them at the stop, you may get a step back first, seldom on Easy. The owner chose it instead of a charge at
+  you with a step back, which was tried four ways: a simulated thumb never backs away, and every charge made a driver of Lesia. The pause after
+  the stop is as long as the feet need to show it (about 0.4 s on Easy, 0.25 on Hard).

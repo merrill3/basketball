@@ -31,7 +31,7 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
   sink.start?.(foeCtl);
   // reads: knows what gives this neighbor away, and answers it with what the eyes saw that long ago. Nothing else is better than without.
   const reads = opt.reads ? (who.id ?? who) : null;
-  let runway = false, past = false;
+  let runway = false, past = false, ran = -9, stopped = false;
   const guard = new Guarding(0); guard.on = opt.help !== false;
   const reb = new Rebounding(0);
   const rng = new Rng(seed * 31 + 7);
@@ -76,6 +76,12 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
             else if (d < 2.6 || Math.abs(s.fx) > 3) runway = false;
             if (runway) { const at = Math.min(2.6, d * 0.6) / d; tx = px * at; tz = pz * at; }
           }
+          // Lesia off to the left wing: be there first, a step in front, and go up at the stop.
+          if (reads === 'lesia' && !behind && d > 6 && s.fx < 0.5) {
+            const quick = Math.hypot(s.vx, s.vz);
+            if (s.vx < -2.5) { ran = t; const k = 1 - 1.2 / 7.04; tx = -5.1 * k; tz = 4.85 * k; }
+            else if (t - ran < 0.5 && quick < 1.5 && s.fx < -3.6) { ran = -9; stopped = true; }
+          }
           sprint = behind || Math.hypot(tx - s.mx, tz - s.mz) > 1.6;
         } else { tx = s.bx; tz = s.bz; sprint = true; if (game.ball.owner === null && game.ball.shot && !game.ball.shot.touchedRim) { tx = 0; tz = 1.5; } }
         const dx = tx - me.pos.x, dz = tz - me.pos.z, d = Math.hypot(dx, dz);
@@ -103,14 +109,20 @@ export function run(seed: number, who: any, skill: Skill, opt: { help?: boolean;
       const hd = Math.hypot(foe.pos.x, foe.pos.z), gx = me.pos.x - foe.pos.x, gz = me.pos.z - foe.pos.z, gg = Math.hypot(gx, gz);
       const al = -(gx * foe.pos.x + gz * foe.pos.z) / Math.max(hd, 0.1);
       const since = foe.shot ? foe.actionTime + (foe.action === 'shoot' ? foe.shot.steps + foe.shot.bend : 0) : -1;
+      if (s.own !== 1) stopped = false;
       if (opt.hold && s.own === 1) {
         const sg = Math.hypot(s.fx - s.mx, s.fz - s.mz), sd = Math.hypot(s.fx, s.fz), quick = Math.hypot(s.vx, s.vz) > 3.2;
-        if (!holding && !s.going && al > 0 && sg < 1.9 + ((skill as any).room ?? 0) && sd < 7.4 && (opt.guard || !quick) && t > holdFrom) { holding = true; jumpAt = -1; }
-        else if (holding && letAt < 0 && s.going) letAt = t + Math.max(0, rng.gauss() * skill.jumpSpread);
+        // Lesia off to the wing: no creeping with the thumb on Guard, run there.
+        const runs = reads === 'lesia' && t - ran < 0.3;
+        if (runs) { holding = false; letAt = -1; out.sprint = true; }
+        if (!holding && !runs && !s.going && al > 0 && sg < 1.9 + ((skill as any).room ?? 0) && sd < 7.4 && (opt.guard || !quick) && t > holdFrom) { holding = true; jumpAt = -1; }
+        else if (holding && letAt < 0 && (s.going || stopped)) letAt = t + Math.max(0, rng.gauss() * skill.jumpSpread);
         else if (holding && letAt < 0 && ((quick && !opt.guard) || al < 0 || sg > 2.6)) letAt = t;
         if (letAt >= 0 && t >= letAt) { holding = false; letAt = -1; holdFrom = t + 0.3; }
         // rest: whoever only holds Guard and leaves the feet to the help.
         if (holding) { out.shoot = true; jumpAt = -1; jumpHold = 0; if (opt.rest) { out.moveX = out.moveZ = 0; out.sprint = false; } }
+        if (stopped && !holding && jumpAt < 0) jumpAt = t + Math.max(0, rng.gauss() * skill.jumpSpread);
+        stopped = false;
       } else { holding = false; letAt = -1; }
       // chase: once beaten (and noticed), one press runs to the spot in front of the ring and goes up with them.
       if (al < -0.05 && hd < 8.5) beat += J; else if (al > 0.3) beat = 0;

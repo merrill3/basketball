@@ -103,6 +103,10 @@ of the game, and nobody notices.
 - Every neighbor gets unique abilities and weaknesses, all of them in one step, by the traits session.
   Difficulties come after that. Sound comes later still.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
+- After the traits are finished, two tools are built, and neither is part of the game itself: games of the computer
+  against itself that tune the neighbors' numbers toward aims the owner sets (variety and a kind of behavior count
+  beside winning), and a learner that only hunts for what beats each neighbor. The opponents stay hand-written; no
+  trained network plays in the game.
 - Round buttons and the stick stay. Controls must work for a thumb that is not exact.
 - Both players follow the same rules. Opponents press the same buttons, after their reaction time.
 - No words on screen for how closely a shot was guarded. The timing circle is enough, and timing is
