@@ -65,7 +65,8 @@ clearing like a fade; the dark edge behind the left crest is gone; the river joi
 - The road that leaves the boulevard on the left sinks into the ground for a stretch (`wayOut` in `src/render/world/town/build.ts` lies along straight pieces
   of 75 m, and the ground between them is higher).
 - Two streets at the lower left end in the meadow.
-- One picture on the way, at 2.6 s and 211 m up, counted 107 draw calls with only 82,000 triangles, all others about 50. Not looked into.
+- The first picture that `arrival.cjs` counts in a run has about 110 draw calls, wherever on the way it is (107 at 2.6 s, 110 at 1.0 s), and all later ones 39 to
+  50. Probably the tool counts something twice there; not looked into.
 - After the mending all tests and `start-ways.cjs` pass, and triangles are counted. Not done again: download and memory, every hour, the film, and fresh eyes.
 - Only a phone can tell: what the clouds cost, whether small far windows flicker, whether it stutters while the town grows.
 - `HASTE.page` went from 3 to 5 ms, and a portion of the town that took 140 ms on a slow machine is split. Both are only on this branch.
