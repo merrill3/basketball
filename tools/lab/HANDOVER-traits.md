@@ -39,15 +39,11 @@ the owner decided; this page says where the work stands. Where it disagrees with
    `game.ts` would offer it. It keeps a COPY of those conditions in `useFinish` (`opponent.ts`); `tests/finish-choice.test.ts` fails
    if the two drift apart. Margins of its own: `TACTICS.stepSure`.
 2. **The guarding stand-in: done** (9aaff11). The "reader" half comes with each trait.
-3. Marko and Ihor: **built**, only tuning left. Lesia: **nothing in the game**, waits for the owner's answer, see below.
-   - Marko (`runUp`, `TACTICS.runUp`, `takesRunUp` in `opponent.ts`) and Ihor (`drawnOut`, `learn` and `guard`). Tests: `tests/tells.test.ts`.
-     `home` (a side they drift to) is in the rules too; only Marko uses it, for the middle.
-   - Lesia, tried four times: charge and step back if you back away. The stand-in never backs away (a person might), 0.5 to 0.9 step
-     backs a game as without it, outside share 46 -> 38 %. Proposal to the owner instead: a hard stop on the left wing and mostly a quick
-     shot; with the defender in the air or crowding, one step back first (rarer on Easy, more on Hard). A lean, never a law, no fake.
-     Before tuning, tell Bodies what the feet must show. Outside share has to go up from 46 %.
-   - A home wing for Lesia (`home: { x: -4.2, pull: 0.85 }`) works (outside shots from the left 31 -> 45 %) and costs nothing, but
-     `tests/fooled.test.ts` and `tests/lefty.test.ts` hold on to how they move today: lefty wants them to pass on both sides alike.
+3. Marko, Ihor, Lesia: **built**, waits for the owner to play it.
+   - Marko (`runUp`, `TACTICS.runUp`, `takesRunUp`), Ihor (`drawnOut`, in `learn` and `guard`), Lesia (`stops`, `TACTICS.hardStop`, `stopsHard`), all in
+     `opponent.ts`. Tests: `tests/tells.test.ts`. `home` (a side they drift to) is in the rules too; only Marko uses it, for the middle.
+   - Lesia has to SPRINT into the wing: Bodies measured that the brake shows by itself from 6.3 m/s and not from 4.3. At least 0.35 s from
+     letting go of the stick to the shot on Easy, 0.3 on Medium, 0.22 on Hard.
 4. Zlata, Tymko, Vasyl: steals measured first of all.
 5. Halyna, Ostap: with the question to the owner whether Halyna's back-down comes on (open: how often they fall).
 6. Cards (`src/people.ts`, 21 letters at most), three or four pass-or-fail limits per neighbor as tests, the README win table.
@@ -86,6 +82,15 @@ After piece 3, guard, a game to 11, 200 games, wins Easy/Medium/Hard:
 | Ihor | 94/55/26 | 95/76/41 | 89/40/10 | 94/49/22 | 94/48/25 |
 | Ihor, habit off | -/50/25 | -/72/42 | -/40/10 | -/71/59 | |
 
+| Lesia | 76/47/31 | 90/57/44 | | | 83/53/37 |
+
+Lesia: stops 6.1/5.2/3.1 a game, 5.4/4.7/2.9 end in a shot, 0.47/0.41/0.37 s after the stop, made 30/39/43 %. Outside share 66/61/59 % (Medium 48 before), two
+thirds from the left. Who runs to the spot and goes up at the stop blocks 48/24/13 % of them, others 5 to 7 %, and gets a step back 0.9 times a game on Medium.
+Habit off, Medium: 53, knows it 51. In 4:00 on Medium 59 and 63, which is chance.
+**The price:** the scripted player always runs at a shooter, which is the answer to this habit, and blocks two thirds of these shots. Lesia against them: 88/47/44 >
+97/79/55 wins. Tried: Lesia notices a runner and drives past, always as `fakeRead` says (60 on Medium, but then knowing the habit gains nothing: 48 and 50) or half
+as often (76, and 51 and 50). Taken out again, since it takes the weakness away without giving Lesia much. If the owner finds Lesia too easy, begin here. As much from outside as Ihor, but makes 31 % of them against 18.
+
 In 4:00 (2 and 3) on Medium: Marko 37, knows it 82. Ihor 52, knows it 69, only drives 32, only shoots 17. Scripted: Marko 81/50/32,
 Ihor 87/39/15. `npx tsx tools/lab/tells.ts 200 marko medium`; `OFF=1` takes the habits away, `GAME=4:00` plays another kind of game, `TRY`
 replaces values of `TACTICS`. `tools/lab/payoff.ts`: what each way of playing is worth against Ihor at home and drawn out.
@@ -98,6 +103,14 @@ replaces values of `TACTICS`. `tools/lab/payoff.ts`: what each way of playing is
   out (`crowdsOut`), then also slow to get home (`backsUp`); the third was the reader's cue. Ihor's place as an attack begins is a poor cue, the last
   basket is a good one. On Easy everything wins.
 - Outside share on Medium, guard, to 11 / 4:00: Marko 23 / 13 %, Ihor 59 / 46 %.
+
+## Being fooled by a crossover (measured, nothing changed; the owner finds it too easy)
+
+`npx tsx tools/lab/fooled.ts 200`. Trips per 100 crossovers, Easy/Medium/Hard, for one who crosses over whenever it can (about 20 a game): Tymko 26/32/21,
+Vasyl 32/19/14, Marko 24/43/28, Lesia 26/29/18, Halyna 17/32/19, Zlata 31/34/19, Ihor 22/34/18, Ostap 32/34/24. Caught on the beat (the picture from
+0.3 on): 1 to 5. So nearly all of it is trips, Medium is no better than Easy, and nobody gets wise to one who does nothing else. Wins hardly move by it.
+Where it lives: whether they go along is `biteChance`, `reaction` and `learning` with `crossoverHabit` (`opponent.ts`, ours); how long they stumble and from
+which lean on is `CROSSOVER` and `checkBalance` in `game.ts` (not ours, and the same for the player).
 
 ## For step 2: a league
 
