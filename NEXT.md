@@ -135,6 +135,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The crossover step, measured further (traits 2826dad, lab tools only, combined):** one crossover then a
+  straight drive is no new hole (points an attack -0.04 to +0.03, wins within chance). Plain hard turns after a
+  crossover: neighbors stay 0.1 to 0.34 m closer; a real side effect for a player who weaves a lot: against
+  Vasyl wins 24 to 3 % on Medium and 20 to 4 on Hard, Halyna on Medium 30 to 11 (an extreme and weak stand-in).
+  Hesitations: too few to say. Easy by person (Ostap 3 of 4) is with the owner as a question in the traits chat.
 - **The owner, 2 January, on the order of the hunter: "After the difficulties".** Stage 0 and 1a before the
   difficulties; the habit player (1b) and the learner (1c) after the new tops. In the plan; Traits told.
 - **Traits checked the plan against the code (2 January), and the plan is corrected:** fakes CAN be measured
