@@ -135,6 +135,34 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Neighbors keep their feet on crossovers (traits af836f0), combined 2 January:** 854 pass, typecheck clean,
+  test page updated. Owner's yes in the traits chat ("Sure, go for it"). A share of its own (`crossBite`, on the
+  ladder 1 / 0.45 / 0.35) instead of moving `biteChance`, so spins, step backs and hesitations stay as they were;
+  and they get wise to repeats (`TACTICS.cross`). Trips per crossover, all eight, Easy/Medium/Hard: one an attack
+  38/13/6 %; crossing all the time 14/15/9 % for the first, 9/9/6 % for repeats (before: 21/34/22 and 29/30/19
+  for four of them). Wins for thumb and scripted player within chance. Traits' own choice: a neighbor who was
+  just crossed pushes to the side less, so a straight drive after one crossover may pay more: NOT measured, asked
+  for. Easy differs by person from 7 % (Ihor) to 74 % (Ostap): to tell the owner. Tests changed on purpose in
+  `tests/contact.test.ts` (400 tries; Marko must fall more than the calm four, no longer by 15 in 100; after
+  three stumbles less than half as often instead of 12 in 100 less); new `tests/keeps-feet.test.ts`. Bodies was
+  told the new counts are smaller. Traits' find: `tests/finish-choice.test.ts` asks for 35 % of reverse layups
+  from about 15 tries; over 720 games it is about 30 %, so it passes by luck and may fail on an unrelated change.
+  Rules checked point 2 on the screen: clock games count 2 and 3 in the combined version; How to play's "Every
+  point lights a floor" gets mended with its first step; the neighbor's page never says what a basket counts (a
+  question for the owner).
+- **The owner, 2 January: "Game lags a bit rn btw."** Not known yet: the combined test page or the installed
+  app, and when in a game. Since they last played, the combined page got the new town, the first colors, the
+  reactions with planted feet, and yard's condition in `scene.ts` (sharpness is not lowered while the town grows).
+  Asked of the owner: where. Asked of yard and bodies: what their last step costs per picture, and one thing to
+  try that tells the parts apart. Nothing mended on a guess. Frame rates measured here say nothing about a phone.
+  The owner's answer: the installed app. That is main 49ed3d5 of 31 December, unchanged since, so none of today's
+  steps is the cause; yard and bodies were told. Asked next: new today, or from the start. The live version lowers
+  its sharpness by itself when pictures come slower than 56 a second (`src/render/sharpness.ts`), and it draws at
+  most 2 of the phone's 3 pixels. An idea, not planned: a small line on the pause page with the version, the
+  pictures a second and the sharpness it settled on, so that the owner can tell a session facts instead of a feel.
+  The owner, later the same day: "The lag has been there since the recent updates, idk. Dont address it for now,
+  bring it up later." PARKED. The orchestrator brings it up before the next release: what went live with the last
+  update is the place to look first, and the combined version adds a town and moving light on top.
 - **The owner, 2 January: "List of habits first, learner later. Both stages must be included."** In the plan as
   stage 1c and on the rules page. And: "id like you to open a session on opus high ultracode to address these
   issues: 1. Players shoot form behind the backboard rn. Smhw it isn't counted as out of bounds. 2. I said I wanted
