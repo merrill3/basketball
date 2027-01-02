@@ -152,6 +152,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   trips a game against one who crosses whenever it can. Proposal with the owner: they get wise to a second and
   third crossover; per level about 1 in 3 / 6 / 12; per person with the traits. The orchestrator asked: why
   Medium is worse than Easy; proof it can be done without `game.ts`; the player's own stumbling stays as it is.
+  Traits' answers: a trip counts only within 0.4 s of the crossover; on Easy they see it after 0.33 s, too late
+  to go along, on Medium just in time (Easy with quick eyes 81/66/75 trips per 100 instead of 25/34/31). With
+  biteChance at 0 trips on Medium fall to 1/1/5 per 100: it can be done in `opponent.ts` and the people's values
+  alone. Price to expect: the one who always crosses wins less (Marko 63 to 48, Ostap 55 to 32 with no bite at
+  all, 60 games, rough). League on Medium with the new Lesia: Vasyl 65, Zlata 59, Tymko 59, Lesia 55 (was 60),
+  Ostap 47, Ihor 41, Marko 38, Halyna 37. Waits for the owner's answer in the traits chat.
 - **The first colors are back (yard 7adc43d), combined 2 January:** 839 pass, typecheck clean, test page updated.
   Olive court with brown patches on every page (the same at every hour) and in play (lit by the hour); the teal
   stays in `src/render/court/courts.ts`, not yet choosable. Seen by the orchestrator at noon and at 22 h: title
