@@ -1,5 +1,6 @@
-// Which directions the camera reaches while somebody plays, past our two old blocks: looks.cjs <url> [w h]. Degrees from straight ahead, seen from
-// [0, 14] and told for a spot 80 and 200 m away. In every frame only what is not behind a block counts.
+// Where the camera goes while somebody plays, and how far it looks to both sides: looks.cjs <url> [w h]. Over whole games and practice rounds.
+// Told by how far it stands from the middle (x, both sides taken together): nearest and farthest z, how high, and the edges of the picture in
+// degrees from straight ahead, across the court and outward. `tests/town.test.ts` holds these numbers for a phone of 22:9 (880 360) as SEATS.
 const { open, autopilot } = require('./drive.cjs');
 const [url, w = '780', h = '360'] = process.argv.slice(2);
 (async () => {
@@ -7,25 +8,24 @@ const [url, w = '780', h = '360'] = process.argv.slice(2);
   await autopilot(page);
   const ride = (rival, drill, frames) => page.evaluate(([rival, drill, frames]) => {
     const a = window.elevenFloors; window.reseed(); a.start(rival, drill); const out = {};
-    for (let i = 0; i < frames; i += 6) {
-      window.ride(6);
+    // The camera still comes down from the title.
+    window.ride(120);
+    for (let i = 0; i < frames; i += 4) {
+      window.ride(4);
       if (a.state.screen !== 'playing') break;
       const c = a.stage.rig.camera; c.updateMatrixWorld(); const V = c.position.constructor;
-      const edge = (u) => { const p = new V(u, 0, 0.5).unproject(c).sub(c.position); return Math.atan2(p.x, -p.z); };
-      const { x, z } = c.position; const to = (px, pz) => Math.atan2(px - x, z - pz);
-      // Left block: x -28 and back, z -9 to -45. Right block: x 28 and out, z -24 to -60.
-      const [L, R] = [edge(-1), edge(1)];
-      const from = (t, far) => { const [px, pz] = [x + Math.sin(t) * far, z - Math.cos(t) * far]; return (Math.atan2(px, 14 - pz) * 180) / Math.PI; };
-      const keep = (k, t, sign) => { for (const far of [80, 200]) { const d = from(t, far) * sign; if (!(out[k + far] >= d)) out[k + far] = +d.toFixed(1); } };
-      const near = to(-28, -9); const nearR = to(28, -24);
-      if (L < near) keep('left past the block, to ', L, -1);
-      if (R > nearR) keep('right past the block, to ', R, 1);
-      keep('left gap, to ', Math.max(L, to(-28, -45)), -1); keep('right gap, to ', Math.min(R, to(28, -60)), 1);
-      if (!(out.minX <= x)) out.minX = +x.toFixed(1); if (!(out.maxX >= x)) out.maxX = +x.toFixed(1);
+      const edge = (u) => { const p = new V(u, -0.2, 0.5).unproject(c).sub(c.position); return (Math.atan2(p.x, -p.z) * 180) / Math.PI; };
+      const { x, y, z } = c.position; const [l, r] = [-edge(-1), edge(1)]; const [across, outward] = x < 0 ? [r, l] : [l, r];
+      const o = out[Math.round(Math.abs(x) / 2) * 2] ??= [99, 0, 0, -90, -90];
+      o[0] = Math.min(o[0], z); [z, y, across, outward].forEach((v, k) => { o[k + 1] = Math.max(o[k + 1], v); });
     }
     return out;
   }, [rival, drill, frames]);
-  for (const rival of ['zlata', 'marko', 'tymko']) console.log(rival, JSON.stringify(await ride(rival, null, 14000)));
-  for (const drill of ['shooting', 'dribbling', 'defense']) console.log(drill, JSON.stringify(await ride('bot', drill, 9000)));
+  const all = {};
+  const rounds = [['zlata', null], ['marko', null], ['tymko', null], ['ihor', null], ['bot', 'shooting'], ['bot', 'dribbling'], ['bot', 'defense']];
+  for (const [rival, drill] of rounds) for (const [k, o] of Object.entries(await ride(rival, drill, drill ? 9000 : 14000))) {
+    all[k] = all[k] ? o.map((v, i) => (i ? Math.max(v, all[k][i]) : Math.min(v, all[k][i]))) : o;
+  }
+  for (const k of Object.keys(all).sort((a, b) => a - b)) console.log(`[${k}, ${all[k].map((v) => v.toFixed(1)).join(', ')}]`);
   await browser.close();
 })();

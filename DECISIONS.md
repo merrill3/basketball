@@ -574,13 +574,15 @@ are in [`src/config.ts`](src/config.ts).
   the sky showed it). It is written down as a plan, streets first: a long street up to a cinema, an old winding road that is older than
   everything and crosses it all, houses bent around yards, each with its ways to the doors, and small houses where the old road climbs.
   The ground with all streets is one painted map, the houses are one mesh with windows drawn by the shader, both made from the same
-  plan. `tests/town.test.ts` holds the plan to its rules: no house on a road, no street that ends in the grass, nothing taller than the
-  towers allow. The middle behind the ring stays pale and calm.
+  plan. `tests/town.test.ts` holds the plan to its rules: no house on a road, no footpath through a house,
+  no street that ends in the grass, nothing taller than the towers allow. The middle behind the ring stays pale and calm.
 - The court lies inside the town, a little off its middle. Behind the camera the town goes on over a boulevard and a park to a river.
   No page of the game looks there, so that part (`town/around.ts`) is not loaded by the game: it is there for the map of the town
-  (`tools/lab/yard/sky.cjs`) and for whatever looks down from the sky one day.
+  (`tools/lab/yard/sky.cjs`) and for whatever looks down from the sky one day. The test walks through everything left out and asks
+  whether a camera could see it, from the places and angles measured in whole games (`tools/lab/yard/looks.cjs`).
 - The town is built in small portions behind the title, which looks straight down. Built at once, it kept the first picture waiting
-  almost a second longer on a slow machine.
+  almost a second longer on a slow machine. While it grows, the game does not judge how fast the phone draws: those frames do more
+  than draw, and the picture would turn coarse for the first game.
 - In morning mist the town fades with the towers, so that nothing farther away is clearer than something near.
 - The near light draws its shadows into a picture made here instead of the library's own. With one channel of color instead of four
   it takes 12 MB less memory and there is less to write in every frame; nobody reads that color. Not one pixel looks different

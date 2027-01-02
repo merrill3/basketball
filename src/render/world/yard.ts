@@ -61,7 +61,7 @@ export function buildYard(f: Faces, lamps: Lamps): Yard {
   const rng = new Rng(5);
   const blocks = [
     buildOldBlock(f, lamps, new Rng(8), { x: -28, near: -9, bays: 12, wall: 0xc9bcab, trim: 0xb9ad98, balconies: [1, 2, 5, 6, 9, 10], stairs: [3, 8], roof: 'flat' }),
-    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 12, wall: 0xe3cda9, trim: 0xc6b598, balconies: [2, 5, 7, 10], stairs: [4, 9], roof: 'pitched', painted: true }),
+    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 10, wall: 0xe3cda9, trim: 0xc6b598, balconies: [2, 5, 7], stairs: [4, 9], roof: 'pitched', painted: true }),
   ];
   buildKiosk(f, lamps, 17.4, -19, -0.62);
   const sky = lamps.add(0xffffff);

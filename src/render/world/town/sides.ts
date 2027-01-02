@@ -1,6 +1,6 @@
 import type { House, Patch, Street, Thing, Tree } from './plan.ts';
 import { frame } from './plan.ts';
-import { block, BLUE, CREAM, GRAY, lane, nursery, OCHRE, oval, patch, path, ROSE, round, s, SAGE, SAND, soft, street, thing } from './words.ts';
+import { block, BLUE, cottage, CREAM, GRAY, lane, nursery, OCHRE, oval, patch, path, ROSE, round, s, SAGE, SAND, soft, street, thing } from './words.ts';
 
 /**
  * What stands left and right of our two old blocks. When the ball is at one side line, the camera looks past the block on the other side.
@@ -18,9 +18,10 @@ export const SIDE_STREETS: Street[] = [
   { kind: 'street', line: [r(110, 246), r(330, 246)] },
   street([r(110, 246), r(104, 330), r(120, 430), r(110, 540)]),
   lane(r(10, 430), r(-60, 420), r(-110, 380), r(-112, 300), r(-110, 246)),
+  lane([262, -430], [270, -380], [256, -330], r(-110, 380)),
   // On the left: two streets down to the boulevard, with the park between them, and the lane behind our block.
   street([[-158, -66], [-160, -20], [-166, 40], [-172, 125], [-176, 160], [-178, 246], [-196, 330], [-204, 400]], { trees: 18, lamps: 32, cars: 30 }),
-  street([[-338, -99], [-344, -40], [-338, 20], [-330, 84]], { trees: 18, lamps: 32 }),
+  street([[-338, -99], [-344, -40], [-338, 20], [-332.5, 71]], { trees: 18, lamps: 32 }),
   lane([-53, -62], [-53, 39]),
   lane([-163, 12], [-128, 12], [-96, 21], [-53, 20]),
   lane(s(-190, 330), s(-196, 290), s(-180, 246)),
@@ -61,6 +62,10 @@ export const SIDE_HOUSES: House[] = [
   block(5, SAND, s(-150, 346), s(-154, 408)),
   block(5, GRAY, s(-218, 352), s(-218, 412), s(-266, 420)),
   block(5, CREAM, s(-240, 380), s(-274, 388)),
+  // Small houses where the lane comes over the crest on the right.
+  cottage([282, -393], [284, -380], 1, 2), cottage([332, -233], [323, -242], 1, 3), cottage([298, -258], [290, -263], 1, 4), cottage([272, -270], [261, -266], 1, 5), cottage([371, -227], [365, -233], 1, 6), cottage([356, -248], [347, -257], 1, 7), cottage([241, -323], [242, -312], 2, 8), cottage([248, -296], [249, -286], 1, 9),
+  // The last one on the left that a wide screen still shows.
+  cottage([-398.5, -307.6], [-409.5, -306.3], 2, 3),
   // Behind the crest, but nine floors high: its top shows.
   block(9, BLUE, s(-318, 384), s(-322, 410)),
 ];
@@ -68,6 +73,8 @@ export const SIDE_HOUSES: House[] = [
 export const SIDE_THINGS: Thing[] = [
   thing('playground', r(-30, 196), 58),
   thing('garages', r(-44, 176), 58, { long: 24 }),
+  thing('garages', r(-40, 300), 58, { long: 24 }),
+  thing('playground', r(50, 366), 58, { flat: true }),
   thing('garages', [-57, -48], 90, { long: 18 }),
   thing('garages', [-312, -118], 8, { long: 34 }),
   thing('garages', [-310, -128], 8, { long: 34 }),
@@ -75,7 +82,7 @@ export const SIDE_THINGS: Thing[] = [
   thing('playground', s(-244, 396), -20, { flat: true }),
 ];
 
-/** The park: woods, a pond, and a round place where its ways meet. */
+/** The park: woods, a pond, and a round place where its ways meet. And what is green on the right. */
 export const SIDE_PATCHES: Patch[] = [
   patch('wood', ...soft([-300, -74], [-252, -78], [-246, -40], [-262, -34], [-322, -40], [-330, -70])),
   patch('wood', ...soft([-232, -76], [-176, -58], [-176, -38], [-208, -32], [-230, -46])),
@@ -84,6 +91,9 @@ export const SIDE_PATCHES: Patch[] = [
   patch('water', ...oval([-292, -8], 20, 26, 15)),
   patch('paving', ...oval([-236, -2], 0, 11, 11)),
   patch('grass', ...oval([-236, -2], 0, 6, 6)),
+  // Gardens and a wood above the small houses on the right.
+  patch('plots', [280, -410], [400, -400], [400, -330], [290, -340]),
+  patch('wood', ...soft([300, -320], [330, -300], [420, -290], [460, -220], [480, -340], [360, -350])),
 ];
 
 export const SIDE_TREES: Tree[] = [round(-60, -24, 3), round(-60, -7, 3.3), round(-61, 9, 2.8), round(-87, 2, 2.6), round(-112, -25, 3.4), round(-118, -9, 3.1), round(-127, -22, 3), round(-109, 7, 2.9)];

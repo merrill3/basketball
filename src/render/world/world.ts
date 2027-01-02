@@ -149,6 +149,9 @@ export class World {
   }
 
   /** `dt` is real time, so the yard stays alive while the game is paused. */
+  /** The town is still being built, and every frame does some of it on the side. */
+  get growing(): boolean { return this.town.growing; }
+
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);

@@ -1,7 +1,7 @@
-import { BufferGeometry, Color, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
-import type { DataTexture } from 'three';
+import { BufferGeometry, Color, DataTexture, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
 import type { Mood } from '../daylight/moods.ts';
 import { underTheSun } from '../daylight/sunlit.ts';
+import { GREENS } from './lawn.ts';
 import { KIND, land, raiseTown, Shapes } from './town/build.ts';
 import { FROM_COURT, paintMap } from './town/map.ts';
 import type { Sheet } from './town/map.ts';
@@ -86,6 +86,12 @@ vec4 mapped = texture2D(townMap, vMap);
 }
 `;
 
+function plainGrass(): DataTexture {
+  const map = new DataTexture(new Uint8Array([...new Color(GREENS[0]).toArray().map((v) => Math.round(v * 255)), 0]), 1, 1);
+  map.needsUpdate = true;
+  return map;
+}
+
 /**
  * One mesh, one draw call. Streets are drawn on the land and windows on the walls; only the houses, trees and lamps are built.
  * All of that takes a phone half a second. The game opens on a page that looks straight down, so the town is not there yet: it grows a
@@ -103,7 +109,8 @@ export class Town {
   /** How bright the front of the cinema is lit, 0..1. */
   private readonly front = { value: 1 };
 
-  private readonly map: { value: DataTexture | null } = { value: null };
+  /** Plain grass until the map is painted. If that should ever fail, the town still stands on something green. */
+  private readonly map = { value: plainGrass() };
   private work: Generator<undefined, void> | null;
 
   constructor(plan = IN_SIGHT, sheet = FROM_COURT, shapes = new Shapes(), ground = land) {
@@ -136,9 +143,15 @@ export class Town {
 
   private *build(plan: TownPlan, sheet: Sheet, shapes: Shapes, ground: typeof land): Generator<undefined, void> {
     yield* raiseTown(plan, shapes, ground);
-    this.map.value = yield* paintMap(plan, sheet);
     this.mesh.geometry = shapes.build();
+    yield;
+    const painted = yield* paintMap(plan, sheet);
+    this.map.value.dispose();
+    this.map.value = painted;
   }
+
+  /** True as long as there is something left to build. */
+  get growing(): boolean { return this.work !== null; }
 
   /** Builds on for about so many milliseconds. Left out: until it is done. */
   grow(ms = Infinity): void {

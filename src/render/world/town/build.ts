@@ -19,8 +19,6 @@ export class Shapes {
   readonly position: number[] = [];
   readonly color: number[] = [];
   readonly wall: number[] = [];
-  readonly counts: Record<string, number> = {};
-  part = 'land';
   private readonly mixer = new Color();
   private readonly everySide: boolean;
   constructor(everySide = false) { this.everySide = everySide; }
@@ -39,7 +37,6 @@ export class Shapes {
       this.color.push(this.mixer.r, this.mixer.g, this.mixer.b);
       this.wall.push(wall[i][0], wall[i][1], own, kind);
     }
-    this.counts[this.part] = (this.counts[this.part] ?? 0) + 1;
   }
 
   quad(a: P, b: P, c: P, d: P, color: number, k = 1, wide = 0, low = 0, tall = 0, own = 0, kind: number = KIND.plain): void {
@@ -74,7 +71,6 @@ const TURNS = [-112, -92, -74, -60, -50, -43, -38, -34, -30.5, -27.5, -24, -20.5
 const DEPTHS = [84, 104, 126, 148, 170, 194, 220, 248, 278, 310, 346, 386, 422, 446, 480, 545];
 
 export function land(s: Shapes, plan: TownPlan, rng: Rng, turns: readonly number[] = TURNS, depths: readonly number[] = DEPTHS): void {
-  s.part = 'land';
   const rows = depths.map((away, k) => turns.map((turn, i): P => {
     const t = ((turn + (k && i && i < turns.length - 1 ? rng.range(-0.8, 0.8) : 0)) * Math.PI) / 180;
     const d = away + (k ? rng.range(-6, 6) * (away > 400 ? 0.4 : 1) : 0);
@@ -90,7 +86,6 @@ export function land(s: Shapes, plan: TownPlan, rng: Rng, turns: readonly number
 }
 
 function house(s: Shapes, plan: TownPlan, h: House, own: number, rng: Rng): void {
-  s.part = 'houses';
   const n = h.line.length;
   const tall = h.floors * FLOOR + (h.roof === undefined ? 0.9 : 0.3);
   const front = h.shops ? KIND.shops : KIND.front;
@@ -147,7 +142,6 @@ const high = (foot: number, ...corners: P[]): [number, number][] => corners.map(
 const leaf = new Vector3();
 const BALL = new IcosahedronGeometry(1, 0).getAttribute('position');
 export function tree(s: Shapes, rng: Rng, x: number, z: number, foot: number, size: number, tall: number, colors = LEAVES): void {
-  s.part = 'trees';
   const color = colors[Math.floor(rng.next() * colors.length)];
   const turn = rng.range(0, 3);
   const [c, q] = [Math.cos(turn), Math.sin(turn)];
@@ -162,7 +156,6 @@ export function tree(s: Shapes, rng: Rng, x: number, z: number, foot: number, si
 }
 
 export function poplar(s: Shapes, rng: Rng, x: number, z: number, foot: number, tall: number): void {
-  s.part = 'trees';
   const color = POPLAR[Math.floor(rng.next() * POPLAR.length)];
   const N = 5;
   const turn = rng.range(0, 1.2);
@@ -178,7 +171,6 @@ export function poplar(s: Shapes, rng: Rng, x: number, z: number, foot: number, 
 }
 
 function car(s: Shapes, at: At, foot: number, turn: number, rng: Rng): void {
-  s.part = 'cars';
   const color = CAR[Math.floor(rng.next() * CAR.length)];
   s.box(at, foot + 0.35, turn, 1.8, 4.2, 0.75, color);
   s.box(at, foot + 1.1, turn, 1.6, 2.1, 0.6, 0x3c4147, color);
@@ -186,7 +178,9 @@ function car(s: Shapes, at: At, foot: number, turn: number, rng: Rng): void {
 
 function* streets(s: Shapes, plan: TownPlan, rng: Rng): Generator<undefined, void> {
   const rings = plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; });
-  const free = (q: At): boolean => !rings.some((ring) => inside(ring, q));
+  const water = plan.patches.filter((p) => p.what === 'water').map((p) => p.ring);
+  /** `room` is for a crown: it reaches into no window either. */
+  const free = ([x, z]: At, room = 0): boolean => !water.some((ring) => inside(ring, [x, z])) && ![[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].some(([dx, dz]) => rings.some((ring) => inside(ring, [x + dx, z + dz])));
   const roads = plan.streets.filter((o) => o.kind !== 'path' || o.over).map((o) => ({ of: o, room: (o.wide ?? WIDE[o.kind]) / 2 + 1.5, row: along(lineOf(o), 3, 0) }));
   for (const street of plan.streets) {
     yield;
@@ -198,7 +192,7 @@ function* streets(s: Shapes, plan: TownPlan, rng: Rng): Generator<undefined, voi
         const spot: At = [at[0] - way[1] * off * side + way[0] * slip, at[1] + way[0] * off * side + way[1] * slip];
         // Crossings stay open.
         const crosses = roads.some(({ of, room, row }) => of !== street && nearness(row, spot, 3, room) < room);
-        if (!crosses && free(spot)) put(spot, way, side, i);
+        if (!crosses && free(spot, off > wide / 2 ? 3 : 0)) put(spot, way, side, i);
       });
     };
     if (street.lamps) {
@@ -209,7 +203,6 @@ function* streets(s: Shapes, plan: TownPlan, rng: Rng): Generator<undefined, voi
         const [x, z] = [at[0] - way[1] * off * side, at[1] + way[0] * off * side];
         const foot = plan.hill(x, z);
         const tall = narrow ? 5 : 8.5;
-        s.part = 'lamps';
         s.quad([x - 0.1, foot, z], [x + 0.1, foot, z], [x + 0.1, foot + tall, z], [x - 0.1, foot + tall, z], 0x6b6862);
         const [r, h] = narrow ? [0.34, 0.5] : [0.62, 0.42];
         s.quad([x - r, foot + tall, z + 0.1], [x + r, foot + tall, z + 0.1], [x + r * 0.7, foot + tall + h, z + 0.1], [x - r * 0.7, foot + tall + h, z + 0.1], 0xb9b4a6, 1, 0, 0, 0, 0, KIND.glow);
@@ -222,6 +215,7 @@ function* streets(s: Shapes, plan: TownPlan, rng: Rng): Generator<undefined, voi
       if (street.poplars) poplar(s, rng, x, z, foot, rng.range(13, 18));
       else { const size = rng.range(1.9, 3.3); tree(s, rng, x, z, foot, size, size * rng.range(2.2, 2.8)); }
     }, street.poplars ? 0.08 : 0.3);
+    // Trees and cars stand on no bridge either.
     if (street.cars) beside(street.cars, wide / 2 - 1.1, 9, ([x, z], way) => { if (rng.chance(0.72)) car(s, [x, z], plan.hill(x, z), MathUtils.radToDeg(Math.atan2(way[0], -way[1])), rng); });
   }
 }
@@ -233,7 +227,6 @@ function things(s: Shapes, plan: TownPlan, rng: Rng): void {
     const here = frame(t.at, turn);
     const foot = plan.hill(...t.at);
     const at = (r: number, a: number, y: number): P => { const [x, z] = here(r, a); return [x, plan.hill(x, z) + y, z]; };
-    s.part = 'things';
     if (t.what === 'garages') {
       const long = t.long ?? 30;
       const n = Math.round(long / 3.3);
@@ -252,7 +245,6 @@ function things(s: Shapes, plan: TownPlan, rng: Rng): void {
       }
       if (t.lit) {
         const p = at(-17, 6, 0);
-        s.part = 'lamps';
         s.quad([p[0] - 0.14, p[1], p[2]], [p[0] + 0.14, p[1], p[2]], [p[0] + 0.14, p[1] + 11, p[2]], [p[0] - 0.14, p[1] + 11, p[2]], 0x6b6862);
         s.quad([p[0] - 1, p[1] + 10.4, p[2] + 0.1], [p[0] + 1, p[1] + 10.4, p[2] + 0.1], [p[0] + 1, p[1] + 11.6, p[2] + 0.1], [p[0] - 1, p[1] + 11.6, p[2] + 0.1], 0xe2dccb, 1, 0, 0, 0, 0, KIND.glow);
       }
@@ -263,7 +255,7 @@ function things(s: Shapes, plan: TownPlan, rng: Rng): void {
     }
     if (t.what === 'parking') {
       const half = (t.long ?? 30) / 2;
-      for (let r = -half + 1.35; r < half; r += 2.7) if (rng.chance(0.62)) { const q = here(r, 3.8); car(s, q, plan.hill(...q), turn, rng); s.part = 'things'; }
+      for (let r = -half + 1.35; r < half; r += 2.7) if (rng.chance(0.62)) { const q = here(r, 3.8); car(s, q, plan.hill(...q), turn, rng); }
     }
     if (t.what === 'stalls') {
       // A market in two rows, each stall under a cloth of its own color. None has the color of the ball.
@@ -288,10 +280,6 @@ function things(s: Shapes, plan: TownPlan, rng: Rng): void {
       s.box(b, y + 1.15, turn, 2.44, 10.8, 1, 0x3c4a52);
       s.box(b, y + 2.15, turn, 2.5, 11, 0.4, 0xeee6d2, 0xeee6d2);
     }
-    if (t.what === 'washing') {
-      const COL = [0xe9e2d2, 0xc8563e, 0x6f9ab0, 0xe0b04a, 0xe9e2d2, 0x8a6f86];
-      for (let i = 0; i < 8; i++) s.quad(at(-6 + i * 1.6, 0, 0.9), at(-4.7 + i * 1.6, 0, 0.9), at(-4.7 + i * 1.6, 0, 2.3), at(-6 + i * 1.6, 0, 2.3), COL[i % COL.length]);
-    }
     if (t.what === 'chimney') {
       const tall = t.long ?? 34;
       const PARTS = 6;
@@ -315,12 +303,6 @@ function things(s: Shapes, plan: TownPlan, rng: Rng): void {
         s.quad(ringOf(y0, r0, i + 1), ringOf(y0, r0, i), ringOf(y1, r1, i), ringOf(y1, r1, i + 1), color);
       }
     }
-    if (t.what === 'crane') {
-      const mast = t.long ?? 34;
-      s.box(t.at, foot, turn, 1.2, 1.2, mast, 0xd6a53a);
-      s.box(here(-13, 0), foot + mast - 2, turn, 40, 0.9, 1, 0xd6a53a);
-      s.box(here(8, 0), foot + mast - 4, turn, 3.6, 1.4, 2.2, 0x8d877e);
-    }
   }
 }
 
@@ -334,6 +316,7 @@ export function* raiseTown(plan: TownPlan, s = new Shapes(), ground = land): Gen
   things(s, plan, rng);
   yield;
   for (const t of plan.trees) {
+    if (t.flat) continue;
     const foot = plan.hill(...t.at);
     if (t.poplar) poplar(s, rng, t.at[0], t.at[1], foot, t.tall ?? t.size);
     else tree(s, rng, t.at[0], t.at[1], foot, t.size, t.tall ?? t.size * 2.3);
@@ -352,7 +335,6 @@ export function* raiseTown(plan: TownPlan, s = new Shapes(), ground = land): Gen
       tree(s, rng, at[0], at[1], plan.hill(...at), size, size * rng.range(1.9, 2.5), DARK);
     }
   }
-  s.part = 'extra';
   plan.extra?.(s, rng);
   return s;
 }

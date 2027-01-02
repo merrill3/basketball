@@ -28,6 +28,9 @@ const [url, out, half = '395', cx = '10', cz = '-95', hour = '15', size = '1000'
     const shapes = new B.Shapes(true);
     // The two towers have no roof in the game: nobody sees it.
     for (const x of [-37, 37]) shapes.box([x, -132], 0, 0, 17, 12, 31.6, 0xb9ad9c, x < 0 ? 0xd9952f : 0xc8452f);
+    // Nor the far side of the pitched roof on our right block.
+    shapes.quad([40.6, 16.15, -23.4], [40.6, 16.15, -55.6], [34, 19.55, -50.6], [34, 19.55, -28.4], 0x6a615a);
+    shapes.tri([27.4, 16.15, -55.6], [34, 19.55, -50.6], [40.6, 16.15, -55.6], 0x55504b);
     const town = new T.Town(plan, sheet, shapes, ground); town.grow();
     town.mesh.material.name = 'town from the sky';
     town.air.value = 0;

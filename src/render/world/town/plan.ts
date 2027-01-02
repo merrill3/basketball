@@ -2,8 +2,8 @@ import type { Rng } from '../../../sim/rng.ts';
 import type { Shapes } from './build.ts';
 
 /**
- * A town written down the way a surveyor would: streets, houses, yards, trees. Meters; x to the right, z toward the court,
- * so everything of the town has a negative z. The map on the ground and the houses are both made from this.
+ * A town written down the way a surveyor would: streets, houses, yards, trees. Meters from the hoop; x to the right, z toward the camera,
+ * so what the court sees of it has mostly a negative z. The map on the ground and the houses are both made from this.
  */
 export type At = readonly [x: number, z: number];
 
@@ -45,7 +45,7 @@ export interface Patch {
 }
 
 export interface Thing {
-  what: 'court' | 'playground' | 'garages' | 'parking' | 'washing' | 'chimney' | 'watertower' | 'crane' | 'stalls' | 'stop';
+  what: 'court' | 'playground' | 'garages' | 'parking' | 'chimney' | 'watertower' | 'stalls' | 'stop';
   at: At;
   /** Degrees; 0 looks at the court. */
   turn?: number;
@@ -55,13 +55,19 @@ export interface Thing {
   lit?: boolean;
   /** Only painted on the ground, for places the court never looks at. */
   flat?: boolean;
+  /** What a playground is: swings on sand, a little football pitch, or a round place with benches. Left out: one after the other. */
+  sort?: 0 | 1 | 2;
 }
 
-export interface Tree { at: At; size: number; tall?: number; poplar?: boolean }
+/** A flat one is only painted, where a crown would hide behind something anyway. */
+export interface Tree { at: At; size: number; tall?: number; poplar?: boolean; flat?: boolean }
+/** A way in a yard: for feet, or wide enough for a car. */
+export interface Way { line: readonly At[]; wide: number }
+export const FEET = 1.7;
+const DRIVE = 3.4;
 export interface Wood { ring: readonly At[]; gap: number; size: number }
 
 export interface TownPlan {
-  name: string;
   /** Height of the land. 0 as far as the two towers. */
   hill: (x: number, z: number) => number;
   streets: Street[];
@@ -246,10 +252,11 @@ export function* doorPaths(plan: TownPlan): Generator<undefined, At[][]> {
 }
 
 /**
- * Where people walk in the yards: past the doors of every long house, out to the nearest street at both ends, and across to the next
- * house. Only drawn on the map.
+ * The ways in the yards: past the doors of every long house, out to the nearest street, and across to the next house. Along the longest
+ * ones a car can drive up to the doors. Nobody walks in spikes: where two ways would leave a place side by side, there is only one.
+ * They are only drawn on the map.
  */
-export function* yardPaths(plan: TownPlan): Generator<undefined, At[][]> {
+export function* yardPaths(plan: TownPlan): Generator<undefined, Way[]> {
   const roads = plan.streets.map((s) => along(lineOf(s), 2.5, 0));
   const ringOf = (h: House): At[] => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; };
   const rings = plan.houses.map(ringOf);
@@ -259,24 +266,33 @@ export function* yardPaths(plan: TownPlan): Generator<undefined, At[][]> {
     return Array.from({ length: n + 1 }, (_, k): At => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]).every((q) => !rings.some((r) => inside(r, q)));
   };
   const nearest = (from: At): At => nearestIn(roads, from, 2.5).spot!;
-  const out: At[][] = [];
+  const out: Way[] = [];
   const ends: At[][] = [];
+  const leaves = (from: At, to: At): boolean => !out.some(({ line }) => [line, [...line].reverse()].some(([a, b]) => {
+    if (apart(a, from) > 0.5) return false;
+    return ((b[0] - a[0]) * (to[0] - from[0]) + (b[1] - a[1]) * (to[1] - from[1])) / (apart(a, b) * apart(from, to)) > 0.78;
+  }));
+  const overRoad = (a: At, b: At): boolean => [0.2, 0.35, 0.5, 0.65, 0.8].some((t) => nearestIn(roads, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], 2.5, 3).spot);
   for (const h of plan.houses) {
-    if (h.floors < 4 || h.roof !== undefined || h.joins) continue;
+    const long = h.line.slice(1).reduce((sum, q, i) => sum + apart(q, h.line[i]), 0);
+    if (h.floors < 4 || h.roof !== undefined || h.joins || long < 30) continue;
     yield;
     const { left, right } = outline({ ...h, deep: (h.deep ?? 12) + 9 });
     const middle = (line: At[]): At => { const k = Math.floor((line.length - 1) / 2); return [(line[k][0] + line[k + 1][0]) / 2, (line[k][1] + line[k + 1][1]) / 2]; };
     const [l, r] = [middle(left), middle(right)];
     const walk = apart(l, nearest(l)) < apart(r, nearest(r)) ? left : right;
-    out.push(walk);
-    for (const end of [walk[0], walk[walk.length - 1]]) { const road = nearest(end); if (apart(end, road) > 3 && apart(end, road) < 42 && free(end, road)) out.push([end, road]); }
+    const exits = [walk[0], walk[walk.length - 1]].map((end): [At, At] => [end, nearest(end)]).filter(([end, road]) => apart(end, road) > 3 && apart(end, road) < 42 && free(end, road)).sort((p, q) => apart(...p) - apart(...q));
+    const cars = long > 44 && exits.length > 0;
+    out.push({ line: walk, wide: cars ? DRIVE : FEET });
+    exits.forEach((line, i) => { if (leaves(...line)) out.push({ line, wide: cars && i === 0 ? DRIVE : FEET }); });
     ends.push([walk[0], walk[walk.length - 1]]);
   }
   for (const [i, mine] of ends.entries()) {
     yield;
     ends.slice(i + 1).forEach((other) => {
       const pairs = mine.flatMap((a) => other.map((b): [At, At] => [a, b])).sort((p, q) => apart(...p) - apart(...q));
-      if (apart(...pairs[0]) > 6 && apart(...pairs[0]) < 58 && free(...pairs[0])) out.push(pairs[0]);
+      const [a, b] = pairs[0];
+      if (apart(a, b) > 6 && apart(a, b) < 58 && free(a, b) && !overRoad(a, b) && leaves(a, b) && leaves(b, a)) out.push({ line: [a, b], wide: FEET });
     });
   }
   return out;

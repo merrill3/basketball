@@ -51,6 +51,16 @@ describe('the town', () => {
     expect(WHOLE.things.filter(({ at }) => wet(at) || rings.some((ring) => toHouse(at, ring) < 2)).map(({ what, at }) => [what, ...at.map(Math.round)])).toEqual([]);
   });
 
+  it('leads no footpath through a house or into the water', () => {
+    const closed = [...rings, ...WHOLE.patches.filter((p) => p.what === 'water').map((p) => p.ring)];
+    const wrong = WHOLE.streets.filter((q) => q.kind === 'path' && !q.over).flatMap((q) => {
+      const points = along(lineOf(q), 2, 0).map(({ at }) => at);
+      // Its two ends may stand at a door.
+      return points.slice(2, -2).filter((at) => closed.some((ring) => inside(ring, at))).slice(0, 1);
+    });
+    expect(wrong.map((at) => at.map(Math.round))).toEqual([]);
+  });
+
   it('ends no street in the grass', () => {
     const all = WHOLE.streets.filter((q) => q.kind !== 'path').map((q) => ({ q, line: lineOf(q) }));
     const lost: string[] = [];
@@ -77,29 +87,52 @@ describe('the town', () => {
     }
   });
 
-  it('has everything that a camera can see, and loads nothing else', () => {
-    // Measured over whole games and practice rounds (tools/lab/yard/looks.cjs): how far to the side the camera goes, and how wide it sees
-    // from there. Our own two old blocks hide a part of it: their corners.
-    const LEFT: [At, At] = [[-28, -9], [-28, -45]];
-    const RIGHT: [At, At] = [[28, -24], [28, -60]];
-    const turn = (x: number, [px, pz]: At): number => Math.atan2(px - x, 14.5 - pz);
-    const sees = (q: At): boolean => [-11.3, -8, -4, 0, 4, 8, 11.3].some((x) => {
-      const t = turn(x, q);
-      const aim = -Math.atan2(0.7 * x, 12);
-      if (q[1] > 14 || Math.abs(t - aim) > 0.67) return false;
-      return ![LEFT, RIGHT].some(([near, far]) => { const [a, b] = [turn(x, near), turn(x, far)]; return t > Math.min(a, b) && t < Math.max(a, b); });
+  it('has everything that a camera can see', () => {
+    // Where the camera goes and how far it looks, measured over whole games and practice rounds on a phone of 22:9, wider than any we know of
+    // (tools/lab/yard/looks.cjs <url> 880 360). By how far it stands from the middle: nearest and farthest z, how high, and the edges of the
+    // picture in degrees, across the court and outward.
+    const SEATS: [number, number, number, number, number, number][] = [
+      [0, 8.4, 27, 7.5, 52.4, 51.7], [2, 8.4, 24.4, 7, 55.7, 50], [4, 10, 21.9, 6, 63.5, 38], [6, 10.2, 19.4, 5.6, 69.5, 36.7],
+      [8, 10.5, 16.3, 4.7, 74.9, 27.1], [10, 11.1, 14.6, 4.4, 75.5, 15.6], [12, 12.9, 14.6, 4.2, 75.9, 9.3],
+    ];
+    // Our own two old blocks stand in the way: their corners.
+    const LEFT: At[] = [[-28, -9], [-28, -45], [-40, -9]];
+    const RIGHT: At[] = [[28, -24], [28, -55], [40, -24]];
+    const spots = SEATS.flatMap(([x, near, far, high, across, outward]) => [near, (near + far) / 2, far].flatMap((z) => [
+      { x: -x, z, high, left: -outward, right: across }, { x, z, high, left: -across, right: outward },
+    ]));
+    const sees = ([px, pz]: At, tall: number): boolean => spots.some(({ x, z, high, left, right }) => {
+      const turn = ([ax, az]: At): number => (Math.atan2(ax - x, z - az) * 180) / Math.PI;
+      const t = turn([px, pz]);
+      if (t < left || t > right) return false;
+      for (const block of [LEFT, RIGHT]) {
+        const turns = block.map(turn);
+        if (t > Math.min(...turns) && t < Math.max(...turns) && Math.hypot(px - x, pz - z) > 32) return false;
+      }
+      // The hill has a crest, and hides what stands behind it lower than that.
+      const up = (share: number, more = 0): number => (IN_SIGHT.hill(x + (px - x) * share, z + (pz - z) * share) + more - high) / share;
+      const top = up(1, tall);
+      for (let i = 1; i < 60; i++) if (up(i / 60) > top + 1e-6) return false;
+      return true;
     });
-    // The hill has a crest, and hides what stands behind it lower than that. Seen from the highest place the camera goes to, 6.1 m up.
-    const up = (height: number, away: number): number => Math.atan2(height - 6.1, away);
-    const behindTheCrest = (h: House): boolean => {
-      const at = middle(ringOf(h));
-      const { away } = seenAt(...at);
-      const ground = (share: number): number => up(IN_SIGHT.hill(at[0] * share, 14 + (at[1] - 14) * share), away * share);
-      const crest = Math.max(...Array.from({ length: 60 }, (_, i) => ground((i + 1) / 60)));
-      return up(IN_SIGHT.hill(...at) + h.floors * FLOOR + (h.roof === undefined ? 1 : 3), away) < crest;
+    const wrong: string[] = [];
+    const ask = (what: string, points: readonly At[], tall: number): void => {
+      // Nearer than that lies the yard's own ground, and the painted map ends where the air has taken every color.
+      const seen = points.find((q) => { const { away } = seenAt(...q); return away > 84 && away < 560 && sees(q, tall); });
+      if (seen) wrong.push(`${what} at ${seen.map(Math.round).join(',')}`);
     };
-    const more = WHOLE.houses.slice(IN_SIGHT.houses.length).filter((h) => !behindTheCrest(h)).map(ringOf);
-    expect(more.filter((ring) => along([...ring, ring[0]], 2, 0).some(({ at }) => sees(at))).map(name)).toEqual([]);
+    const walk = (line: readonly At[]): At[] => along(line, 4, 0).map(({ at }) => at);
+    const rest = <T>(all: readonly T[], loaded: readonly T[]): T[] => all.filter((one) => !loaded.includes(one));
+    for (const h of rest(WHOLE.houses, IN_SIGHT.houses)) ask('a house', walk([...ringOf(h), ringOf(h)[0]]), h.floors * FLOOR + (h.roof === undefined ? 1 : 3));
+    for (const q of rest(WHOLE.streets, IN_SIGHT.streets)) ask(q.kind, walk(lineOf(q)), 0);
+    for (const p of rest(WHOLE.patches, IN_SIGHT.patches)) ask(p.what, walk([...p.ring, p.ring[0]]), 0);
+    for (const w of rest(WHOLE.woods, IN_SIGHT.woods)) ask('a wood', walk([...w.ring, w.ring[0]]), 7);
+    for (const t of rest(WHOLE.trees, IN_SIGHT.trees)) ask('a tree', [t.at], t.flat ? 0 : 7);
+    for (const t of rest(WHOLE.things, IN_SIGHT.things)) ask(t.what, [t.at], t.flat ? 0 : 3);
+    expect(wrong).toEqual([]);
+  });
+
+  it('stays small', () => {
     // The yard as a whole has to stay under 209,000 triangles in play, and everything but the town takes about 175,000.
     expect(buildTown(IN_SIGHT).position.length / 9).toBeLessThan(9000);
   });

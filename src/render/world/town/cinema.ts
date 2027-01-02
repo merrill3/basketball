@@ -17,7 +17,6 @@ const HILLS = [0x7a5a73, 0x35605a];
  * Lamps keep it lit until the last film is over. Nothing in it has the color of the ball, and the wall around it shows that it is a picture.
  */
 export function cinema(x: Shapes, hill: (x: number, z: number) => number): void {
-  x.part = 'extra';
   const WIDE = 44;
   const GLASS = 3.6;
   const TALL = 14.4;

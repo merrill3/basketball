@@ -58,7 +58,6 @@ const TRACK: At = [9, -260];
  */
 const HEDGES: At[][] = [[[41, -311], [26, -324.5], [6, -336]], [[-5.5, -347], [3, -361], [14, -367.5], [25, -371]], [[22, -399], [6, -406.5], [-8, -412.5]]];
 function hedges(x: Shapes): void {
-  x.part = 'trees';
   for (const line of HEDGES) {
     const points = along(rounded(line), 6, 0).map(({ at }) => at);
     // Low at both ends, and nowhere cut with a ruler.
@@ -74,7 +73,6 @@ function hedges(x: Shapes): void {
 
 /** The old road's lamps hang lower than others, and there is no post one could see from the court. */
 function lamps(x: Shapes): void {
-  x.part = 'lamps';
   [OLD, ABOVE].flatMap((line) => along(rounded(line), LAMPS)).forEach(({ at, way }, i) => {
     const { turn, away } = seenAt(...at);
     if (Math.abs(turn) < DARK || away < 180) return;
@@ -87,14 +85,14 @@ function lamps(x: Shapes): void {
 }
 
 export const twoWays: TownPlan = {
-  name: 'Two ways up',
   hill,
   streets: [
     // Our own cross street goes on: to the left out of the town, to the right as far as the next street.
     street([[-50, -62], [-112, -62], [-170, -68], [-240, -86], [-330, -98]], { trees: 19, lamps: 34 }),
-    street([[50, -62], [90, -62], [129, -62]], { lamps: 34 }),
+    street([[50, -62], [90, -62], [129, -62]], { trees: 19, lamps: 34, cars: 26 }),
+    street([[-50, -62], [50, -62]]),
     // The long street in three parts: poplars below, the market halfway, low round trees above.
-    { kind: 'avenue', line: [s(0, 81), s(0, 290)], lamps: 24, trees: 15, poplars: true, cars: 19 },
+    { kind: 'avenue', line: [s(0, 84), s(0, 290)], lamps: 24, trees: 15, poplars: true, cars: 19 },
     { kind: 'avenue', line: [s(0, 290), s(0, 342)], lamps: 13 },
     { kind: 'avenue', line: [s(0, 342), s(0, 434)], lamps: 24, trees: 14, cars: 19 },
     // The lower street: out of the long one at a right angle, then it gives in to the hill.
@@ -106,7 +104,7 @@ export const twoWays: TownPlan = {
     street([s(75, 285), s(140, 287), [72, -303], u(0, 304)], { lamps: 34, cars: 30 }),
     street([s(0, 285), s(-50, 285), s(-112, 302), s(-190, 330)], { lamps: 34, trees: 18 }),
     // The upper street ends where the old road was before it.
-    street([s(0, 385), s(30, 386), s(58, 389), [-59, -378]], { lamps: 34, trees: 17 }),
+    street([s(0, 385), s(30, 386), s(58, 389), [-62.8, -376.8]], { lamps: 34, trees: 17 }),
     street([s(0, 385), s(-56, 390), s(-122, 418), s(-190, 440)], { lamps: 34, trees: 18 }),
     // In front of the cinema.
     street([s(0, 438), s(-66, 434), s(-122, 418)], { wide: 7 }),
@@ -136,17 +134,23 @@ export const twoWays: TownPlan = {
     lane(s(-66, 196), s(-70, 232), s(-65, 262), s(-65, 289)),
     lane(s(-58, 286), s(-60, 332), s(-58, 362), s(-52, 389)),
     lane(s(-60, 332), s(-76, 340)),
-    lane(s(40, 387), s(44, 412), s(46, 431)),
+    lane(s(40, 387), s(44, 412), s(47, 437)),
     // Into the yard with the gardens, and into the one with the old tree.
-    lane([67, -303], [71, -319], [69, -335]),
+    lane([67, -303], [71, -314], [71, -323]),
+    path([71, -323], [69, -340], [68, -370]),
     lane([121, -284], [136, -279], [148, -268]),
     lane([126, -384], [146, -368], [164, -340]),
     path([-52, -421], [-54, -434]),
     path(s(-26, 458), s(26, 458)),
-    path([112, -62], [113, -44], [106, -30]),
+    path([112, -62], [113, -44], [106, -30], [92, -14], [70, -5], [50, -4.5], [42, 6], [34, 25]),
+    // Over the grass in front of the two towers, and around the little pitch there.
+    path([-15, -67], [-24, -102], [-25.5, -128], [-28, -147]),
+    path([19.5, -94], [2, -103], [-14, -115], [-25.5, -128]),
+    path([20, -113], [36, -117], [58, -111], [68.5, -103]),
+    path([50, -67], [61, -84], [63, -98], [58, -111]),
     path([8, -184], [10, -197]),
     // Footpaths: from the school up to the old road, and from its last bend over the crest and from yard to yard.
-    path([34, -240], [57, -248]),
+    path([28, -229], [36, -241], [57, -248]),
     path([12, -275], [14, -302], [12, -328]),
     path([30, -388], [44, -400], [52, -420], [46, -450], [30, -500]),
     path([44, -400], [62, -401], [90, -398], [126, -384]),
@@ -209,7 +213,6 @@ export const twoWays: TownPlan = {
     thing('stalls', s(21, 316), TURN + 90, { long: 38 }),
     thing('stop', s(-9.5, 226), TURN),
     thing('playground', s(46, 250), TURN, { flat: true }),
-    thing('washing', s(32, 222), TURN, { flat: true }),
     thing('court', s(-46, 236), TURN, { color: 0x6f5f86, flat: true }),
     thing('playground', s(-82, 250), TURN, { flat: true }),
     thing('parking', s(-52, 139), TURN + 180, { long: 20, flat: true }),
@@ -219,6 +222,8 @@ export const twoWays: TownPlan = {
     thing('playground', [147, -309], 30, { flat: true }),
     thing('parking', [150, -258], 70, { long: 18, flat: true }),
     thing('watertower', [140, -356], 0, { long: 27 }),
+    thing('parking', [166.5, -336], 147, { long: 11, flat: true }),
+    thing('playground', [51, -102], 12, { flat: true, sort: 1 }),
   ],
   trees: [
     // Around the market.
@@ -236,6 +241,8 @@ export const twoWays: TownPlan = {
     ...([[28.5, -427, 13], [41, -428, 10.5], [-18, -428, 12]] as const).map(([x, z, size]): Tree => ({ at: [x, z], size, poplar: true })),
     round(104, -430, 4.4), round(80, -424, 4),
     // Where the old road comes up.
+    // In front of the towers, where the garages hide their stems.
+    ...([[-20, -118, 2.6], [-6, -121, 3.1], [4, -113, 2.3], [11, -121, 2.8], [9, -101, 2], [29, -93, 2.6], [31, -106, 3.2], [41, -111, 2.4], [56, -89, 2.2], [35, -83, 2.9], [44, -79, 2.2], [66, -73, 3], [72, -84, 2.5], [51, -123, 3], [63, -125, 2.4], [26, -127, 2.2], [-46, -92, 2.4], [-30, -84, 2.7]] as const).map(([x, z, size]): Tree => ({ at: [x, z], size, flat: true })),
     round(41, -334, 3), round(59, -331, 2.8), round(67, -243, 3.4), round(68, -256, 3), round(50, -276, 3),
   ],
   woods: [
