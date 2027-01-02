@@ -39,8 +39,8 @@ it was checked once more and shown.
    page by `tools/lab/yard/start-ways.cjs`: no clock, no stamina used, no first ball during the way, and a touch or key that skips is no press, even while
    the finger stays down; the next one counts.
 3. The glass is empty on the way. In play it is as before.
-4. Cost, counted before the last mending: play unchanged (45 to 51 calls, about 179,000 triangles); the heaviest moment of the way 198,306 triangles and 51
-   calls (the limit is 209,000); among the clouds 42 calls and 82,000 triangles, but 100 to 180 reads of the cloud block for each cloud pixel, in a picture
+4. Cost: play unchanged (45 to 51 calls, about 179,000 triangles); the heaviest moment of the way 198,570 triangles (the limit is 209,000) and about 50
+   calls, but see "Open" for one picture with 107; among the clouds 42 calls and 82,000 triangles, but 100 to 180 reads of the cloud block for each cloud pixel, in a picture
    of 200 lines that gets smaller when a phone is slow. Download 12.7 KB more. Memory after landing 44.8 MB (35.4). First picture as before. If a game starts
    before the town behind the camera is built, the camera waits in the cloud for it, 3 s at most; then it comes out right above the court.
 
@@ -65,7 +65,8 @@ clearing like a fade; the dark edge behind the left crest is gone; the river joi
 - The road that leaves the boulevard on the left sinks into the ground for a stretch (`wayOut` in `src/render/world/town/build.ts` lies along straight pieces
   of 75 m, and the ground between them is higher).
 - Two streets at the lower left end in the meadow.
-- After the mending: count triangles and download again, look at every hour again, film it again, and let fresh eyes read it once more.
+- One picture on the way, at 2.6 s and 211 m up, counted 107 draw calls with only 82,000 triangles, all others about 50. Not looked into.
+- After the mending all tests and `start-ways.cjs` pass, and triangles are counted. Not done again: download and memory, every hour, the film, and fresh eyes.
 - Only a phone can tell: what the clouds cost, whether small far windows flicker, whether it stutters while the town grows.
 - `HASTE.page` went from 3 to 5 ms, and a portion of the town that took 140 ms on a slow machine is split. Both are only on this branch.
 
