@@ -187,6 +187,9 @@ are in [`src/config.ts`](src/config.ts).
   that brings the ball back up, so the hand never seems to pull it up through the air.
 - Everybody has one shooting hand, for now the right one: jump shots and floaters go up with it, whichever hand dribbled.
   Layups and dunks go with the hand that has the ball, or with the one away from the baseline.
+- A jump shot is shot with one hand: the other one only steadies the ball from the side, lets go when the shooting arm
+  begins to push, and waits bent beside the face. Before this both hands stayed on the ball to the top, which looked like a
+  push with two hands. Only the picture; the way of the ball, the timing and the chances are as they were.
 - A crossover within 0.36 s after the ball has come up from between the legs, from behind the back or out of an in-and-out is
   on the beat. Until the time to read a crossover is over, the defender's legs push up to 55% less hard the right way:
   about 0.2 s for somebody who slides along, 0.07 s from a stand, next to nothing with set feet. Every time makes the
@@ -617,3 +620,6 @@ are in [`src/config.ts`](src/config.ts).
   on the run. In the air or too close to them at the stop, you may get a step back first, seldom on Easy. The owner chose it instead of a charge at
   you with a step back, which was tried four ways: a simulated thumb never backs away, and every charge made a driver of Lesia. The pause after
   the stop is as long as the feet need to show it (about 0.4 s on Easy, 0.25 on Hard).
+- Neighbors fall for fewer crossovers, and fewer the harder the level; Medium used to be worse than Easy. Every one they see makes them wise for a
+  while: they believe the next one less and go along to the side less hard, which is also the price, since a straight drive is then better against
+  them. The rules of stumbling are untouched, so yours is as it was.

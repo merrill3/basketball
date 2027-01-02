@@ -135,6 +135,47 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January, on the order of the hunter: "After the difficulties".** Stage 0 and 1a before the
+  difficulties; the habit player (1b) and the learner (1c) after the new tops. In the plan; Traits told.
+- **Traits checked the plan against the code (2 January), and the plan is corrected:** fakes CAN be measured
+  with a neighbor in the player's seat (its `tools/lab/fakes.ts`; Rules' tool of that name is `your-fakes.ts`
+  since b46a01f, combined first so that the two do not clash); the crossover step changed three lines of section
+  3; `tuningOf` moves more numbers than the page said. Its objection to the order (answered, see above): the new
+  difficulties rewrite Medium too for six of eight, so 1a before the difficulties, 1b and the learner after the
+  new tops. Traits adds the public counters for "the trait showed" with each remaining piece. Not measured:
+  what being wise to crossovers does to plain hard turns and hesitations. Rules: the owner has a picture of both
+  kinds of shot behind the board and one question; the fake's length is a first guess of 0.46 to 0.5 s with bodies.
+- **One hand shoots (bodies 685cb6a), combined 2 January:** 857 pass, typecheck clean, test page updated. The
+  owner to bodies: "Yup, lesia looks natural now." and "when shooting. Shouldn't one hand support the ball from the
+  side, the other actually shoot it? I want one hand shoots like an actual basketball player. Not two handed
+  ones". On the rules page. The helping hand lets go at 0.76 of the way to the top of the jump, the same for
+  everybody; layups and dunks untouched; only the picture. One new test in `tests/figure.test.ts`. The other
+  seven reactions are still unjudged. The shot fake will use the same hands.
+- **Rules, measured, nothing changed (tools only, ce01468):** behind the glass there are two things. Jump shots
+  from behind the board: neighbors 1 to 17 in 100 games, 3 of 698 went in, most right after a rebound, no rule
+  stops them. Layups that take off under or just behind it: Tymko 1.0 / 2.4 / 2.2 a game, Marko up to 0.6, the
+  others 0.2 or less; likely cause `driveIn` in `opponent.ts` (traits' ground), and mending it probably makes
+  Tymko stronger. The fake: neighbors jump at 13 to 69 % of first fakes from 4.8 m, some never from outside the
+  arc (Ihor, Marko on Easy); a shot after a fake is blocked less (Marko Medium 18 to 5 %); the slow thumb on
+  Guard jumps at 72 to 79 % of Vasyl's fakes, and against Vasyl on Hard wins 29 % with their fakes and 42 %
+  without; a fake costs only time; a tap close to the hoop is a layup, so no fake there; the picture lasts 0.38 s
+  with flat feet. Its plan and one question are with the owner. Bodies draws the fake, Rules gives timing and the
+  way of the ball.
+- **Neighbors keep their feet on crossovers (traits af836f0), combined 2 January:** 854 pass, typecheck clean,
+  test page updated. Owner's yes in the traits chat ("Sure, go for it"). A share of its own (`crossBite`, on the
+  ladder 1 / 0.45 / 0.35) instead of moving `biteChance`, so spins, step backs and hesitations stay as they were;
+  and they get wise to repeats (`TACTICS.cross`). Trips per crossover, all eight, Easy/Medium/Hard: one an attack
+  38/13/6 %; crossing all the time 14/15/9 % for the first, 9/9/6 % for repeats (before: 21/34/22 and 29/30/19
+  for four of them). Wins for thumb and scripted player within chance. Traits' own choice: a neighbor who was
+  just crossed pushes to the side less, so a straight drive after one crossover may pay more: NOT measured, asked
+  for. Easy differs by person from 7 % (Ihor) to 74 % (Ostap): to tell the owner. Tests changed on purpose in
+  `tests/contact.test.ts` (400 tries; Marko must fall more than the calm four, no longer by 15 in 100; after
+  three stumbles less than half as often instead of 12 in 100 less); new `tests/keeps-feet.test.ts`. Bodies was
+  told the new counts are smaller. Traits' find: `tests/finish-choice.test.ts` asks for 35 % of reverse layups
+  from about 15 tries; over 720 games it is about 30 %, so it passes by luck and may fail on an unrelated change.
+  Rules checked point 2 on the screen: clock games count 2 and 3 in the combined version; How to play's "Every
+  point lights a floor" gets mended with its first step; the neighbor's page never says what a basket counts (a
+  question for the owner).
 - **The owner, 2 January: "Game lags a bit rn btw."** Not known yet: the combined test page or the installed
   app, and when in a game. Since they last played, the combined page got the new town, the first colors, the
   reactions with planted feet, and yard's condition in `scene.ts` (sharpness is not lowered while the town grows).

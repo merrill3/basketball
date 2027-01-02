@@ -220,6 +220,13 @@ export class Opponent {
   private readonly tellRng: Rng;
   /** How often crossovers have fooled it lately, 0 to 1. */
   private crossoverHabit = 0;
+  /** How wise it is to crossovers right now, 0 to 1, as of `wiseAt`, and how wise it was when the last one came. */
+  private wise = 0;
+  private wiseAt = 0;
+  private wasWise = 0;
+  private sawCross = false;
+  /** Until then a change of direction belongs to the crossover it just saw. */
+  private crossedUntil = 0;
   /** 0..1: how often the other player has only faked lately. */
   private fakeHabit = 0;
   /** How sure it is, from 0 to 1, that its next dunk would end in your hand as well. */
@@ -1192,9 +1199,35 @@ export class Opponent {
     return this.tuning.biteChance * (1 - this.tuning.learning * this.crossoverHabit);
   }
 
+  /** The same for a change of direction to the side: less in a crossover it sees, and less for a while after one. */
+  private biteAside(): number {
+    const now = this.clock < this.crossedUntil ? this.tuning.crossBite * (1 - this.wasWise) : 1 - this.wiseNow();
+    return this.biteChance() * now;
+  }
+
+  private wiseNow(): number {
+    return this.wise * 0.5 ** ((this.clock - this.wiseAt) / TACTICS.cross.forgets);
+  }
+
+  /** The same thing twice in a short time hardly works. It counts from when the eyes see it. */
+  private seesCross(seen: Sight): void {
+    const crosses = seen.action === 'crossover';
+    if (crosses && !this.sawCross) {
+      const { learns, lasts } = TACTICS.cross;
+      this.wasWise = this.wiseNow();
+      this.wise = this.wasWise + (1 - this.wasWise) * learns;
+      this.wiseAt = this.clock;
+      this.crossedUntil = this.clock + lasts;
+      // Leaning the wrong way already, it may still catch itself.
+      if (this.tellRng.chance(1 - this.tuning.crossBite * (1 - this.wasWise))) this.biteUntil = this.overplay = 0;
+    }
+    this.sawCross = crosses;
+  }
+
   private guard(me: PlayerState, seen: Sight, canHold: boolean): void {
     const { rng, tuning, out } = this;
     this.readSteps(me, seen);
+    this.seesCross(seen);
     if (me.action !== 'free' && me.action !== 'land') return;
 
     const shooting = seen.shotKind !== null;
@@ -1264,13 +1297,13 @@ export class Opponent {
       if (slide !== 0 && gap < 3) {
         if (this.lastSlide === -slide || seen.action === 'crossover' || seen.action === 'spin') {
           // Changed direction hard. Biting means still going the old way.
-          if (rng.chance(this.biteChance())) {
+          if (rng.chance(this.biteAside())) {
             this.biteUntil = this.clock + rng.range(...TACTICS.biteTime);
             this.biteX = -uz * -slide;
             this.biteZ = ux * -slide;
           }
         }
-        this.overplay = rng.chance(this.biteChance()) ? 0.75 : 0;
+        this.overplay = rng.chance(this.biteAside()) ? 0.75 : 0;
       }
       this.lastSlide = slide;
     }
@@ -1335,6 +1368,12 @@ export class Opponent {
         // Sprint to stay in front of a drive, or to close out on open space.
         (Math.hypot(seen.vx, seen.vz) > me.body.run * 0.95 || gap > room + 0.8) && me.stamina > 12,
       );
+    }
+    if (gap < 3) {
+      // Crossed a moment ago: it goes along to the side less hard, and keeps its feet for the next one. A straight drive gets by more easily.
+      const aside = (out.moveX * -uz + out.moveZ * ux) * this.wiseNow() * TACTICS.cross.careful;
+      out.moveX -= -uz * aside;
+      out.moveZ -= ux * aside;
     }
     if (this.clock < this.waitsUntil && this.clock >= this.biteUntil) {
       // Not sure whether that step is meant: only as far to that side as costs nothing if it was not. The other way there is nothing to wait for.
