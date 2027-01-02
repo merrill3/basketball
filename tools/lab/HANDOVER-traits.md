@@ -48,7 +48,11 @@ the owner decided; this page says where the work stands. Where it disagrees with
 5. Halyna, Ostap: with the question to the owner whether Halyna's back-down comes on (open: how often they fall).
 6. Cards (`src/people.ts`, 21 letters at most), three or four pass-or-fail limits per neighbor as tests, the README win table.
 
-Self-play to tune numbers and a learner that hunts for weaknesses: proposals for later, only on the owner's yes to their size.
+After piece 6, decided by the owner (told to the orchestrator, 2 January): a learner that only hunts for what beats each neighbor and never goes into the
+game, and self-play that tunes the hand-written numbers toward aims the owner names. No trained network plays in the game. Wanted first, as a plan and not
+as code: the order (the hunter first, as the check of the eight weaknesses), the size (games, hours on four cores, share of the limit, the smallest version worth
+having), a list of aims for the owner to choose from (share of outside shots on Hard, trips per crossover per level, who leads in blocks and steals, how often
+each trait shows, and variety beside winning; no win rates by level), and what each tool cannot tell us, since a stand-in is not the owner.
 
 ## Measuring
 
@@ -112,13 +116,18 @@ Vasyl 32/19/14, Marko 24/43/28, Lesia 26/29/18, Halyna 17/32/19, Zlata 31/34/19,
 Where it lives: whether they go along is `biteChance`, `reaction` and `learning` with `crossoverHabit` (`opponent.ts`, ours); how long they stumble and from
 which lean on is `CROSSOVER` and `checkBalance` in `game.ts` (not ours, and the same for the player).
 
+Why, 60 games each for Marko, Zlata, Ostap (`TUNE` in the tool): with `biteChance` 0 trips fall from 34-44 to 1-5 on Medium and from 19-27 to 1-2 on Hard.
+So it is the bite, and no rule in `game.ts` has to change. Easy keeps 9 to 33 even then: eyes of 0.33 s are simply late. Medium is worse than Easy because
+of the eyes, too: a trip counts only within `readTime` (0.4 s), and who sees the crossover after 0.33 s bites when that is nearly over. Easy with quick
+eyes (0.19) trips 66 to 81, Medium with slow eyes 15 to 19.
+
 ## For step 2: a league
 
 `playMatch` in `tools/match.ts` takes two `Opponent`s today, nothing to build: `new Opponent(0, ...)` on the player's seat, with both handles and
 bodies given. Two copies of the same neighbor, 200 games each on Medium: the player's seat wins 51 (Marko), 53 (Ihor), 55 % (Zlata), so no
 seat is clearly better. `npx tsx tools/lab/league.ts 200 medium 0 4` plays a quarter of the 28 pairs. Medium, 200 games a pair,
-mean wins: Vasyl 64, Lesia 60, Tymko 58, Zlata 58, Ostap 45, Marko 39, Ihor 39, Halyna 36. A ladder, with one circle: Halyna beats Ihor beats
-Ostap beats Halyna (60, 62, 62). Never tune toward it. The
+mean wins, with Lesia's hard stop: Vasyl 65, Zlata 59, Tymko 59, Lesia 55 (60 before it), Ostap 47, Ihor 41, Marko 38, Halyna 37. A ladder, with one
+circle: Halyna beats Ihor beats Ostap beats Halyna (60, 62, 62). Never tune toward it. The
 shape of step 2 is in `NEXT.md` (top first, then take away; league, thumb and reader, the owner's phone).
 
 ## Finds
