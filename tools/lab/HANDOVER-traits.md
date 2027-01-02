@@ -48,6 +48,7 @@ the owner decided; this page says where the work stands. Where it disagrees with
 5. Halyna, Ostap: with the question to the owner whether Halyna's back-down comes on (open: how often they fall).
 6. Cards (`src/people.ts`, 21 letters at most), three or four pass-or-fail limits per neighbor as tests, the README win table.
 
+The order, the owner's word to the orchestrator on 2 January: stage 0 and 1a of `PLAN-hunter-and-tuner.md` before the difficulties, 1b and the learner after the new tops.
 After piece 6, decided by the owner (told to the orchestrator, 2 January): a learner that only hunts for what beats each neighbor and never goes into the
 game, and self-play that tunes the hand-written numbers toward aims the owner names. No trained network plays in the game. Wanted first, as a plan and not
 as code: the order (the hunter first, as the check of the eight weaknesses), the size (games, hours on four cores, share of the limit, the smallest version worth
@@ -120,7 +121,12 @@ crosses all the time (none in the 8 s before): 14/15/9 %, repeats 9/9/6 %. Befor
 People differ on Easy: one an attack trips Ostap 74 %, Vasyl 64 %, Zlata 43 %, Marko 19 %, Ihor 7 %. That is late eyes and where they stand, not chosen.
 Wins do not move beyond chance, to 11, 200 games: thumb "guard" and scripted, everybody, every level; nor do those of one who always crosses. Lesia's stop
 too: thumb 78/50/33, knows it 91/55/40. Still to come, with each person's piece: Ostap and Marko fall for it most, Vasyl least.
-Not measured: how much easier a straight drive gets right after a crossover.
+The price of `careful`, 200 games a line, all eight on Medium and Hard (`BEFORE=1` takes the wisdom away):
+- One crossover, then a straight drive (`tools/lab/cross-drive.ts`): none. Points an attack moved by -0.04 to +0.03, wins within chance.
+- One crossover, then three plain hard turns, then a drive (`tools/lab/turns.ts`): half a second after a turn they are 0.1 to 0.34 m closer to the line to the
+  hoop. Points an attack hardly move for most; against Vasyl on Medium 0.69 to 0.52 (wins 24 to 3 %), on Hard 0.68 to 0.60 (20 to 4); Halyna on Medium 0.68 to 0.58
+  (30 to 11). Nobody plays like that on purpose. Against Ihor it says nothing: they stay away, and the turns never come.
+- Hesitations (Marko in the player's seat, `fakes.ts`): 28 to 72 a line, 0.15 m at most either way. Too few to say more.
 Being wise also takes away bites on a spin or a hard turn. Ostap in the player's seat against Marko, Lesia, Zlata, before and after, 200 games a line: how far
 apart they are 0.6 s after a spin moved by 0.15 m at most, a step back by 0.14 m, no clear direction.
 
