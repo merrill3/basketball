@@ -135,6 +135,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January: "Game lags a bit rn btw."** Not known yet: the combined test page or the installed
+  app, and when in a game. Since they last played, the combined page got the new town, the first colors, the
+  reactions with planted feet, and yard's condition in `scene.ts` (sharpness is not lowered while the town grows).
+  Asked of the owner: where. Asked of yard and bodies: what their last step costs per picture, and one thing to
+  try that tells the parts apart. Nothing mended on a guess. Frame rates measured here say nothing about a phone.
 - **The owner, 2 January: "List of habits first, learner later. Both stages must be included."** In the plan as
   stage 1c and on the rules page. And: "id like you to open a session on opus high ultracode to address these
   issues: 1. Players shoot form behind the backboard rn. Smhw it isn't counted as out of bounds. 2. I said I wanted
