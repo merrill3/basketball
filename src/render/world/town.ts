@@ -1,9 +1,9 @@
-import { Color, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
+import { BufferGeometry, Color, MathUtils, Mesh, MeshLambertMaterial, Vector2 } from 'three';
+import type { DataTexture } from 'three';
 import type { Mood } from '../daylight/moods.ts';
 import { underTheSun } from '../daylight/sunlit.ts';
-import { buildTown, KIND } from './town/build.ts';
-import type { Shapes } from './town/build.ts';
-import { drawMap, FROM_COURT } from './town/map.ts';
+import { KIND, land, raiseTown, Shapes } from './town/build.ts';
+import { FROM_COURT, paintMap } from './town/map.ts';
 import type { Sheet } from './town/map.ts';
 import { SIDE_HOUSES, SIDE_PATCHES, SIDE_STREETS, SIDE_THINGS, SIDE_TREES } from './town/sides.ts';
 import { twoWays } from './town/uphill.ts';
@@ -86,7 +86,11 @@ vec4 mapped = texture2D(townMap, vMap);
 }
 `;
 
-/** One mesh, one draw call. Streets are drawn on the land and windows on the walls; only the houses, trees and lamps are built. */
+/**
+ * One mesh, one draw call. Streets are drawn on the land and windows on the walls; only the houses, trees and lamps are built.
+ * All of that takes a phone half a second. The game opens on a page that looks straight down, so the town is not there yet: it grows a
+ * little in every frame, and whoever needs it earlier has it finished at once.
+ */
 export class Town {
   readonly mesh: Mesh;
   private readonly haze = { value: new Color() };
@@ -99,11 +103,14 @@ export class Town {
   /** How bright the front of the cinema is lit, 0..1. */
   private readonly front = { value: 1 };
 
-  constructor(plan = IN_SIGHT, sheet = FROM_COURT, shapes: Shapes = buildTown(plan)) {
-    const map = { value: drawMap(plan, sheet) };
+  private readonly map: { value: DataTexture | null } = { value: null };
+  private work: Generator<undefined, void> | null;
+
+  constructor(plan = IN_SIGHT, sheet = FROM_COURT, shapes = new Shapes(), ground = land) {
+    this.work = this.build(plan, sheet, shapes, ground);
     const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, name: 'town', fog: false });
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: map, air: this.air, front: this.front });
+      Object.assign(shader.uniforms, { townHaze: this.haze, homes: this.homes, lampsOn: this.lamps, windowTint: this.tint, veil: this.veil, townMap: this.map, air: this.air, front: this.front });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 wall;\nvarying vec4 vWall;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;');
@@ -123,8 +130,20 @@ export class Town {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.75, 0.54, 0.315), min(lights, 1.0) * (1.0 - 0.55 * thick) * (1.0 - 0.5 * calm));`);
     };
     underTheSun(material, 'town');
-    this.mesh = new Mesh(shapes.build(), material);
+    this.mesh = new Mesh(new BufferGeometry(), material);
     this.mesh.frustumCulled = false;
+  }
+
+  private *build(plan: TownPlan, sheet: Sheet, shapes: Shapes, ground: typeof land): Generator<undefined, void> {
+    yield* raiseTown(plan, shapes, ground);
+    this.map.value = yield* paintMap(plan, sheet);
+    this.mesh.geometry = shapes.build();
+  }
+
+  /** Builds on for about so many milliseconds. Left out: until it is done. */
+  grow(ms = Infinity): void {
+    const until = performance.now() + ms;
+    while (this.work && performance.now() < until) if (this.work.next().done) this.work = null;
   }
 
   /** The town takes the color of the air, and in mist it goes the way the towers do: no farther thing stays clearer than a nearer one. */

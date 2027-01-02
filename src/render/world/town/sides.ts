@@ -29,7 +29,7 @@ export const SIDE_STREETS: Street[] = [
   // Through the park: ways from every gate to its round place, and one around the pond.
   path([-160, -30], [-200, -22], [-236, -2]), path([-172, 104], [-206, 60], [-236, -2]), path([-341, -70], [-290, -40], [-236, -2]), path([-334, 52], [-290, 30], [-236, -2]), path([-240, -86], [-238, -44], [-236, -2]), path([-270, 104], [-262, 56], [-236, -2]),
   path(...[...oval([-292, -8], 20, 30, 20), ...oval([-292, -8], 20, 30, 20).slice(0, 2)]),
-  path([-88, -4], [-80, -34], [-86, -62]),
+  path([-68, -62], [-67, -30], [-68, 6], [-80, 20]),
 ];
 
 export const SIDE_HOUSES: House[] = [
@@ -48,10 +48,10 @@ export const SIDE_HOUSES: House[] = [
   block(9, GRAY, r(60, 424), r(84, 424)),
   block(5, OCHRE, r(-90, 296), r(-90, 344)),
   block(5, SAGE, [204, -300], [206, -272]),
-  // Behind our left block: two houses bent around one yard, with a kindergarten in it.
-  block(5, ROSE, [-68, -28], [-68, 12]),
+  // Behind our left block: a yard that is open toward us, with a kindergarten in front. Nothing tall stands close here, where the camera
+  // would see how plain the town's walls are.
   block(5, SAND, [-74, -40], [-142, -40], [-144, 2]),
-  ...nursery([-104, -8], 6, SAGE),
+  ...nursery([-87, -8], 6, SAGE),
   // Between our cross street and the one above it, and up the hill.
   block(5, SAND, [-272, -119], [-222, -110]),
   block(5, BLUE, [-196, -116], [-196, -88], [-160, -84]),
@@ -86,4 +86,4 @@ export const SIDE_PATCHES: Patch[] = [
   patch('grass', ...oval([-236, -2], 0, 6, 6)),
 ];
 
-export const SIDE_TREES: Tree[] = [round(-58.5, -19, 2.8), round(-59, -4, 3.2), round(-82, -14, 3.4), round(-85, 2, 2.8), round(-80, -28, 3), round(-124, -14, 3.2)];
+export const SIDE_TREES: Tree[] = [round(-60, -24, 3), round(-60, -7, 3.3), round(-61, 9, 2.8), round(-87, 2, 2.6), round(-112, -25, 3.4), round(-118, -9, 3.1), round(-127, -22, 3), round(-109, 7, 2.9)];

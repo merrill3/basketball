@@ -1,7 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import type { At, Street, TownPlan } from './plan.ts';
-import { along, doorPaths, EYE, frame, inside, lineOf, outline, pieces, WIDE, yardPaths } from './plan.ts';
+import { along, doorPaths, EYE, frame, inside, lineOf, nearness, outline, pieces, whole, WIDE, yardPaths } from './plan.ts';
 
 /** How a place in the town comes to its spot on a sheet, and the same way down for the shader. */
 export interface Sheet {
@@ -55,16 +55,19 @@ const ROAD = { avenue: 0x86807a, street: 0x8b857e, lane: 0x99928a, path: 0xd6c49
 const PATCH = { grass: 0x8fae5a, meadow: 0xa4aa5b, paving: 0xc2b8a6, sand: 0xdcc48e, plots: 0xa58d62, wood: 0x5c7a3c, water: 0x7fa3ad };
 
 /** Where people cross: the middle of each crossing, the way the street runs there, and how wide it is. */
-function crossings(plan: TownPlan): [at: At, way: At, wide: number][] {
+function* crossings(plan: TownPlan): Generator<undefined, [at: At, way: At, wide: number][]> {
   const widthOf = (s: Street): number => s.wide ?? WIDE[s.kind];
   const big = plan.streets.filter((s) => s.kind === 'street' || s.kind === 'avenue');
   const lines = new Map(plan.streets.map((s) => [s, along(lineOf(s), 1, 0)]));
   const out: [At, At, number][] = [];
   for (const a of big) for (const b of plan.streets) {
+    if (b === plan.streets[0]) yield;
     if (a === b || (b.kind !== 'street' && b.kind !== 'avenue' && !b.over)) continue;
     const mine = lines.get(a)!;
     const other = lines.get(b)!;
-    const apart = mine.map(({ at }) => Math.min(...other.map(({ at: q }) => Math.hypot(q[0] - at[0], q[1] - at[1]))));
+    // Only the last two meters count, so nine are far: and from there it takes at least seven steps of one meter to come near.
+    const apart = mine.map(() => 9);
+    for (let i = 0; i < mine.length; i += apart[i] < 9 ? 1 : 7) apart[i] = nearness(other, mine[i].at, 1, 9);
     apart.forEach((d, i) => {
       if (d > 1 || d > (apart[i - 1] ?? 9) || d >= (apart[i + 1] ?? 9)) return;
       // Two ends that meet are one street that goes on.
@@ -81,19 +84,20 @@ function crossings(plan: TownPlan): [at: At, way: At, wide: number][] {
 }
 
 /** Trees and bushes under the windows of the long houses, as people have planted them. They are painted and cost nothing. */
-function yardTrees(plan: TownPlan, page: Painter, rng: Rng): void {
+function* yardTrees(plan: TownPlan, ways: readonly (readonly At[])[], page: Painter, rng: Rng): Generator<undefined, void> {
   const roads = plan.streets.map((s) => ({ half: (s.wide ?? WIDE[s.kind]) / 2 + (s.kind === 'street' || s.kind === 'avenue' ? 4.5 : 2), points: along(lineOf(s), 3, 0) }));
-  const paths = [...doorPaths(plan), ...yardPaths(plan)].map((l) => along(l, 2, 0));
+  const paths = ways.map((l) => along(l, 2, 0));
   const rings = plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; });
   const things = plan.things.map((t) => ({ at: t.at, far: t.what === 'court' ? 19 : t.what === 'parking' ? (t.long ?? 30) / 2 + 3 : t.what === 'garages' ? (t.long ?? 30) / 2 + 2 : 12 }));
-  const free = ([x, z]: At): boolean => !rings.some((r) => inside(r, [x, z])) && !roads.some(({ half, points }) => points.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < half)) && !paths.some((l) => l.some(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 2.6)) && !things.some(({ at, far }) => Math.hypot(at[0] - x, at[1] - z) < far) && !plan.patches.some((q) => q.what !== 'grass' && inside(q.ring, [x, z]));
+  const free = ([x, z]: At): boolean => !rings.some((r) => inside(r, [x, z])) && !roads.some(({ half, points }) => nearness(points, [x, z], 3, half) < half) && !paths.some((l) => nearness(l, [x, z], 2, 2.6) < 2.6) && !things.some(({ at, far }) => Math.hypot(at[0] - x, at[1] - z) < far) && !plan.patches.some((q) => q.what !== 'grass' && inside(q.ring, [x, z]));
   const crown = (at: At, size: number): void => {
     const ring = (dx: number, dz: number, k: number): At[] => Array.from({ length: 7 }, (_, i): At => [at[0] + dx + Math.cos(i * 0.9) * size * k, at[1] + dz + Math.sin(i * 0.9) * size * k]);
     page.fill(ring(0.9, 0.9, 1.05), css(0x6d8244));
     page.fill(ring(0, 0, 1), css([0x58793a, 0x648741, 0x4f6f35, 0x6f9148][Math.floor(rng.next() * 4)]));
   };
-  plan.houses.forEach((h, i) => {
-    if (h.roof !== undefined) return;
+  for (const [i, h] of plan.houses.entries()) {
+    if (h.roof !== undefined) continue;
+    yield;
     for (const { ring: [l0, l1, r1, r0] } of pieces(h, () => 0, i)) for (const [a, b, o] of [[l0, l1, r0], [r0, r1, l0]] as const) {
       const deep = Math.hypot(a[0] - o[0], a[1] - o[1]);
       const out: At = [(a[0] - o[0]) / deep, (a[1] - o[1]) / deep];
@@ -103,7 +107,7 @@ function yardTrees(plan: TownPlan, page: Painter, rng: Rng): void {
         if (rng.chance(chance) && free(spot)) crown(spot, size);
       }
     }
-  });
+  }
 }
 
 /** Paints places in the town onto a sheet. Its alpha will hold the light of the street lamps, which is painted apart. */
@@ -143,6 +147,8 @@ class Painter {
     }
     if (wide > 1.5) for (const p of line) this.fill(Array.from({ length: 10 }, (_, k): At => [p[0] + Math.cos((k / 10) * Math.PI * 2) * half, p[1] + Math.sin((k / 10) * Math.PI * 2) * half]), color);
   }
+  /** Has the browser draw now what it was only told so far, or all of it would come due in one long frame at the end. */
+  settle(): undefined { this.g.getImageData(0, 0, 1, 1); }
   glow(p: At, far: number, strong: number): void {
     const { g, sheet } = this;
     const [across, down] = sheet.scale(p);
@@ -160,8 +166,8 @@ class Painter {
   }
 }
 
-/** The town's ground from above, drawn once: streets, yards, gardens. */
-export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture {
+/** The town's ground from above, drawn once and in small portions: streets, yards, gardens. */
+export function* paintMap(plan: TownPlan, sheet: Sheet = FROM_COURT): Generator<undefined, DataTexture> {
   const { wide: W, high: H } = sheet;
   const rng = new Rng(77);
   const page = new Painter(sheet);
@@ -179,6 +185,7 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
     return spots.get(key)!;
   };
   for (let i = -26; i <= 26; i++) for (let j = -26; j <= 18; j++) for (const t of [[at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)]]) {
+    if (j === -26) yield;
     let color = GREENS[Math.floor(rng.next() * GREENS.length)];
     const worn = rng.range(0, 0.42);
     if (!t.every(sheet.shows)) continue;
@@ -204,6 +211,7 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
     }
   };
   for (const p of plan.patches) {
+    yield;
     fill(p.ring, PATCH[p.what]);
     if (p.what === 'wood') crowns(p.ring);
     if (p.what !== 'plots') continue;
@@ -218,15 +226,20 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
     }
     page.g.restore();
   }
-  for (const w of plan.woods) { fill(w.ring, PATCH.wood); crowns(w.ring); }
+  for (const w of plan.woods) { yield; fill(w.ring, PATCH.wood); crowns(w.ring); }
+  yield page.settle();
   // Around every small house some grass is left between its walls and the beds.
   for (const h of plan.houses) if (h.roof !== undefined) { const { left, right } = outline(h); const ring = [...left, ...[...right].reverse()]; stroke([...ring, ring[0]], GREENS[2], 5); fill(ring, GREENS[2]); }
-  yardTrees(plan, page, rng);
+  const ways = [...(yield* doorPaths(plan)), ...(yield* yardPaths(plan))];
+  yield* yardTrees(plan, ways, page, rng);
+  yield page.settle();
 
   const widthOf = (s: Street): number => s.wide ?? WIDE[s.kind];
-  for (const way of [...doorPaths(plan), ...yardPaths(plan)]) stroke(way, ROAD.path, 1.7);
+  for (const way of ways) stroke(way, ROAD.path, 1.7);
+  yield page.settle();
   // Sidewalks under all the roads first, so that crossings stay open.
   for (const s of plan.streets) if (s.kind === 'street' || s.kind === 'avenue') stroke(lineOf(s), PAVING, widthOf(s) + 6);
+  yield page.settle();
   for (const s of plan.streets) if (s.kind === 'lane') stroke(lineOf(s), PAVING, widthOf(s) + 1.6);
   const roads = (kind: Street['kind']): void => { for (const s of plan.streets) if (s.kind === kind && !s.over) stroke(lineOf(s), ROAD[kind], widthOf(s)); };
   roads('path');
@@ -235,13 +248,15 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
   for (const s of plan.streets) if (s.over) { stroke(lineOf(s), GRAVEL, widthOf(s)); stroke(lineOf(s), TUFTS, 1.1); }
   roads('street');
   roads('avenue');
+  yield page.settle();
   for (const s of plan.streets) if (s.kind === 'avenue') for (const { at: p, way } of along(lineOf(s), 11)) stroke([[p[0] - way[0] * 2.5, p[1] - way[1] * 2.5], [p[0] + way[0] * 2.5, p[1] + way[1] * 2.5]], 0xe6dfd0, 0.7);
 
-  for (const [at, way, wide] of crossings(plan)) for (let k = -wide / 2 + 0.6; k < wide / 2; k += 1.15) {
+  for (const [at, way, wide] of yield* crossings(plan)) for (let k = -wide / 2 + 0.6; k < wide / 2; k += 1.15) {
     const q = (along: number): At => [at[0] - way[1] * k + way[0] * along, at[1] + way[0] * k + way[1] * along];
     stroke([q(-1.6), q(1.6)], 0xece4d4, 0.55);
   }
 
+  yield page.settle();
   const light = new Painter(sheet);
   light.g.fillStyle = '#000';
   light.g.fillRect(0, 0, W, H);
@@ -250,6 +265,7 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
     if (s.lamps) for (const { at: p } of along(lineOf(s), s.lamps)) light.glow(p, narrow ? 12 : 20, s.kind === 'avenue' ? 0.85 : 0.65);
   }
 
+  yield light.settle();
   for (const t of plan.things) {
     const here = frame(t.at, -(t.turn ?? 0));
     const block = (r0: number, a0: number, r1: number, a1: number): At[] => [here(r0, a0), here(r1, a0), here(r1, a1), here(r0, a1)];
@@ -278,6 +294,7 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
     }
     if (t.what === 'garages') fill(block(-half - 1, -9, half + 1, 4), 0xa69d90);
   }
+  yield page.settle();
   // A darker foot around every house, as from rain that runs off the walls.
   plan.houses.forEach((h, i) => {
     const rings = pieces(h, plan.hill, i).map((q) => q.ring);
@@ -285,12 +302,14 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
     for (const ring of rings) fill(ring, 0x8d857a);
   });
 
+  yield page.settle();
   // Beyond its two sides the sheet repeats its last column: that has to be plain grass.
   page.g.fillStyle = css(GREENS[0]);
   light.g.fillStyle = '#000';
   for (const x of [0, W - 4]) { page.g.fillRect(x, 0, 4, H); light.g.fillRect(x, 0, 4, H); }
   const color = page.g.getImageData(0, 0, W, H).data;
   const lamps = light.g.getImageData(0, 0, W, H).data;
+  yield;
   const data = new Uint8Array(color.length);
   for (let i = 0; i < data.length; i += 4) {
     data[i] = color[i];
@@ -307,3 +326,5 @@ export function drawMap(plan: TownPlan, sheet: Sheet = FROM_COURT): DataTexture 
   map.needsUpdate = true;
   return map;
 }
+
+export const drawMap = (plan: TownPlan, sheet?: Sheet): DataTexture => whole(paintMap(plan, sheet));

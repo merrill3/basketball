@@ -122,6 +122,36 @@ export function along(line: readonly At[], gap: number, from = gap / 2): { at: A
   return out;
 }
 
+/**
+ * How near a row of spots, none farther than `gap` from the next, comes to a place. Whoever is far away from one spot is far away from its
+ * neighbors too, so most of them are stepped over. Gives `best` back if nothing in the row is nearer than that.
+ */
+export function nearness(row: readonly { at: At }[], [x, z]: At, gap: number, best = Infinity): number {
+  for (let i = 0; i < row.length;) {
+    const { at } = row[i];
+    const far = Math.hypot(at[0] - x, at[1] - z);
+    if (far < best) { best = far; i++; } else i += Math.max(1, Math.floor((far - best) / gap));
+  }
+  return best;
+}
+
+/** The nearest spot in any of several such rows, and how far it is. Nothing at `best` or farther counts. */
+export function nearestIn(rows: readonly (readonly { at: At }[])[], [x, z]: At, gap: number, best = Infinity): { spot: At | null; far: number } {
+  let spot: At | null = null;
+  let most = best;
+  for (const row of rows) for (let i = 0; i < row.length;) {
+    const { at } = row[i];
+    const far = Math.hypot(at[0] - x, at[1] - z);
+    if (far < most) { most = far; spot = at; i++; } else i += Math.max(1, Math.floor((far - most) / gap));
+  }
+  return { spot, far: most };
+}
+
+/** Does work that comes in small portions all at once. */
+export function whole<T>(work: Generator<undefined, T>): T {
+  for (;;) { const step = work.next(); if (step.done) return step.value; }
+}
+
 export const inside = (ring: readonly At[], [x, z]: At): boolean => {
   let is = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -195,22 +225,23 @@ export function pieces(h: House, hill: (x: number, z: number) => number, own: nu
 }
 
 /** The short ways from the doors to the nearest lane. They are only drawn on the map and cost nothing. */
-export function doorPaths(plan: TownPlan): At[][] {
-  const roads = plan.streets.filter((s) => s.kind !== 'path' || s.over).flatMap((s) => along(lineOf(s), 2.5, 0).map(({ at }) => at));
+export function* doorPaths(plan: TownPlan): Generator<undefined, At[][]> {
+  const roads = plan.streets.filter((s) => s.kind !== 'path' || s.over).map((s) => along(lineOf(s), 2.5, 0));
   const rings = plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; });
   const out: At[][] = [];
-  plan.houses.forEach((h, i) => {
-    if (h.floors < 4 && h.roof === undefined) return;
+  for (const [i, h] of plan.houses.entries()) {
+    if (h.floors < 4 && h.roof === undefined) continue;
+    yield;
     for (const { ring: [l0, l1, r1, r0] } of pieces(h, () => 0, i)) {
       const doors = ([[l0, l1], [r0, r1]] as const).map(([p, q]): At => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
       let best: [number, At, At] | null = null;
-      for (const door of doors) for (const road of roads) { const d = Math.hypot(road[0] - door[0], road[1] - door[1]); if (d < 34 && (!best || d < best[0])) best = [d, door, road]; }
+      for (const door of doors) { const { spot, far } = nearestIn(roads, door, 2.5, best ? best[0] : 34); if (spot) best = [far, door, spot]; }
       if (!best) continue;
       const [, door, road] = best;
       const through = [0.15, 0.4, 0.7, 0.95].some((t) => { const q: At = [door[0] + (road[0] - door[0]) * t, door[1] + (road[1] - door[1]) * t]; return rings.some((r) => inside(r, q)); });
       if (!through) out.push([door, road]);
     }
-  });
+  }
   return out;
 }
 
@@ -218,8 +249,8 @@ export function doorPaths(plan: TownPlan): At[][] {
  * Where people walk in the yards: past the doors of every long house, out to the nearest street at both ends, and across to the next
  * house. Only drawn on the map.
  */
-export function yardPaths(plan: TownPlan): At[][] {
-  const roads = plan.streets.flatMap((s) => along(lineOf(s), 2.5, 0).map(({ at }) => at));
+export function* yardPaths(plan: TownPlan): Generator<undefined, At[][]> {
+  const roads = plan.streets.map((s) => along(lineOf(s), 2.5, 0));
   const ringOf = (h: House): At[] => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; };
   const rings = plan.houses.map(ringOf);
   const apart = (a: At, b: At): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -227,23 +258,27 @@ export function yardPaths(plan: TownPlan): At[][] {
     const n = Math.ceil(apart(a, b) / 2);
     return Array.from({ length: n + 1 }, (_, k): At => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]).every((q) => !rings.some((r) => inside(r, q)));
   };
-  const nearest = (from: At, spots: readonly At[]): At => spots.reduce((best, q) => (apart(from, q) < apart(from, best) ? q : best));
+  const nearest = (from: At): At => nearestIn(roads, from, 2.5).spot!;
   const out: At[][] = [];
   const ends: At[][] = [];
   for (const h of plan.houses) {
     if (h.floors < 4 || h.roof !== undefined || h.joins) continue;
+    yield;
     const { left, right } = outline({ ...h, deep: (h.deep ?? 12) + 9 });
     const middle = (line: At[]): At => { const k = Math.floor((line.length - 1) / 2); return [(line[k][0] + line[k + 1][0]) / 2, (line[k][1] + line[k + 1][1]) / 2]; };
     const [l, r] = [middle(left), middle(right)];
-    const walk = apart(l, nearest(l, roads)) < apart(r, nearest(r, roads)) ? left : right;
+    const walk = apart(l, nearest(l)) < apart(r, nearest(r)) ? left : right;
     out.push(walk);
-    for (const end of [walk[0], walk[walk.length - 1]]) { const road = nearest(end, roads); if (apart(end, road) > 3 && apart(end, road) < 42 && free(end, road)) out.push([end, road]); }
+    for (const end of [walk[0], walk[walk.length - 1]]) { const road = nearest(end); if (apart(end, road) > 3 && apart(end, road) < 42 && free(end, road)) out.push([end, road]); }
     ends.push([walk[0], walk[walk.length - 1]]);
   }
-  ends.forEach((mine, i) => ends.slice(i + 1).forEach((other) => {
-    const pairs = mine.flatMap((a) => other.map((b): [At, At] => [a, b])).sort((p, q) => apart(...p) - apart(...q));
-    if (apart(...pairs[0]) > 6 && apart(...pairs[0]) < 58 && free(...pairs[0])) out.push(pairs[0]);
-  }));
+  for (const [i, mine] of ends.entries()) {
+    yield;
+    ends.slice(i + 1).forEach((other) => {
+      const pairs = mine.flatMap((a) => other.map((b): [At, At] => [a, b])).sort((p, q) => apart(...p) - apart(...q));
+      if (apart(...pairs[0]) > 6 && apart(...pairs[0]) < 58 && free(...pairs[0])) out.push(pairs[0]);
+    });
+  }
   return out;
 }
 

@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, MathUtils, Vector3 } from 'three';
 import { Rng } from '../../../sim/rng.ts';
 import type { At, House, TownPlan } from './plan.ts';
-import { along, EYE, frame, inside, lineOf, outline, pieces, WIDE } from './plan.ts';
+import { along, EYE, frame, inside, lineOf, nearness, outline, pieces, whole, WIDE } from './plan.ts';
 
 type P = readonly [number, number, number];
 /** What a surface shows: its own color; a front with windows; the bare end of a house; a front with shops below; the land; a street lamp; a picture on a wall with lamps in front of it. */
@@ -184,9 +184,12 @@ function car(s: Shapes, at: At, foot: number, turn: number, rng: Rng): void {
   s.box(at, foot + 1.1, turn, 1.6, 2.1, 0.6, 0x3c4147, color);
 }
 
-function streets(s: Shapes, plan: TownPlan, rng: Rng): void {
-  const free = ([x, z]: At): boolean => !plan.houses.some((h) => { const { left, right } = outline(h); return inside([...left, ...[...right].reverse()], [x, z]); });
+function* streets(s: Shapes, plan: TownPlan, rng: Rng): Generator<undefined, void> {
+  const rings = plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; });
+  const free = (q: At): boolean => !rings.some((ring) => inside(ring, q));
+  const roads = plan.streets.filter((o) => o.kind !== 'path' || o.over).map((o) => ({ of: o, room: (o.wide ?? WIDE[o.kind]) / 2 + 1.5, row: along(lineOf(o), 3, 0) }));
   for (const street of plan.streets) {
+    yield;
     const line = lineOf(street);
     const wide = street.wide ?? WIDE[street.kind];
     const beside = (gap: number, off: number, from: number, put: (at: At, way: At, side: number, i: number) => void, loose = 0): void => {
@@ -194,7 +197,7 @@ function streets(s: Shapes, plan: TownPlan, rng: Rng): void {
         const slip = loose ? rng.range(-loose, loose) * gap : 0;
         const spot: At = [at[0] - way[1] * off * side + way[0] * slip, at[1] + way[0] * off * side + way[1] * slip];
         // Crossings stay open.
-        const crosses = plan.streets.some((o) => o !== street && (o.kind !== 'path' || o.over) && along(lineOf(o), 3, 0).some(({ at: q }) => Math.hypot(q[0] - spot[0], q[1] - spot[1]) < (o.wide ?? WIDE[o.kind]) / 2 + 1.5));
+        const crosses = roads.some(({ of, room, row }) => of !== street && nearness(row, spot, 3, room) < room);
         if (!crosses && free(spot)) put(spot, way, side, i);
       });
     };
@@ -321,18 +324,21 @@ function things(s: Shapes, plan: TownPlan, rng: Rng): void {
   }
 }
 
-/** All of it. `s` may bring land of its own. */
-export function buildTown(plan: TownPlan, s = new Shapes(), ground = land): Shapes {
+/** All of it, in small portions. `s` may bring land of its own. */
+export function* raiseTown(plan: TownPlan, s = new Shapes(), ground = land): Generator<undefined, Shapes> {
   const rng = new Rng(404);
   ground(s, plan, rng);
-  plan.houses.forEach((h, i) => house(s, plan, h, i, rng));
-  streets(s, plan, rng);
+  yield;
+  for (const [i, h] of plan.houses.entries()) { house(s, plan, h, i, rng); yield; }
+  yield* streets(s, plan, rng);
   things(s, plan, rng);
+  yield;
   for (const t of plan.trees) {
     const foot = plan.hill(...t.at);
     if (t.poplar) poplar(s, rng, t.at[0], t.at[1], foot, t.tall ?? t.size);
     else tree(s, rng, t.at[0], t.at[1], foot, t.size, t.tall ?? t.size * 2.3);
   }
+  yield;
   const taken = [...plan.houses.map((h) => { const { left, right } = outline(h); return [...left, ...[...right].reverse()]; })];
   const roads = plan.streets.map((o) => ({ half: (o.wide ?? WIDE[o.kind]) / 2 + 2.5, points: along(lineOf(o), 4, 0) }));
   const open = (q: At): boolean => !taken.some((ring) => inside(ring, q)) && !roads.some(({ half, points }) => points.some(({ at }) => Math.hypot(at[0] - q[0], at[1] - q[1]) < half));
@@ -350,3 +356,5 @@ export function buildTown(plan: TownPlan, s = new Shapes(), ground = land): Shap
   plan.extra?.(s, rng);
   return s;
 }
+
+export const buildTown = (plan: TownPlan, s?: Shapes, ground?: typeof land): Shapes => whole(raiseTown(plan, s, ground));

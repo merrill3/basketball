@@ -152,6 +152,8 @@ export class World {
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);
+    // No page looks up to the town, play does. A small share of a frame, or a slow phone would be taken for a slower one.
+    this.town.grow(this.page ? 3 : Infinity);
     this.moveOn(partOf(view), view.time, dt);
     this.swifts.update(dt);
     this.homes.update(dt);

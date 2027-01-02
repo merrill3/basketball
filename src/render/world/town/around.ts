@@ -150,7 +150,7 @@ const PATCHES: Patch[] = [
 
 const THINGS: Thing[] = [
   // In our own yard, behind the camera.
-  { ...thing('playground', [-6, 29], 90), flat: true },
+  { ...thing('playground', [-4, 28.5], 0), flat: true },
   thing('parking', [-38, 30], 90, { long: 12, flat: true }),
   thing('garages', [-141, 82], 4, { long: 22 }), thing('garages', [-84, 84], 90, { long: 20 }),
   { ...thing('playground', [-96, 34], 0), flat: true }, { ...thing('playground', [86, 46], 0), flat: true }, thing('parking', [98, 14], 0, { long: 24, flat: true }),
@@ -165,6 +165,9 @@ const THINGS: Thing[] = [
 
 /** Trees under which people walk along the boulevard, and along the water. */
 const TREES: Tree[] = [
+  // An orchard on the slope right of our right block: two rows, by eye.
+  round(45, 3, 2.6), round(54, 0.5, 2.9), round(63, -1.5, 2.4), round(72.5, -5, 2.8), round(81, -7, 2.5), round(48, 11, 2.7), round(57, 6.5, 2.5), round(66, 4.5, 2.9), round(84, 1, 2.7),
+
   ...[-4.6, 4.6].flatMap((off) => beside(off).map(([x, z], i) => round(x, z, 2.5 + ((i * 7) % 4) * 0.3))).filter((_, i) => i % 11 !== 5),
   ...[-12.5, 12.5].flatMap((off) => along(rounded(RIVER), 15, off > 0 ? 4 : 10).map(({ at, way }, i) => round(at[0] - way[1] * off, at[1] + way[0] * off, 2.6 + ((i * 5) % 4) * 0.5))).filter((_, i) => i % 5 !== 2),
   // In our own yard: lindens behind the camera, and poplars along the drive.

@@ -20,15 +20,15 @@ const [url, out, half = '395', cx = '10', cz = '-95', hour = '15', size = '1000'
     const ground = (s, plan, rng) => {
       B.land(s, plan, rng, Array.from({ length: 61 }, (_, i) => -180 + i * 6), [84, 104, 126, 148, 170, 194, 220, 248, 278, 310, 346, 386, 422, 460, 500, 560, 640, 760]);
       const q = (x, z) => [x, -0.04, z];
-      for (let x = -87; x < 87; x += 3) for (let z = -73; z < 101; z += 3) {
-        if (Math.hypot(x + 1.5, z + 1.5 - 14) > 85 || P.inside(OWN, [x + 1.5, z + 1.5])) continue;
+      for (let x = -90; x < 90; x += 3) for (let z = -76; z < 104; z += 3) {
+        if (Math.hypot(x + 1.5, z + 1.5 - 14) > 88 || P.inside(OWN, [x + 1.5, z + 1.5])) continue;
         s.tri(q(x + 3, z + 3), q(x + 3, z), q(x, z), 0xffffff, 0.99, undefined, 0, B.KIND.land, true); s.tri(q(x, z + 3), q(x + 3, z + 3), q(x, z), 0xffffff, 0.99, undefined, 0, B.KIND.land, true);
       }
     };
     const shapes = new B.Shapes(true);
     // The two towers have no roof in the game: nobody sees it.
     for (const x of [-37, 37]) shapes.box([x, -132], 0, 0, 17, 12, 31.6, 0xb9ad9c, x < 0 ? 0xd9952f : 0xc8452f);
-    const town = new T.Town(plan, sheet, B.buildTown(plan, shapes, ground));
+    const town = new T.Town(plan, sheet, shapes, ground); town.grow();
     town.mesh.material.name = 'town from the sky';
     town.air.value = 0;
     w.group.remove(w.town.mesh); w.group.add(town.mesh); w.town = town;
