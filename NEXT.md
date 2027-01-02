@@ -135,6 +135,13 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January: "Lets build idea 2 and 3 after traits are finished."** On the rules page. Idea 2:
+  self-play tunes the hand-written opponent's numbers toward aims the owner sets; idea 3: a learner that only
+  hunts for what beats each neighbor, never in the game. The orchestrator's order, told to the owner: the hunter
+  first (it checks the eight weaknesses that were just built and finds cheap tricks), then the tuner as the way
+  the difficulties are set. Before either: traits proposes a size (games, hours, share of the weekly limit) and
+  the owner names the aims, since "win rates by level are no goal for now" still stands. Their own point from
+  the start: variety or a kind of behavior is rewarded beside winning.
 - **Feet stay down (bodies b1b968b) and Lesia's hard stop (traits ffa17a4), combined 2 January:** 843 pass,
   typecheck clean, test page updated. Nobody has played either.
   Bodies: the big picture only for a stumble longer than 0.3 s; a mere catch takes head and chest along, steps and
