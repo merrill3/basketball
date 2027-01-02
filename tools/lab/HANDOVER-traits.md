@@ -14,9 +14,11 @@ Built, tested and combined: pieces 1 to 3 and the crossover step. Nothing is hal
   for crossovers least, also on Easy (64 % now); Ostap and Marko most.
 - **Tymko and Marko lay it up from under the glass** (found by Rules): `driveIn` in `opponent.ts` holds the press back while somebody who can dunk but wants a layup runs
   faster than `FINISH.dunkSpeed`, so it comes too late. 27 to 31 % go in. Read, not tried. A mend probably makes Tymko stronger: its own small step, wins before and after,
-  the owner told first.
-- **Rules' longer shot fake**: they change one line here (`shotKind`). Then look at `readFake` in `guard`: it rolls `fakeRead` at the first frame of a fake, which is unfair
-  if the picture still looks like a shot. If a rule against shots from behind the glass comes, the neighbors must carry the ball out to the side first; that is built here.
+  the owner told first. Rules reports the owner's answer about both kinds of shots behind the board: "Both, but mostly A" (A: jump shots, B: these layups). So it is
+  wanted; the owner still has to hear about Tymko.
+- **Rules' longer shot fake**: not in the game, it waits as `tools/lab/fake-rules.patch` on `claude/rules` (1737bb1), rates not measured. It changes one line here
+  (`shotKind`). With it, `readFake` in `guard` has to move: it rolls `fakeRead` at the first frame of a fake, and a person can tell only when the ball begins to come down,
+  0.27 to 0.41 s after the thumb lets go. If a rule against shots from behind the glass comes, the neighbors must carry the ball out to the side first; that is built here.
 - **Pieces 5 and 6**, then stage 0 and 1a of `PLAN-hunter-and-tuner.md`, the difficulties, then 1b and the learner.
 
 ## The two steps
