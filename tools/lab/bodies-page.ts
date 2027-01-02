@@ -54,6 +54,9 @@ const MOMENTS = {
   around: { offense: 'actor', gap: 2, seconds: 0.6, actor: (g, t) => ({ moveX: 1, sprint: true, crossover: t > 0.45 && t < 0.6 }) },
   gather: { offense: 'actor', gap: 3.4, seconds: 0.5, shoots: true, then: (p) => p.shotProgress > 0.45 },
   release: { offense: 'actor', gap: 3.4, seconds: 0.5, shoots: true, then: (p) => p.released },
+  // A short press and a long one, from the moment the thumb comes down: play on with on().
+  fake: { offense: 'actor', gap: 1.6, seconds: 0.4, actor: (g, t) => ({ shoot: t >= 0.4 && t < 0.48 }) },
+  jumper: { offense: 'actor', gap: 1.6, seconds: 0.4, actor: (g, t) => ({ shoot: t >= 0.4 && t < 0.95 }) },
   guard: { offense: 'other', gap: 1.7, seconds: 1, actor: () => ({ shoot: true }) },
   wide: { offense: 'other', gap: 1.9, seconds: 0.8, actor: () => ({ shoot: true, moveX: 0.6 }), other: () => ({ moveX: 0.6 }) },
   // Running along with somebody who then crosses over on the beat. The seconds count from there; once to each side.
