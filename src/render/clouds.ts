@@ -1,5 +1,5 @@
-import type { Color, PerspectiveCamera, WebGLRenderer } from 'three';
-import { BufferAttribute, BufferGeometry, CustomBlending, GLSL3, LinearFilter, MathUtils, Matrix3, Mesh, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, RepeatWrapping, RGFormat, Scene, ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGL3DRenderTarget, WebGLRenderTarget } from 'three';
+import type { PerspectiveCamera, WebGLRenderer } from 'three';
+import { BufferAttribute, BufferGeometry, Color, CustomBlending, GLSL3, LinearFilter, MathUtils, Matrix3, Mesh, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, RepeatWrapping, RGFormat, Scene, ShaderMaterial, UnsignedByteType, Vector2, Vector3, Vector4, WebGL3DRenderTarget, WebGLRenderTarget } from 'three';
 import { sun } from './daylight/sunlit.ts';
 
 /** The clouds are cut out of one block of noise that fits to itself on all sides: so many points along each edge. */
@@ -60,6 +60,8 @@ const MARCH = /* glsl */ `
 
   /** What a meter of cloud takes away from the light. */
   const float THICK = 0.06;
+  /** Shreds hang below the bottom, this share of the whole depth. */
+  const float TORN = 0.4;
 
   float fit(float v, float a, float b) { return clamp((v - a) / (b - a), 0.0, 1.0); }
 
@@ -69,11 +71,11 @@ const MARCH = /* glsl */ `
     float h = (p.y - layer.x) / (layer.y - layer.x);
     float big = texture(block, q / ${SHAPE.toFixed(1)}).r;
     float w = -1.0;
-    if (cover > 0.0 && h > 0.0 && h < 1.0) {
+    if (cover > 0.0 && h > -TORN && h < 1.0) {
       float wide = texture(block, vec3(q.x / 3100.0, 0.37, q.z / 3100.0)).r;
       // Flat below, round above, and not every heap grows to the same height.
       float top = mix(0.4, 1.0, fit(wide, 0.35, 0.65));
-      float need = mix(1.0 - cover, 1.0, pow(fit(h, 0.1, top * 1.05), 1.6)) + 0.25 * (1.0 - smoothstep(0.0, 0.1, h));
+      float need = mix(1.0 - cover, 1.0, pow(fit(h, 0.1, top * 1.05), 1.6));
       w = big + (wide - 0.5) * 0.22 - need;
     }
     w = max(w, (big - 0.5) * 0.8 + 0.9 * (1.0 - distance(p, heap.xyz) / heap.w) - 0.12);
@@ -83,6 +85,8 @@ const MARCH = /* glsl */ `
     float small = close ? texture(block, q / ${WISP.toFixed(1)}).g : 0.55;
     float round = fit(lump, 0.32, 0.74) * 0.68 + fit(small, 0.3, 0.76) * 0.32;
     w -= mix(1.0 - round, round, 1.0 - fit(h, 0.02, 0.16)) * 0.4 * (1.0 - fit(w, 0.0, 0.5));
+    // Lower yet it tears into shreds, and whoever falls out of it sees the ground between them first.
+    w -= (1.0 - fit(lump, 0.36, 0.56)) * 0.9 * smoothstep(0.25, -TORN * 0.5, h) + 0.5 * smoothstep(-TORN * 0.6, -TORN, h);
     return fit(w, 0.0, 0.1);
   }
 
@@ -90,7 +94,7 @@ const MARCH = /* glsl */ `
 
   void main() {
     vec3 ray = normalize(turn * vec3((at * 2.0 - 1.0) * lens, -1.0));
-    float low = min(layer.x, heap.y - heap.w), high = max(layer.y, heap.y + heap.w);
+    float low = min(layer.x - TORN * (layer.y - layer.x), heap.y - heap.w), high = max(layer.y, heap.y + heap.w);
     float a = (low - eye.y) / ray.y, b = (high - eye.y) / ray.y;
     float from = max(0.0, min(a, b)), to = min(max(a, b), 2000.0);
     vec3 light = vec3(0.0);
@@ -166,6 +170,12 @@ const LAY = /* glsl */ `
     result = c + vec4(vec3(grain / 255.0), 0.0) * c.a;
   }`;
 
+const UP = new Vector3(0, 1, 0);
+const ahead = new Vector3();
+/** In radians, between the sun and straight behind the camera. */
+const BESIDE = 1.05;
+const MOONLIT = new Color(0x7484b2);
+
 const screen = (): BufferGeometry => new BufferGeometry()
   .setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
   .setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
@@ -198,7 +208,7 @@ export class Clouds {
       uniforms: {
         block: { value: this.block.texture }, eye: { value: new Vector3() }, turn: { value: new Matrix3() }, lens: { value: new Vector2() }, layer: { value: new Vector2(440, 740) },
         heap: { value: new Vector4(0, 0, 0, 1) }, drift: { value: new Vector2() }, cover: { value: 0.56 }, flip: { value: 0 },
-        sunAt: sun.at, lit: sun.lit, shade: sun.shade, sunny: { value: 1 }, glow: { value: 0 }, haze: { value: new Vector3() },
+        sunAt: { value: new Vector3() }, lit: { value: new Color() }, shade: sun.shade, sunny: { value: 1 }, glow: { value: 0 }, haze: { value: new Vector3() },
       },
     });
     this.mesh = new Mesh(screen(), new ShaderMaterial({
@@ -242,6 +252,16 @@ export class Clouds {
     if (this.baked === BLOCK) this.state = 'done';
   }
 
+  /** With the sun right behind the camera a cloud has no shaded side, and no shape. So it shines on them at least a little from the side. */
+  private fromTheSide(camera: PerspectiveCamera): void {
+    const { x, z } = sun.at.value;
+    camera.getWorldDirection(ahead);
+    const behind = Math.atan2(-ahead.z, -ahead.x);
+    const off = MathUtils.euclideanModulo(Math.atan2(z, x) - behind + Math.PI, 2 * Math.PI) - Math.PI;
+    const wanted = Math.abs(off) < BESIDE ? (off < 0 ? -BESIDE : BESIDE) : off;
+    this.march.uniforms.sunAt.value.copy(sun.at.value).applyAxisAngle(UP, off - wanted).normalize();
+  }
+
   /** One of the three programs fills a whole picture. */
   private run(renderer: WebGLRenderer, which: ShaderMaterial, on: WebGLRenderTarget, layer = 0): void {
     for (const material of [this.bake, this.march, this.soften]) material.visible = material === which;
@@ -264,8 +284,12 @@ export class Clouds {
     u.flip.value = (u.flip.value + 0.618) % 1;
     const { r, g, b } = sun.light.value;
     const day = MathUtils.smoothstep(r + g + b, 0, 3);
-    u.sunny.value = 0.45 + 0.55 * day;
-    u.glow.value = sun.lampShare.value * (1 - day);
+    const night = MathUtils.smoothstep(sun.stars.value, 0.3, 0.7);
+    // The drawn clouds stay pink long after the sun is gone. These would shine brighter than the town with all its lamps.
+    u.sunny.value = (0.45 + 0.55 * day) * (1 - 0.4 * night);
+    u.lit.value.copy(sun.lit.value).lerp(MOONLIT, 0.85 * night);
+    u.glow.value = night;
+    this.fromTheSide(camera);
     this.soften.uniforms.pixel.value.set(1 / wide, 1 / lines);
     this.run(renderer, this.march, this.rough);
     this.run(renderer, this.soften, this.calm);

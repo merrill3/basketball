@@ -176,7 +176,7 @@ export class Arrival {
     cover.value = alone ? -1 : usual;
     const { x, y, z } = alone ? top : this.around;
     heap.value.set(x, y, z, alone ? first * 1.5 : first);
-    clouds.mesh.visible = alone || eye.y > layer.value.x - base;
+    clouds.mesh.visible = alone || eye.y > layer.value.x - base * 4;
     if (!alone) {
       lookout.fov = camera.fov;
       lookout.aspect = camera.aspect;

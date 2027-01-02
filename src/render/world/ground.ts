@@ -177,8 +177,8 @@ export function buildGround(): BufferGeometry {
     patch([[20.4, -65.8], [21.6, -65.8], [21.8, -73], [20.7, -73]], 0.04, TUFTS, rng, 0.01),
     // The lane behind the left block.
     patch([[-55.2, -58], [-50.8, -58], [-50.8, 42], [-55.2, 42]], 0.03, 0x99928a, rng, 0.02),
-    // Forecourt of the kiosk, and on to the garages. Behind the camera it gets as narrow as the old road, which it lies on.
-    patch([[17.7, 30.6], [19.3, 31.3], [21, 30.5], [22.7, 31.4], [24.3, 30.8], [24.9, 24], [28, 16], [28, -36], [14.4, -36], [13.4, -18], [13.4, 17]], 0.03, ROAD, rng),
+    // Forecourt of the kiosk, and on to the garages. Behind the camera it turns into the next street, and the old road goes on from its edge.
+    patch([[13.4, 24.4], [14.2, 26.4], [16, 27.2], [20, 27.2], [24, 27.2], [28, 27.2], [28, 16], [28, -36], [14.4, -36], [13.4, -18], [13.4, 17]], 0.03, ROAD, rng),
     patch([[14.4, -36], [28, -36], [28, -47], [8.2, -47], [9.4, -41]], 0.03, ROAD, rng),
     patch([[24.2, -47], [28, -47], [28, -58], [24.2, -58]], 0.03, ROAD, rng),
     // The doors of the left block open onto the drive.

@@ -15,9 +15,11 @@ const u = frame([0, 14], 22.5);
 
 /** A shallow valley for the long street, and a fuller hill behind the hoop for the village and the meadow. */
 const rising = slope((turn) => 0.081 + 0.019 * Math.exp(-((turn / 14) ** 2)) - 0.016 * Math.exp(-(((turn + 20) / 8) ** 2)));
-/** Past its crest the hill falls away again, so that the sky begins low over the meadow. */
+/** Past its crest the hill falls away again, so that the sky begins low over the meadow. Where the court does not see it any more, it gets gentle. */
 const CREST = 436;
-const hill = (x: number, z: number): number => rising(x, z) - 0.0026 * Math.max(0, seenAt(x, z).away - CREST) ** 2;
+const HIDDEN = 109;
+const fall = (past: number): number => (past < HIDDEN ? 0.0026 * Math.max(0, past) ** 2 : 0.0026 * HIDDEN * (HIDDEN + 140 * (1 - Math.exp((HIDDEN - past) / 70))));
+const hill = (x: number, z: number): number => rising(x, z) - fall(seenAt(x, z).away - CREST);
 
 /** The old road, from our cross street to the place before the cinema. Its two bends on the meadow are what the court sees of it. */
 const OLD: At[] = [

@@ -25,6 +25,8 @@ export const sun = {
   /** Clouds: lit side, shaded side. */
   lit: { value: new Color() },
   shade: { value: new Color() },
+  /** How many stars show, 0..1. */
+  stars: { value: 0 },
 };
 
 /** Far from the court the near light has no say. */

@@ -98,6 +98,7 @@ export class Daylight {
     sun.line.value.y = m.line;
     sun.lit.value.set(m.cloudLit);
     sun.shade.value.set(m.cloudShade);
+    sun.stars.value = m.stars;
 
     const { around, front, fog } = this;
     around.color.set(m.above);

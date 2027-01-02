@@ -121,7 +121,8 @@ const OWN: readonly At[] = [[-27, -57], [-27, 17], [30, 17], [30, 8], [112, -16]
 const FARTHER = [640, 760, 930, 1150, 1450, 1850, 2400];
 const FIELDS = [GREENS[0], GREENS[1], GREENS[2], GREENS[3], 0x9aa85a, 0xa4a65c, 0xb0a262, 0x7d9148];
 const FAR_WOOD = 0x5c7a3c;
-const FAR_ROAD = 0x9a938a;
+const FAR_ROAD = 0x8f897f;
+const FAR_PAVING = 0xc1b69e;
 const FAR_TRACK = 0xd4c8a2;
 const FAR_WATER = 0x7fa3ad;
 
@@ -144,10 +145,10 @@ function lie(plan: TownPlan, [x, z]: At): number {
 }
 
 /** A street or a river on its way out of the town, as a narrow strip just above the fields. It bends a little, as they do. */
-function wayOut(s: Shapes, plan: TownPlan, from: At, heading: number, wide: number, color: number): void {
+function wayOut(s: Shapes, plan: TownPlan, from: At, heading: number, wide: number, color: number, lift = 3): void {
   const LONG = 75;
   let [[x, z], turn] = [from, heading];
-  const across = (): [P, P] => [-1, 1].map((side): P => { const at: At = [x - Math.sin(turn) * side * wide / 2, z + Math.cos(turn) * side * wide / 2]; return [at[0], lie(plan, at) + 2.5, at[1]]; }) as [P, P];
+  const across = (): [P, P] => [-1, 1].map((side): P => { const at: At = [x - Math.sin(turn) * side * wide / 2, z + Math.cos(turn) * side * wide / 2]; return [at[0], lie(plan, at) + lift, at[1]]; }) as [P, P];
   let [a, b] = across();
   for (let i = 0; i < 22; i++) {
     turn = heading + 0.3 * Math.sin((i * LONG) / 310 + from[0]);
@@ -207,14 +208,24 @@ function landAround(s: Shapes, plan: TownPlan, rows: readonly P[][], rng: Rng): 
   for (const { what, ring: bank } of plan.patches) if (what === 'water') {
     const half = bank.length / 2;
     const middle = (i: number): At => { const [a, b] = [bank[i], bank[bank.length - 1 - i]]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
-    for (const [end, before] of [[middle(0), middle(2)], [middle(half - 1), middle(half - 3)]]) if (Math.hypot(...end) > 400) wayOut(s, plan, end, Math.atan2(end[1] - before[1], end[0] - before[0]), 34, FAR_WATER);
+    const wide = Math.hypot(bank[0][0] - bank[bank.length - 1][0], bank[0][1] - bank[bank.length - 1][1]);
+    for (const [end, before] of [[middle(0), middle(2)], [middle(half - 1), middle(half - 3)]]) if (Math.hypot(...end) > 400) wayOut(s, plan, end, Math.atan2(end[1] - before[1], end[0] - before[0]), wide, FAR_WATER);
   }
+  const out: { at: At; heading: number; wide: number; color: number }[] = [];
   for (const street of plan.streets) if (street.kind === 'street' || street.kind === 'avenue' || street.over) {
     const line = lineOf(street);
     for (const [[x, z], [fromX, fromZ]] of [[line[0], line[1]], [line[line.length - 1], line[line.length - 2]]]) {
       const [away, heading] = [Math.hypot(x, z - EYE[1]), Math.atan2(z - fromZ, x - fromX)];
-      if (away > (street.over ? 380 : 430) && (x * Math.cos(heading) + (z - EYE[1]) * Math.sin(heading)) / away > 0.6) wayOut(s, plan, [x, z], heading, (street.wide ?? WIDE[street.kind]) + 1, street.over ? FAR_TRACK : FAR_ROAD);
+      if (away < (street.over ? 380 : 430) || (x * Math.cos(heading) + (z - EYE[1]) * Math.sin(heading)) / away < 0.6) continue;
+      // Of streets that end side by side one goes on, and both halves of the boulevard become one road.
+      const beside = out.find(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 90);
+      if (!beside) out.push({ at: [x, z], heading, wide: street.wide ?? WIDE[street.kind], color: street.over ? FAR_TRACK : FAR_ROAD });
+      else if (Math.hypot(beside.at[0] - x, beside.at[1] - z) < 30) beside.at = [(beside.at[0] + x) / 2, (beside.at[1] + z) / 2];
     }
+  }
+  for (const { at, heading, wide, color } of out) {
+    if (color === FAR_ROAD) wayOut(s, plan, at, heading, wide + 5, FAR_PAVING, 2.6);
+    wayOut(s, plan, at, heading, wide, color);
   }
 
   // Close behind us: squares, small ones only where the edge of our yard needs them.
