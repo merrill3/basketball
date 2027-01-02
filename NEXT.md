@@ -135,6 +135,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **Wish of the owner, 2 January, for when work starts again:** "can we set an option for winner ball/loser ball
+  in settings?" Today the ball always goes to the one who was scored on (`endPlay(other(shooter), ...)` in
+  `src/sim/game.ts`). Rules' ground plus a switch in Settings (look's ground). To weigh: with winner's ball a
+  strong side can run a whole game to 5 without the other touching the ball, the neighbors' win rates move (200
+  games per number), and whether it belongs in Settings or beside the kind of game on the neighbor's page.
 - **FREEZE, 2 January.** The owner: "That's fine. Also, lets wrap up our workflow for now. Freeze, then release.
   We'll start again later". ("That's fine": the weaving side effect against Vasyl and Halyna.) All four sessions
   answered and rest after the release. IN the release: everything combined up to bodies 685cb6a, traits af836f0,
