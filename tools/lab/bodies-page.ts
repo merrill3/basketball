@@ -37,9 +37,9 @@ let at = null;
 
 /** Seconds somebody goes on the wrong way after a crossover. */
 const READS = 0.28;
-const crossed = (way) => ({
-  offense: 'other', gap: 1.7, seconds: 0.3, after: 'crossover',
-  actor: () => ({ moveX: at.crossed !== null && at.game.time - at.crossed > READS ? -way : way, moveZ: 0.1 }),
+const crossed = (way, after = 'crossover') => ({
+  offense: 'other', gap: 1.7, seconds: 0.3, after,
+  actor: () => ({ moveX: at.crossed !== null && at.game.time - at.crossed > (after === 'stumble' ? 0.6 : READS) ? -way : way, moveZ: 0.1 }),
   other: (game, time, id) => ({ moveX: at.crossed === null ? way * 0.8 : -way, crossover: at.crossed === null && time > 0.35 && game.beatOf(id) === 1 }),
 });
 
@@ -59,6 +59,9 @@ const MOMENTS = {
   // Running along with somebody who then crosses over on the beat. The seconds count from there; once to each side.
   fooled: crossed(1),
   fooledLeft: crossed(-1),
+  // The same, but they read it too late and trip. The seconds count from the trip.
+  trips: crossed(1, 'stumble'),
+  tripsLeft: crossed(-1, 'stumble'),
   slide: { offense: 'other', gap: 2, seconds: 0.7, actor: () => ({ moveX: 1 }), other: () => ({ moveX: 1 }) },
   dunk: { offense: 'actor', gap: 9, seconds: 0.3, from: 6.5, actor: (g, t, id) => ({ moveZ: -1, sprint: true, shoot: t > 0.35 }), then: (p) => p.shotKind !== null && p.shotProgress > 0.8 && p.y > 0.2 },
   // What they do with the ball after a win, this long after they have it.
@@ -86,6 +89,7 @@ function step(time) {
     views.capture(game);
     events.push(...game.events);
     if (at.crossed === null && game.events.some((e) => e.type === 'crossover')) at.crossed = game.time;
+    if (at.seen === null && game.events.some((e) => e.type === moment.after)) at.seen = game.time;
   }
   at.view = views.sample(1);
   stage.update(at.view, events, DT, DT);
@@ -129,7 +133,7 @@ export function pose(person, name, seconds) {
     game.phaseTime = 0;
     Object.assign(game, { deadLength: 99, nextOffense: 1 });
   }
-  at = { game, moment, id, views: new ViewBuffer(game), view: null, crossed: null };
+  at = { game, moment, id, views: new ViewBuffer(game), view: null, crossed: null, seen: null };
   at.views.capture(game);
   if (moment.prize) for (let i = 0; i < 1200 && at.game.prize?.stage !== 'show'; i++) step(0);
   if (show) {
@@ -138,7 +142,7 @@ export function pose(person, name, seconds) {
   }
   let t = 0;
   const end = seconds ?? moment.seconds;
-  if (moment.after) for (let i = 0; i < 180 && at.crossed === null; i++) step(i * DT);
+  if (moment.after) for (let i = 0; i < 180 && at.seen === null; i++) step(i * DT);
   for (; t < end - 1e-6; t += DT) step(t);
   if (moment.then) for (let i = 0; i < 240 && !moment.then(at.view.players[id]); i++, t += DT) step(t);
   at.t = t;

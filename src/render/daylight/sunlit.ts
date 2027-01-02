@@ -20,6 +20,8 @@ export const sun = {
   lampShare: { value: 0 },
   /** How much light lies on the court. 1 is late afternoon, when the marks on it read best. */
   glare: { value: 1 },
+  /** Behind a page of chalk this takes the color of the hour out of the ground and of everything painted on it. In play it is white. */
+  even: { value: new Color(1, 1, 1) },
   /** Clouds: lit side, shaded side. */
   lit: { value: new Color() },
   shade: { value: new Color() },

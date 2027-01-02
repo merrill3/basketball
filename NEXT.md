@@ -135,6 +135,60 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January: "Lets build idea 2 and 3 after traits are finished."** On the rules page. Idea 2:
+  self-play tunes the hand-written opponent's numbers toward aims the owner sets; idea 3: a learner that only
+  hunts for what beats each neighbor, never in the game. The orchestrator's order, told to the owner: the hunter
+  first (it checks the eight weaknesses that were just built and finds cheap tricks), then the tuner as the way
+  the difficulties are set. Before either: traits proposes a size (games, hours, share of the weekly limit) and
+  the owner names the aims, since "win rates by level are no goal for now" still stands. Their own point from
+  the start: variety or a kind of behavior is rewarded beside winning.
+- **Feet stay down (bodies b1b968b) and Lesia's hard stop (traits ffa17a4), combined 2 January:** 843 pass,
+  typecheck clean, test page updated. Nobody has played either.
+  Bodies: the big picture only for a stumble longer than 0.3 s; a mere catch takes head and chest along, steps and
+  guard stay. Shoes slid per reaction, cm, before to after: Tymko 303 to 5, Lesia 159 to 5, Halyna 299 to 4, Zlata
+  221 to 4, Ihor 307 to 5, Ostap 164 to 6, Marko 19 to 4, Vasyl 4 to 4. Reactions a game / of them large, against
+  one who crosses over on every beat: 2.3 to 5.8 / 0 to 1.5. Zlata no longer slides (one foot far out, a hand
+  down): that changes what the owner had said yes to, so it is theirs to judge. Tests in `tests/fooled.test.ts`
+  changed (signatures filmed from a real trip; "something shows" 0.1 to 0.05 m). Bodies' finds: a guarding hand
+  sweeps through a shooter's chest from about 0.7 m; a stumble still scrapes long streaks into the paint
+  (`src/render/court/scuffs.ts`) although the shoes no longer slide.
+  Traits: Lesia sprints into the left wing once a play, stops hard and mostly shoots (owner: "Sure, go for it").
+  Thumb E/M/H 83/53/37 to 76/47/31, knowing it 90/57/44; the scripted player, who always runs at a shooter,
+  88/47/44 to 97/79/55, a big move, to tell the owner. Piece 3 complete.
+  Crossovers, measured, nothing built: 14 to 43 trips per 100 crossovers, Medium mostly worse than Easy, 3 to 9
+  trips a game against one who crosses whenever it can. Proposal with the owner: they get wise to a second and
+  third crossover; per level about 1 in 3 / 6 / 12; per person with the traits. The orchestrator asked: why
+  Medium is worse than Easy; proof it can be done without `game.ts`; the player's own stumbling stays as it is.
+  Traits' answers: a trip counts only within 0.4 s of the crossover; on Easy they see it after 0.33 s, too late
+  to go along, on Medium just in time (Easy with quick eyes 81/66/75 trips per 100 instead of 25/34/31). With
+  biteChance at 0 trips on Medium fall to 1/1/5 per 100: it can be done in `opponent.ts` and the people's values
+  alone. Price to expect: the one who always crosses wins less (Marko 63 to 48, Ostap 55 to 32 with no bite at
+  all, 60 games, rough). League on Medium with the new Lesia: Vasyl 65, Zlata 59, Tymko 59, Lesia 55 (was 60),
+  Ostap 47, Ihor 41, Marko 38, Halyna 37. Waits for the owner's answer in the traits chat.
+- **The first colors are back (yard 7adc43d), combined 2 January:** 839 pass, typecheck clean, test page updated.
+  Olive court with brown patches on every page (the same at every hour) and in play (lit by the hour); the teal
+  stays in `src/render/court/courts.ts`, not yet choosable. Seen by the orchestrator at noon and at 22 h: title
+  and play. Yard's numbers: ball never below live (43.3 / 20.6 at worst against 38.9 / 18.1), the player from 8
+  to 10 h and the opponent from 8 to 14 h a little below live (35.5 at worst against 41.4); no jump from page to
+  play. Outside its ground: `scene.ts` (`light()`, `DIM`, the row page 0.54/0.26 to 0.7/0.2). Not judged by the
+  owner yet. Open: the opponent against the olive ground around noon, to look at on the phone.
+- **The owner to yard, 2 January:** "on the sky map, the area near the basketball court seems empty. I want the
+  court to be somewhat in the middle although NOT dead center of the town, so expanding the town behind the
+  court would be nice, albeit with the same modeling real life sky maps rule as before." On the rules page.
+  Part of the town step; the houses behind the camera get a mesh that is not drawn in play. Yard's order:
+  the first version's colors back first (paint mixed to look as it did under the new light; 0x66735c had become
+  0x54807b), then the town, then it asks the owner about the court choice in Settings before the full court.
+- **The owner, 2 January (their time), after a few seconds of play on the combined version:**
+  "lesia's stop feels unnatural. Really people don't slide THAT much, plus it seems lesia is fooled too easily
+  by basic crosses instead of maintaining guard. That prolly goes for the others too, although I havent tested
+  it myself. Also, i want these two to be the basic color scheme, with the new ones as selectable added
+  options. Otherwise go ahead with building the town." (two pictures of the live version: the opening picture
+  and the title, olive ground with brown patches). Sent on: the sliding and how big a small catch shows to
+  bodies; how often a plain crossover fools each neighbor, measured first, to traits (a step of the
+  difficulties: on Easy they bite, on Hard they keep their feet); the town's yes and the colors to yard. The
+  colors are on the rules page: the first version's colors are the basic court, the new ones are choices. The
+  orchestrator's reading, told to the owner: ground and court colors, not the light by the hour. The other seven
+  reactions are still unjudged.
 - **Marko and Ihor tuned (traits de5b300), combined, NOT live:** 838 pass in the orchestrator's full run (the
   session's own full run had one fail, its own new Ihor test, rewritten). Ihor stands 1 m too close out there
   and backs up facing the ball; Marko stops for a jump shot when somebody waits at the hoop. Ihor, guarding

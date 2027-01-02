@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { Color, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { COURTS } from '../src/render/court/courts.ts';
+import { PAGE_LIGHT } from '../src/render/daylight/daylight.ts';
 import { GameClock, hoursFrom } from '../src/render/daylight/game-clock.ts';
 import { lampOn, moodAt, phoneHour, shadeOf, sunAt } from '../src/render/daylight/moods.ts';
+import { DIM } from '../src/render/scene.ts';
 
 const STEP = 0.05;
 const HOURS = Array.from({ length: 24 / STEP }, (_, i) => i * STEP);
@@ -55,6 +59,14 @@ describe('daylight', () => {
       const [a, b] = [sunAt(hour, new Vector3()), sunAt((hour + STEP) % 24, new Vector3())];
       expect(a.angleTo(b), `at ${hour}`).toBeLessThan(0.05);
     }
+  });
+
+  it('gives the title the color of the picture that the app opens with', () => {
+    const opening = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).background_color as string;
+    expect(readFileSync('src/ui/pages.css', 'utf8')).toContain(`background: ${opening};`);
+    const shown = new Color(COURTS.olive.court).multiply(PAGE_LIGHT).multiplyScalar(DIM.title?.[0] ?? 0);
+    const apart = [shown.getHex(), new Color(opening).getHex()].map((c) => [c >> 16, (c >> 8) & 255, c & 255]);
+    apart[0].forEach((part, i) => expect(Math.abs(part - apart[1][i]), `${shown.getHexString()} instead of ${opening}`).toBeLessThan(3));
   });
 
   it('reads the time on the phone, in the zone the phone is in', () => {

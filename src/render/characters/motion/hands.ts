@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { BLOCK, DRIBBLE, JUMP, PRIZE } from '../../../config.ts';
 import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
 import type { Form } from '../../../sim/types.ts';
@@ -79,6 +79,8 @@ const AROUND = 12;
  * it goes out of the way, in 1/seconds.
  */
 const OFF = { room: 0.44, high: 1.9, back: 1, ahead: 0.15, rate: 24 };
+/** The fastest that a hand turns, seen from the body, in radians per second. */
+const TURNS_OVER = 32;
 /** Arm swing in a jog and in a sprint: hand forward and up, in meters. */
 const SWING = { jog: [0.21, 0.12], sprint: [0.34, 0.19] };
 /**
@@ -110,6 +112,8 @@ const fingers = new Vector3();
 const elbow = new Vector3();
 const toBall = new Vector3();
 const turned = new Vector3();
+const basis = new Matrix4();
+const asked = new Quaternion();
 const wanted = new Hold();
 
 class Hand {
@@ -131,6 +135,8 @@ class Hand {
   readonly goalSpeed = new Vector3();
   known = false;
   readonly curl = new Spring(0.4);
+  /** How it lies, seen from the body. */
+  readonly lies = new Quaternion();
   /** How far a dribbling hand is tipped over its fingers, in radians. */
   readonly tip = new Spring();
   /** Seconds in which the arm still comes down slowly. */
@@ -330,8 +336,26 @@ export class Hands {
       fingers.lerp(h.fingers, busy);
       square(palm, fingers);
     }
+    this.turnOver(h, job === 'ball' ? 0 : dt);
     const curl = h.curl.update(lerp(pose[at + A.curl], h.hold.curl, busy), REACT, dt);
     body.setHand(side, fingers, palm, curl, points);
+  }
+
+  /** From palm down to palm up is half a turn: a hand gets there over the side, and not from one picture to the next. On the ball the wrist is free. */
+  private turnOver(h: Hand, dt: number): void {
+    basis.makeBasis(palm, fingers, turned.crossVectors(palm, fingers));
+    asked.setFromRotationMatrix(basis);
+    if (!this.started || dt <= 0) {
+      h.lies.copy(asked);
+      return;
+    }
+    if (h.lies.angleTo(asked) <= TURNS_OVER * dt) {
+      h.lies.copy(asked);
+      return;
+    }
+    h.lies.rotateTowards(asked, TURNS_OVER * dt);
+    palm.set(1, 0, 0).applyQuaternion(h.lies);
+    fingers.set(0, 1, 0).applyQuaternion(h.lies);
   }
 
   /** How the hand lies on its job, with a wrist that can only bend so far. The middle of the palm stays where it is. */

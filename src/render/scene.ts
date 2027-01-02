@@ -2,6 +2,7 @@ import type { Camera, Object3D } from 'three';
 import { PCFShadowMap, Scene as ThreeScene, WebGLRenderer } from 'three';
 import type { Rival } from '../config.ts';
 import type { GameEvent } from '../sim/types.ts';
+import { lerp } from '../sim/vec.ts';
 import { CameraRig, ease } from './camera.ts';
 import { Character } from './characters/character.ts';
 import { Caterpillar } from './court/caterpillar.ts';
@@ -22,7 +23,7 @@ import type { Footfall, GameView } from './view.ts';
 import { World } from './world/world.ts';
 
 /** How bright the ground and its lines are behind each page, 1 as in the game, and how fast that changes, in seconds. */
-const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.54, 0.26] };
+export const DIM: Partial<Record<Shot, readonly [ground: number, lines: number]>> = { title: [0.66, 0.8], pick: [0.64, 0.3], pause: [0.66, 0.8], row: [0.7, 0.2] };
 const DIM_TIME = 0.5;
 
 /** Puts the yard, the players, the ball, the light and the camera together. */
@@ -51,7 +52,7 @@ export class Scene implements Stage {
   /** The pause or the end of a practice has just begun: the next picture decides where the camera goes. */
   private settles = false;
   private boardOn = true;
-  private readonly dim = [1, 1];
+  private readonly dim = [1, 1, 0];
   private width = 1;
   private height = 1;
   /** Screen pixels per CSS pixel. */
@@ -260,17 +261,14 @@ export class Scene implements Stage {
 
   private light(dt: number): void {
     const page = DIM[this.shot];
-    // Chalk on a page is always the same cream, so the ground behind it gives way when more light lies on it.
-    const less = page ? Math.min(1, 1 / sun.glare.value) : 1;
-    const [ground, lines] = page ? [page[0] * less, page[1] * less] : [1, 1];
     const { dim } = this;
-    if (dim[0] === ground && dim[1] === lines) return;
-    const close = (from: number, to: number): number => (Math.abs(from - to) < 0.002 ? to : ease(from, to, DIM_TIME, dt));
-    dim[0] = close(dim[0], ground);
-    dim[1] = close(dim[1], lines);
-    this.court.dim(dim[0], dim[1]);
-    // The sand beyond the fence is far paler than the court, so it has to give way more.
-    this.world.ground = dim[0] ** 2.5;
+    if (!page && dim[0] === 1 && dim[1] === 1 && dim[2] === 0) return;
+    [...(page ?? [1, 1]), page ? 1 : 0].forEach((to, i) => (dim[i] = Math.abs(dim[i] - to) < 0.002 ? to : ease(dim[i], to, DIM_TIME, dt)));
+    const [ground, lines, share] = dim;
+    this.court.dim(ground, lines);
+    this.daylight.page(share);
+    // The sand beyond the fence keeps the light of the hour. It is far paler than the court, so it has to give way more.
+    this.world.ground = (ground * lerp(1, Math.min(1, 1 / sun.glare.value), share)) ** 2.5;
   }
 
   draw(camera: Camera = this.rig.camera): void {
