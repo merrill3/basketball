@@ -152,7 +152,7 @@ export class Mover {
     x: 0, z: 0, vx: 0, vz: 0, yaw: 0, width: 0.12, leftForward: 0, toeOut: 0, slide: 0,
     leanX: 0, leanZ: 0, weight: 0, beat: 0, beatLength: 0, takeOff: 0, takeOffIn: 0, kneeSide: 1,
     split: 0, splitBy: 0, splitIn: 0,
-    cut: null, lunge: null, lungeX: 0, lungeZ: 0, lungeIn: 0, skids: false,
+    cut: null, lunge: null, lungeX: 0, lungeZ: 0, lungeIn: 0,
     cutIn: 0, beside: false, ballX: 0, ballZ: 0, insideX: false, insideZ: false,
   };
   /** Speed and age of the last landing. */
@@ -254,6 +254,7 @@ export class Mover {
     stride.falls.length = 0;
     if (!me.airborne) stride.update(this.ground, dt);
     else if (me.vy < 0) stride.hover(this.ground, me.vx * m.toLanding, me.vz * m.toLanding);
+    this.fooled?.place(m, stride.feet);
     posture.offOne = this.offOne;
     posture.fooled = this.fooled?.on ?? false;
     posture.held = this.holdsFollowThrough(m) ? 1 : 0;
@@ -354,7 +355,6 @@ export class Mover {
     const steps = me.action === 'gather' && me.actionTime < me.shotSteps;
     this.euroStep(me, steps);
     this.fooled?.step(g);
-    g.skids = this.fooled?.skids ?? false;
     if (me.action !== 'gather' || me.shotKind === 'jumper' || steps) g.takeOff = 0;
     else if (g.takeOff === 0) {
       // Off both feet from a stand, off one from a run.
@@ -662,12 +662,13 @@ export class Mover {
     if (!m.me.airborne) {
       for (const side of SIDES) {
         const f = stride.feet[side];
-        if (!f.planted) continue;
-        body.hipJoint(side, hip);
         m.toMe(f.x, 0, f.z, goal);
-        const own = this.fooled?.foot(side, goal);
-        if (own && own.share > 0.5 && own.up > 0.01) continue;
-        turnFoot(foot, f.yaw - m.yaw, lerp(f.pitch, TIPTOE, this.tiptoe(m)));
+        const own = this.fooled?.foot(side, m, goal);
+        const theirs = own !== undefined && own.share > 0.5;
+        if (theirs ? !own.down : !f.planted) continue;
+        body.hipJoint(side, hip);
+        if (theirs) turnFoot(foot, own.yaw, own.pitch);
+        else turnFoot(foot, f.yaw - m.yaw, lerp(f.pitch, TIPTOE, this.tiptoe(m)));
         goal.add(foot.along(0, JOINT.ankle.y, JOINT.ankle.z - JOINT.toes.z, airGoal));
         const flat = Math.hypot(goal.x - hip.x, goal.z - hip.z);
         const leg = body.legLength * 0.975;
@@ -737,11 +738,11 @@ export class Mover {
       flat = lerp(flat, 1, own.share);
     }
 
-    const fooled = this.fooled?.foot(side, goal);
+    const fooled = this.fooled?.foot(side, m, goal);
     if (fooled && fooled.share > 0) {
       yaw += wrapAngle(fooled.yaw - yaw) * fooled.share;
       pitch = lerp(pitch, fooled.pitch, fooled.share);
-      flat = lerp(flat, fooled.pitch < 0 || fooled.up > 0.01 ? 0 : 1, fooled.share);
+      flat = lerp(flat, fooled.pitch < 0 || !fooled.down ? 0 : 1, fooled.share);
     }
 
     // Knees go where the toes and the hips point, and a little apart in a wide stance.
