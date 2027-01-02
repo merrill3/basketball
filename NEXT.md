@@ -135,6 +135,15 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The plan for the hunter and the tuner is written: `tools/lab/PLAN-hunter-and-tuner.md`** (owner: "lets plan
+  exactly for this", with fallbacks, a vision and lots of context). Four designs, two checkers, then a pre-mortem
+  and a fact check of the written page. Order: traits judged, stage 0 (one way to measure, reference numbers),
+  stage 1 the hunter on each neighbor's own level (1a almost no new code; 1b the habit player only behind a gate),
+  the difficulties by hand, the hunter on the new tops, stage 2 the tuner's page of where the game stands, stage
+  3 one number at a time only behind its gate. The checkers' gravest points, all in the page: a finding must end
+  in one question to the owner and a change to play; no aim is known today that numbers reach cleanly, so the
+  tuner may stop at stage 2; a Medium ladder value moves nobody written at Medium; steals are held against a fixed
+  reference, not a fresh "now". Open with the owner: a list of habits or a learner (question 1 of the page).
 - **The owner to yard, 2 January, on the town: "Yea, add the camera coming down from the sky."** On the rules
   page. Yard's step: every game begins with the camera coming down from the sky onto the court, and a touch skips
   it; not practice, not the way back from a pause. It needs ground without an owner (`src/render/camera.ts`,
