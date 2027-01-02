@@ -11,6 +11,12 @@ import { LAMP_AT, MIDDLE, sun } from './sunlit.ts';
 const FAR_AWAY = 70;
 /** What the lamp at strength 1 adds in the middle of the court, and all light there at five in the afternoon. */
 const LAMP_ON_COURT = 1.7;
+const LAMP_COLOR = 0xffe0bc;
+/**
+ * The light on the ground behind a page of chalk, at every hour: in it the title has the colors of the picture that the
+ * app opens with (`#595537` in `src/ui/pages.css` and the manifest).
+ */
+export const PAGE_LIGHT = new Color(1.049, 0.903, 0.81);
 const AFTERNOON = 2.45;
 /** Hours that have to pass before the light is worked out again, and before the sky gets new colors, which costs more. */
 const STEP = 0.0075;
@@ -22,6 +28,7 @@ const LAMP_ANGLE = 0.72;
 const SHADOW = 2048;
 const SHADE = new Color(0xd6c6b4);
 const bright = (c: Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const part = new Color();
 
 /**
  * How much the court lies in open shade, 0..1: the houses' shadow is on it, and the lamp is off or still weak. The
@@ -40,6 +47,8 @@ export class Daylight {
   private readonly fog = new Fog(0xffffff, 45, 330);
   private readonly background = new Color();
   private readonly blinds = new Blinds();
+  /** What white paint on open ground shows at this hour. */
+  private readonly floor = new Color(1, 1, 1);
   /** Made before the first game: it takes too long for the middle of one. */
   readonly pool: CanvasTexture;
   private shown = -1;
@@ -64,6 +73,12 @@ export class Daylight {
   onChange(listener: (mood: Mood) => void): void {
     this.listeners.push(listener);
     if (this.shown >= 0) listener(moodAt(this.shown));
+  }
+
+  /** How much of a page of chalk the ground is, 0..1. Call it after `set`. */
+  page(share: number): void {
+    const { r, g, b } = this.floor;
+    sun.even.value.setScalar(1).lerp(part.setRGB(PAGE_LIGHT.r / r, PAGE_LIGHT.g / g, PAGE_LIGHT.b / b), share);
   }
 
   /** `hour` is 0..24, `towers` the height of the shadow on the towers in meters. `bare` keeps long shadows off a page. */
@@ -92,6 +107,11 @@ export class Daylight {
     sun.lampShare.value = lamp ? 1 : 0;
     const direct = lamp ? LAMP_ON_COURT * m.lamp : m.sunK * sun.at.value.y * m.court;
     sun.glare.value = (around.intensity * bright(around.color) + direct) / AFTERNOON;
+    // A page has no shade of houses: the sun reaches all of it.
+    this.floor.set(lamp ? LAMP_COLOR : m.sun).multiplyScalar(lamp || !bare ? direct : m.sunK * sun.at.value.y)
+      .add(part.copy(around.color).multiplyScalar(around.intensity))
+      .add(part.copy(front.color).multiplyScalar((front.intensity * front.position.y) / front.position.length()))
+      .multiplyScalar(1 / Math.PI);
     if (lamp) this.lamplight(m);
     else this.sunlight(m, hour, bare);
 
@@ -124,7 +144,7 @@ export class Daylight {
     near.position.copy(LAMP_AT);
     near.angle = LAMP_ANGLE;
     near.penumbra = 0.2;
-    near.color.set(0xffe0bc);
+    near.color.set(LAMP_COLOR);
     near.intensity = 104 * m.lamp;
     near.shadow.camera.near = 4;
     near.shadow.camera.far = 42;

@@ -20,6 +20,8 @@ import { ease } from '../camera.ts';
 import { PALETTE } from '../palette.ts';
 import { callsYou, guardOf } from '../guard.ts';
 import type { GameView } from '../view.ts';
+import type { CourtLook } from './courts.ts';
+import { COURTS } from './courts.ts';
 import type { Tile } from './facets.ts';
 import { cutShape, scatter, triangulate } from './facets.ts';
 import {
@@ -34,6 +36,8 @@ import {
   closingAt,
 } from './ground-shader.ts';
 import { PATCHES, wear } from './wear.ts';
+
+const LOOK: CourtLook = COURTS.olive;
 
 /** The asphalt runs a little past the fence, and toward the camera to here. */
 const AREA = { x0: -FENCE.x - 0.15, x1: FENCE.x + 0.15, y0: FENCE.minZ - 0.15, y1: 20 };
@@ -79,11 +83,12 @@ export class Ground {
   private readonly uniforms = {
     wearMap: { value: wearMap() },
     wearArea: { value: new Vector4(AREA.x0, AREA.y0, 1 / (AREA.x1 - AREA.x0), 1 / (AREA.y1 - AREA.y0)) },
-    courtPaint: { value: new Color(PALETTE.court) },
-    keyPaint: { value: new Color(PALETTE.key) },
-    asphalt: { value: new Color(PALETTE.asphalt).lerp(new Color(PALETTE.apron), 0.12) },
-    chalk: { value: new Color(PALETTE.lines) },
-    chalkWorn: { value: new Color(PALETTE.lineWear) },
+    courtPaint: { value: new Color(LOOK.court) },
+    keyPaint: { value: new Color(LOOK.key) },
+    asphalt: { value: new Color(LOOK.bare) },
+    chalk: { value: new Color(LOOK.lines) },
+    chalkWorn: { value: new Color(LOOK.lineWear) },
+    even: sun.even,
     glare: sun.glare,
     contacts: { value: [spotless(), spotless(), spotless()] },
     stamina: { value: spotless() },
@@ -120,8 +125,8 @@ export class Ground {
   /** 1 is as in the game. */
   dim(ground: number, lines: number): void {
     this.material.color.setScalar(ground);
-    this.uniforms.chalk.value.set(PALETTE.lines).multiplyScalar(lines);
-    this.uniforms.chalkWorn.value.set(PALETTE.lineWear).multiplyScalar(lines);
+    this.uniforms.chalk.value.set(LOOK.lines).multiplyScalar(lines);
+    this.uniforms.chalkWorn.value.set(LOOK.lineWear).multiplyScalar(lines);
   }
 
   /** `dt` is game time, so the marks hold still while the game is paused. */

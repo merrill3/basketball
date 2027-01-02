@@ -563,7 +563,11 @@ are in [`src/config.ts`](src/config.ts).
   down at the same hour. `DAYLIGHT` in `src/config.ts` can pin the hour of the start and holds how many hours pass.
 - Between the last sun on the court and the lamp the shade is lit more than it would be outdoors, and warmer. Measured, lines and
   jerseys would sink into the court there. No hour may read worse than the old fixed dusk (`tools/lab/yard/readable.cjs`).
-- The ground gets darker behind the words of a page as more light lies on it, since the chalk of a page is always the same cream.
+- The basic court has the colors of the first version, the owner's choice: olive with brown patches, as on the opening picture. It got
+  them from a lamp so warm that gray-green paint looked olive. The light has the color of the hour now, so the warmth is in the
+  paint (`src/render/court/courts.ts`). Other courts come as choices.
+- Behind a page of chalk the ground looks the same at every hour: the opening picture goes over into the title without a change, and
+  the chalk always reads alike. In a game the same paint lies in the light of the hour.
 - No hand takes a ball while any part of it is over the ring, as in real rules, and nobody reaches for one through the net. Hands pull a ball in
   from up to 0.8 m away, which is fine for a loose ball. At the ring they pulled it down through the hoop, and the basket did not count.
 - A town stands behind the two towers, because the background looked like a dome in the color of the sky. The far town is one mesh on
