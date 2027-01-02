@@ -121,6 +121,14 @@ People differ on Easy: one an attack trips Ostap 74 %, Vasyl 64 %, Zlata 43 %, M
 Wins do not move beyond chance, to 11, 200 games: thumb "guard" and scripted, everybody, every level; nor do those of one who always crosses. Lesia's stop
 too: thumb 78/50/33, knows it 91/55/40. Still to come, with each person's piece: Ostap and Marko fall for it most, Vasyl least.
 Not measured: how much easier a straight drive gets right after a crossover.
+Being wise also takes away bites on a spin or a hard turn. Ostap in the player's seat against Marko, Lesia, Zlata, before and after, 200 games a line: how far
+apart they are 0.6 s after a spin moved by 0.15 m at most, a step back by 0.14 m, no clear direction.
+
+## Shot fakes (measured 2 January, nothing changed)
+
+`npx tsx tools/lab/fakes.ts 200 vasyl`: a neighbor in the player's seat does on purpose what no stand-in does. Vasyl (Medium) fakes 1 to 3 times a game. Jumps within
+0.6 s after one from nearby, Easy/Medium/Hard: Zlata 32/31/13 %, Marko 22/32/18, Ostap 20/27/14, Lesia 23/12/6, Tymko 13/17/9, Halyna 9/17/7, Ihor 9/7/13. Medium is no
+better than Easy for most, as it was with crossovers. Shots from behind the board: 0.2 to 1.9 % of theirs.
 
 `tests/finish-choice.test.ts` asks for 35 % of reverse layups to come out, from about 15 tries. Over 720 games it is about 30 %, before this step too: it passes by luck.
 
