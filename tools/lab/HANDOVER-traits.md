@@ -108,18 +108,21 @@ replaces values of `TACTICS`. `tools/lab/payoff.ts`: what each way of playing is
   basket is a good one. On Easy everything wins.
 - Outside share on Medium, guard, to 11 / 4:00: Marko 23 / 13 %, Ihor 59 / 46 %.
 
-## Being fooled by a crossover (measured, nothing changed; the owner finds it too easy)
+## Being fooled by a crossover (built 2 January, the owner said yes)
 
-`npx tsx tools/lab/fooled.ts 200`. Trips per 100 crossovers, Easy/Medium/Hard, for one who crosses over whenever it can (about 20 a game): Tymko 26/32/21,
-Vasyl 32/19/14, Marko 24/43/28, Lesia 26/29/18, Halyna 17/32/19, Zlata 31/34/19, Ihor 22/34/18, Ostap 32/34/24. Caught on the beat (the picture from
-0.3 on): 1 to 5. So nearly all of it is trips, Medium is no better than Easy, and nobody gets wise to one who does nothing else. Wins hardly move by it.
-Where it lives: whether they go along is `biteChance`, `reaction` and `learning` with `crossoverHabit` (`opponent.ts`, ours); how long they stumble and from
-which lean on is `CROSSOVER` and `checkBalance` in `game.ts` (not ours, and the same for the player).
+Aim: about 1 in 3 on Easy, 1 in 6 on Medium, 1 in 12 on Hard, and a repeat soon after hardly works. Built in `opponent.ts` alone: `crossBite` (the share of
+`biteChance` left at a crossover it sees, `LADDER.crossBite`; also lets it catch a lean it already has) and `TACTICS.cross` (wise after every crossover seen,
+not only after a stumble). Better decisions do not help on Easy, where the eyes are too late; `careful` does: a wise neighbor pushes to the side less hard.
+Step backs, hesitations, `CROSSOVER` and `checkBalance` are as before, so the player stumbles as before.
 
-Why, 60 games each for Marko, Zlata, Ostap (`TUNE` in the tool): with `biteChance` 0 trips fall from 34-44 to 1-5 on Medium and from 19-27 to 1-2 on Hard.
-So it is the bite, and no rule in `game.ts` has to change. Easy keeps 9 to 33 even then: eyes of 0.33 s are simply late. Medium is worse than Easy because
-of the eyes, too: a trip counts only within `readTime` (0.4 s), and who sees the crossover after 0.33 s bites when that is nearly over. Easy with quick
-eyes (0.19) trips 66 to 81, Medium with slow eyes 15 to 19.
+`npx tsx tools/lab/fooled.ts 200`, share of crossovers that trip, all eight together, Easy/Medium/Hard. One an attack: 38/13/6 %. First ones of somebody who
+crosses all the time (none in the 8 s before): 14/15/9 %, repeats 9/9/6 %. Before, 100 games each of Marko, Zlata, Ostap, Lesia: first 21/34/22 %, repeats 29/30/19 %.
+People differ on Easy: one an attack trips Ostap 74 %, Vasyl 64 %, Zlata 43 %, Marko 19 %, Ihor 7 %. That is late eyes and where they stand, not chosen.
+Wins do not move beyond chance, to 11, 200 games: thumb "guard" and scripted, everybody, every level; nor do those of one who always crosses. Lesia's stop
+too: thumb 78/50/33, knows it 91/55/40. Still to come, with each person's piece: Ostap and Marko fall for it most, Vasyl least.
+Not measured: how much easier a straight drive gets right after a crossover.
+
+`tests/finish-choice.test.ts` asks for 35 % of reverse layups to come out, from about 15 tries. Over 720 games it is about 30 %, before this step too: it passes by luck.
 
 ## For step 2: a league
 

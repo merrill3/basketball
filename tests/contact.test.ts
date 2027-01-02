@@ -73,10 +73,10 @@ describe('crossover', () => {
     expect(has(cutBack((since) => (since < CROSSOVER.readTime + 0.03 ? 1 : -1)), 'stumble')).toBe(true);
   });
 
-  /** In how many of 100 tries the opponent trips, after it was fooled this often a moment ago. */
+  /** In how many of 400 tries the opponent trips, after it was fooled this often a moment ago. */
   const fooled = (level: PersonId, before = 0): number => {
     let trips = 0;
-    for (let seed = 1; seed <= 100; seed++) {
+    for (let seed = 1; seed <= 400; seed++) {
       const game = new Game({ seed, firstBall: 0, bodies: [BODIES.you, BODIES[level]] });
       const foe = new Opponent(1, level, seed);
       const side = seed % 2 ? 1 : -1;
@@ -97,20 +97,20 @@ describe('crossover', () => {
     return trips;
   };
 
-  it('fools Tymko and Marko most, and now and then even the others', () => {
-    for (const eager of ['tymko', 'marko'] as const) {
-      // Ihor stays back, and nobody trips over a move three meters away.
-      for (const calm of ['lesia', 'halyna', 'zlata', 'ostap'] as const) {
-        const n = fooled(calm);
-        expect(fooled(eager), `${eager} and ${calm}`).toBeGreaterThan(n + 15);
-        expect(n, calm).toBeGreaterThan(8);
-        expect(n, calm).toBeLessThan(45);
-      }
+  it('fools Tymko by far the most, then Marko, and now and then even the others', { timeout: 60_000 }, () => {
+    const [tymko, marko] = [fooled('tymko'), fooled('marko')];
+    // Ihor stays back, and nobody trips over a move three meters away.
+    for (const calm of ['lesia', 'halyna', 'zlata', 'ostap'] as const) {
+      const n = fooled(calm);
+      expect(tymko, `tymko and ${calm}`).toBeGreaterThan(n + 60);
+      expect(marko, `marko and ${calm}`).toBeGreaterThan(n);
+      expect(n, calm).toBeGreaterThan(20);
+      expect(n, calm).toBeLessThan(100);
     }
   });
 
-  it('works less often on someone who has just been fooled', () => {
-    expect(fooled('lesia', 3)).toBeLessThan(fooled('lesia') - 12);
+  it('works less than half as often on someone who has just been fooled three times', { timeout: 60_000 }, () => {
+    expect(fooled('lesia', 3)).toBeLessThan(fooled('lesia') * 0.5);
   });
 });
 

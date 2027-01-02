@@ -33,6 +33,7 @@ export function tuningOf(person: PersonId, level: Level): OpponentTuning {
   for (const key of Object.keys(times) as (keyof typeof times)[]) out[key] = moveTime(own[key], times[key], from, to);
   for (const key of Object.keys(chances) as (keyof typeof chances)[]) out[key] = moveChance(own[key], chances[key], from, to);
   for (const key of Object.keys(tells) as (keyof typeof tells)[]) out[key] = moveChance(own[key], tells[key], from, to);
+  out.crossBite = Math.min(1, moveTime(own.crossBite, LADDER.crossBite, from, to));
   out.drawnOut = moveTime(own.drawnOut, LADDER.drawnOut, from, to);
   out.shotEye = shotEye[person][to];
   const slower = LADDER.pause[to] / LADDER.pause[from];
