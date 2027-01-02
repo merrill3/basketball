@@ -3,6 +3,22 @@
 Kept up to date by the traits session as it goes, so that a memory cut or a change of session costs nothing. `CLAUDE.md` says what
 the owner decided; this page says where the work stands. Where it disagrees with the code, the code is right.
 
+## Where it stopped (2 January, frozen for a release on the owner's word, as the orchestrator passed it on)
+
+Built, tested and combined: pieces 1 to 3 and the crossover step. Nothing is half-built. Next, each with the owner's yes first:
+
+- **Open with the owner.** Ostap on Easy trips over about 3 of 4 crossovers, one an attack: a trait or a flaw? (Asked, not answered; I would keep it.) Marko on Easy:
+  too hard for who does not know the run-up (wins 90 to 70)? How do Marko, Ihor and Lesia feel, and the crossovers?
+- **Answered.** That weaving got worse against Vasyl and Halyna is fine (told to the orchestrator).
+- **Piece 4**, Zlata, Tymko, Vasyl: steals measured first. Public counters for "the trait showed" on `Opponent`, like `picked`, for these and for Marko, Ihor, Lesia. Vasyl falls
+  for crossovers least, also on Easy (64 % now); Ostap and Marko most.
+- **Tymko and Marko lay it up from under the glass** (found by Rules): `driveIn` in `opponent.ts` holds the press back while somebody who can dunk but wants a layup runs
+  faster than `FINISH.dunkSpeed`, so it comes too late. 27 to 31 % go in. Read, not tried. A mend probably makes Tymko stronger: its own small step, wins before and after,
+  the owner told first.
+- **Rules' longer shot fake**: they change one line here (`shotKind`). Then look at `readFake` in `guard`: it rolls `fakeRead` at the first frame of a fake, which is unfair
+  if the picture still looks like a shot. If a rule against shots from behind the glass comes, the neighbors must carry the ball out to the side first; that is built here.
+- **Pieces 5 and 6**, then stage 0 and 1a of `PLAN-hunter-and-tuner.md`, the difficulties, then 1b and the learner.
+
 ## The two steps
 
 1. **Traits** (now): every neighbor gets one thing they are clearly best at, one tell you can learn to read, one weakness you can
