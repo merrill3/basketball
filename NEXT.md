@@ -140,6 +140,11 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   reactions with planted feet, and yard's condition in `scene.ts` (sharpness is not lowered while the town grows).
   Asked of the owner: where. Asked of yard and bodies: what their last step costs per picture, and one thing to
   try that tells the parts apart. Nothing mended on a guess. Frame rates measured here say nothing about a phone.
+  The owner's answer: the installed app. That is main 49ed3d5 of 31 December, unchanged since, so none of today's
+  steps is the cause; yard and bodies were told. Asked next: new today, or from the start. The live version lowers
+  its sharpness by itself when pictures come slower than 56 a second (`src/render/sharpness.ts`), and it draws at
+  most 2 of the phone's 3 pixels. An idea, not planned: a small line on the pause page with the version, the
+  pictures a second and the sharpness it settled on, so that the owner can tell a session facts instead of a feel.
 - **The owner, 2 January: "List of habits first, learner later. Both stages must be included."** In the plan as
   stage 1c and on the rules page. And: "id like you to open a session on opus high ultracode to address these
   issues: 1. Players shoot form behind the backboard rn. Smhw it isn't counted as out of bounds. 2. I said I wanted
