@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { BLOCK, DRIBBLE, JUMP, PRIZE } from '../../../config.ts';
 import { clamp, clamp01, lerp, smooth } from '../../../sim/vec.ts';
+import { comesDown, goesUp } from './shot-fake.ts';
 import type { Form } from '../../../sim/types.ts';
 import type { Side } from '../bones.ts';
 import { LENGTH, SIDES, signOf } from '../bones.ts';
@@ -638,6 +639,13 @@ export class Hands {
       if (me.shotForm === 'behind') mix(GRIPS.shotLow, GRIPS.dunkBack, smooth((t - 0.4) / 0.4));
       else if (t < 0.55) mix(GRIPS.shotLow, GRIPS.dunkUnder, smooth((t - 0.1) / 0.35));
       else mix(GRIPS.dunkUnder, GRIPS.dunkOver, smooth((t - 0.6) / 0.35));
+    } else if (me.action === 'fake') {
+      // The hands of a real shot on the way up, and both of them around the ball to pull it down.
+      const down = comesDown(me);
+      const from = main ? GRIPS.shotLow : GRIPS.hold;
+      const top = main ? GRIPS.shotHigh : GRIPS.guide;
+      if (down > 0) mix(top, GRIPS.hold, down);
+      else mix(from, top, goesUp(me));
     } else if (!me.dribbling) mix(GRIPS.hold, GRIPS.hold, 0);
     else if (this.sinceCatch < TWO_HANDS) mix(GRIPS.hold, GRIPS.dribble, main ? smooth(this.sinceCatch / TWO_HANDS) : 0);
     else if (me.flourish === 'inOut') {

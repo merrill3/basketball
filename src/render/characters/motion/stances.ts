@@ -288,14 +288,25 @@ export const STANCES = {
 
   /** A fake: eyes and ball go up as for a shot, the knees stay bent and the feet on the ground. */
   show: stance({
-    crouch: 0.1,
+    crouch: 0.15,
     shift: [0, 0.05],
-    hips: [0, 0.12, 0],
-    chest: [0.05, 0.02, 0],
+    hips: [0, 0.13, 0],
+    chest: [0.05, -0.02, 0],
     nod: -0.16,
     feet: [0.16, 0.02, 0.1],
     right: { hand: [-0.08, 0.3, 0.24], elbow: [0.35, -0.4, 1], twist: 1.4, bend: 0.2, curl: 0.15 },
     left: { hand: [-0.03, 0.27, 0.27], elbow: [0.9, -0.3, 0.6], twist: 0, bend: 0, curl: 0.1 },
+  }, stand),
+
+  /** The end of a fake: the ball is pulled down to the hip and the body is as low as before a first step. */
+  loaded: stance({
+    crouch: 0.27,
+    shift: [0, 0.1],
+    hips: [0, 0.3, 0],
+    chest: [-0.06, 0.34, 0],
+    nod: -0.1,
+    feet: [0.19, -0.04, 0.14],
+    arms: { hand: [-0.03, -0.28, 0.3], elbow: [0.95, -0.3, -0.2], twist: 0.1, curl: 0.15 },
   }, stand),
 
   /** Held the ball too long: everything folds again on the way down. */

@@ -8,6 +8,7 @@ import { Moment as Seen } from './moment.ts';
 import type { Mood } from './mood.ts';
 import type { Pose, Stances } from './pose.ts';
 import { A, L, P, POSE_SIZE, armAt, blend, legAt } from './pose.ts';
+import { FAKED } from './shot-fake.ts';
 import { settle, sway } from './spring.ts';
 import { STANCES } from './stances.ts';
 import type { Stride } from './stride.ts';
@@ -109,12 +110,12 @@ const RELEASED: Track = [
  */
 const PULL_UP = { from: 1.6, full: 5, lean: 0.2, hips: 0.13 };
 const FADE = { near: 1.05, far: 1.55, chest: 0.21, hips: 0.1, knee: STANCES.fade };
-/** Up and down again without a jump, by the share of the time it takes. */
+/** Up like a shot and down again without a jump, by the share of the time it takes. */
 const FAKE: Track = [
   [0, STANCES.dip],
-  [0.36, STANCES.show],
-  [0.68, STANCES.show],
-  [1, STANCES.secure],
+  [FAKED.up, STANCES.show],
+  [FAKED.shown, STANCES.show],
+  [1, STANCES.loaded],
 ];
 const LAYUP: Track = [
   [0.14, STANCES.gather],

@@ -17,6 +17,7 @@ import { Mood } from './mood.ts';
 import type { Pose } from './pose.ts';
 import { A, L, P, armAt, legAt } from './pose.ts';
 import { Posture } from './posture.ts';
+import { heelsUp, sellsShot } from './shot-fake.ts';
 import { Spring } from './spring.ts';
 import type { Style } from './style.ts';
 import type { Ground } from './stride.ts';
@@ -119,6 +120,8 @@ const OVER = 0.6;
 /** Breaths per second and how far the chest moves, resting and out of breath. */
 const BREATH = { calm: [0.3, 0.012], hard: [0.95, 0.05] };
 /** How far the head turns from the chest. */
+/** How fast the head goes to the rim and back in a fake, in 1/seconds. */
+const FAKE_EYES = 20;
 const LOOK = { over: 0.5, yaw: 1.2, up: -0.75, down: 0.62 };
 
 const goal = new Vector3();
@@ -694,9 +697,9 @@ export class Mover {
     }
   }
 
-  /** How far the heels are up: at the end of the push for a jump, and for a moment after a hard stop. */
+  /** How far the heels are up: at the end of the push for a jump, in a fake of one, and for a moment after a hard stop. */
   private tiptoe(m: Moment): number {
-    return Math.max(this.posture.toes, m.me.airborne ? 0 : this.teeter * ONWARD.heels);
+    return Math.max(this.posture.toes, heelsUp(m.me), m.me.airborne ? 0 : this.teeter * ONWARD.heels);
   }
 
   private setLeg(side: Side, m: Moment, pose: Pose): void {
@@ -765,7 +768,7 @@ export class Mover {
     else if (over && view.winner === me.id) goal.set(0, 2, -6);
     else if (over) goal.set(0, 0.6, -1.6);
     else if (mood.share > 0.5) goal.set(0, 1.9, -5).lerp(foeAt, mood.stares ? 1 : 0);
-    else if (me.shotKind !== null || this.posture.held > 0) goal.copy(m.ring);
+    else if (me.shotKind !== null || this.posture.held > 0 || sellsShot(me)) goal.copy(m.ring);
     else if (me.hasBall) goal.copy(m.ring).setY(1.9).lerp(foeAt, me.action === 'crossover' || me.flourish ? 0.7 : 0.45);
     else goal.copy(m.ball);
     // The eyes are where the body wants to go before it gets there.
@@ -783,8 +786,10 @@ export class Mover {
     // Straight up there is no left and right.
     yaw = clamp(yaw, -LOOK.yaw, LOOK.yaw) * smooth(Math.hypot(dx, dz) / LOOK.over);
     const pitch = clamp(-Math.atan2(dy, Math.max(0.3, Math.hypot(dx, dz))), LOOK.up, LOOK.down);
-    const turned = this.headYaw.update(yaw, this.style.look, m.dt);
-    const nodded = this.headPitch.update(pitch, this.style.look, m.dt);
+    // Nobody takes their time over a fake.
+    const quick = me.action === 'fake' ? Math.max(FAKE_EYES, this.style.look) : this.style.look;
+    const turned = this.headYaw.update(yaw, quick, m.dt);
+    const nodded = this.headPitch.update(pitch, quick, m.dt);
     this.body.setHead(chestYaw + turned, nodded + pose[P.nod], pose[P.chestRoll] * 0.35 + (this.doll?.head ?? 0) + (this.fooled?.head ?? 0));
   }
 }
