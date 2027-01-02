@@ -8,7 +8,7 @@ export const MIDDLE = new Vector3(0.6, 0, 3.6);
 /** The houses' shadow gets lower by so much per meter away from the sun. */
 const FALLS = 0.315;
 /** Beyond this z the shadow climbs as on the towers. No house stands across it, or the light would break in the middle of a wall. */
-const BEHIND = -136.5;
+const BEHIND = -115;
 
 /** What every sunlit material reads. `Daylight` writes it. */
 export const sun = {

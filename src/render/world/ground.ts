@@ -11,6 +11,11 @@ export const GROUND = -0.05;
 type Spot = readonly [x: number, z: number];
 
 const ROAD = 0x7a7671;
+/** The cross street is the town's, and so are its colors: asphalt, pavement, and the gravel and the grass of the old road. */
+const STREET = 0x8b857e;
+const PAVING = 0xcbbfa8;
+const GRAVEL = 0xe0d2ab;
+const TUFTS = 0xaeab78;
 const LAWN = 0x85954f;
 /** Where the lawn gives up and turns into dirt. */
 const LAWN_EDGE = 0xb0a469;
@@ -67,6 +72,8 @@ function earth(rng: Rng): BufferGeometry {
   const dirt = new Color(PALETTE.dirt);
   const grass = new Color(LAWN);
   const face = (a: Spot, b: Spot, d: Spot): void => {
+    // Past here the town brings its own land.
+    if ([a, b, d].every(([px, pz]) => Math.hypot(px, pz - 14) > 90)) return;
     const x = (a[0] + b[0] + d[0]) / 3;
     const z = (a[1] + b[1] + d[1]) / 3;
     // Trodden around the court, greener farther away.
@@ -149,7 +156,14 @@ export function buildGround(): BufferGeometry {
     patch([[-13, -14.6], [-9.6, -12.4], [-5, -14.4], [0.6, -12.4], [5.6, -14.8], [9.4, -12.6], [11.4, -17], [12, -25], [11.2, -37], [8, -44.4], [4.6, -49.6], [-12.4, -52.6], [-18, -46], [-17.6, -35], [-14.4, -23]], 0.024, LAWN, rng, 0.05),
     // Drive along the left block, then across in front of the two tall ones, as far as the school.
     patch([[-25.6, 40], [-20.6, 40], [-20.6, -58], [-25.6, -58]], 0.03, ROAD, rng),
-    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, ROAD, rng),
+    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, STREET, rng, 0.012),
+    // Its pavement is open where the two drives, the long street and the old road come in.
+    ...([[-62, -26.2, -55], [-20, 23.6, -55], [28.6, 62, -55], [-62, -45, -69], [-24, 17.2, -69], [24.8, 62, -69]] as const).map(([from, to, edge]) => patch([[from, edge], [to, edge], [to, edge < -62 ? -65.9 : -58.1], [from, edge < -62 ? -65.9 : -58.1]], 0.033, PAVING, rng, 0.02)),
+    // The old road: two tracks of pale gravel, and grass between them.
+    patch([[17.7, -65], [24.3, -65], [24.5, -73], [18, -73]], 0.034, GRAVEL, rng, 0.01),
+    patch([[20.4, -65.8], [21.6, -65.8], [21.8, -73], [20.7, -73]], 0.04, TUFTS, rng, 0.01),
+    // The lane behind the left block.
+    patch([[-55.2, -58], [-50.8, -58], [-50.8, 42], [-55.2, 42]], 0.03, 0x99928a, rng, 0.02),
     // Forecourt of the kiosk, and on to the garages.
     patch([[13.4, 40], [28, 40], [28, -36], [14.4, -36], [13.4, -18]], 0.03, ROAD, rng),
     patch([[14.4, -36], [28, -36], [28, -47], [8.2, -47], [9.4, -41]], 0.03, ROAD, rng),

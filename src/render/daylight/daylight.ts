@@ -54,7 +54,7 @@ export class Daylight {
   private shown = -1;
   private told = -1;
   private bare = false;
-  private readonly listeners: ((mood: Mood) => void)[] = [];
+  private readonly listeners: ((mood: Mood, hour: number) => void)[] = [];
 
   constructor(scene: Scene) {
     const { near, around, front } = this;
@@ -70,9 +70,9 @@ export class Daylight {
     scene.add(near, near.target, around, front, front.target);
   }
 
-  onChange(listener: (mood: Mood) => void): void {
+  onChange(listener: (mood: Mood, hour: number) => void): void {
     this.listeners.push(listener);
-    if (this.shown >= 0) listener(moodAt(this.shown));
+    if (this.shown >= 0) listener(moodAt(this.shown), this.shown);
   }
 
   /** How much of a page of chalk the ground is, 0..1. Call it after `set`. */
@@ -121,7 +121,7 @@ export class Daylight {
     this.background.set(m.haze);
     if (Math.abs(hour - this.told) < SKY_STEP) return;
     this.told = hour;
-    for (const tell of this.listeners) tell(m);
+    for (const tell of this.listeners) tell(m, hour);
   }
 
   private sunlight(m: Mood, hour: number, bare: boolean): void {
