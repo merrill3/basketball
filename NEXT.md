@@ -135,6 +135,22 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **FREEZE, 2 January.** The owner: "That's fine. Also, lets wrap up our workflow for now. Freeze, then release.
+  We'll start again later". ("That's fine": the weaving side effect against Vasyl and Halyna.) All four sessions
+  answered and rest after the release. IN the release: everything combined up to bodies 685cb6a, traits af836f0,
+  yard 70cccc6 (light by the phone's hour, first colors, the town), gameplay's clock games at 2 and 3. NOT in it,
+  kept on the branches and NOT to be merged as they are: bodies' tip 37be69f (half of the shot fake, a227a94);
+  rules' half as `tools/lab/fake-rules.patch` (suite passes with it; bites, blocks and wins not measured; must go
+  in together with bodies' half); yard's camera from the sky (built, still being mended, owner has not seen it).
+  Handovers: `tools/lab/HANDOVER-bodies.md`, `-rules.md`, `-traits.md`, and `-yard.md` on yard's branch.
+  New words of the owner for when work starts again: to rules, on shots behind the board: "Both, but mostly A"
+  (A the jump shot from behind the glass, B the layup from under it), what should happen instead is open; to
+  yard: "Uh id like it if the clouds at the start were ultra realistic in both shape and that we phase through
+  the clouds instead of them making way." Unjudged by the owner and going out so: seven of eight reactions
+  (bodies is least sure of Zlata's planted foot), the town, the three traits, the crossover step. The lag: yard
+  measured live against this version: same calls, about 7 % more triangles, about 13 % more time in a software
+  renderer, 32 KB more to load; "somewhat heavier, not a different class"; the town is built in portions during
+  the first ten seconds on the title. The owner was asked to play the test page on the phone before the yes.
 - **The crossover step, measured further (traits 2826dad, lab tools only, combined):** one crossover then a
   straight drive is no new hole (points an attack -0.04 to +0.03, wins within chance). Plain hard turns after a
   crossover: neighbors stay 0.1 to 0.34 m closer; a real side effect for a player who weaves a lot: against
