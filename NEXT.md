@@ -135,10 +135,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January, on the order of the hunter: "After the difficulties".** Stage 0 and 1a before the
+  difficulties; the habit player (1b) and the learner (1c) after the new tops. In the plan; Traits told.
 - **Traits checked the plan against the code (2 January), and the plan is corrected:** fakes CAN be measured
   with a neighbor in the player's seat (its `tools/lab/fakes.ts`; Rules' tool of that name is `your-fakes.ts`
   since b46a01f, combined first so that the two do not clash); the crossover step changed three lines of section
-  3; `tuningOf` moves more numbers than the page said. Its objection to the order is OPEN WITH THE OWNER: the new
+  3; `tuningOf` moves more numbers than the page said. Its objection to the order (answered, see above): the new
   difficulties rewrite Medium too for six of eight, so 1a before the difficulties, 1b and the learner after the
   new tops. Traits adds the public counters for "the trait showed" with each remaining piece. Not measured:
   what being wise to crossovers does to plain hard turns and hesitations. Rules: the owner has a picture of both

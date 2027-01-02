@@ -12,12 +12,10 @@ Nothing here is built. Nothing here starts before piece 6 of the traits is done 
 The owner's answer to question 1, 2 January: "List of habits first, learner later. Both stages must be included." So the
 learner is stage 1c below, not an option.
 
-**An objection to the order, open with the owner (Traits, 2 January).** The plan assumes that Medium stays when the
-difficulties are rebuilt. The agreed shape is "each neighbor's top first, then step down by taking away", and then Medium
-is rewritten too, for six of eight, and a hunt on it is partly thrown away. Traits' proposal, which the orchestrator
-shares: stage 1a alone before the difficulties (cheap, and it tells which weaknesses are worth anything), stages 1b and 1c
-after the new tops. The other way out is to fix Medium as their own level and build up and down from it. Until the owner
-has answered, nothing after 1a is started.
+**The order, decided by the owner on 2 January ("After the difficulties").** Traits objected that the new difficulties
+("each neighbor's top first, then step down by taking away") rewrite Medium too, for six of eight, so a hunt on it would be
+partly thrown away. So: stage 0 and stage 1a before the difficulties (cheap, and 1a tells which weaknesses are worth
+anything); stages 1b and 1c after the new tops exist. Where a line below still says otherwise, this paragraph wins.
 
 **The order, in one line:** traits judged by the owner, then stage 0, then stage 1 on each neighbor's own level (habits,
 then the learner), then the
