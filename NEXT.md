@@ -135,6 +135,12 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner to yard, 2 January, on the town: "Yea, add the camera coming down from the sky."** On the rules
+  page. Yard's step: every game begins with the camera coming down from the sky onto the court, and a touch skips
+  it; not practice, not the way back from a pause. It needs ground without an owner (`src/render/camera.ts`,
+  `src/app.ts`, `CAMERA` in `src/config.ts`) and loads the part of the town behind the camera, so download and
+  memory rise. The orchestrator asked: how long, and whether a rematch flies again (theirs to ask the owner); that
+  the rules do not run before it lands; the buttons during the flight; numbers for download, memory and triangles.
 - **The new town (yard 70cccc6, f983542), combined 2 January:** 851 pass, typecheck clean, test page updated.
   The old town is out of `claude/audit` with this. A long street up to a lit cinema, an old winding road, houses
   around yards, a greener near ground; seen by the orchestrator in a game at 13 h and 21.5 h. Yard's numbers: 47
