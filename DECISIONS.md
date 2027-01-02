@@ -590,5 +590,7 @@ are in [`src/config.ts`](src/config.ts).
   why they move. Out there Ihor stands too
   close and backs up facing the ball, as a goalkeeper does, so it is easy to get past. Without this, shooting from outside all game was the
   best way to beat them, on Hard most of all. Now changing is: out after a basket from outside, in after one from inside.
-- Lesia was meant to charge at you and step back when you back away. Built four ways and taken out again: a simulated thumb never backs
-  away, and every charge made a driver of somebody who is known for shots from outside.
+- Lesia gives the outside shot away with the feet: a sprint to the left wing, a hard stop, and then mostly a quick shot, since nobody shoots well
+  on the run. In the air or too close to them at the stop, you may get a step back first, seldom on Easy. The owner chose it instead of a charge at
+  you with a step back, which was tried four ways: a simulated thumb never backs away, and every charge made a driver of Lesia. The pause after
+  the stop is as long as the feet need to show it (about 0.4 s on Easy, 0.25 on Hard).

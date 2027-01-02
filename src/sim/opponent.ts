@@ -209,6 +209,9 @@ export class Opponent {
   private runUp: 'out' | 'stands' | 'goes' | null = null;
   private runUntil = 0;
   private ranUp = false;
+  /** The hard stop on the wing: on the way there, or standing. */
+  private stop: 'goes' | 'stands' | null = null;
+  private stopUntil = 0;
   /** Would notice somebody waiting at the hoop, and stop for a jump shot. */
   private stopsShort = false;
   /** How far your baskets from outside have drawn it away from the hoop, 0 to 1. */
@@ -262,6 +265,7 @@ export class Opponent {
       this.reverses = this.weighedPost = false;
       this.backsUntil = 0;
       this.runUp = null;
+      this.stop = null;
       this.ranUp = false;
     }
     if (mine) this.attack(game, me, seen);
@@ -341,6 +345,7 @@ export class Opponent {
     this.waitsUntil = 0;
     this.sells = 0;
     this.runUp = null;
+    this.stop = null;
     this.ranUp = false;
     this.stickX = 0;
     this.stickZ = 0;
@@ -478,6 +483,7 @@ export class Opponent {
     const d = hoopDistance(me.pos);
     if (this.backDown(game, me, foe, seen, d)) return;
     if (this.takesRunUp(game, me, seen)) return;
+    if (this.stopsHard(game, me, foe, seen)) return;
     const speed = speedOf(me);
     this.slowTime = this.plan === 'drive' && this.runUp === null && speed < 1.7 ? this.slowTime + STEP : 0;
 
@@ -615,6 +621,8 @@ export class Opponent {
     else if (this.plan !== 'drive' && !open && !needsLong && !this.canSitOnIt(game) && lane.ahead > 0.7 * gap && this.wantsRunUp(me, left)) {
       this.side = side;
       this.plan = 'drive';
+    } else if (!open && !needsLong && !this.canSitOnIt(game) && lane.ahead > 0.7 * gap && this.wantsToStop(me, left)) {
+      this.plan = 'sizeUp';
     } else if (v >= w || (this.plan === 'drive' && !needsLong)) {
       const starts = this.plan !== 'drive';
       if (starts || this.slowTime > 0) this.side = side;
@@ -690,6 +698,57 @@ export class Opponent {
     this.runUp = 'goes';
     this.stopsShort = this.tellRng.chance(this.tuning.finishRead);
     this.runUntil = this.nextThought = this.clock + goes;
+    return false;
+  }
+
+  /** Each play has room for one hard stop, from far enough away to get up to speed. */
+  private wantsToStop(me: PlayerState, left: number): boolean {
+    const { x, z, away, most, time } = TACTICS.hardStop;
+    if (this.tuning.stops === 0 || this.ranUp || left < time || Math.hypot(x - me.pos.x, z - me.pos.z) < away) return false;
+    this.ranUp = true;
+    if (!this.tellRng.chance(this.tuning.stops)) return false;
+    this.stop = 'goes';
+    this.stopUntil = this.clock + most;
+    return true;
+  }
+
+  /** Fast to the wing, and the feet stop dead: nobody shoots well on the run. Then up, or first a step back from whoever came too close. */
+  private stopsHard(game: Game, me: PlayerState, foe: { x: number; z: number }, seen: Sight): boolean {
+    if (this.stop === null) return false;
+    const { x, z, near, least, thinks, quick, crowds } = TACTICS.hardStop;
+    const { tuning, tellRng } = this;
+    // An opening is worth more, and the clock does not wait.
+    if (this.clock < this.openUntil || game.shotClock < 2) {
+      this.stop = null;
+      this.nextThought = this.clock;
+      return false;
+    }
+    const dx = x - me.pos.x;
+    const dz = z - me.pos.z;
+    const far = Math.hypot(dx, dz);
+    if (this.stop === 'goes') {
+      if (far > near && this.clock < this.stopUntil) {
+        this.out.moveX = dx / far;
+        this.out.moveZ = dz / far;
+        this.out.sprint = me.stamina > 12;
+        return true;
+      }
+      this.stop = 'stands';
+      this.stopUntil = this.clock + least + thinks * tuning.thinkTime;
+    }
+    if (this.clock < this.stopUntil) return true;
+    this.stop = null;
+    this.nextThought = this.clock + 0.7;
+    const early = seen.y > 0.05 || Math.hypot(foe.x - me.pos.x, foe.z - me.pos.z) < crowds;
+    if (!tellRng.chance(quick)) this.plan = 'drive';
+    else if (early && me.crossoverCooldown <= 0 && tellRng.chance(tuning.fakeRead)) {
+      this.plan = 'shoot';
+      this.begin('stepBack');
+      return false;
+    } else {
+      this.goUp();
+      return true;
+    }
     return false;
   }
 

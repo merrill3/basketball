@@ -180,7 +180,7 @@ your knees already bent for a jump. For a taller player that arm is longer.
 | Tymko | 2 | Show-off | Fancy dunks, long arms, fake stops | Easy to push, goes for fakes |
 | Vasyl | 3 | Old lefty | Left-handed, and rather goes past you on that side. Fakes a shot in front of you about every other time, floaters, shoulders | Slow, and hardly jumps. Stay down on the fake: whoever does wins clearly more often |
 | Marko | 5 | High flyer | Dunks at 1.70 m, in many ways. Backs out to the middle behind the arc first, for a run-up | Bites on fakes, short arms, and whoever does not follow them out but waits in front of the hoop takes the dunk away |
-| Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals | Never dunks, shorter arms |
+| Lesia | 6 | Sharpshooter | Quick, sure hands, step-backs, steals. Sprints to the left wing, stops hard and mostly shoots from outside | Never dunks, shorter arms. Whoever runs to the left wing with them and jumps at the stop blocks many of those |
 | Halyna | 7 | Trolley driver | Strong legs: hard to push, and shoves others off their spot. A way of playing of their own comes later | Slow to start and to turn, hardly jumps, no dunks |
 | Zlata | 8 | Ball hawk | Steals from anybody who is careless, in-and-outs, euro steps | Low jump, no dunks, few blocks |
 | Ihor | 9 | Goalkeeper | Kept goal in handball. Waits at the hoop with arms and legs wide and blocks the most shots of all | Stays near the hoop, so shots from outside are open. Once you have made a few of those Ihor comes out, later on Easy than on Hard, stands too close to you there and is slow to get home. After a basket from inside Ihor goes back. So change between the two. Likes to throw from far out as well, and misses many |
