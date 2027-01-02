@@ -1,5 +1,5 @@
 // How often a crossover of the player catches a neighbor, per person and level. Only measures.
-// Run: npx tsx tools/lab/fooled.ts <games> [people] [levels]. plain: one crossover an attack when they are close. always: one whenever the
+// Run: npx tsx tools/lab/fooled.ts <games> [people] [levels]. TUNE='{"biteChance":0}' replaces values of everybody for this run only. plain: one crossover an attack when they are close. always: one whenever the
 // hand is free and they are near. shown: caught at least this much, which is where the picture of being fooled begins (COUNTS in
 // src/render/characters/motion/fooled.ts). trips: they lose their feet, which can
 // happen more than once after the same crossover.
@@ -39,7 +39,7 @@ for (const id of people.split(',') as PersonId[]) for (const level of levels.spl
   const line = [];
   for (const always of [false, true]) {
     const c = { crosses: 0, any: 0, shown: 0, trips: 0, wins: 0 };
-    const t = tuningOf(id, level);
+    const t = { ...tuningOf(id, level), ...JSON.parse(process.env.TUNE ?? '{}') };
     for (let seed = 1; seed <= n; seed++) {
       const r = playMatch(seed, [new Crosser(seed * 7 + 1, always), new Opponent(1, t, seed * 13 + 5)], (seed % 2) as 0 | 1, (e) => {
         if (e.type === 'crossover' && e.player === 0) {
