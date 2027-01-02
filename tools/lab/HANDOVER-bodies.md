@@ -17,10 +17,10 @@ skeleton, the crowd, what is fragile, and moving `main`; this page only has what
 
 The owner said "go ahead with the pump fake". Rules does how long it takes and the way of the ball, bodies draw the rest.
 
-1. Rules' half, as they wrote it, not seen as a commit yet: `SHOT.fake = { height: 1.86, shown: 0.12, down: 0.17 }` instead of
+1. Rules' half lies as a patch on `claude/rules` 1737bb1, `tools/lab/fake-rules.patch`, described in `HANDOVER-rules.md`: `SHOT.fake = { height: 1.86, shown: 0.12, down: 0.17 }` instead of
    `fakeTime` and `fakeHeight`. On the way up the ball goes along the real shot (`JUMPER`) at its own pace, however short the press, so
    the fake itself lasts about 0.44 to 0.58 s. I asked for `shotProgress` in the view to go on during a fake, and to stand still where the ball
-   stops going up; no answer yet.
+   stops going up; that is not in the patch yet and stands first on Rules' list.
 2. Then change `src/render/characters/motion/shot-fake.ts`: a227a94 still works with shares of the length (0.33 up, shown until 0.59), and those
    no longer fit. With `left = actionLength - actionTime` the ball comes down while `left < down` and is shown while
    `left < shown + down`. Before that the dip, the hands and the eyes should be those of `JUMPER` at `shotProgress`, and only the legs hold back.
