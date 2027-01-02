@@ -1,5 +1,5 @@
 // What a shot fake does to each neighbor: how often they jump at it, and what that is worth. One attack at a time, from a stand with them in front.
-// Run: npx tsx tools/lab/fakes.ts <attacks> [people] [levels] [fakes before], for example: npx tsx tools/lab/fakes.ts 300 marko,ihor medium 0
+// Run: npx tsx tools/lab/your-fakes.ts <attacks> [people] [levels] [fakes before], for example: npx tsx tools/lab/your-fakes.ts 300 marko,ihor medium 0
 // fakes before: so many they have seen just before this attack, because they get wise to it.
 // Every line is one plan from one place. jumps: they went up at the fake and can block nothing. first: what the first shot did. points: of the
 // whole attack, rebounds of your own included, until they have the ball or it is a basket (2 and 3).
