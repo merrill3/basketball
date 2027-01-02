@@ -135,6 +135,58 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January: "Game lags a bit rn btw."** Not known yet: the combined test page or the installed
+  app, and when in a game. Since they last played, the combined page got the new town, the first colors, the
+  reactions with planted feet, and yard's condition in `scene.ts` (sharpness is not lowered while the town grows).
+  Asked of the owner: where. Asked of yard and bodies: what their last step costs per picture, and one thing to
+  try that tells the parts apart. Nothing mended on a guess. Frame rates measured here say nothing about a phone.
+  The owner's answer: the installed app. That is main 49ed3d5 of 31 December, unchanged since, so none of today's
+  steps is the cause; yard and bodies were told. Asked next: new today, or from the start. The live version lowers
+  its sharpness by itself when pictures come slower than 56 a second (`src/render/sharpness.ts`), and it draws at
+  most 2 of the phone's 3 pixels. An idea, not planned: a small line on the pause page with the version, the
+  pictures a second and the sharpness it settled on, so that the owner can tell a session facts instead of a feel.
+  The owner, later the same day: "The lag has been there since the recent updates, idk. Dont address it for now,
+  bring it up later." PARKED. The orchestrator brings it up before the next release: what went live with the last
+  update is the place to look first, and the combined version adds a town and moving light on top.
+- **The owner, 2 January: "List of habits first, learner later. Both stages must be included."** In the plan as
+  stage 1c and on the rules page. And: "id like you to open a session on opus high ultracode to address these
+  issues: 1. Players shoot form behind the backboard rn. Smhw it isn't counted as out of bounds. 2. I said I wanted
+  timed modes to be 2/3 in scoring instead of 1/2. It wasn't addressed TT. 3. Realistic pump fake animations. It
+  doesn't need its own button, pressing shoot shortly works already. Also, added to game mechanics if it hasn't
+  been already, albeit checking in with the other sessions for possible error that could arise." The new session
+  is **Rules**, branch `claude/rules`, on gameplay's ground while its list lasts. On point 2 the orchestrator
+  checked: clock games count 2 and 3 in the combined version since 1 January (`GAMES` in `src/config.ts`, gameplay
+  ab9e63e) but not in the live app, which is still 49ed3d5; the owner was told so. The picture of the fake is
+  bodies' ground: the two settle who draws it.
+- **The plan for the hunter and the tuner is written: `tools/lab/PLAN-hunter-and-tuner.md`** (owner: "lets plan
+  exactly for this", with fallbacks, a vision and lots of context). Four designs, two checkers, then a pre-mortem
+  and a fact check of the written page. Order: traits judged, stage 0 (one way to measure, reference numbers),
+  stage 1 the hunter on each neighbor's own level (1a almost no new code; 1b the habit player only behind a gate),
+  the difficulties by hand, the hunter on the new tops, stage 2 the tuner's page of where the game stands, stage
+  3 one number at a time only behind its gate. The checkers' gravest points, all in the page: a finding must end
+  in one question to the owner and a change to play; no aim is known today that numbers reach cleanly, so the
+  tuner may stop at stage 2; a Medium ladder value moves nobody written at Medium; steals are held against a fixed
+  reference, not a fresh "now". Open with the owner: a list of habits or a learner (question 1 of the page).
+- **The owner to yard, 2 January, on the town: "Yea, add the camera coming down from the sky."** On the rules
+  page. Yard's step: every game begins with the camera coming down from the sky onto the court, and a touch skips
+  it; not practice, not the way back from a pause. It needs ground without an owner (`src/render/camera.ts`,
+  `src/app.ts`, `CAMERA` in `src/config.ts`) and loads the part of the town behind the camera, so download and
+  memory rise. The orchestrator asked: how long, and whether a rematch flies again (theirs to ask the owner); that
+  the rules do not run before it lands; the buttons during the flight; numbers for download, memory and triangles.
+- **The new town (yard 70cccc6, f983542), combined 2 January:** 851 pass, typecheck clean, test page updated.
+  The old town is out of `claude/audit` with this. A long street up to a lit cinema, an old winding road, houses
+  around yards, a greener near ground; seen by the orchestrator in a game at 13 h and 21.5 h. Yard's numbers: 47
+  calls, 182,898 triangles in play (194,535 with the old town, limit 209,000), memory 35.39 MB (33.89), download
+  424,430 bytes (408,858). Yard's own choices: the part behind the camera (`src/render/world/town/around.ts`) is
+  not loaded by the game, because no page looks there; it exists for the sky map, its pictures and the tests. The
+  right old block is two bays shorter. Outside its ground: one condition in `scene.ts` (sharpness is not lowered
+  while the town grows behind the title, about two seconds). Not judged by the owner. Not tested: a real phone
+  (flicker of small far windows, a hitch when a game starts before the town is whole).
+  Yard's finds, none mended: in close contact the two players melt into one shape (bodies); at night the
+  scoreboard's shadow on the back fence reads like a hole; at night the floor under the action is muddled (dark
+  patch, two shadows, the ball's shadow); lit tower floors are the strongest color even at noon; the back arrow
+  lies on a chalk drawing at the end of Defense practice; the Pause sign is weak on the pale morning sky; square
+  pixels at the left edge of Settings held upright.
 - **The owner, 2 January: "Lets build idea 2 and 3 after traits are finished."** On the rules page. Idea 2:
   self-play tunes the hand-written opponent's numbers toward aims the owner sets; idea 3: a learner that only
   hunts for what beats each neighbor, never in the game. The orchestrator's order, told to the owner: the hunter

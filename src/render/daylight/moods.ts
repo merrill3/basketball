@@ -88,6 +88,9 @@ export const LAMP_ON = 18.2;
 export const LAMP_OFF = 7.2;
 export const lampOn = (hour: number): boolean => hour > LAMP_ON || hour < LAMP_OFF;
 
+/** How bright the front of the cinema is lit: until the last film is over, at midnight. */
+export const filmOn = (hour: number): number => (hour < 12 ? 0 : 1 - MathUtils.smoothstep(hour, 23.6, 24));
+
 /** How much of the towers lies in the shade: 0 all sun, 1 none. */
 export const shadeOf = (hour: number): number => (hour >= 17 ? Math.min(1, (hour - 17) / 5) : hour < 4.6 ? 1 : hour < 8 ? 1 - (hour - 4.6) / 3.4 : 0);
 

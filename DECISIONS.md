@@ -574,9 +574,19 @@ are in [`src/config.ts`](src/config.ts).
   the chalk always reads alike. In a game the same paint lies in the light of the hour.
 - No hand takes a ball while any part of it is over the ring, as in real rules, and nobody reaches for one through the net. Hands pull a ball in
   from up to 0.8 m away, which is fine for a loose ball. At the ring they pulled it down through the hoop, and the basket did not count.
-- A town stands behind the two towers, because the background looked like a dome in the color of the sky. The far town is one mesh on
-  a hill, with its windows drawn by the shader; low houses, a bus depot, a sports hall and a school fill the way there. The towers
-  moved 20 m back to make room, and nothing near them is as tall. The middle behind the ring stays pale and calm.
+- A town stands around the yard, laid out as real ones are (the first one was only rows of houses behind the towers, and a picture from
+  the sky showed it). It is written down as a plan, streets first: a long street up to a cinema, an old winding road that is older than
+  everything and crosses it all, houses bent around yards, each with its ways to the doors, and small houses where the old road climbs.
+  The ground with all streets is one painted map, the houses are one mesh with windows drawn by the shader, both made from the same
+  plan. `tests/town.test.ts` holds the plan to its rules: no house on a road, no footpath through a house,
+  no street that ends in the grass, nothing taller than the towers allow. The middle behind the ring stays pale and calm.
+- The court lies inside the town, a little off its middle. Behind the camera the town goes on over a boulevard and a park to a river.
+  No page of the game looks there, so that part (`town/around.ts`) is not loaded by the game: it is there for the map of the town
+  (`tools/lab/yard/sky.cjs`) and for whatever looks down from the sky one day. The test walks through everything left out and asks
+  whether a camera could see it, from the places and angles measured in whole games (`tools/lab/yard/looks.cjs`).
+- The town is built in small portions behind the title, which looks straight down. Built at once, it kept the first picture waiting
+  almost a second longer on a slow machine. While it grows, the game does not judge how fast the phone draws: those frames do more
+  than draw, and the picture would turn coarse for the first game.
 - In morning mist the town fades with the towers, so that nothing farther away is clearer than something near.
 - The near light draws its shadows into a picture made here instead of the library's own. With one channel of color instead of four
   it takes 12 MB less memory and there is less to write in every frame; nobody reads that color. Not one pixel looks different

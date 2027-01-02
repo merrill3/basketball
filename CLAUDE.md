@@ -13,6 +13,7 @@ say so to the orchestrator instead of working around it.
 | Bodies | `claude/brave-franklin-srm6fq` | How the people look and move: faces, bodies, skin, clothes, motion, the crowd. Moves `main` |
 | Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, light, buildings, the town, what stands around; the full court lying across |
 | Traits | `claude/traits` | Who the neighbors are and how they play: traits first, then difficulties |
+| Rules | `claude/rules` | The rules of play and the controls, for a short list from the owner: no shots from behind the backboard, the shot fake as a real move with a real picture |
 
 Resting since 1 January, by the owner's word: Characters (`claude/amazing-planck-ozkul1`), Gameplay (`claude/gameplay`),
 Look and interface (`claude/look-and-interface`). Their handovers are `tools/lab/HANDOVER-characters.md`,
@@ -28,8 +29,9 @@ Home ground, so everybody knows whom to tell:
   with the ball.
 - Traits: `src/people.ts`, the people's values in `src/config.ts`, `src/sim/opponent.ts`, `src/levels.ts`, the win
   table in the README.
-- Without an owner while its session rests: the rest of `src/sim/`, `src/input/`, `src/render/camera.ts`,
-  `src/render/guard.ts` (gameplay); `src/ui/`, `index.html`, `public/`, the chalk and marks in `src/render/court/`,
+- Rules, while its list lasts: the rest of `src/sim/`, `src/input/`, `src/render/camera.ts`, `src/render/guard.ts`
+  (gameplay's ground; its handover is `tools/lab/HANDOVER-gameplay.md`). The picture of a move stays with bodies.
+- Without an owner while its session rests: `src/ui/`, `index.html`, `public/`, the chalk and marks in `src/render/court/`,
   the interface parts of `src/app.ts` (look and interface). Whoever needs a change there reads the handover, tells
   the orchestrator what and why before the push, and keeps it small.
 
@@ -105,7 +107,7 @@ of the game, and nobody notices.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
 - After the traits are finished, two tools are built, and neither is part of the game itself: games of the computer
   against itself that tune the neighbors' numbers toward aims the owner sets (variety and a kind of behavior count
-  beside winning), and a learner that only hunts for what beats each neighbor. The opponents stay hand-written; no
+  beside winning), and a hunter that only looks for what beats each neighbor: first a list of plain habits, then a learner. Both are built. The opponents stay hand-written; no
   trained network plays in the game.
 - Round buttons and the stick stay. Controls must work for a thumb that is not exact.
 - Both players follow the same rules. Opponents press the same buttons, after their reaction time.
@@ -132,7 +134,8 @@ of the game, and nobody notices.
   The basic one keeps the colors of the first version (the olive ground with brown patches of the title and the
   opening picture); the new ones are added choices: painted with what was left over (older layers show where it is
   worn), a new green rubber court, and the other courts shown. No difference in play. Behind the two towers stands a town built around real streets and yards (the plan is agreed: a long street up to a cinema, an old winding road, houses around yards; it goes on behind the camera too, so that seen from the sky the court lies inside the town, not in its exact middle), and the ground between the court,
-  the side buildings and the town is filled, not blank.
+  the side buildings and the town is filled, not blank. A game begins with the camera coming down from the sky over the town
+  onto the court.
 - The kind of game is chosen on the neighbor's page by swiping, not in Settings.
 - Guarding help also brings you back between the opponent and the rim: only while Guard is held, no stronger than
   rebound help, and fooled by a fake as an opponent is (being fooled up to a fifth less often than without it is fine). Guarding help and rebound help each have their own switch

@@ -2,8 +2,8 @@ import type { BufferGeometry } from 'three';
 import { BufferAttribute, BufferGeometry as Geometry, Color } from 'three';
 import { Rng } from '../../sim/rng.ts';
 import { box, merge } from '../lowpoly.ts';
-import { PALETTE } from '../palette.ts';
 import type { Faces, Spot as WallSpot } from './faces.ts';
+import { DIRT, GREENS, lawnAt, OWN_LAWN } from './lawn.ts';
 
 /** Top of the bare ground. The court lies a little higher. */
 export const GROUND = -0.05;
@@ -11,13 +11,20 @@ export const GROUND = -0.05;
 type Spot = readonly [x: number, z: number];
 
 const ROAD = 0x7a7671;
-const LAWN = 0x85954f;
+/** The cross street is the town's, and so are its colors: asphalt, pavement, and the gravel and the grass of the old road. */
+const STREET = 0x8b857e;
+const PAVING = 0xcbbfa8;
+const GRAVEL = 0xe0d2ab;
+const TUFTS = 0xaeab78;
+const LAWN = OWN_LAWN;
 /** Where the lawn gives up and turns into dirt. */
 const LAWN_EDGE = 0xb0a469;
 const GARDEN = 0x5f7038;
 const CURB = 0xcac2b2;
 const TRODDEN = 0xd2ba90;
 const SAND = 0xcdb285;
+/** Earth between the beds of the gardens, and what grows in them. */
+const BEDS = [0xa58d62, 0x7d9148, 0x93895a, 0x6f8a44];
 
 /** Lines of the ground grid: close together near the court, wide apart in the distance. */
 const DEPTHS = [44, 26, 14, 6, -1, -8, -14, -20, -27, -35, -44, -54, -66, -80, -98, -122, -155, -205, -280, -380, -520];
@@ -64,14 +71,16 @@ function earth(rng: Rng): BufferGeometry {
   );
   const position: number[] = [];
   const colors: number[] = [];
-  const dirt = new Color(PALETTE.dirt);
+  const dirt = new Color(DIRT);
   const grass = new Color(LAWN);
+  const greens = GREENS.map((g) => new Color(g));
   const face = (a: Spot, b: Spot, d: Spot): void => {
+    // Past here the town brings its own land.
+    if ([a, b, d].every(([px, pz]) => Math.hypot(px, pz - 14) > 90)) return;
     const x = (a[0] + b[0] + d[0]) / 3;
     const z = (a[1] + b[1] + d[1]) / 3;
-    // Trodden around the court, greener farther away.
-    const worn = Math.max(0, 1 - Math.hypot(x / 1.3, z - 4) / 24);
-    c.lerpColors(grass, dirt, Math.min(1, worn * 1.3 + rng.range(0, 0.35))).multiplyScalar(rng.range(0.9, 1.1));
+    const share = lawnAt(x, z, rng.next());
+    c.lerpColors(greens[Math.floor(rng.next() * greens.length)], grass, share.own).lerp(dirt, share.dirt).multiplyScalar(1 + rng.range(-0.1, 0.1) * (0.3 + 0.7 * share.own));
     for (const p of [a, b, d]) {
       position.push(p[0], GROUND, p[1]);
       colors.push(c.r, c.g, c.b);
@@ -94,6 +103,17 @@ function earth(rng: Rng): BufferGeometry {
   g.computeVertexNormals();
   g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
   return g;
+}
+
+/** A footpath from spot to spot. */
+function footpath(rng: Rng, color: number, half: number, ...spots: Spot[]): BufferGeometry[] {
+  const sides = spots.map(([x, z], i) => {
+    const [a, b] = [spots[Math.max(0, i - 1)], spots[Math.min(spots.length - 1, i + 1)]];
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]) / half;
+    const [dx, dz] = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+    return [[x + dx, z + dz], [x - dx, z - dz]] as const;
+  });
+  return sides.slice(1).map(([a, b], i) => patch([sides[i][0], a, b, sides[i][1]], 0.031, color, rng, 0.01));
 }
 
 /** A row of curbstones from one spot to another, some of them sunk or missing. */
@@ -147,11 +167,18 @@ export function buildGround(): BufferGeometry {
     // The lawn behind the hoop. Dark and even, so the ring stands out.
     patch([[-15.5, -13], [-11, -9.4], [-6.2, -11.8], [-1, -9.9], [3.4, -12], [8.2, -9.6], [12.6, -13.2], [13.2, -24], [12.6, -38], [9.6, -45.6], [6.4, -52], [-13, -55], [-19.6, -48], [-19.4, -34], [-16.4, -21]], 0.012, LAWN_EDGE, rng, 0.05),
     patch([[-13, -14.6], [-9.6, -12.4], [-5, -14.4], [0.6, -12.4], [5.6, -14.8], [9.4, -12.6], [11.4, -17], [12, -25], [11.2, -37], [8, -44.4], [4.6, -49.6], [-12.4, -52.6], [-18, -46], [-17.6, -35], [-14.4, -23]], 0.024, LAWN, rng, 0.05),
-    // Drive along the left block, then across in front of the two tall ones, as far as the school.
-    patch([[-25.6, 40], [-20.6, 40], [-20.6, -58], [-25.6, -58]], 0.03, ROAD, rng),
-    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, ROAD, rng),
-    // Forecourt of the kiosk, and on to the garages.
-    patch([[13.4, 40], [28, 40], [28, -36], [14.4, -36], [13.4, -18]], 0.03, ROAD, rng),
+    // Drive along the left block, then across in front of the two tall ones.
+    patch([[-25.6, 38], [-20.6, 38], [-20.6, -58], [-25.6, -58]], 0.03, ROAD, rng),
+    patch([[-120, -58], [75, -58], [75, -66], [-120, -66]], 0.036, STREET, rng, 0.012),
+    // Its pavement is open where the two drives, the long street and the old road come in.
+    ...([[-62, -26.2, -55], [-20, 23.6, -55], [28.6, 62, -55], [-62, -45, -69], [-24, 17.2, -69], [24.8, 62, -69]] as const).map(([from, to, edge]) => patch([[from, edge], [to, edge], [to, edge < -62 ? -65.9 : -58.1], [from, edge < -62 ? -65.9 : -58.1]], 0.033, PAVING, rng, 0.02)),
+    // The old road: two tracks of pale gravel, and grass between them.
+    patch([[17.7, -65], [24.3, -65], [24.5, -73], [18, -73]], 0.034, GRAVEL, rng, 0.01),
+    patch([[20.4, -65.8], [21.6, -65.8], [21.8, -73], [20.7, -73]], 0.04, TUFTS, rng, 0.01),
+    // The lane behind the left block.
+    patch([[-55.2, -58], [-50.8, -58], [-50.8, 42], [-55.2, 42]], 0.03, 0x99928a, rng, 0.02),
+    // Forecourt of the kiosk, and on to the garages. Behind the camera it gets as narrow as the old road, which it lies on.
+    patch([[17.6, 26], [24.4, 26], [28, 17], [28, -36], [14.4, -36], [13.4, -18], [13.4, 17]], 0.03, ROAD, rng),
     patch([[14.4, -36], [28, -36], [28, -47], [8.2, -47], [9.4, -41]], 0.03, ROAD, rng),
     patch([[24.2, -47], [28, -47], [28, -58], [24.2, -58]], 0.03, ROAD, rng),
     // The doors of the left block open onto the drive.
@@ -163,6 +190,10 @@ export function buildGround(): BufferGeometry {
     // Shortcuts that people have walked into the grass.
     patch([[-20.8, -23.5], [-20.8, -25], [-9.5, -9], [-7.6, -7.4], [-9.8, -7.4]], 0.045, TRODDEN, rng),
     patch([[14.4, -26.5], [14.2, -28.2], [2, -40], [-6, -58], [-8, -58], [0.4, -39]], 0.045, 0xa38c64, rng),
+    // Past the painted wall: the vegetable gardens begin, and a path leads there from behind the house.
+    patch([[46, -31], [68, -29], [69, -14], [47, -13]], 0.02, BEDS[0], rng, 0.02),
+    ...[0, 1, 2, 3, 4].map((i) => patch([[46.8 + i * 4.3, -30.2 + i * 0.4], [50.2 + i * 4.3, -29.9 + i * 0.4], [50.6 + i * 4.3, -14.6], [47.4 + i * 4.3, -14.3]], 0.034, BEDS[1 + (i % 3)], rng, 0.03)),
+    patch([[40, -35.6], [40, -37], [70.4, -33.6], [70, -32.2]], 0.03, TRODDEN, rng),
     // Sand under the climbing frame.
     patch([[-20, -28.6], [-17, -26.4], [-13.6, -26.9], [-12.8, -30], [-14.6, -33], [-18.4, -33.2], [-20.2, -31.4]], 0.05, SAND, rng),
     ...curb(rng, [-20.4, 6], [-20.4, -57.6]),
@@ -173,6 +204,8 @@ export function buildGround(): BufferGeometry {
     ...curb(rng, [22.3, -23.2], [22.1, -29]),
     ...curb(rng, [22.1, -29], [22.9, -35]),
     ...curb(rng, [22.4, -23.2], [28, -23.2]),
+    // The path behind the gardens: from the town's street to our drive, with the same sand on it all the way.
+    ...footpath(rng, 0xdccb9c, 0.9, [86, -11.5], [77, -7.5], [69, -5.3], [60, -5], [51.5, -3.6], [45.5, 0.5], [41, 8], [37, 18], [32.5, 25.5]),
   ];
   return merge(parts);
 }

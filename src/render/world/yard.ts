@@ -2,7 +2,6 @@ import type { BufferGeometry } from 'three';
 import { Rng } from '../../sim/rng.ts';
 import { merge } from '../lowpoly.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
-import { buildBetween } from './between.ts';
 import { hatchback } from './car.ts';
 import type { Faces } from './faces.ts';
 import { puddle } from './ground.ts';
@@ -26,7 +25,7 @@ const POPLARS: readonly [x: number, z: number, height: number, whitewash?: boole
   // Beside the gap between the tall blocks.
   [-19.5, -96, 18], [-17, -104, 20.5], [-14.6, -98, 17], [-12.6, -108, 19], [13.6, -92, 16], [16, -99, 18.5],
   // Behind the ends of the old blocks.
-  [-41, -76, 17], [-38, -84, 20], [-37.4, -93, 18], [35.8, -80, 18], [39.6, -87, 21], [38.6, -96, 19],
+  [35.8, -80, 18], [39.6, -87, 21], [38.6, -96, 19],
   // Out in the open, past the painted wall.
   [61, -33, 16], [66, -42, 19], [73, -39, 17],
   // Close by, at the edges of the picture.
@@ -62,7 +61,7 @@ export function buildYard(f: Faces, lamps: Lamps): Yard {
   const rng = new Rng(5);
   const blocks = [
     buildOldBlock(f, lamps, new Rng(8), { x: -28, near: -9, bays: 12, wall: 0xc9bcab, trim: 0xb9ad98, balconies: [1, 2, 5, 6, 9, 10], stairs: [3, 8], roof: 'flat' }),
-    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 12, wall: 0xe3cda9, trim: 0xc6b598, balconies: [2, 5, 7, 10], stairs: [4, 9], roof: 'pitched', painted: true }),
+    buildOldBlock(f, lamps, new Rng(13), { x: 28, near: -24, bays: 10, wall: 0xe3cda9, trim: 0xc6b598, balconies: [2, 5, 7], stairs: [4, 9], roof: 'pitched', painted: true }),
   ];
   buildKiosk(f, lamps, 17.4, -19, -0.62);
   const sky = lamps.add(0xffffff);
@@ -90,7 +89,6 @@ export function buildYard(f: Faces, lamps: Lamps): Yard {
     roundTree(rng, { x: -18.9, z: -18.4, height: 8, whitewash: true }, 14),
     ...BUSHES.map(([x, z, size]) => bush(rng, x, z, size)),
     ...blocks.flatMap((block) => block.lines.map(([from, to]) => washing(rng, from, to))),
-    ...buildBetween(f, lamps, new Rng(61)),
     carpet.carpet,
     swing.seats,
   ];

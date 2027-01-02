@@ -6,7 +6,7 @@ import type { GameEvent } from '../../sim/types.ts';
 import type { ExtraSpot } from '../crowd/extras.ts';
 import type { Daylight } from '../daylight/daylight.ts';
 import { GameClock } from '../daylight/game-clock.ts';
-import { shadeOf } from '../daylight/moods.ts';
+import { filmOn, shadeOf } from '../daylight/moods.ts';
 import { underTheSun } from '../daylight/sunlit.ts';
 import { PALETTE } from '../palette.ts';
 import type { Shot } from '../stage.ts';
@@ -106,9 +106,9 @@ export class World {
   /** The sky, the homes and the lamps at the doors follow the light. */
   takeLight(light: Daylight): void {
     this.light = light;
-    light.onChange((mood) => {
+    light.onChange((mood, hour) => {
       this.sky.show(mood);
-      this.town.show(mood);
+      this.town.show(mood, filmOn(hour));
       this.homes.settle(mood.homes);
       this.lamps.dim(Math.min(1, 0.06 + mood.homes * 5));
       this.lamps.color(this.lamps.puddles, mood.sky[4]);
@@ -149,9 +149,14 @@ export class World {
   }
 
   /** `dt` is real time, so the yard stays alive while the game is paused. */
+  /** The town is still being built, and every frame does some of it on the side. */
+  get growing(): boolean { return this.town.growing; }
+
   update(view: GameView, _events: readonly GameEvent[], dt: number): void {
     this.breeze.update(dt);
     this.sky.update(dt);
+    // No page looks up to the town, play does. A small share of a frame, or a slow phone would be taken for a slower one.
+    this.town.grow(this.page ? 3 : Infinity);
     this.moveOn(partOf(view), view.time, dt);
     this.swifts.update(dt);
     this.homes.update(dt);

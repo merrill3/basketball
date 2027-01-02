@@ -205,7 +205,8 @@ export class Scene implements Stage {
       // Moved to another screen. Not every browser calls that a resize.
       this.pixels.reset();
       this.applySize();
-    } else if (this.pixels.watch(dt)) {
+    } else if (!this.world.growing && this.pixels.watch(dt)) {
+      // Frames that also build the town say nothing about how fast the phone draws.
       this.applySize();
     }
     this.update(view, events, dt, gameDt);
