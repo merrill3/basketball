@@ -135,6 +135,16 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The owner, 2 January: "List of habits first, learner later. Both stages must be included."** In the plan as
+  stage 1c and on the rules page. And: "id like you to open a session on opus high ultracode to address these
+  issues: 1. Players shoot form behind the backboard rn. Smhw it isn't counted as out of bounds. 2. I said I wanted
+  timed modes to be 2/3 in scoring instead of 1/2. It wasn't addressed TT. 3. Realistic pump fake animations. It
+  doesn't need its own button, pressing shoot shortly works already. Also, added to game mechanics if it hasn't
+  been already, albeit checking in with the other sessions for possible error that could arise." The new session
+  is **Rules**, branch `claude/rules`, on gameplay's ground while its list lasts. On point 2 the orchestrator
+  checked: clock games count 2 and 3 in the combined version since 1 January (`GAMES` in `src/config.ts`, gameplay
+  ab9e63e) but not in the live app, which is still 49ed3d5; the owner was told so. The picture of the fake is
+  bodies' ground: the two settle who draws it.
 - **The plan for the hunter and the tuner is written: `tools/lab/PLAN-hunter-and-tuner.md`** (owner: "lets plan
   exactly for this", with fallbacks, a vision and lots of context). Four designs, two checkers, then a pre-mortem
   and a fact check of the written page. Order: traits judged, stage 0 (one way to measure, reference numbers),

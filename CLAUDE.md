@@ -13,6 +13,7 @@ say so to the orchestrator instead of working around it.
 | Bodies | `claude/brave-franklin-srm6fq` | How the people look and move: faces, bodies, skin, clothes, motion, the crowd. Moves `main` |
 | Yard | `claude/zealous-mccarthy-g528u6` | The place: court floor, sky, light, buildings, the town, what stands around; the full court lying across |
 | Traits | `claude/traits` | Who the neighbors are and how they play: traits first, then difficulties |
+| Rules | `claude/rules` | The rules of play and the controls, for a short list from the owner: no shots from behind the backboard, the shot fake as a real move with a real picture |
 
 Resting since 1 January, by the owner's word: Characters (`claude/amazing-planck-ozkul1`), Gameplay (`claude/gameplay`),
 Look and interface (`claude/look-and-interface`). Their handovers are `tools/lab/HANDOVER-characters.md`,
@@ -28,8 +29,9 @@ Home ground, so everybody knows whom to tell:
   with the ball.
 - Traits: `src/people.ts`, the people's values in `src/config.ts`, `src/sim/opponent.ts`, `src/levels.ts`, the win
   table in the README.
-- Without an owner while its session rests: the rest of `src/sim/`, `src/input/`, `src/render/camera.ts`,
-  `src/render/guard.ts` (gameplay); `src/ui/`, `index.html`, `public/`, the chalk and marks in `src/render/court/`,
+- Rules, while its list lasts: the rest of `src/sim/`, `src/input/`, `src/render/camera.ts`, `src/render/guard.ts`
+  (gameplay's ground; its handover is `tools/lab/HANDOVER-gameplay.md`). The picture of a move stays with bodies.
+- Without an owner while its session rests: `src/ui/`, `index.html`, `public/`, the chalk and marks in `src/render/court/`,
   the interface parts of `src/app.ts` (look and interface). Whoever needs a change there reads the handover, tells
   the orchestrator what and why before the push, and keeps it small.
 
@@ -105,7 +107,7 @@ of the game, and nobody notices.
 - Nobody has to be the hardest, and win rates by level are no goal for now.
 - After the traits are finished, two tools are built, and neither is part of the game itself: games of the computer
   against itself that tune the neighbors' numbers toward aims the owner sets (variety and a kind of behavior count
-  beside winning), and a learner that only hunts for what beats each neighbor. The opponents stay hand-written; no
+  beside winning), and a hunter that only looks for what beats each neighbor: first a list of plain habits, then a learner. Both are built. The opponents stay hand-written; no
   trained network plays in the game.
 - Round buttons and the stick stay. Controls must work for a thumb that is not exact.
 - Both players follow the same rules. Opponents press the same buttons, after their reaction time.

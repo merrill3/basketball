@@ -9,7 +9,11 @@ the code is right. Where it disagrees with `CLAUDE.md`, that page is right.
 
 Nothing here is built. Nothing here starts before piece 6 of the traits is done and the owner has judged the traits.
 
-**The order, in one line:** traits judged by the owner, then stage 0, then stage 1 on each neighbor's own level, then the
+The owner's answer to question 1, 2 January: "List of habits first, learner later. Both stages must be included." So the
+learner is stage 1c below, not an option.
+
+**The order, in one line:** traits judged by the owner, then stage 0, then stage 1 on each neighbor's own level (habits,
+then the learner), then the
 difficulties (by the traits session, by hand, as agreed: each neighbor's top first, then stepping down by taking away), then
 the hunter once more on the new tops, then stage 2, then stage 3 only if its gate passes.
 
@@ -205,9 +209,10 @@ all eight on their own level, 200 games each, then 600 on unused seeds for what 
 about a quarter of an hour. Its findings are hints, because this player attacks with exact steering. It already answers:
 does one habit beat nearly everybody, and is any single habit worth more than the written weakness.
 
-**1b. The habit player. Built only if** 1a shows, at 600 games on unused seeds, a habit beating a written weakness for at
-least two neighbors, **or** stage 3's gate has passed and needs a stand-in that fakes. Otherwise it is not built. It is the
-biggest piece of building in this plan, so it comes in two parts, each reported alone:
+**1b. The habit player.** It is the biggest piece of building in this plan, so it comes in two parts, each reported alone.
+Part one is built in any case, because the learner of stage 1c plays with its presses. **Part two is built only if** 1a or
+part one shows, at 600 games on unused seeds, a habit beating a written weakness for at least two neighbors, **or** stage
+3's gate has passed and needs a stand-in that guards without peeking.
 
 - *Part one, with the ball:* a new player for the player's seat in `tools/lab`. Its steering goes through the thumb's error
   with the ball too, it fakes, spins, steps back and hesitates on purpose, and it respects the dead small button. Each press
@@ -252,8 +257,36 @@ fine with?") for at most one finding, with a thing to try if one exists.
 Size of 1b: about 12 habits x 8 neighbors x 200 = 19,200 games, a bit over half an hour; confirming about three lines per
 neighbor at 600 is another 14,400. Building is the real cost: plan two sittings, not one.
 
-Stop rule: stage 1 ends after one screen and one round of confirming, whatever the labels say. If every neighbor comes out
-"weakness holds" and no habit is cheap, that is a pass, not a reason to make the hunter bigger.
+Stop rule for 1a and 1b: each ends after one screen and one round of confirming, whatever the labels say. If every neighbor
+comes out "weakness holds" and no habit is cheap, that is a pass, not a reason to make the list longer.
+
+**1c. The learner.** Included by the owner's word, after the habits. Sentence: "a player that learns by playing which press
+is worth most in which situation, and whose findings are told as sentences beside the habits' lines."
+
+- A table, not a network: in each coarse situation (who has the ball, how far from the rim, which side, defender near or
+  far, just crossed over or not, and one or two bits of what happened earlier in the game) it chooses among the presses of
+  1b part one, and each press used in an attack is credited with what that attack brought. It tries little-used presses
+  first and then leans to the best. Defense is left to the guarding thumb.
+- What counts is an ATTACK, from getting the ball to losing it, not check to check: about a third of attacks start from a
+  rebound or a steal, and folding those into the play before credits the wrong presses.
+- First for the four neighbors whose weakness has an "if" or an "after" in it (Ihor, Vasyl, Zlata, Marko), on their own
+  level. That is where a list of single habits is weakest. Then the other four only if it found, for at least one of the
+  first four, something the habits did not.
+- The learned table is frozen and played on unused seeds, 600 games, beside the plain player, the written weakness and the
+  best habit. Only that comparison is a finding, never the table by itself. Its most visited rows are turned into sentences;
+  rows with too few visits are left out.
+- Labels and the owner's question are the same as for the habits. One more label: **nothing new**, when the frozen table is
+  within chance of the best habit. That is a fair result and is reported as such.
+- Nothing shows yet that it settles: the planner's guess was 4,000 learning games a neighbor. So the first neighbor is a
+  trial with a ceiling of 6,400 games (4,000 to learn, 2,400 to compare, about eleven minutes). If two runs of the same
+  neighbor end with different best presses, say so and stop; do not raise the games without the orchestrator's yes.
+- Size if the trial holds: four neighbors about three quarters of an hour, all eight about an hour and a half. Building:
+  two sittings (situations and table, then merging four processes and the report). The table and its report are kept with
+  commit and seeds, so a claim can be checked against what made it.
+- No learning run goes into `tests/`. A quick test that the crediting of an attack is right does.
+
+Stop rule for 1c: the trial, then one run for the four, then at most one for the other four. Then it is finished, whatever
+it found.
 
 ### Stage 2: the tuner's first half, "where we stand"
 
@@ -314,9 +347,7 @@ about 53,000 games, about an hour and a half. One slip per aim goes to the owner
 
 ### Later, only if a stage above leaves a named question open
 
-- **A small learner** (a table of "in this situation this press was worth so much"): only for weaknesses with an "if" or an
-  "after" in them (Ihor, Vasyl, Zlata, Marko), and only where the best habit and the written weakness land within chance of
-  each other. Nothing yet shows it finds more than a habit does; its own planner advised building the habit search first.
+- **The learner on other levels**, once the new tops exist, or with a finer picture of the situation.
 - **Pairs and triples of habits**, a sharper thumb.
 - **A fit over several numbers at once** (a planned batch of candidates and a straight-line fit): only where one number does
   not reach an aim, and only after the sweeps have shown that straight lines hold. The brain compares shot, drive and wait
@@ -350,16 +381,17 @@ about 53,000 games, about an hour and a half. One slip per aim goes to the owner
 | A lucky result is reported as a finding | Only numbers from unused seeds may go into a sentence; with eight neighbors and many lines a few will be chance | Anything within the chance range is printed as "no difference" |
 | The same thing has failed three times | Rule 6 of the rules page | Stop and bring the orchestrator in before a fourth |
 | The owner finds all of this too much, or the game no better for it | They say so | Stop after stage 1a. That run is useful alone; everything after it is optional |
-| The owner wanted a real learner, not a list of habits | Question 1 below | The small learner moves up from "later" to after stage 1, with its size agreed first |
+| The learner does not settle: two runs of one neighbor end with different best presses | The trial of stage 1c is run twice | Say so and stop. A coarser picture of the situation is one more try; more games need the orchestrator's yes |
+| The learner finds only what the habits found | Label "nothing new" | A fair result. It is reported and the stage ends; the other four neighbors are not run |
 
 ## 6. What it costs
 
 Computer time and the shared usage limit are two different costs, and the second is the one that hurts.
 
 - Computer time, at about 35,000 games an hour: stage 0's reference about three quarters of an hour, stage 1a a quarter,
-  stage 1b about an hour, stage 2 twenty minutes, stage 3 about an hour and a half per aim. A run goes on four processes
+  stage 1b about an hour, stage 1c up to an hour and a half, stage 2 twenty minutes, stage 3 about an hour and a half per aim. A run goes on four processes
   without a session thinking.
-- The limit: building is the larger share. Stage 0 one sitting; stage 1a a short one; stage 1b two; stage 2 one; stage 3
+- The limit: building is the larger share. Stage 0 one sitting; stage 1a a short one; stage 1b two; stage 1c two; stage 2 one; stage 3
   one, plus a short one per aim. A session must not sit and watch a run: start it in the background with its ceiling, end
   the turn, and read the files when it is done.
 - Before each stage the traits session tells the orchestrator its size in games and sittings. A stage that grows beyond what
@@ -383,9 +415,7 @@ Computer time and the shared usage limit are two different costs, and the second
 
 ## 8. Questions for the owner, one at a time, in this order
 
-1. (Now.) The hunter: a list of about a dozen plain habits like "always cross over" or "only shoot from outside", or a learner
-   that finds its own way of playing? The list is smaller, cheaper, and its answers are sentences you can try. The learner
-   comes later only where the list leaves a question open.
+1. (Answered, 2 January: "List of habits first, learner later. Both stages must be included.")
 2. (Before stage 0.) Which kind of game do you play most?
 3. (Before stage 2.) By variety, do you mean the eight play differently from each other, or one neighbor does different
    things within a game, or both?
