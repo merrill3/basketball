@@ -135,6 +135,20 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   in its own chat each time. The owner likes: self-play that tunes the hand-written opponent's numbers toward
   targets, and a learner that only hunts for what beats each neighbor; no trained network in the game. Their
   caveat: reward variation or a kind of behavior alongside winning.
+- **The new town (yard 70cccc6, f983542), combined 2 January:** 851 pass, typecheck clean, test page updated.
+  The old town is out of `claude/audit` with this. A long street up to a lit cinema, an old winding road, houses
+  around yards, a greener near ground; seen by the orchestrator in a game at 13 h and 21.5 h. Yard's numbers: 47
+  calls, 182,898 triangles in play (194,535 with the old town, limit 209,000), memory 35.39 MB (33.89), download
+  424,430 bytes (408,858). Yard's own choices: the part behind the camera (`src/render/world/town/around.ts`) is
+  not loaded by the game, because no page looks there; it exists for the sky map, its pictures and the tests. The
+  right old block is two bays shorter. Outside its ground: one condition in `scene.ts` (sharpness is not lowered
+  while the town grows behind the title, about two seconds). Not judged by the owner. Not tested: a real phone
+  (flicker of small far windows, a hitch when a game starts before the town is whole).
+  Yard's finds, none mended: in close contact the two players melt into one shape (bodies); at night the
+  scoreboard's shadow on the back fence reads like a hole; at night the floor under the action is muddled (dark
+  patch, two shadows, the ball's shadow); lit tower floors are the strongest color even at noon; the back arrow
+  lies on a chalk drawing at the end of Defense practice; the Pause sign is weak on the pale morning sky; square
+  pixels at the left edge of Settings held upright.
 - **The owner, 2 January: "Lets build idea 2 and 3 after traits are finished."** On the rules page. Idea 2:
   self-play tunes the hand-written opponent's numbers toward aims the owner sets; idea 3: a learner that only
   hunts for what beats each neighbor, never in the game. The orchestrator's order, told to the owner: the hunter
