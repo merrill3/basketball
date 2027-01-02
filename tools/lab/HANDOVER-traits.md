@@ -48,7 +48,11 @@ the owner decided; this page says where the work stands. Where it disagrees with
 5. Halyna, Ostap: with the question to the owner whether Halyna's back-down comes on (open: how often they fall).
 6. Cards (`src/people.ts`, 21 letters at most), three or four pass-or-fail limits per neighbor as tests, the README win table.
 
-Self-play to tune numbers and a learner that hunts for weaknesses: proposals for later, only on the owner's yes to their size.
+After piece 6, decided by the owner (told to the orchestrator, 2 January): a learner that only hunts for what beats each neighbor and never goes into the
+game, and self-play that tunes the hand-written numbers toward aims the owner names. No trained network plays in the game. Wanted first, as a plan and not
+as code: the order (the hunter first, as the check of the eight weaknesses), the size (games, hours on four cores, share of the limit, the smallest version worth
+having), a list of aims for the owner to choose from (share of outside shots on Hard, trips per crossover per level, who leads in blocks and steals, how often
+each trait shows, and variety beside winning; no win rates by level), and what each tool cannot tell us, since a stand-in is not the owner.
 
 ## Measuring
 
