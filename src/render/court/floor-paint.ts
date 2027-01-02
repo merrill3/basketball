@@ -1,13 +1,28 @@
+import type { Material } from 'three';
 import { CanvasTexture, MeshLambertMaterial, SRGBColorSpace } from 'three';
 import type { Rng } from '../../sim/rng.ts';
+import { sun } from '../daylight/sunlit.ts';
 import { PALETTE } from '../palette.ts';
+
+const evenly: Material['onBeforeCompile'] = (shader) => {
+  shader.uniforms.even = sun.even;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 even;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= even;');
+};
+
+/** Behind a page the ground looks the same at every hour, and so has what is painted on it. A copy of a material needs it again. */
+export function asOnTheGround<T extends Material>(material: T): T {
+  material.onBeforeCompile = evenly;
+  return material;
+}
 
 /** Something painted on the ground: the same paint as the lines, under the same light and shadows. */
 export function floorPaint(canvas: HTMLCanvasElement): { texture: CanvasTexture; material: MeshLambertMaterial } {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
-  return { texture, material: new MeshLambertMaterial({ map: texture, color: PALETTE.lines, transparent: true, depthWrite: false }) };
+  return { texture, material: asOnTheGround(new MeshLambertMaterial({ map: texture, color: PALETTE.lines, transparent: true, depthWrite: false })) };
 }
 
 /** Worn like the lines: thin in broad patches where people walk, with small chips missing. */

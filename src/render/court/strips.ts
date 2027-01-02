@@ -1,5 +1,6 @@
 import type { ColorRepresentation } from 'three';
 import { BufferAttribute, BufferGeometry, Color, Mesh, MeshLambertMaterial } from 'three';
+import { sun } from '../daylight/sunlit.ts';
 
 /** Extra width on both sides, so a thin strip still has pixels to fade out on when it is far away. */
 const MARGIN = 0.09;
@@ -79,15 +80,17 @@ function stripMaterial(): MeshLambertMaterial {
     polygonOffsetUnits: -4,
   });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.even = sun.even;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 reach;\nvarying vec3 vReach;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReach = reach;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vReach;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vReach;\nuniform vec3 even;')
       .replace(
         '#include <color_fragment>',
         /* glsl */ `
         #include <color_fragment>
+        diffuseColor.rgb *= even;
         float px = max(fwidth(vReach.x), 0.0001);
         float covered = clamp(vReach.x + 0.5 * px, -vReach.y, vReach.y) - clamp(vReach.x - 0.5 * px, -vReach.y, vReach.y);
         diffuseColor.a *= vReach.z * covered / px;

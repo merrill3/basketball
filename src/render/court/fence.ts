@@ -3,6 +3,7 @@ import { Color, Matrix4, Vector3 } from 'three';
 import { FENCE } from '../../sim/court.ts';
 import { box } from '../lowpoly.ts';
 import { PALETTE } from '../palette.ts';
+import { COURTS } from './courts.ts';
 import { pipe, rod } from './pipes.ts';
 
 /** Height behind the baseline, along the sides, and at the open end near the camera. */
@@ -29,7 +30,7 @@ const SIDE_TOPS = [SIDE, SIDE, SIDE, LOW, LOW];
 /** The gate hangs on one of the back posts: which one, its size, and how far it stands open, in radians. */
 export const GATE = { post: 5, x: -BACK_X + 5 * BACK_STEP, width: 1.07, height: 2.15, open: 0.24 };
 /** It got what was left of the court paint. */
-const GATE_PAINT = new Color(PALETTE.key).lerp(new Color(PALETTE.metal), 0.3);
+const GATE_PAINT = new Color(COURTS.olive.key).lerp(new Color(PALETTE.metal), 0.3);
 
 /** Where people climb over, the top rail hangs: how deep, by panel from the left. */
 const SAGS_BACK = [0, 0.17, 0, 0, 0, 0.09, 0];

@@ -8,6 +8,8 @@ async function open(url, { width = 780, height = 360, scale = 2, touch = true, b
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // HOUR=8.5: the phone's clock says half past eight.
+  if (process.env.HOUR) await page.addInitScript((h) => Object.assign(Date.prototype, { getHours: () => Math.floor(h), getMinutes: () => Math.floor((h % 1) * 60), getSeconds: () => 0 }), +process.env.HOUR);
   await page.addInitScript(([beaten, person, length]) => {
     let s = 12345;
     let g = 777;

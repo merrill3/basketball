@@ -2,6 +2,7 @@ import type { Mesh } from 'three';
 import { Color } from 'three';
 import { Rng } from '../../sim/rng.ts';
 import { PALETTE } from '../palette.ts';
+import { COURTS } from './courts.ts';
 import type { StripPoint } from './strips.ts';
 import { Strips } from './strips.ts';
 import { PATCHES } from './wear.ts';
@@ -19,7 +20,7 @@ const CRACKS: readonly [number, number, number, number, number][] = [
 /** Everything thin that time, tar and children left on the ground. */
 export function groundMarks(): Mesh {
   const strips = new Strips();
-  const dark = new Color(PALETTE.asphalt).multiplyScalar(0.38);
+  const dark = new Color(COURTS.olive.bare).multiplyScalar(0.38);
   const rng = new Rng(5);
   for (const [x, z, degrees, length, half] of CRACKS) {
     crack(strips, rng, x, z, (degrees * Math.PI) / 180, length, half, dark, 2);

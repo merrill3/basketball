@@ -3,7 +3,7 @@ import { Group, Mesh, PlaneGeometry } from 'three';
 import type { GameEvent } from '../../sim/types.ts';
 import { clamp01 } from '../../sim/vec.ts';
 import type { GameView } from '../view.ts';
-import { floorPaint } from './floor-paint.ts';
+import { asOnTheGround, floorPaint } from './floor-paint.ts';
 import { paint, paints } from './paintings.ts';
 
 const LIFT = 0.011;
@@ -62,7 +62,7 @@ export class Gallery {
     if (before) return before;
     const { material } = floorPaint(paint(person));
     material.opacity = 0;
-    const kept = material.clone();
+    const kept = asOnTheGround(material.clone());
     kept.opacity = SMALL.covers;
     const big = this.lay(material, BIG.x, BIG.z, BIG.size, BIG.long);
     const [x, z] = SPOTS[person] ?? [0, 0];

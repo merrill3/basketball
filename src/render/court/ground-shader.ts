@@ -63,6 +63,7 @@ uniform vec3 keyPaint;
 uniform vec3 asphalt;
 uniform vec3 chalk;
 uniform vec3 chalkWorn;
+uniform vec3 even;
 // For both players and the ball: spot, radius and strength of the soft shadow.
 uniform vec4 contacts[3];
 // Spot, share of the ring that is left, and how clearly it shows.
@@ -169,6 +170,7 @@ vec3 markLight = vec3(0.0);
     kept = left.x;
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(chalkWorn, chalk, left.y), lines * left.x);
   }
+  diffuseColor.rgb *= even;
 
   if (takeBack.x + takeBack.w > 0.0 && abs(arcSide) < 0.9) {
     // Meters along the line from its top. Grows to the right.
