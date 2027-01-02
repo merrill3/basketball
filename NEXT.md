@@ -145,6 +145,9 @@ see what they change); a look at how sharp the game is drawn on the owner's phon
   its sharpness by itself when pictures come slower than 56 a second (`src/render/sharpness.ts`), and it draws at
   most 2 of the phone's 3 pixels. An idea, not planned: a small line on the pause page with the version, the
   pictures a second and the sharpness it settled on, so that the owner can tell a session facts instead of a feel.
+  The owner, later the same day: "The lag has been there since the recent updates, idk. Dont address it for now,
+  bring it up later." PARKED. The orchestrator brings it up before the next release: what went live with the last
+  update is the place to look first, and the combined version adds a town and moving light on top.
 - **The owner, 2 January: "List of habits first, learner later. Both stages must be included."** In the plan as
   stage 1c and on the rules page. And: "id like you to open a session on opus high ultracode to address these
   issues: 1. Players shoot form behind the backboard rn. Smhw it isn't counted as out of bounds. 2. I said I wanted
